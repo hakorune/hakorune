@@ -1,4 +1,5 @@
 use super::*;
+use crate::mir::builder::program_root_work_plan::ScriptTailV1;
 
 impl RawInvocationChildPortV1<'_, '_> {
     pub(super) fn lower_script_binding_rebind_v1(
@@ -34,7 +35,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         builder: &mut MirBuilder,
         source: CanonicalScriptCPreparedLoweringSourceV1<'_>,
         ledger: Option<Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>>,
-        statement_tail: bool,
+        tail: Option<crate::mir::builder::program_root_work_plan::ScriptTailV1>,
         execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
     ) -> Result<(R, Option<ScriptSemanticLoweringState>), String> {
         let root = &source.source().forest().root();
@@ -68,15 +69,38 @@ impl RawInvocationChildPortV1<'_, '_> {
                 |_| None,
             ),
         )?;
-        // A walk that fails covers nothing.
-        let covered = ledger
-            .as_ref()
-            .filter(|_| statement_tail)
-            .and_then(|_| source.source().home_walk_v1().ok())
-            .filter(|completion| {
-                completion.cleanup().root_flow()
-                    .is_some_and(|flow| flow.holds_nothing_to_its_body_end_v1())
-            });
+        // A Script tail expression is the root's result only when it is a
+        // proven Integer; any other tail value keeps the Script state.
+        let walkable = match tail {
+            Some(ScriptTailV1::Statement) => true,
+            Some(ScriptTailV1::Expression(ordinal)) => source
+                .source()
+                .runtime_source_indices()
+                .get(ordinal)
+                .and_then(|index| match source.source().source() {
+                    ASTNode::Program { statements, .. } => statements.get(*index),
+                    _ => None,
+                })
+                .is_some_and(|statement| matches!(statement,
+                    ASTNode::Literal { value: crate::ast::LiteralValue::Integer(_), .. })),
+            Some(ScriptTailV1::Empty) | None => false,
+        };
+        // A feature the walk has not moved covers nothing; broken evidence is
+        // an error.
+        let completion = match ledger.as_ref().filter(|_| walkable) {
+            Some(_) => source.source().home_walk_v1()?.ok(),
+            None => None,
+        };
+        if let Some(issue) = completion.as_ref()
+            .and_then(|completion| completion.cleanup().root_flow())
+            .and_then(|flow| flow.explicit_ownership_failure())
+        {
+            return Err(format!("[freeze:contract][mir/script-semantic/ownership] {issue:?}"));
+        }
+        let covered = completion.filter(|completion| {
+            completion.cleanup().root_flow()
+                .is_some_and(|flow| flow.holds_nothing_to_its_body_end_v1())
+        });
         if let (Some(completion), Some(ledger)) = (covered, ledger) {
             let value = self.with_covered_script_root_v1(
                 builder, root_input, Rc::new(completion), ledger, execute,

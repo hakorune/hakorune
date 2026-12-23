@@ -41,6 +41,7 @@ BODIES = {
 }
 TAILS = {'none': [], 'int': ['7'], 'thirty': ['30'], 'zero': ['0'], 'big': ['256'], 'neg': ['0 - 1'], 'bool': ['true'],
          'null': ['null'], 'text': ['"s"'], 'float': ['1.5'], 'sum': ['3 + 4'], 'ret': ['return 5'],
+         'max': ['9223372036854775807'], 'over': ['9223372036854775807 + 1'],
          'ret-bare': ['return'], 'print': ['print("end")'], 'local': ['local t = 9', 't'], 'cmp': ['1 == 2']}
 PRELUDE = {'box': 'box B { }\n', 'static-call': 'static box H { f() { return 3 } b() { return true } }\n',
            'free-call': 'function g() { return 3 }\n'}

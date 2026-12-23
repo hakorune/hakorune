@@ -1,6 +1,7 @@
 //! Body completion keeps the original ledger and the body's existing Fault frame.
 use std::{cell::RefCell, rc::Rc};
-use crate::mir::{MirBuilder, MirInstruction, ValueId, ConstValue};
+use crate::mir::{MirBuilder, ValueId};
+use crate::mir::normal_callable_semantic_package::BodyEndValueV1;
 use crate::mir::resolved_semantics::{FunctionOwnerIdV1};
 use crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
@@ -39,12 +40,13 @@ impl ImplicitCallableEndV1 {
             return Err("[freeze:contract][implicit-exit/body-end-drift]".into());
         }
         let value = crate::mir::builder::emission::constant::emit_void(builder)?;
-        self.emit(builder, value)
+        self.emit(builder, value, BodyEndValueV1::Unit)
     }
 
     /// The covered Script root's Program body falls through its last statement.
+    /// Its result is Unit, or the value of its tail expression.
     pub(in crate::mir::builder) fn emit_program_body_end_v1(
-        &self, builder: &mut MirBuilder,
+        &self, builder: &mut MirBuilder, tail: Option<ValueId>,
     ) -> Result<(), String> {
         let (body, _) = self.completion.implicit_body_end()
             .ok_or("[freeze:contract][implicit-exit/source-end-missing]")?;
@@ -52,8 +54,13 @@ impl ImplicitCallableEndV1 {
             || body.kind() != crate::mir::compiler::located::SourceBodyKindV1::Program {
             return Err("[freeze:contract][implicit-exit/body-end-drift]".into());
         }
-        let value = crate::mir::builder::emission::constant::emit_void(builder)?;
-        self.emit(builder, value)
+        match tail {
+            Some(value) => self.emit(builder, value, BodyEndValueV1::Retained),
+            None => {
+                let value = crate::mir::builder::emission::constant::emit_void(builder)?;
+                self.emit(builder, value, BodyEndValueV1::Unit)
+            }
+        }
     }
 
     pub(in crate::mir::builder) fn validate_finalized_body_v1(&self, builder: &MirBuilder) -> Result<(), String> {
@@ -63,17 +70,18 @@ impl ImplicitCallableEndV1 {
         self.state.borrow().validate_fault_frame(function)
     }
 
-    fn emit(&self, builder: &mut MirBuilder, value: ValueId) -> Result<(), String> {
+    fn emit(&self, builder: &mut MirBuilder, value: ValueId, meaning: BodyEndValueV1) -> Result<(), String> {
         let block = builder.function_state.current_block
             .ok_or("[freeze:contract][implicit-exit/no-block]")?;
-        let producer = (block, MirInstruction::Const { dst: value, value: ConstValue::Void });
-        if self.state.borrow().owner() != self.owner || !builder.function_state.current_function.as_ref()
+        // The producer is the row of this block which defines the value.
+        let producer = builder.function_state.current_function.as_ref()
             .and_then(|function| function.get_block(block))
-            .is_some_and(|block| block.instructions.iter().any(|instruction| instruction == &producer.1)) {
-            return Err("[freeze:contract][implicit-exit/void-producer-missing]".into());
-        }
+            .and_then(|block| block.instructions.iter().find(|instruction| instruction.dst_value() == Some(value)))
+            .map(|instruction| (block, instruction.clone()));
+        let Some(producer) = producer.filter(|_| self.state.borrow().owner() == self.owner) else {
+            return Err("[freeze:contract][implicit-exit/value-producer-missing]".into());
+        };
         selected::emit_implicit_root_home_exit_v1(builder, &mut *self.state.borrow_mut(),
-            &self.ledger, self.owner, self.completion.clone(), producer, value,
-            crate::mir::normal_callable_semantic_package::BodyEndValueV1::Unit)
+            &self.ledger, self.owner, self.completion.clone(), producer, value, meaning)
     }
 }
