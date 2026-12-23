@@ -249,6 +249,7 @@ fn classify_source_context_v1(
         RawInvocationSourceContextV1::Located {
             root:
                 RawInvocationRootLineageV1::ScriptRoot
+                | RawInvocationRootLineageV1::CoveredScriptRoot
                 | RawInvocationRootLineageV1::NestedBoxMethod { .. },
             ..
         } => {

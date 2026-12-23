@@ -230,7 +230,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             },
         );
         let mut expression_source = ShadowExpressionSourceDraftV1::default();
-        if matches!(traversal_profile, ShadowTraversalProfileV1::ScriptLexicalCoreV1 | ShadowTraversalProfileV1::ScriptLambdaLeafV1) {
+        if matches!(traversal_profile, ShadowTraversalProfileV1::ScriptLambdaLeafV1) {
             expression_source.value_flow.unavailable();
         }
         Self {

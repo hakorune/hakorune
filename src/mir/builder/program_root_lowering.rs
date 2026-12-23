@@ -277,14 +277,22 @@ impl MirBuilder {
                         NormalCallableSemanticPackageMode::Installed(package_port) => {
                             declaration_facts.with_brand_catalog(|brands| {
                                 source.source().array_holders_v1(package_port.ordinary_box_coverage(), brands)
-                            })
+                            })?
                         }
                         NormalCallableSemanticPackageMode::Compatibility(_) => Vec::new(),
+                    };
+                    let array_loans = match &callable_mode {
+                        NormalCallableSemanticPackageMode::Installed(package_port) => Some((
+                            package_port.owned_array_lifecycle_source_v1(),
+                            package_port.named_array_emission_collector(),
+                        )),
+                        NormalCallableSemanticPackageMode::Compatibility(_) => None,
                     };
                     port.with_script_semantic_source_v1(
                         self,
                         source,
                         &array_holders,
+                        array_loans,
                         ledger,
                         tail,
                         |builder, port| {

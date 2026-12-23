@@ -34,7 +34,6 @@ use super::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CallableSourceLedgerRejectV1 {
     MissingOwner(FunctionOwnerIdV1),
-    NonCallableOwner(FunctionOwnerIdV1),
 }
 
 /// A resolver-issued Loop source token paired with its opaque execution frame.
@@ -205,9 +204,6 @@ impl<'a> CallableSemanticSourceLedgerView<'a> {
         let Some(product) = forest.semantic_owner(owner) else {
             return Err(CallableSourceLedgerRejectV1::MissingOwner(owner));
         };
-        if product.as_function().is_none() {
-            return Err(CallableSourceLedgerRejectV1::NonCallableOwner(owner));
-        }
         Ok(Self { reads: OwnerSourceReadsV1 { forest, core: product.core(), owner } })
     }
 }

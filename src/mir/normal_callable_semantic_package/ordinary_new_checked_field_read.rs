@@ -116,6 +116,20 @@ impl OrdinaryNewClaimLedgerV1 {
                         crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
                             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64
                             | crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool)));
+        // A Script root falls through its Program body with no process result
+        // to keep a frame for. There a plain Integer or Bool rebind with no
+        // held Home needs none, as a Local initializer of one does not; a
+        // frame nothing uses is refused by the physical admission.
+        let consumer_frame_free_proved = consumer_frame_free_proved
+            || frame.prior_homes().is_empty()
+                && self.completion_for_owner(frame.source().owner()).is_some_and(|completion| {
+                    completion.implicit_body_end().is_some_and(|(body, _)|
+                        body.kind() == crate::mir::compiler::located::SourceBodyKindV1::Program)
+                        && completion.cleanup().root_flow().is_some_and(|flow|
+                            flow.expression_plans().iter().any(|plan| plan.rebind_frame()
+                                .is_some_and(|rebind| std::ptr::eq(rebind.evaluation(), frame)
+                                    && rebind.is_trivial_scalar_rebind_v1())))
+                });
         Ok(frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
             .map(|row| row.source().requires_checked_field_read_v1())))
     }

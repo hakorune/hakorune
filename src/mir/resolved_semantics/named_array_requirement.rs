@@ -279,6 +279,13 @@ impl PartialEq for NamedArrayHolderSourceLoanV1 {
 }
 impl Eq for NamedArrayHolderSourceLoanV1 {}
 impl NamedArrayHolderSourceLoanV1 {
+    /// Is the append statement at `site` one this holder of `binding` issued?
+    pub(crate) fn issued_append_v1(&self, binding: BindingRefV1, site: &OwnedExprSiteV1) -> bool {
+        binding.owner() == site.owner()
+            && self.binding() == binding
+            && self.append_candidate(site).is_some()
+    }
+
     pub(in crate::mir) fn from_element_contract(holder: Rc<NamedArrayAppendOnlySourceV1>) -> Self {
         Self {
             construction: holder.construction().clone(),

@@ -106,21 +106,19 @@ impl ScriptSemanticSourceCoreV1<'_> {
         &self,
         ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
         brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
-    ) -> Vec<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1> {
-        let Ok(input) = self.root_input() else { return Vec::new() };
-        let (Some(shape), Some(reads)) = (
-            input.body_shape(),
-            crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner()),
-        ) else {
-            return Vec::new();
-        };
-        crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
+    ) -> Result<Vec<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1>, String> {
+        let missing = |reason: &str| format!("[freeze:contract][mir/script-semantic/{reason}]");
+        let input = self.root_input().map_err(|_| missing("root-input"))?;
+        let shape = input.body_shape().ok_or_else(|| missing("body-shape"))?;
+        let reads = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner())
+            .ok_or_else(|| missing("source-proof"))?;
+        Ok(crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
             &reads, shape, ordinary, brands, &|_| true, &|_| None, &|_| None,
             crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
                 builtin_map_shape: Some(shape),
                 ..Default::default()
             },
-        )
+        ))
     }
 
     /// The Home walk of the Script root, with no declaration context: a
@@ -151,6 +149,11 @@ impl ScriptSemanticSourceCoreV1<'_> {
                     .find(|holder| holder.binding() == binding && &holder.construction() == site)
                     .cloned()
                     .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
+                BorrowedCallActualRequestV1::NamedArrayAppendStatement { binding, source }
+                    if source.issued_append_v1(binding, site) =>
+                {
+                    Some(BorrowedCallArgumentsV1::NamedArrayHolderSource(source.clone()))
+                }
                 _ => None,
             }),
             &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
@@ -174,7 +177,7 @@ impl ScriptSemanticSourceCoreV1<'_> {
         ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
         brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
-        self.home_walk_v1(&self.array_holders_v1(ordinary, brands))?
+        self.home_walk_v1(&self.array_holders_v1(ordinary, brands)?)?
     }
 }
 

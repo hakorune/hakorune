@@ -66,6 +66,9 @@ pub(super) struct VerifiedScriptSourceContinuationV1 {
     owner: FunctionOwnerIdV1,
     rows: BTreeMap<SourceExprSiteV1, VerifiedScriptSourceContinuationRowV1>,
     arrays: array_lifecycle::ArraySourceLifecycleRows,
+    /// A call with no path to a root statement. Only the old Script route
+    /// follows these paths, so only it refuses; the ledger route does not ask.
+    gap: Option<ScriptSourceContinuationIssueV1>,
 }
 
 impl VerifiedScriptSourceContinuationV1 {
@@ -85,44 +88,63 @@ impl VerifiedScriptSourceContinuationV1 {
         if body_shape.owner() != owner {
             return Err(ScriptSourceContinuationIssueV1::RootOwnerMismatch);
         }
-        validate_statement_window(body_shape.statements(), window)?;
-
-        let expression_sites = body_shape
-            .expressions()
-            .iter()
-            .map(|expression| expression_site(expression))
-            .collect::<BTreeSet<_>>();
-        let mut rows = BTreeMap::new();
-        for (site, method) in product.method_calls() {
-            if method.owner() != owner {
-                return Err(ScriptSourceContinuationIssueV1::RootOwnerMismatch);
+        let paths = || {
+            validate_statement_window(body_shape.statements(), window)?;
+            let expression_sites = body_shape
+                .expressions()
+                .iter()
+                .map(|expression| expression_site(expression))
+                .collect::<BTreeSet<_>>();
+            let mut rows = BTreeMap::new();
+            for (site, method) in product.method_calls() {
+                if method.owner() != owner {
+                    return Err(ScriptSourceContinuationIssueV1::RootOwnerMismatch);
+                }
+                let (parent_relations, terminal) = find_terminal(
+                    site,
+                    body_shape.statements(),
+                    &expression_sites,
+                    body_shape.relations(),
+                    window,
+                )?;
+                let row = VerifiedScriptSourceContinuationRowV1 {
+                    owner,
+                    call_site: site.clone(),
+                    parent_relations,
+                    terminal,
+                };
+                if rows.insert(site.clone(), row).is_some() {
+                    return Err(ScriptSourceContinuationIssueV1::DuplicateMethodCall(
+                        site.clone(),
+                    ));
+                }
             }
-            let (parent_relations, terminal) = find_terminal(
-                site,
-                body_shape.statements(),
-                &expression_sites,
-                body_shape.relations(),
-                window,
-            )?;
-            let row = VerifiedScriptSourceContinuationRowV1 {
-                owner,
-                call_site: site.clone(),
-                parent_relations,
-                terminal,
-            };
-            if rows.insert(site.clone(), row).is_some() {
-                return Err(ScriptSourceContinuationIssueV1::DuplicateMethodCall(
-                    site.clone(),
-                ));
-            }
-        }
+            Ok(rows)
+        };
+        let (rows, gap) = match paths() {
+            Ok(rows) => (rows, None),
+            Err(
+                gap @ (ScriptSourceContinuationIssueV1::MissingStatementWindow(_)
+                | ScriptSourceContinuationIssueV1::MissingParent(_)),
+            ) => (BTreeMap::new(), Some(gap)),
+            Err(issue) => return Err(issue),
+        };
         let arrays = array_lifecycle::ArraySourceLifecycleRows::issue(product, window)
             .map_err(ScriptSourceContinuationIssueV1::ArrayLifecycle)?;
         Ok(Self {
             owner,
             rows,
             arrays,
+            gap,
         })
+    }
+
+    /// The old Script route's refusal of a call it cannot place.
+    pub(super) fn refuse_gap(&self) -> Result<(), String> {
+        match &self.gap {
+            Some(gap) => Err(format!("[mir/script-semantic/continuation] {gap:?}")),
+            None => Ok(()),
+        }
     }
 
     /// The first refusal of a Script with root typed-array locals.

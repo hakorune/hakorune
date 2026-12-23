@@ -81,10 +81,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
     if let BorrowedCallActualRequestV1::NamedArrayAppendStatement { binding, source: holder } = request {
-        if binding.owner() != site.owner()
-            || holder.binding() != binding
-            || holder.append_candidate(site).is_none()
-        {
+        if !holder.issued_append_v1(binding, site) {
             return Err(OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(site.clone(), "[freeze:contract][array-holder/append-source-drift]".into()));
         }
         return Ok(Some(BorrowedCallArgumentsV1::NamedArrayHolderSource(holder.clone())));

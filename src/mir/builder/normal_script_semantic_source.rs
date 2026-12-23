@@ -144,15 +144,15 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
         &self.continuation
     }
 
-    /// The Script root's Home walk with no declaration context.
     pub(super) fn array_holders_v1(
         &self,
         ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
         brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
-    ) -> Vec<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1> {
+    ) -> Result<Vec<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1>, String> {
         self.core.array_holders_v1(ordinary, brands)
     }
 
+    /// The Script root's Home walk with no declaration context.
     pub(super) fn home_walk_v1(
         &self,
         holders: &[crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1],

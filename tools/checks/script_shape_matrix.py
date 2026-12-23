@@ -39,6 +39,13 @@ BODIES = {
     'array-if-held': ['local s = a.get(0)', 'if s { print("y") } else { print("n") }'],
     'array-if-not': ['if not a.get(0) { print("y") } else { print("n") }'],
     'array-if-and': ['if a.get(0) and 1 == 1 { print("y") } else { print("n") }'],
+    'array-index': ['print(a[0])'], 'array-local': ['local v = a.get(0)', 'print(v)'],
+    'array-concat': ['print("v=" + a.get(0))'], 'array-add': ['print(a.get(0) + 1)'],
+    'array-eq': ['print(a.get(0) == 1)'], 'array-less': ['print(a.get(0) < 2)'], 'array-oob': ['print(a.get(9))'],
+    'array-push': ['a.push(3)', 'print(a.length())'], 'array-push-text': ['a.push("z")', 'print(a.length())'],
+    'array-set': ['a.set(0, 9)', 'print(a.get(0))'], 'array-index-set': ['a[0] = 9', 'print(a[0])'],
+    'array-if-push': ['if a.length() == 1 { a.push(3) }', 'print(a.length())'],
+    'array-loop': ['local i = 0', 'loop(i < a.length()) {', '  print(a.get(i))', '  i = i + 1', '}'],
     'static': ['print(H.f())'], 'free': ['print(g())'], 'static-bool': ['print(H.b())'], 'discard': ['1 + 2', 'print(true)'],
 }
 TAILS = {'none': [], 'int': ['7'], 'thirty': ['30'], 'zero': ['0'], 'big': ['256'], 'neg': ['0 - 1'], 'bool': ['true'],

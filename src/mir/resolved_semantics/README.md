@@ -24,7 +24,9 @@ condition-false zero-iteration path and exact-target Break. Terminal paths never
 re-enter Normal. Assignment publishes after RHS, and declarations evaluate all
 initializers in the previous lexical environment. Short-circuit RHS is optional.
 Uninitialized and currently unsupported compound results remain Unknown;
-capture, asynchronous or sparse Script observation makes the flow unavailable.
+capture or asynchronous observation makes the flow unavailable, and so does a
+sparse Script with an entry the shared traversal does not follow (diagnostic,
+root Match or `?`).
 Canonicalization verifies owner, original site/read coverage and references.
 These relations confer no type, Home, Recipe, physical Loop or execution right.
 The source classifier/SUM owns value-domain inference; Prefix/Home and complete

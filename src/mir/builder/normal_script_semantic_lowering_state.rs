@@ -48,6 +48,7 @@ enum ScriptDirectStaticLoweringProductsV1 {
 impl ScriptSemanticLoweringState {
     pub(super) fn new(input: VerifiedScriptSemanticLoweringInputV1) -> Result<Self, String> {
         let (projection, continuation, direct_static_claim_input) = input.into_parts();
+        continuation.refuse_gap()?;
         continuation.refuse_array_lifecycle()?;
         let (direct_static_products, direct_static_claim_ledger) = match direct_static_claim_input {
             ScriptDirectStaticClaimInputV1::CompleteNoDirectStaticClaims(witness) => (
