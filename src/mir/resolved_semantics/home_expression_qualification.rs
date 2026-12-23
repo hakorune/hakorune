@@ -26,10 +26,15 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_valu
             }
         );
     }
+    let printed = matches!(
+        evaluation.source().root(),
+        ExpressionPlanRootV1::Statement { role: StatementExpressionRoleV1::PrintValue, .. }
+    );
     matches!(
         evaluation.root_class(),
         Leaf::Value(Class::String | Class::I64)
-    ) || evaluation.root_class() == Leaf::Value(Class::Bool)
+    ) || printed && matches!(evaluation.root_class(), Leaf::Value(Class::Bool | Class::Null))
+        || evaluation.root_class() == Leaf::Value(Class::Bool)
         && evaluation.source().nodes()[0]
             .binary()
             .is_some_and(|binary| {

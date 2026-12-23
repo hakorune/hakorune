@@ -473,7 +473,7 @@ impl<'module> PublishedMirBackendView<'module> {
         if !self.has_lifecycle_instructions
             && verified.root().is_some_and(|root| root.script_root().is_none())
         {
-            refuse_printed_text_element_v1(&self)?;
+            refuse_non_integer_display_v1(&self)?;
         }
         if verified.proves_root() {
             self.final_verified_handoff = self.retained_handoff;
@@ -748,30 +748,61 @@ mod named_array_source_tests;
 #[cfg(test)]
 mod falling_main_tests;
 
-/// StaticV2 prints an Array element as an integer. An App Main that holds Text
-/// in an Array and prints an element would print the handle number: refuse it.
-fn refuse_printed_text_element_v1(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
-    use crate::mir::value_origin::{build_value_def_map, resolve_value_origin};
-    let function = |name: &str| &view.module.functions[name];
-    let text_written = view.array_element_writes.iter().any(|write| {
-        match function(write.function_name).metadata.value_types.get(&write.value) {
-            Some(crate::mir::MirType::String) => true,
-            Some(crate::mir::MirType::Box(name)) => name == "StringBox",
-            _ => false,
+/// StaticV2 prints every value as an integer. An App Main that would print a
+/// Bool, Float or missing value, or an element of an Array holding anything but
+/// integers, would show a number that is not the value: refuse it.
+fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
+    use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
+    use crate::mir::{ConstValue, MirType};
+    fn source<'f>(owner: &'f MirFunction, defs: &ValueDefMap, value: ValueId)
+        -> (ValueId, Option<&'f MirInstruction>) {
+        let origin = resolve_value_origin(owner, defs, value);
+        let instruction = defs.get(&origin)
+            .and_then(|(block, index)| owner.blocks[block].instructions.get(*index));
+        (origin, instruction)
+    }
+    // `Some(true)` for Text, `Some(false)` for another non-integer value.
+    let non_integer = |owner: &MirFunction, defs: &ValueDefMap, value: ValueId| {
+        let (origin, instruction) = source(owner, defs, value);
+        if let Some(MirInstruction::Const { value, .. }) = instruction {
+            return match value {
+                ConstValue::Integer(_) => None,
+                ConstValue::String(_) => Some(true),
+                _ => Some(false),
+            };
         }
+        match owner.metadata.value_types.get(&origin)? {
+            MirType::String => Some(true),
+            MirType::Box(name) if name == "StringBox" => Some(true),
+            MirType::Float | MirType::Bool => Some(false),
+            _ => None,
+        }
+    };
+    let function = |name: &str| &view.module.functions[name];
+    let mixed_written = view.array_element_writes.iter().any(|write| {
+        let owner = function(write.function_name);
+        non_integer(owner, &build_value_def_map(owner), write.value).is_some()
     });
-    let element_printed = || view.builtin_print_calls.iter().any(|print| {
+    for print in &view.builtin_print_calls {
         let owner = function(print.function_name);
-        let definitions = build_value_def_map(owner);
-        print.args.iter().any(|arg| {
-            let origin = resolve_value_origin(owner, &definitions, *arg);
-            view.array_element_reads.iter()
-                .any(|read| read.function_name == print.function_name && read.dst == Some(origin))
-        })
-    });
-    if text_written && element_printed() {
-        return Err("[freeze:contract][array-append/value-source] App Main prints an element of \
-            an Array that holds Text, which only the lifecycle path can display".into());
+        let defs = build_value_def_map(owner);
+        let mut pending = print.args.to_vec();
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(value) = pending.pop() {
+            if !seen.insert(value) {
+                continue;
+            }
+            let (origin, instruction) = source(owner, &defs, value);
+            let element = view.array_element_reads.iter()
+                .any(|read| read.function_name == print.function_name && read.dst == Some(origin));
+            if element && mixed_written || non_integer(owner, &defs, origin) == Some(false) {
+                return Err("[freeze:contract][print-expression/source-unavailable] App Main prints a value \
+                    that only the lifecycle path can display".into());
+            }
+            if let Some(MirInstruction::BinOp { lhs, rhs, .. }) = instruction {
+                pending.extend([*lhs, *rhs]);
+            }
+        }
     }
     Ok(())
 }

@@ -230,9 +230,9 @@ impl CheckedExpressionEvaluationV1 {
             }
         })
     }
-    /// A Dynamic invocation-result local read on the String Add right side is
-    /// consumed as an opaque carrier, never as a tagged formal.
-    pub(crate) fn string_add_right_operand_v1(
+    /// The operand a display consumes (`print`, the String Add right side): a
+    /// Dynamic result is an opaque carrier and a Bool scalar stays a Bool.
+    pub(crate) fn display_operand_v1(
         &self,
         site: &crate::mir::resolved_semantics::SourceExprSiteV1,
         operand: crate::mir::instruction::StringInvokeOperand,

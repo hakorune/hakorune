@@ -576,7 +576,7 @@ impl EmittedExpressionValueV1 {
                 None
             } else {
                 Some(InvokeOperation::String(Operation::Print {
-                    value: frame.evaluation().borrowed_carrier_operand_v1(0, self.value.as_operand()?),
+                    value: self.value.print_operand_v1(frame.evaluation())?,
                 }))
             };
             emit_body_continuation(
