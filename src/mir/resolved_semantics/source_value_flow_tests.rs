@@ -292,7 +292,7 @@ fn source_value_flow_short_circuit_assignment_is_conditional_and_rhs_uses_old_va
 }
 
 #[test]
-fn source_value_flow_compound_result_stays_unknown() {
+fn source_value_flow_compound_result_stays_unknown_through_a_join() {
     let tree = ASTNode::FunctionDeclaration {
         name: "fixture".into(),
         params: Vec::new(),
@@ -300,7 +300,15 @@ fn source_value_flow_compound_result_stays_unknown() {
         return_type_name: None,
         body: vec![
             local(Some(int(0))),
-            branch(vec![set(int(1))], vec![]),
+            branch(
+                vec![ASTNode::CompoundAssignment {
+                    target: Box::new(var()),
+                    operator: BinaryOperator::Add,
+                    value: Box::new(int(1)),
+                    span: Span::unknown(),
+                }],
+                vec![],
+            ),
             var(),
             ASTNode::CompoundAssignment {
                 target: Box::new(var()),
@@ -321,11 +329,16 @@ fn source_value_flow_compound_result_stays_unknown() {
         .unwrap()
         .resolve(FunctionSyntaxViewV1::from_ast(&tree).unwrap())
         .unwrap();
+    let incoming = join(&product, read(&product, &[P::Body(2)]), K::BranchNormal);
+    assert!(incoming
+        .iter()
+        .any(|(_, value)| matches!(flow(&product).origin(*value), Some(O::Unknown))));
     assert!(matches!(
         flow(&product).origin(read(&product, &[P::Body(4), P::Value])),
         Some(O::Unknown)
     ));
     assert!(flow(&product).unanimous_alias_origin(read(&product, &[P::Body(2)]), |site| product.variable_ref(site)).is_none());
+    assert!(flow(&product).alias_origins_v1(read(&product, &[P::Body(2)]), |site| product.variable_ref(site)).is_none());
     assert!(flow(&product).is_complete()); // complete relation, not a proven value type
 }
 
