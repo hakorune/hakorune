@@ -350,11 +350,12 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
-    // Inside an If, the other path keeps the carrier: a literal joins it as one.
-    if matches!(destination, BindingRebindDestinationV1::CarrierReplacement(_)
-            | BindingRebindDestinationV1::DynamicReplacement(_))
-        && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
-            .is_some_and(|(_, nested)| !nested.is_empty())
+    // A literal replacing a Dynamic carrier becomes one; so does a literal
+    // inside an If, whose other path keeps the carrier.
+    if matches!(destination, BindingRebindDestinationV1::DynamicReplacement(_))
+        || matches!(destination, BindingRebindDestinationV1::CarrierReplacement(_))
+            && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+                .is_some_and(|(_, nested)| !nested.is_empty())
     {
         evaluation.carry_text_literal_v1();
     }
