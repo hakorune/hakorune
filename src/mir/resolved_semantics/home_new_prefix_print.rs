@@ -31,12 +31,13 @@ pub(super) fn observe<E>(
     let Some(shape) = input.body_shape() else {
         return print_declined(statement.site(), 2);
     };
-    let Ok(source_ledger) = input.forest().callable_source_ledger(input.owner()) else {
+    // The statement's source is read the same way for any resolved owner.
+    let Some(source_reads) = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner()) else {
         return print_declined(statement.site(), 3);
     };
     let Ok(Some(source)) =
         crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
-            &source_ledger,
+            &source_reads,
             shape,
             statement.site(),
         )
