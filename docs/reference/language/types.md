@@ -65,7 +65,8 @@ checker" and "a value is never Dynamic unless written so".
 
 Enforcement: the builder applies these rules when its Resolve responsibility
 is consolidated (builder blueprint §13, §23). Until that round, current
-acceptance is unchanged.
+acceptance is unchanged. Rule 6 is
+applied already (`decl/local-initializer-required`).
 
 An ordinary call through an exact resolver-proven Dynamic receiver uses the
 single selector-independent contract in

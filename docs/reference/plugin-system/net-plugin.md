@@ -58,7 +58,11 @@ stderr とファイルの両方に出力されます。
 
 ## 例
 ```nyash
-local srv, cli, r, req, resp
+local srv = null
+local cli = null
+local r = null
+local req = null
+local resp = null
 srv = new HttpServerBox()
 srv.start(8080)
 

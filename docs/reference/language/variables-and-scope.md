@@ -24,7 +24,7 @@ For source ownership and aliasing, see
 
 Notes:
 - `local` is part of the current surface.
-- `local x` without an initializer is rejected; write `local x = null` (SSOT: `docs/reference/language/types.md`). Until the builder's Resolve round applies this, the current implementation still treats `local x` as `local x = null`.
+- `local x` without an initializer is rejected; write `local x = null` (SSOT: `docs/reference/language/types.md`). The diagnostic is `decl/local-initializer-required`.
 
 ## Assignment Resolution (Enclosing Scope Update)
 

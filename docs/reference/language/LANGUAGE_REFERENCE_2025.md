@@ -225,15 +225,17 @@ static box Main {
 
 #### **基本パターン**
 ```nyash
-# 単一宣言
-local x
+# 単一宣言（初期値は必須）
+local x = null
 local name = "初期値"
 
-# 複数宣言
-local a, b, c
+# 複数宣言（1 行に 1 つ）
+local a = null
+local b = null
+local c = null
 local x = 10
 local y = 20
-local z
+local z = null
 
 # 所有権移転（static関数内）
 static function Factory.create() {
@@ -244,14 +246,14 @@ static function Factory.create() {
 ```
 
 Notes（SSOT）
-- `local x` は `local x = null`（= `Void`）の糖衣として扱う（初期化なしでも binding は必ず存在する）。
+- 初期値の無い `local x` はコンパイルエラー（`decl/local-initializer-required`）。値がまだ無い時は `local x = null` と書く。
 - `null`/`Void` に対するメソッド呼び出し・フィールドアクセスは **TypeError（fail-fast）**。意図が空文字なら `local s = ""` を明示する。
   - 詳細: `docs/reference/language/types.md` の “Null vs Void (SSOT)”
 
 #### **変数宣言厳密化システム（2025-08-09実装）**
 ```nyash
 # ✅ 正しい - 明示宣言必須
-local temp
+local temp = null
 temp = 42
 
 # ❌ エラー - 未宣言変数への代入
@@ -831,7 +833,7 @@ static box Calculator {
     private memory: ArrayBox  # 必須フィールド宣言
     
     calculate() {
-        local temp       # 必須ローカル変数宣言
+        local temp = null       # 必須ローカル変数宣言
         temp = me.memory * 2
         return temp
     }
@@ -993,7 +995,7 @@ static box Main {
     main() {
         me.console = new ConsoleBox()
         
-        local data              # 変数事前宣言
+        local data = null       # 変数事前宣言
         data = processInput()
         
         me.result = data        # 明確な代入

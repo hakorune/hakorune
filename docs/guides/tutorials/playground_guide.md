@@ -91,7 +91,7 @@ h.obj = new Thing()  # 旧 obj に対して fini() が呼ばれる（ログで�
 
 ```nyash
 function make() {
-    local t
+    local t = null
     t = new Thing()
     # 関数を抜けるとスコープ追跡により t が解放される
 }

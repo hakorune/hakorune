@@ -59,7 +59,7 @@ local temp = 42
 // ✅ ALLOWED: Declarations only
 static box Main {
     main() {
-        local x  // ✅ Explicit declaration REQUIRED
+        local x = null  // ✅ Explicit declaration REQUIRED
         x = 1
         print(x)
         return 0

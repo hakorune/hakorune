@@ -12,7 +12,7 @@ export NYASH_PLUS_MIX_ERROR=1
 TMP_DIR="/tmp/lang_quickref_plus_mixed_error_vm_$$"
 mkdir -p "$TMP_DIR"
 cat > "$TMP_DIR/code.hako" << 'EOF'
-static box Main { main(){ local x; x = 1 + "s"; print(x); return 0 } }
+static box Main { main(){ local x = null; x = 1 + "s"; print(x); return 0 } }
 EOF
 
 if check_error_pattern "$TMP_DIR/code.hako" "Type error|Invalid|cannot" "lang_quickref_plus_mixed_error_vm"; then

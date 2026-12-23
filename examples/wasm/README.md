@@ -143,7 +143,11 @@ open http://localhost:8000/canvas_demos.html
 ### Everything is Box Philosophy
 ```nyash
 // Each component is a unified Box with consistent interface
-local canvas, events, timer, audio, qr
+local canvas = null
+local events = null
+local timer = null
+local audio = null
+local qr = null
 canvas = new WebCanvasBox("my-canvas", 800, 600)
 events = new CanvasEventBox("my-canvas")
 timer = new TimerBox()
