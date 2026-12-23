@@ -634,9 +634,9 @@
     },
     {
       "evidence": "- `Void` is treated as equal to `BoxRef(VoidBox)` and `BoxRef(MissingBox)` for backward compatibility.",
-      "evidence_id": "docs/reference/language/types.md:663:MissingBox",
+      "evidence_id": "docs/reference/language/types.md:668:MissingBox",
       "evidence_kind": "null_like_box",
-      "line": 663,
+      "line": 668,
       "source_path": "docs/reference/language/types.md",
       "token": "MissingBox"
     },
@@ -3422,7 +3422,7 @@
       "backend_policy": "",
       "current_carrier": "BoxRef(MissingBox)",
       "evidence_refs": [
-        "docs/reference/language/types.md:663:MissingBox"
+        "docs/reference/language/types.md:668:MissingBox"
       ],
       "layer": "reference",
       "migration_action": "",
