@@ -758,7 +758,7 @@ fn added_operands_v1(owner: &MirFunction) -> Vec<(ValueId, ValueId)> {
 /// Bool, Float or missing value, or an element of an Array holding anything but
 /// integers, would show a number that is not the value: refuse it. An Array or
 /// a Map has no display yet, so printing one, or an element of an Array which
-/// holds one, is refused in a Script too.
+/// is given those and no Integer, is refused in a Script too.
 fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: bool) -> Result<(), String> {
     use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
     use crate::mir::{ConstValue, MirType};
@@ -788,9 +788,12 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: boo
         }
     };
     let function = |name: &str| &view.module.functions[name];
-    let written = view.array_element_writes.iter().filter_map(|write| {
+    // Each element write: its function, its Array, and what it puts there.
+    let written = view.array_element_writes.iter().map(|write| {
         let owner = function(write.function_name);
-        non_integer(owner, &build_value_def_map(owner), write.value)
+        let defs = build_value_def_map(owner);
+        (write.function_name, resolve_value_origin(owner, &defs, write.receiver),
+            non_integer(owner, &defs, write.value))
     }).collect::<Vec<_>>();
     // What is displayed: each print argument, and each value a String addition
     // turns into text.
@@ -813,13 +816,21 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: boo
             }
             let (origin, instruction) = source(owner, &defs, value);
             let element = view.array_element_reads.iter()
-                .any(|read| read.function_name == function_name && read.dst == Some(origin));
+                .find(|read| read.function_name == function_name && read.dst == Some(origin));
             let shown = non_integer(owner, &defs, origin);
-            if shown == Some(Shown::Container) || element && written.contains(&Shown::Container) {
+            let container_element = element.is_some_and(|read| {
+                let array = resolve_value_origin(owner, &defs, read.receiver);
+                let given = |wanted: Option<Shown>| written.iter()
+                    .any(|row| *row == (function_name, array, wanted));
+                given(Some(Shown::Container)) && !given(None)
+            });
+            if shown == Some(Shown::Container) || container_element {
                 return Err("[freeze:contract][print-expression/source-unavailable] the display of an \
                     Array or a Map is not available".into());
             }
-            if printed && !script && (element && !written.is_empty() || shown == Some(Shown::Other)) {
+            let mixed_written = written.iter()
+                .any(|row| matches!(row.2, Some(Shown::Text | Shown::Other)));
+            if printed && !script && (element.is_some() && mixed_written || shown == Some(Shown::Other)) {
                 return Err("[freeze:contract][print-expression/source-unavailable] App Main prints a value \
                     that only the lifecycle path can display".into());
             }
