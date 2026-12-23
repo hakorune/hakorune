@@ -565,7 +565,7 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
         ("", "1", "a.push(i + (1 + i)) i = i + 1", true, 0),
         ("local held = new Atom()", "1", "a.push(i) i = i + 1", true, 1),
         ("", "true", "a.push(i) i = i + 1", false, 0),
-        ("", "1", "a.push(i) print(7) i = i + 1", false, 0),
+        ("", "1", "a.push(i) print(7) i = i + 1", true, 0),
         ("", "1", "a.push(i) me.count = 0 i = i + 1", false, 0),
     ] {
         let source = format!("box Atom {{ birth() {{}} }} box Pool {{ values: ArrayBox = new ArrayBox() count: i64 = 0 birth() {{}} seed() {{

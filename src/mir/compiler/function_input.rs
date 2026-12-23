@@ -63,9 +63,8 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
     }
 
     /// The forest's Script root as an owner input. A Script is no declared
-    /// callable, so every callable-only part stays absent. Only observations
-    /// read it until the Script root lowering does.
-    #[cfg(test)]
+    /// callable, so every callable-only part stays absent. The addition law
+    /// and the observations read it; the Script root lowering does not yet.
     pub(in crate::mir) fn for_script_root(
         syntax_root: &'a crate::ast::ASTNode,
         forest: &'a VerifiedSemanticOwnerForestV1,

@@ -50,6 +50,18 @@ impl RawInvocationChildPortV1<'_, '_> {
         {
             return Err("[freeze:contract][mir/script-semantic/source-proof]".to_owned());
         }
+        // A Script has no lifecycle walk, so only the fixed operand classes of
+        // its own source reach the addition law.
+        let root_input = source
+            .source()
+            .root_input()
+            .map_err(|error| format!("[freeze:contract][mir/script-semantic/source-proof] {error:?}"))?;
+        super::comparison_domain::refuse_addition_v1(
+            &crate::mir::resolved_semantics::comparison_domain_record::ComparisonDomainRecordV1::of(
+                root_input,
+                |_| None,
+            ),
+        )?;
         let state = Rc::new(RefCell::new(ScriptSemanticLoweringState::new(
             source.into_lowering_input(),
         )?));

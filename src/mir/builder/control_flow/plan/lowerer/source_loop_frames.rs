@@ -448,6 +448,23 @@ pub(super) fn emit_binding(
                 })
             })
         }
+        Prefix::PrintExpression { frame, .. } => {
+            let selected = claims
+                .print_expression_frame_v1(input.owner(), statement)?
+                .ok_or_else(|| freeze("print-source-missing"))?;
+            if !Rc::ptr_eq(frame, &selected) {
+                return Err(freeze("print-source-drift"));
+            }
+            prepare_frame_call_unwinds_v2(port, product, frame.evaluation())?;
+            // The straight-line Print writer emits the value and its ends.
+            port.with_source_loop_product_v2(Rc::clone(product), |port| {
+                let source = context(port, statement.node())?;
+                port.with_prepared_child_source_v1(source, |port| {
+                    crate::mir::builder::stmts::print_stmt::lower_raw_print_statement_with_port_v1(
+                        builder, port, original.node().clone())
+                })
+            })
+        }
         _ => Err(freeze("binding-frame-purpose")),
     }
 }

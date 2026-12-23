@@ -737,14 +737,15 @@ fn check(
                 continue;
             }
             if !raw_holder {
-                let receivers = || members.iter().filter_map(|id| row.counted_appends.get(id));
-                if !state.carriers.is_empty() || receivers().next().is_none() {
+                // Nothing this pass owns crosses the edge; the counted walk
+                // must show one of the direct local Arrays still alive on it.
+                if !state.carriers.is_empty() || row.counted_appends.is_empty() {
                     continue;
                 }
                 if let Some(verify) = counted_array_edges.take() {
                     verified_counted_edges = Some(verify()?);
                 }
-                if !receivers().any(|value| verified_counted_edges.as_ref()
+                if !row.counted_appends.values().any(|value| verified_counted_edges.as_ref()
                     .is_some_and(|edges| edges.contains(&(*tail, header, *value))))
                 {
                     continue;

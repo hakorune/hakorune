@@ -110,6 +110,19 @@ impl ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>> {
             .map(|_| ())
     }
 
+    /// Print writes no value, so a loop frame corroborates only that the
+    /// emitted scope is this packet's own.
+    pub(super) fn corroborate_loop_frame_v2(
+        &self,
+        ledger: &OrdinaryNewClaimLedgerV1,
+        entry: BasicBlockId,
+        end: BasicBlockId,
+    ) -> Result<(), String> {
+        self.expression().corroborate_outer_scope_v1(
+            ledger, &self.entry, &self.continuation, entry, end,
+        )
+    }
+
     pub(super) fn validate_paths_in_context(
         &self,
         context: CallValidationContextV1<'_>,
@@ -213,11 +226,12 @@ impl OrdinaryNewClaimLedgerV1 {
             crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1,
         >,
     ) -> Result<(), String> {
-        let owner = frame.source().owner();
-        let sources = self.expected_local_call_binding_sources(owner)?;
-        let groups = self.root_local_call_bindings.borrow();
-        let count = groups.get(&owner).map_or(0, Vec::len);
-        if !matches!(sources.get(count), Some(LifecyclePrefixSourceV1::PrintExpression { frame: expected, .. })
+        let site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(
+            frame.source().owner(),
+            frame.source().nodes()[0].site().clone(),
+        );
+        let source = self.next_prefix_source_v2(frame.source().owner(), &site)?;
+        if !matches!(source.as_ref(), Some(LifecyclePrefixSourceV1::PrintExpression { frame: expected, .. })
             if std::rc::Rc::ptr_eq(frame, expected))
         {
             return Err(freeze("print-expression/source-prefix-order"));

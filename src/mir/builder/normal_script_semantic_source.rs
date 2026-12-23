@@ -144,6 +144,15 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
         &self.continuation
     }
 
+    pub(super) fn root_input(
+        &self,
+    ) -> Result<
+        crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
+        crate::mir::compiler::CanonicalLoweringErrorV1,
+    > {
+        self.core.root_input()
+    }
+
     pub(super) fn source(&self) -> &'source crate::ast::ASTNode {
         self.core.source()
     }
