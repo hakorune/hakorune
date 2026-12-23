@@ -16,7 +16,7 @@ from typing import Any
 
 
 TAG = "mir-metadata-consumer-manifest"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MANIFEST_KIND = "MirFunctionMetadataConsumerManifestV1"
 REVISION_RE = re.compile(r"^[0-9a-f]{40}$")
 FIELD_RE = re.compile(
@@ -97,14 +97,14 @@ def anchor_path(anchor: str) -> tuple[Path, int, str]:
         fail("anchors must be non-empty strings")
     parts = anchor.rsplit(":", 2)
     if len(parts) != 3 or not parts[0] or not parts[2]:
-        fail(f"anchor must be path:line:token: {anchor!r}")
+        fail(f"anchor must be path:occurrences:token: {anchor!r}")
     try:
-        line = int(parts[1])
+        occurrences = int(parts[1])
     except ValueError:
-        fail(f"anchor line must be an integer: {anchor!r}")
-    if line < 1:
-        fail(f"anchor line must be positive: {anchor!r}")
-    return Path(parts[0]), line, parts[2]
+        fail(f"anchor occurrence count must be an integer: {anchor!r}")
+    if occurrences < 1:
+        fail(f"anchor occurrence count must be positive: {anchor!r}")
+    return Path(parts[0]), occurrences, parts[2]
 
 
 def is_test_path(path: str) -> bool:
@@ -146,7 +146,7 @@ def validate_evidence(root: Path, evidence: Any, label: str, *, allow_zero: bool
         fail(f"{label}.anchors cannot exceed owner count")
     seen_anchor_paths: set[str] = set()
     for anchor in anchors:
-        rel_path, line, token = anchor_path(anchor)
+        rel_path, occurrences, token = anchor_path(anchor)
         rel = rel_path.as_posix()
         if rel in seen_anchor_paths:
             fail(f"{label} repeats an anchor owner file: {rel}")
@@ -154,9 +154,9 @@ def validate_evidence(root: Path, evidence: Any, label: str, *, allow_zero: bool
         path = root / rel_path
         if not path.is_file():
             fail(f"{label} anchor file is missing: {rel}")
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        if line > len(lines) or token not in lines[line - 1]:
-            fail(f"{label} anchor drift: {anchor}")
+        found = path.read_text(encoding="utf-8", errors="replace").count(token)
+        if found != occurrences:
+            fail(f"{label} anchor drift: {anchor} (found {found})")
     return count
 
 
