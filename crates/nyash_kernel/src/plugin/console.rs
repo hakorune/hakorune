@@ -36,10 +36,21 @@ macro_rules! emit_handle_logger {
     };
 }
 
+/// The one text writer to stdout. Generated code writes integers through C
+/// stdio, so its buffer goes out first and `print` order is kept.
+fn write_stdout_line(line: impl std::fmt::Display) {
+    extern "C" {
+        fn fflush(stream: *mut std::ffi::c_void) -> std::ffi::c_int;
+    }
+    // SAFETY: a null stream asks C to flush every output stream.
+    unsafe { fflush(std::ptr::null_mut()) };
+    println!("{}", line);
+}
+
 #[export_name = "nyash.console.log"]
 pub extern "C" fn nyash_console_log_export(ptr: *const i8) -> i64 {
     if let Some(text) = c_string_text(ptr) {
-        println!("{}", text);
+        write_stdout_line(text);
     }
     0
 }
@@ -54,10 +65,10 @@ pub extern "C" fn print(ptr: *const i8) -> i64 {
 #[export_name = "nyash.console.log_handle"]
 pub extern "C" fn nyash_console_log_handle(handle: i64) -> i64 {
     if let Some(text) = handle_to_text(handle) {
-        println!("{}", text);
+        write_stdout_line(text);
     } else {
         // Fallback: handle is an unboxed integer.
-        println!("{}", handle);
+        write_stdout_line(handle);
     }
     0
 }
