@@ -305,7 +305,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
          cleanup. A reserved (metadata-owned) slot never takes this plain
          scalar row in any role. */
       if (birth || lv4_birth_reserved(in, ins) ||
-          lv4_is(fn->function, "role", "root_unit") || faulted ||
+          hako_physical_unit_root(fn->function) || faulted ||
           lv4_slot(in, ins) < 0 || !value || value->kind != LV4_I64 ||
           !check ||
           (lv4_direct_layout(in, lv4_u(ins, "object_id")) && !lv4_is(check, "kind", "none")) ||

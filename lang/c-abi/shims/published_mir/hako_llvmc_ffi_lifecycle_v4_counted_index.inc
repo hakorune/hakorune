@@ -50,7 +50,7 @@ static int lv4_counted_index(const hako_lv4_input* in, hako_lv4_function_index* 
       if (!in->direct || in->dispatch || !placement || !hako_physical_direct_layout(layout) ||
           yyjson_arr_size(yyjson_obj_get(placement, "end")) != 1) return 0;
     }
-    if (!(lv4_is(fn->function, "role", "root_i64") || lv4_is(fn->function, "role", "root_unit") ||
+    if (!(lv4_is(fn->function, "role", "root_i64") || hako_physical_unit_root(fn->function) ||
           lv4_is(fn->function, "role", "ordinary_i64") ||
           lv4_is(fn->function, "role", "ordinary_bool") || lv4_is(fn->function, "role", "ordinary_unit"))) return 0;
     if (lv4_is(op, "kind", "counted_box_retain")) {

@@ -94,7 +94,7 @@ static int lv4_native_flow(yyjson_val* fn, size_t bi, const hako_lv4_state* inco
     for (size_t i = 0; i < count; i++) if (state[i]) return 0;
     active[bi] = 0;
     if (lv4_is(term, "op", "return_fault")) return faulted;
-    return !faulted && (lv4_is(fn, "role", "root_unit") ||
+    return !faulted && (hako_physical_unit_root(fn) ||
         lv4_type(fn, lv4_u(term, "value"), budget) == LV4_I64);
   }
   memcpy(normal, state, count * sizeof(*state));

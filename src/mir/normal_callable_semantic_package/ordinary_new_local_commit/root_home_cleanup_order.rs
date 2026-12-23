@@ -3,6 +3,7 @@
 #[path = "root_home/loop_carrier_order.rs"]
 mod loop_carrier_order;
 
+use crate::mir::resolved_control_flow::ProcessResultKindV1;
 use super::{
     freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, HomeLookupError,
     RootHomeExitProgress,
@@ -35,6 +36,9 @@ pub(crate) enum BodyEndValueV1 {
     Unit,
     /// A value the root computed before the body end and keeps across cleanup.
     Retained,
+    /// Unit, for a root whose source result cannot be a process result: the
+    /// root Faults with this kind once cleanup is done.
+    Unsupported(ProcessResultKindV1),
 }
 
 #[derive(Debug)]

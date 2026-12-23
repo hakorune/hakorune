@@ -499,7 +499,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     if (native || !hako_physical_exact_keys(operation, keys, 3) || !yyjson_is_arr(values) ||
         !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) ||
         !(hako_physical_string(yyjson_obj_get(function, "role"), "root_i64") ||
-          hako_physical_string(yyjson_obj_get(function, "role"), "root_unit")) ||
+          hako_physical_unit_root(function)) ||
         !hako_physical_u32(yyjson_obj_get(function, "entry"), &value) || value != block) return 0;
     for (size_t i = 0; i < yyjson_arr_size(values); i++)
       if (!yyjson_is_str(yyjson_arr_get(values, i))) return 0;
@@ -899,7 +899,7 @@ static int hako_physical_validate_instruction(yyjson_val* function, yyjson_val* 
         owned ? 3 : 2, checked ? "contract_site" : NULL) &&
       (!checked || (!owned && hako_physical_u64(checked, NULL))) &&
       (!owned || yyjson_is_obj(yyjson_obj_get(instruction, "result_origin"))) &&
-      (((native || !checked) && hako_physical_string(yyjson_obj_get(function, "role"), "root_unit") && yyjson_is_null(yyjson_obj_get(instruction, "value"))) ||
+      (((native || !checked) && hako_physical_unit_root(function) && yyjson_is_null(yyjson_obj_get(instruction, "value"))) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "root_i64") && hako_physical_u32(yyjson_obj_get(instruction, "value"), &a) && hako_physical_value_available_at(function, a, current_block, current_index)) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "birth_unit") && hako_physical_u32(yyjson_obj_get(instruction, "value"), &a) && hako_physical_value_available_at(function, a, current_block, current_index) && hako_physical_is_const_unit(function, a)) ||
        (hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_unit") &&

@@ -50,6 +50,7 @@ pub(super) fn admit_lifecycle_contract<'module>(
         view.retained_root_result()?,
         Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { .. }
             | crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::UnitReturn { .. }
+            | crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::UnsupportedReturn { .. }
             | crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::ObjectReturn { .. })
     );
     if let (Some(root), false) = (root_name, result_is_retained) {

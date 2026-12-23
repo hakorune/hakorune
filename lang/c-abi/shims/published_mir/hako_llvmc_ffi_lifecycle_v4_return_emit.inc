@@ -104,6 +104,15 @@ static int lv4_emit_return(FILE* f, const hako_lv4_input* in,
     if (hako_physical_object_result_role(fn) && !lv4_emit_object_return_outcome(f, in, fn, term, b)) return 0;
     fprintf(f, "  store i64 %%v%u, ptr %%out_i64, align 8\n  ret i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n", value);
   }
+  else if (lv4_is(fn, "role", "root_unsupported")) {
+    /* Evaluation and cleanup are done, and no earlier Fault reached here. */
+    fprintf(f,
+        "  %%record%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 %u, i64 0)\n"
+        "  %%record_ok%u = icmp eq i32 %%record%u, " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) "\n"
+        "  br i1 %%record_ok%u, label %%fault, label %%invalid\n",
+        b, NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1, (unsigned long long)in->result_site,
+        hako_physical_result_kind(fn), b, b, b);
+  }
   else if (lv4_is(fn, "role", "root_unit")) {
     fprintf(f,
         "  %%disposed%u = call i32 @\"nyash.fault.frame_dispose_v1\"(ptr %%frame)\n"

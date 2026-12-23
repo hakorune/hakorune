@@ -321,6 +321,23 @@ pub(crate) struct VerifiedImplicitVoidCompletionV1 {
     body_end: u32,
     cleanup: ResolvedCleanupObligationsV1,
     exit_contract: SealedFunctionExitContractV1,
+    /// The body's tail value has no process status.
+    unsupported_tail: Option<ProcessResultKindV1>,
+}
+
+/// A source entry result with no process status. The names are the
+/// specification's; the Fault 116 numbers are in the Fault ABI manifest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ProcessResultKindV1 {
+    String,
+}
+
+impl ProcessResultKindV1 {
+    pub(crate) const fn wire_name(self) -> &'static str {
+        match self {
+            Self::String => "String",
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -386,6 +403,23 @@ impl VerifiedFunctionCompletionV1 {
             Self::ImplicitVoid(row) => &mut row.cleanup,
         }
     }
+    /// The same fall-through completion with its tail value marked as having
+    /// no process status; a body which ends otherwise has no such tail.
+    pub(crate) fn with_unsupported_tail_v1(mut self, kind: ProcessResultKindV1) -> Option<Self> {
+        match &mut self {
+            Self::ImplicitVoid(contract) => contract.unsupported_tail = Some(kind),
+            _ => return None,
+        }
+        Some(self)
+    }
+
+    pub(crate) fn unsupported_tail_v1(&self) -> Option<ProcessResultKindV1> {
+        match self {
+            Self::ImplicitVoid(contract) => contract.unsupported_tail,
+            _ => None,
+        }
+    }
+
     pub(crate) fn cleanup(&self) -> &ResolvedCleanupObligationsV1 {
         match self {
             Self::ExplicitReturn(contract) => &contract.cleanup,
@@ -533,6 +567,7 @@ pub(crate) fn verify_function_completion_v1(
         }
         return Ok(VerifiedFunctionCompletionV1::ImplicitVoid(
             VerifiedImplicitVoidCompletionV1 {
+                unsupported_tail: None,
                 owner: input.owner(),
                 target_function,
                 body: body.site().clone(),

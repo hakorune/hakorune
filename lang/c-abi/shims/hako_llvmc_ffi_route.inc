@@ -275,6 +275,8 @@ static hako_llvmc_process_result hako_llvmc_read_process_result(yyjson_val* root
     if (strcmp(projection, "integer") == 0) return HAKO_PROCESS_RESULT_INTEGER;
     if (strcmp(projection, "bool") == 0) return HAKO_PROCESS_RESULT_BOOL;
     if (strcmp(projection, "float") == 0) return HAKO_PROCESS_RESULT_FLOAT;
+    if (strcmp(projection, "string") == 0) return HAKO_PROCESS_RESULT_STRING;
+    if (strcmp(projection, "array") == 0) return HAKO_PROCESS_RESULT_ARRAY;
   }
   return HAKO_PROCESS_RESULT_COMPAT;
 }

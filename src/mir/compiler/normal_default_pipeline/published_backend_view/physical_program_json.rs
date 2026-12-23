@@ -132,6 +132,9 @@ fn encode_program(
                 "entry": function.entry().0,
                 "blocks": blocks,
             });
+            if let Some(kind) = function.role().unsupported_result_kind() {
+                wire["result_kind"] = json!(kind);
+            }
             if let Some(result) = function.role().ordinary_result() {
                 call_transport::encode_result_support_v1(result, &mut wire)?;
             }

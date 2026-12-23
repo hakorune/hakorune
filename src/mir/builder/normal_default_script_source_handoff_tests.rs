@@ -228,11 +228,15 @@ fn assert_script_process_physical_results() {
     };
 
     for input in [None, Some(-1_i64), Some(0), Some(70), Some(255), Some(256)] {
-        // A literal tail ends the ledger's root; a local read stays on the
-        // Script route.
+        // A proven Integer tail ends the ledger's root; the held Array gives
+        // that root something to check, so it takes the stored V4 route. A
+        // negative literal is outside the proof and stays on the Script route.
         let source = input.map_or_else(
             || "void".to_string(),
-            |value| format!("local a = {value}\na"),
+            |value| {
+                let held = if value < 0 { "" } else { "local b = [1]\n" };
+                format!("{held}local a = {value}\na")
+            },
         );
         let source =
             crate::mir::test_support::callable_source(&source, ParserBuildConfig::default());
@@ -243,7 +247,6 @@ fn assert_script_process_physical_results() {
                 assert!(verification.is_ok());
                 let input = view.fit_input_v1().expect("Script Fit decided")?;
                 assert!(input.entry().births().is_empty());
-                assert!(input.diagnostic_sites().is_empty());
                 let json = crate::mir::emit_lifecycle_physical_abi_json(&input)?;
                 Ok(serde_json::from_str::<serde_json::Value>(&json).unwrap())
             })
@@ -252,12 +255,18 @@ fn assert_script_process_physical_results() {
             panic!("Script result {input:?} should use the stored V4 Fit");
         };
         let root = &physical["functions"][0];
-        let block = &root["blocks"][0];
-        let returned = &block["terminator"]["instruction"]["value"];
+        let blocks = root["blocks"].as_array().unwrap();
+        let returned = blocks.iter()
+            .map(|block| &block["terminator"]["instruction"])
+            .find(|row| row["op"] == "return")
+            .map(|row| &row["value"])
+            .expect("root return");
         if let Some(value) = input {
             assert_eq!(root["role"], "root_i64");
             // The returned value is a copy chain of the local's constant.
-            let rows = block["instructions"].as_array().unwrap();
+            let rows = blocks.iter()
+                .flat_map(|block| block["instructions"].as_array().unwrap())
+                .collect::<Vec<_>>();
             let mut current = returned.clone();
             while let Some(row) = rows.iter().find(|row| row["instruction"]["dst"] == current) {
                 if row["instruction"]["src"].is_null() {

@@ -6,6 +6,7 @@
 mod cleanup;
 pub(in crate::mir) use cleanup::NoDisplacedHomeV1;
 mod function_control;
+pub(crate) use function_control::ProcessResultKindV1;
 #[cfg(test)]
 pub(crate) use function_control::FunctionUnitOriginV1;
 

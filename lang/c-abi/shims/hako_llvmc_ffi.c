@@ -34,6 +34,7 @@
 #include "hako_aot_internal.h"
 #include "hako_json_v1.h"
 #include "yyjson.h"
+#include "../../../include/nyrt_fault_abi_values_v1.h"
 #if !defined(_WIN32)
 #include <dlfcn.h>
 #endif

@@ -108,6 +108,19 @@ pub(crate) fn program_value_is_integer_v1(
     })
 }
 
+/// Does the source alone fix the Program-body value at `index` as String?
+pub(crate) fn program_value_is_string_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    index: usize,
+) -> bool {
+    u32::try_from(index).is_ok_and(|index| {
+        let site = super::SourcePathV1::program_body()
+            .child(super::SourcePathSegmentV1::ProgramBody(index))
+            .expr();
+        operand_class_v1(input, &site) == Some(DynamicOperatorValueClassV1::String)
+    })
+}
+
 /// A fixed operand class from the source alone: a literal's own class, the
 /// declared or reaching-definition scalar class of a Local or formal, or the
 /// result class of the operation that defines that Local.

@@ -106,7 +106,7 @@ static int lv4_indexed_return(const hako_lv4_input* in,
       !lv4_birth_drop_provided(in, fn, state)) return 0;
   if (!lv4_state_empty(state, count)) return 0;
   if (lv4_is(term, "op", "return_fault")) return faulted;
-  if (lv4_is(fn->function, "role", "root_unit"))
+  if (hako_physical_unit_root(fn->function))
     return !faulted && yyjson_is_null(yyjson_obj_get(term, "value"));
   if (lv4_is(fn->function, "role", "ordinary_unit")) {
     yyjson_val* value = yyjson_obj_get(term, "value");

@@ -249,8 +249,8 @@ fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
 #[test]
 fn source_backed_print_producer_publishes_typed_builtin_row() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    // A String tail keeps the Script route and its typed builtin row.
-    let print_source = callable_source("print(42)\n\"s\"", ParserBuildConfig::default());
+    // A Float tail keeps the Script route and its typed builtin row.
+    let print_source = callable_source("print(42)\n1.5", ParserBuildConfig::default());
     let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             print_source,

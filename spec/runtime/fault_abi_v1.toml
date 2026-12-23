@@ -31,6 +31,13 @@ STRING_ALLOCATION_FAILED = 301
 STRING_TYPE_ERROR = 302
 DYNAMIC_INVOCATION = 400
 
+# detail 0 of UNSUPPORTED_PROCESS_RESULT: the source result's kind.
+[process_result_kinds]
+BOOL = 1
+FLOAT = 2
+STRING = 3
+ARRAY = 4
+
 [dynamic_tags]
 NULL = 0
 I64 = 1

@@ -520,7 +520,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
         /* An empty Array Home may move into a Dynamic slot on Normal from a
            root or ordinary function; Fault retains it for existing cleanup. */
         int root = lv4_is(fn->function, "role", "root_i64") ||
-            lv4_is(fn->function, "role", "root_unit");
+            hako_physical_unit_root(fn->function);
         hako_lv4_value* array_home = value ? lv4_owned_array_root(fn, value->id) : NULL;
         int array_value = value && lv4_birth_array_value(fn, value);
         int array_live = value && (lv4_owned_array_holder_live(fn, value->id, state) ||
