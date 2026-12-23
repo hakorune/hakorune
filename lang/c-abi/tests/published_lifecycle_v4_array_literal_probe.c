@@ -17,6 +17,50 @@ uint32_t test_append(void* frame, uint64_t site, int64_t array, const void* valu
   return real_append(frame, site, array, value);
 }
 
+uint32_t real_bool(void*, uint64_t, int64_t, uint32_t)
+    __asm__("__real_nyash.array.checked_append_bool_v1");
+uint32_t test_bool(void*, uint64_t, int64_t, uint32_t)
+    __asm__("__wrap_nyash.array.checked_append_bool_v1");
+uint32_t test_bool(void* frame, uint64_t site, int64_t array, uint32_t value) {
+#ifdef TEST_FAIL_BOOL
+  return nyrt_fault_record_static_v1(frame, 9403, site, 0, 0);
+#endif
+  return real_bool(frame, site, array, value);
+}
+
+uint32_t real_null(void*, uint64_t, int64_t)
+    __asm__("__real_nyash.array.checked_append_null_v1");
+uint32_t test_null(void*, uint64_t, int64_t)
+    __asm__("__wrap_nyash.array.checked_append_null_v1");
+uint32_t test_null(void* frame, uint64_t site, int64_t array) {
+#ifdef TEST_FAIL_NULL
+  return nyrt_fault_record_static_v1(frame, 9403, site, 0, 0);
+#endif
+  return real_null(frame, site, array);
+}
+
+uint32_t real_set_bool(void*, uint64_t, int64_t, int64_t, uint32_t)
+    __asm__("__real_nyash.array.checked_set_bool_v1");
+uint32_t test_set_bool(void*, uint64_t, int64_t, int64_t, uint32_t)
+    __asm__("__wrap_nyash.array.checked_set_bool_v1");
+uint32_t test_set_bool(void* frame, uint64_t site, int64_t array, int64_t index, uint32_t value) {
+#ifdef TEST_FAIL_SET_BOOL
+  return nyrt_fault_record_static_v1(frame, 9403, site, 0, 0);
+#endif
+  return real_set_bool(frame, site, array, index, value);
+}
+
+uint32_t real_set_null(void*, uint64_t, int64_t, int64_t)
+    __asm__("__real_nyash.array.checked_set_null_v1");
+uint32_t test_set_null(void*, uint64_t, int64_t, int64_t)
+    __asm__("__wrap_nyash.array.checked_set_null_v1");
+uint32_t test_set_null(void* frame, uint64_t site, int64_t array, int64_t index) {
+#ifdef TEST_FAIL_SET_NULL
+  return nyrt_fault_record_static_v1(frame, 9403, site, 0, 0);
+#endif
+  return real_set_null(frame, site, array, index);
+}
+
 void __real_nyrt_handle_release_h(int64_t);
 void __wrap_nyrt_handle_release_h(int64_t handle) {
   fprintf(stderr, "RELEASE\n");

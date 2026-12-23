@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A Text Array literal releases once on every path; Text never shares it with I64."""
+"""An Array literal of Text, I64, Bool and null releases once on every path."""
 import json
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ from published_lifecycle_v4_materialization_test import block, invoke
 from published_lifecycle_v4_test_support import ARCHIVE, TESTS, env, checked, release_driver, run
 
 
-def literal(second, through_copy=False, first_element='p'):
+def literal(second, through_copy=False, first_element='p', set_index=None):
     """`[first_element, second]`, then print element 1."""
     data = graph(first_element, 1)
     blocks = data['functions'][0]['blocks']
@@ -24,9 +24,17 @@ def literal(second, through_copy=False, first_element='p'):
     append = {'kind': 'array_append', 'array': array, 'site': 11}
     if isinstance(second, str):
         append.update(representation='text', value={'kind': 'static_text', 'utf8': second})
+    elif second is None or isinstance(second, bool):
+        append.update(representation='null' if second is None else 'bool', value=9)
+        rows.append({'op': 'const_null', 'dst': 9} if second is None
+                    else {'op': 'const_bool', 'dst': 9, 'value': second})
     else:
         append.update(representation='i64', value=9)
         rows.append({'op': 'const_i64', 'dst': 9, 'value': second})
+    if set_index is not None:
+        # The second write replaces (or appends at) a written index instead.
+        append.update(kind='array_indexed_write', action='set', index=10)
+        rows.append({'op': 'const_i64', 'dst': 10, 'value': set_index})
     extra = [invoke(25, rows, append, 3, 26), invoke(26, [], release(12), 27, 28),
              jump(27, 90), jump(28, 90)]
     for row in extra:
@@ -54,6 +62,10 @@ def main():
             checked([driver, source, obj], env=runtime)
             checked(['cc', *defines, obj, probe, ARCHIVE,
                      '-Wl,--wrap=nyash.array.checked_append_text_v1', '-Wl,--wrap=nyrt_handle_release_h',
+                     '-Wl,--wrap=nyash.array.checked_append_bool_v1',
+                     '-Wl,--wrap=nyash.array.checked_append_null_v1',
+                     '-Wl,--wrap=nyash.array.checked_set_bool_v1',
+                     '-Wl,--wrap=nyash.array.checked_set_null_v1',
                      '-lpthread', '-ldl', '-lm', '-o', exe])
             return run([exe], env=runtime, timeout=20)
 
@@ -70,14 +82,32 @@ def main():
             assert (actual.returncode, actual.stdout) == (70, ''), (child, actual)
             assert actual.stderr.count('RELEASE') == 1 and 'reason=9403' in actual.stderr, actual
             print(f'element {child} Fault PASS')
-        for label, data in (('Text and I64', literal(9)),
-                            ('Text and I64 through a copy', literal(9, through_copy=True))):
-            source, obj = work / 'invalid.json', work / 'invalid.o'
-            source.write_text(json.dumps(data))
-            actual = run([driver, source, obj], env=runtime)
-            assert actual.returncode == 1 and 'freeze:contract' in actual.stderr, (label, actual)
-            assert not obj.exists(), label
-            print(label, 'PASS', actual.stderr.strip().splitlines()[-1][:160])
+        for label, second, printed, fail in (('I64', 9, '9', None), ('Bool', True, 'true', 'BOOL'),
+                                            ('null', None, 'null', 'NULL')):
+            actual = build(literal(second))
+            assert (actual.returncode, actual.stdout) == (0, printed + '\n'), (label, actual)
+            assert actual.stderr.count('RELEASE') == 1, (label, actual)
+            if fail:
+                actual = build(literal(second), [f'-DTEST_FAIL_{fail}=1'])
+                assert (actual.returncode, actual.stdout) == (70, ''), (label, actual)
+                assert actual.stderr.count('RELEASE') == 1 and 'reason=9403' in actual.stderr, actual
+            print(f'Text then {label} PASS')
+        for label, value, printed, fail in (('Bool', False, 'false', 'BOOL'), ('null', None, 'null', 'NULL')):
+            actual = build(literal(value, set_index=1))
+            assert (actual.returncode, actual.stdout) == (0, printed + '\n'), (label, actual)
+            assert actual.stderr.count('RELEASE') == 1, (label, actual)
+            for defines, index in (([f'-DTEST_FAIL_SET_{fail}=1'], 1), ([], 5)):
+                actual = build(literal(value, set_index=index), defines)
+                assert (actual.returncode, actual.stdout) == (70, ''), (label, index, actual)
+                assert actual.stderr.count('RELEASE') == 1, (label, index, actual)
+            print(f'set {label} and its Faults PASS')
+        # A mixed Array reached through a copy has no slot class and is refused.
+        source, obj = work / 'invalid.json', work / 'invalid.o'
+        source.write_text(json.dumps(literal(9, through_copy=True)))
+        actual = run([driver, source, obj], env=runtime)
+        assert actual.returncode == 1 and 'freeze:contract' in actual.stderr, actual
+        assert not obj.exists()
+        print('mixed through a copy PASS', actual.stderr.strip().splitlines()[-1][:160])
 
 
 if __name__ == '__main__':
