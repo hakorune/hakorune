@@ -25,6 +25,8 @@ use enum_declaration_completion::lower_direct_enum_declaration_runtime_completio
 
 pub(super) struct NormalScriptRuntimeBlockPortV1<'port, Port> {
     rows: std::vec::IntoIter<PreparedNormalScriptRuntimeInputV1>,
+    /// The last row is the Script's tail expression.
+    tail_is_result: bool,
     port: &'port mut Port,
 }
 
@@ -34,10 +36,12 @@ where
 {
     pub(super) fn new(
         rows: Box<[PreparedNormalScriptRuntimeInputV1]>,
+        tail_is_result: bool,
         port: &'port mut Port,
     ) -> Self {
         Self {
             rows: rows.into_vec().into_iter(),
+            tail_is_result,
             port,
         }
     }
@@ -120,7 +124,8 @@ where
             }
         }?;
         if self.rows.len() == 0 {
-            self.port.close_script_runtime_body_v1(builder)?;
+            let result = self.tail_is_result.then_some(value);
+            self.port.close_script_runtime_body_v1(builder, result)?;
         }
         Ok(value)
     }

@@ -6,8 +6,8 @@ use crate::mir::builder::normal_callable_binding_materialization_port::{
 
 
 impl RootCallableCapturePortV1 for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_> {
-    fn close_script_runtime_body_v1(&mut self, builder: &mut MirBuilder) -> Result<(), String> {
-        self.close_covered_script_body_v1(builder)
+    fn close_script_runtime_body_v1(&mut self, builder: &mut MirBuilder, tail: Option<ValueId>) -> Result<(), String> {
+        self.close_covered_script_body_v1(builder, tail)
     }
 
     fn lower_script_body_v1(
@@ -281,12 +281,13 @@ impl NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_> {
     pub(in crate::mir::builder) fn close_covered_script_body_v1(
         &mut self,
         builder: &mut MirBuilder,
+        tail: Option<ValueId>,
     ) -> Result<(), String> {
         if builder.is_current_block_terminated() {
             return Ok(());
         }
         match self.inner.prepare_implicit_callable_end_v1()? {
-            Some(end) => end.emit_program_body_end_v1(builder),
+            Some(end) => end.emit_program_body_end_v1(builder, tail),
             None => Ok(()),
         }
     }

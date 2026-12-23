@@ -56,7 +56,7 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
                 // A local computed from another stays on the Script route.
                 "local a = 10\nlocal b = a + 1"
             } else {
-                "local a = 10\n30"
+                "local a = 10\nlocal b = a + 1\n30"
             });
             let key = completed.root_validation.key().unwrap().to_owned();
             let error = check(completed, artifact, |module| {
@@ -190,7 +190,7 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
 
         // A body with nothing to settle and no tail value is the ledger's
         // root: it seals as a callable root, not as a Script result.
-        for source in ["local a = 1", "local a = null"] {
+        for source in ["local a = 1", "local a = null", "30"] {
             let handoff = check(completed(source), artifact, |_| {}).unwrap().unwrap();
             assert!(matches!(handoff, FinalizedRootHandoffV1::Callable { .. }), "{source}");
             assert!(handoff.births().unwrap().is_empty());
@@ -200,7 +200,7 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
             ("void", Unit, true),
             ("local a = void\na", Unit, true),
             ("local a = null\na", Outside, true),
-            ("30", I64, true),
+            ("local a = 10\nlocal b = a + 1\n30", I64, true),
             ("null", Outside, true),
         ] {
             let mut script = completed(source);
@@ -228,7 +228,12 @@ fn assert_script_process_physical_results() {
     };
 
     for input in [None, Some(-1_i64), Some(0), Some(70), Some(255), Some(256)] {
-        let source = input.map_or_else(|| "void".to_string(), |value| value.to_string());
+        // A literal tail ends the ledger's root; a local read stays on the
+        // Script route.
+        let source = input.map_or_else(
+            || "void".to_string(),
+            |value| format!("local a = {value}\na"),
+        );
         let source =
             crate::mir::test_support::callable_source(&source, ParserBuildConfig::default());
         let request =
@@ -251,9 +256,18 @@ fn assert_script_process_physical_results() {
         let returned = &block["terminator"]["instruction"]["value"];
         if let Some(value) = input {
             assert_eq!(root["role"], "root_i64");
+            // The returned value is a copy chain of the local's constant.
+            let rows = block["instructions"].as_array().unwrap();
+            let mut current = returned.clone();
+            while let Some(row) = rows.iter().find(|row| row["instruction"]["dst"] == current) {
+                if row["instruction"]["src"].is_null() {
+                    break;
+                }
+                current = row["instruction"]["src"].clone();
+            }
             assert!(
-                block["instructions"].as_array().unwrap().iter().any(|row| {
-                    row["instruction"]["dst"] == *returned && row["instruction"]["value"] == value
+                rows.iter().any(|row| {
+                    row["instruction"]["dst"] == current && row["instruction"]["value"] == value
                 }),
                 "{physical}"
             );

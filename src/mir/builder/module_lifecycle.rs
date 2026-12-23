@@ -59,10 +59,12 @@ pub(in crate::mir::builder) trait RootCallableCapturePortV1:
     RawBoxMethodChildPortV1 + RawAstChildLoweringPortV1
 {
     /// Called after the last Script runtime statement, inside the program
-    /// block. Only a covered Script root ends its body here.
+    /// block. Only a covered Script root ends its body here, with its tail
+    /// value when the tail is an expression.
     fn close_script_runtime_body_v1(
         &mut self,
         _builder: &mut super::MirBuilder,
+        _tail: Option<ValueId>,
     ) -> Result<(), String> {
         Ok(())
     }

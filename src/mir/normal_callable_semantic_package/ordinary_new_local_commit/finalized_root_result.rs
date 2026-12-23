@@ -119,11 +119,18 @@ impl FinalizedRootSourceHandoffV1 {
                 Some(_) => return Ok(None),
             }
         }
-        // A body that falls off its end returns Unit from the same exit.
+        // A body that falls off its end returns from that exit: Unit, or the
+        // Integer value the root kept for it (a Script's tail).
         if self.terminals.is_empty()
             && self.ledger.implicit_unit_completion_source_v1(self.owner)?.is_some()
         {
-            return Ok(Some(FinalizedRootResultAbiV1::UnitReturn { owner: self.owner }));
+            let owner = self.owner;
+            let retained = matches!(
+                self.ledger.root_exits.borrow().get(&(owner, crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1::ImplicitBodyEnd)),
+                Some(RootHomeExitProgress::Finalized(order) | RootHomeExitProgress::Emitted { order, .. })
+                    if matches!(order.body_end_value, Some((_, _, super::BodyEndValueV1::Retained))));
+            return Ok(Some(if retained { FinalizedRootResultAbiV1::I64Return { owner } }
+                else { FinalizedRootResultAbiV1::UnitReturn { owner } }));
         }
         Ok(abi)
     }

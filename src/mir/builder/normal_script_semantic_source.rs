@@ -147,7 +147,7 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
     /// The Script root's Home walk with no declaration context.
     pub(super) fn home_walk_v1(
         &self,
-    ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
+    ) -> Result<Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String>, String> {
         self.core.home_walk_v1(&mut |_, _| Ok(None))
     }
 

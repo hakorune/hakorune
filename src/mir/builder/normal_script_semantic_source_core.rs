@@ -112,7 +112,8 @@ impl ScriptSemanticSourceCoreV1<'_> {
             Option<crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1>,
             String,
         >,
-    ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
+    ) -> Result<Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String>, String> {
+        use crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1 as Refusal;
         use crate::mir::resolved_semantics::home_new_prefix::{
             LocalFieldReadDemandV1, LocalFieldReadRequestV1,
         };
@@ -129,8 +130,17 @@ impl ScriptSemanticSourceCoreV1<'_> {
             actuals,
             &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
         )?
-        .map(|(completion, ..)| completion)
-        .map_err(|error| format!("{}: {error:?}", refuse("unverified")))
+        .map(|(completion, ..)| Ok(completion))
+        .or_else(|error| {
+            let message = format!("{}: {error:?}", refuse("unverified"));
+            match error {
+                // Source shapes the walk has not moved: the caller decides.
+                Refusal::NonTerminalReturn { .. }
+                | Refusal::UnsupportedExitCardinality(_)
+                | Refusal::UnsupportedExitSite(_) => Ok(Err(message)),
+                _ => Err(message),
+            }
+        })
     }
 
     /// The same walk with each Array local's holder from the append-only
@@ -163,7 +173,7 @@ impl ScriptSemanticSourceCoreV1<'_> {
                 .cloned()
                 .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
             _ => None,
-        }))
+        }))?
     }
 }
 

@@ -269,15 +269,15 @@ impl MirBuilder {
                         }
                         NormalCallableSemanticPackageMode::Compatibility(_) => None,
                     };
-                    let statement_tail = matches!(
-                        work.terminal,
-                        ProgramRootTerminalScheduleV1::ScriptRuntime(ScriptTailV1::Statement)
-                    );
+                    let tail = match work.terminal {
+                        ProgramRootTerminalScheduleV1::ScriptRuntime(tail) => Some(tail),
+                        _ => None,
+                    };
                     port.with_script_semantic_source_v1(
                         self,
                         source,
                         ledger,
-                        statement_tail,
+                        tail,
                         |builder, port| {
                             builder.lower_prepared_program_root_with_callable_mode_v1(
                                 work,
@@ -390,7 +390,7 @@ impl MirBuilder {
                     declaration_facts,
                     &mut loan,
                 )?;
-                loan.close_covered_script_body_v1(self)?;
+                loan.close_covered_script_body_v1(self, None)?;
                 loan.complete()?;
                 Ok(result)
             }
@@ -554,7 +554,7 @@ impl MirBuilder {
                         PreparedProgramRootRuntimeWorkV1::SelectedNormal(rows),
                     ) => drive_legacy_block_with_result_v1(
                         self,
-                        &mut NormalScriptRuntimeBlockPortV1::new(rows, callables),
+                        &mut NormalScriptRuntimeBlockPortV1::new(rows, tail.result_index().is_some(), callables),
                         tail.result_index(),
                         legacy_block_value_v1,
                     ),

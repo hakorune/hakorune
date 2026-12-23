@@ -249,8 +249,8 @@ fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
 #[test]
 fn source_backed_print_producer_publishes_typed_builtin_row() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    // A tail value keeps the Script route and its typed builtin row.
-    let print_source = callable_source("print(42)\n30", ParserBuildConfig::default());
+    // A String tail keeps the Script route and its typed builtin row.
+    let print_source = callable_source("print(42)\n\"s\"", ParserBuildConfig::default());
     let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             print_source,
@@ -363,6 +363,29 @@ fn source_backed_covered_script_print_is_a_lifecycle_output() {
         .filter(|row| matches!(row, crate::mir::MirInstruction::Call(_)))
         .count();
     assert_eq!((outputs, calls), (1, 0));
+}
+
+/// A covered Script ends its body with the value of an Integer tail; any
+/// other tail keeps the Script state, which prints by call.
+#[test]
+fn source_backed_covered_script_returns_its_integer_tail() {
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    for (text, covered) in [("print(42)\n7", true), ("print(42)\n\"s\"", false)] {
+        let completed = session()
+            .complete_normal_default_program_root_catalog_lifecycle(
+                callable_source(text, ParserBuildConfig::default()),
+                CallableMainMaterializationPolicyV1::Omitted,
+                NormalRuntimeInputSnapshotV1::empty(),
+            )
+            .expect("Script tail must lower");
+        let (_, module, _) = completed.into_parts();
+        let rows = module.functions.values().flat_map(|function| function.blocks.values());
+        let checked = rows.clone()
+            .any(|block| matches!(block.terminator, Some(crate::mir::MirInstruction::Invoke { .. })));
+        let calls = rows.flat_map(|block| block.all_instructions())
+            .any(|row| matches!(row, crate::mir::MirInstruction::Call(_)));
+        assert_eq!((checked, calls), (covered, !covered), "{text}");
+    }
 }
 
 #[test]
