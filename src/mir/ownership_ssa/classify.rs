@@ -179,6 +179,7 @@ pub(super) fn classify(
                                 MirInstruction::Const {
                                     value: crate::mir::ConstValue::Integer(_)
                                         | crate::mir::ConstValue::Bool(_)
+                                        | crate::mir::ConstValue::Float(_)
                                         | crate::mir::ConstValue::Void
                                         | crate::mir::ConstValue::Null
                                         // Static literal bytes; nothing is allocated.

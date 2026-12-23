@@ -389,7 +389,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 for (ordinal, (_, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
                     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
                     let expected_value = match (row.source.literal_static_text_v1(ordinal), value) {
-                        (None, Value::Scalar(_) | Value::Bool(_) | Value::Null(_)) => true,
+                        (None, Value::Scalar(_) | Value::Bool(_) | Value::Null(_) | Value::F64(_)) => true,
                         (Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
                         _ => false,
                     };

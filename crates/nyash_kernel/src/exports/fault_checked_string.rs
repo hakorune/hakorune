@@ -1,7 +1,7 @@
 //! Checked expression String ABI. The compiler owns source permissions and the
 //! Normal/Fault acquisition order; the existing lease owner owns exact End.
 use hakorune_runtime::abi::fault_abi_v1::{
-    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1, NYRT_DYNAMIC_TAG_F64_V1,
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
     NYRT_DYNAMIC_TAG_HANDLE_V1,
@@ -69,7 +69,9 @@ unsafe fn operand_with_max_tag<'a>(value: *const Operand, max_tag: u32) -> Resul
         return Err(Status::InvalidContract);
     }
     let value = unsafe { &*value };
-    if (value.kind == TAGGED_DYNAMIC && value.reserved > max_tag)
+    // F64 sits above the typed-store borrow, which `max_tag` keeps out.
+    if (value.kind == TAGGED_DYNAMIC && value.reserved > max_tag
+            && value.reserved != NYRT_DYNAMIC_TAG_F64_V1)
         || (value.kind != TAGGED_DYNAMIC && value.reserved != 0) {
         return Err(Status::InvalidContract);
     }
@@ -102,6 +104,7 @@ fn tagged_integer(tag: u32, payload: u64) -> Result<i64, IntegerOperandFailure> 
         NYRT_DYNAMIC_TAG_NULL_V1 if payload == 0 => Err(IntegerOperandFailure::TypeError),
         NYRT_DYNAMIC_TAG_BOOL_V1 if payload <= 1 => Err(IntegerOperandFailure::TypeError),
         NYRT_DYNAMIC_TAG_HANDLE_V1 if payload != 0 => Err(IntegerOperandFailure::TypeError),
+        NYRT_DYNAMIC_TAG_F64_V1 => Err(IntegerOperandFailure::TypeError),
         _ => Err(IntegerOperandFailure::InvalidContract),
     }
 }
@@ -162,6 +165,8 @@ unsafe fn dynamic_text(value: &Operand) -> Result<String, DynamicDisplayFailure>
         NYRT_DYNAMIC_TAG_I64_V1 => display_string_add_value(DisplayValue::Integer(value.integer)),
         NYRT_DYNAMIC_TAG_BOOL_V1 if value.integer == 0 || value.integer == 1 =>
             display_string_add_value(DisplayValue::Bool(value.integer == 1)),
+        NYRT_DYNAMIC_TAG_F64_V1 =>
+            display_string_add_value(DisplayValue::Float(f64::from_bits(value.integer as u64))),
         NYRT_DYNAMIC_TAG_HANDLE_V1 => {
             if value.integer == 0 { return Err(DynamicDisplayFailure::InvalidContract); }
             if hakorune_runtime::runtime::weak_handles::is_weak_handle(value.integer) {
@@ -195,8 +200,9 @@ unsafe fn text(value: &Operand) -> Result<String, Status> {
 /// one borrow and shown by the runtime display table, missing as `null`. Any
 /// other carrier payload is refused before output. `text()` stays Text-only.
 unsafe fn display(value: &Operand) -> Result<String, Status> {
-    // A Bool scalar arrives as the tagged spelling the String Add already uses.
-    if value.kind == TAGGED_DYNAMIC && value.reserved == NYRT_DYNAMIC_TAG_BOOL_V1 {
+    // A Bool or Float scalar arrives as the tagged spelling the String Add already uses.
+    if value.kind == TAGGED_DYNAMIC
+        && matches!(value.reserved, NYRT_DYNAMIC_TAG_BOOL_V1 | NYRT_DYNAMIC_TAG_F64_V1) {
         return unsafe { dynamic_text(value) }.map_err(|_| Status::InvalidContract);
     }
     if value.kind != DYNAMIC_CARRIER {
@@ -210,6 +216,7 @@ unsafe fn display(value: &Operand) -> Result<String, Status> {
         Ok(Borrow::Text(text)) => return Ok(text.as_str().to_owned()),
         Ok(Borrow::Integer(value)) => StringAddDisplayValue::Integer(value),
         Ok(Borrow::Bool(value)) => StringAddDisplayValue::Bool(value),
+        Ok(Borrow::Float(value)) => StringAddDisplayValue::Float(value),
         Ok(Borrow::Unsupported) | Err(_) => return Err(Status::InvalidContract),
     };
     display_string_add_value(shown).map_err(|_| Status::InvalidContract)
@@ -238,6 +245,9 @@ pub unsafe extern "C" fn compare(storage: *mut c_void, site: u64, op: u32,
     let frame = match unsafe { FaultFrame::borrow_mut(storage) } { Ok(v) => v, Err(s) => return s as u32 };
     let left = match unsafe { comparable(left) } { Ok(v) => v, Err(status) => return status };
     let right = match unsafe { comparable(right) } { Ok(v) => v, Err(status) => return status };
+    if matches!(left, Comparable::Float) || matches!(right, Comparable::Float) {
+        return fault(frame, site, TYPE_ERROR);
+    }
     let both_null = matches!((&left, &right), (Comparable::Null, Comparable::Null));
     let descriptors = [left.text_descriptor(), right.text_descriptor()];
     // Two carriers outside the finite kinds contradict the source proof:
@@ -268,13 +278,15 @@ enum Comparable {
     Scalar((bool, i64)),
     /// A carrier of any other kind.
     Unsupported,
+    /// Float comparison is not implemented on this route yet (types.md 4).
+    Float,
     Other,
 }
 impl Comparable {
     fn text_descriptor(&self) -> Option<Operand> {
         match self {
             Self::Text(value) => Some(*value),
-            Self::Null | Self::Scalar(_) | Self::Unsupported | Self::Other => None,
+            Self::Null | Self::Scalar(_) | Self::Float | Self::Unsupported | Self::Other => None,
         }
     }
 }
@@ -307,6 +319,9 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
             Err(IntegerOperandFailure::TypeError) if descriptor.reserved == NYRT_DYNAMIC_TAG_NULL_V1 => return Ok(Comparable::Null),
             _ => {}
         }
+        if descriptor.reserved == NYRT_DYNAMIC_TAG_F64_V1 {
+            return Ok(Comparable::Float);
+        }
         if descriptor.reserved == NYRT_DYNAMIC_TAG_HANDLE_V1 {
             let handle = descriptor.integer as u64;
             let live = if hakorune_runtime::runtime::weak_handles::is_weak_handle(descriptor.integer) {
@@ -328,6 +343,7 @@ unsafe fn comparable(value: *const Operand) -> Result<Comparable, u32> {
         Ok(DynamicCarrierBorrowV1::Text(_)) => Ok(Comparable::Text(*descriptor)),
         Ok(DynamicCarrierBorrowV1::Integer(value)) => Ok(Comparable::Scalar((false, value))),
         Ok(DynamicCarrierBorrowV1::Bool(value)) => Ok(Comparable::Scalar((true, value.into()))),
+        Ok(DynamicCarrierBorrowV1::Float(_)) => Ok(Comparable::Float),
         Ok(DynamicCarrierBorrowV1::Unsupported) => Ok(Comparable::Unsupported),
         Err(_) => Err(Status::InvalidContract as u32),
     }
@@ -501,7 +517,7 @@ pub unsafe extern "C" fn materialize(storage: *mut c_void, site: u64, value: *co
         // The caller unwraps a Text borrow to its original descriptor.
         // Validate the remaining Dynamic tags before reporting a type fault.
         return match unsafe { comparable(value) } {
-            Ok(Comparable::Null | Comparable::Scalar(_) | Comparable::Unsupported | Comparable::Other) =>
+            Ok(Comparable::Null | Comparable::Scalar(_) | Comparable::Float | Comparable::Unsupported | Comparable::Other) =>
                 fault(frame, site, TYPE_ERROR),
             Ok(Comparable::Text(_)) => Status::InvalidContract as u32,
             Err(status) => status,

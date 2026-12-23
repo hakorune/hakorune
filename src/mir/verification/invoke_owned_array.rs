@@ -156,7 +156,8 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 .and_then(InvokeOperation::counted_container_new_target) == Some(CountedBoxTargetV1::Array);
             // A plain scalar element of a direct counted local joins the counted
             // walk; other scalar writes keep their own (field) checks.
-            if matches!(value, WriteValue::Scalar(_) | WriteValue::Bool(_) | WriteValue::Null(_)) && !direct {
+            if matches!(value, WriteValue::Scalar(_) | WriteValue::Bool(_) | WriteValue::Null(_)
+                | WriteValue::F64(_)) && !direct {
                 continue;
             }
             let raw = if direct {

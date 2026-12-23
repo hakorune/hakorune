@@ -342,6 +342,8 @@ impl EmittedOwnedArrayAppendV1 {
                     | EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(actual)) if actual == expected),
                 (Value::Null(expected), false, Some(Scalar::Null)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Null(actual) if actual == expected),
+                (Value::F64(expected), false, Some(Scalar::Float)) =>
+                    matches!(evaluated, EvaluatedExpressionValueV1::Float(actual) if actual == expected),
                 (Value::DynamicCarrier(expected), true, None) =>
                     matches!(carrier(evaluated.as_operand()?), Operand::DynamicCarrier(actual) if actual == *expected),
                 (Value::Scalar(expected), false, Some(Scalar::Integer)) =>

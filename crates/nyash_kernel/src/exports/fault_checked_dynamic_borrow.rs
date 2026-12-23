@@ -1,6 +1,6 @@
 //! Synchronous caller-owned carrier borrow for the original tagged formal ABI.
 use hakorune_runtime::abi::fault_abi_v1::{
-    NYRT_DYNAMIC_TAG_NULL_V1,
+    NYRT_DYNAMIC_TAG_NULL_V1, NYRT_DYNAMIC_TAG_F64_V1,
     NYRT_DYNAMIC_TAG_I64_V1,
     NYRT_DYNAMIC_TAG_BOOL_V1,
 };
@@ -38,6 +38,7 @@ pub unsafe extern "C" fn borrow_tagged(
         Ok(Borrow::Null) => (NYRT_DYNAMIC_TAG_NULL_V1, 0),
         Ok(Borrow::Integer(value)) => (NYRT_DYNAMIC_TAG_I64_V1, value as u64),
         Ok(Borrow::Bool(value)) => (NYRT_DYNAMIC_TAG_BOOL_V1, u64::from(value)),
+        Ok(Borrow::Float(value)) => (NYRT_DYNAMIC_TAG_F64_V1, value.to_bits()),
         Ok(Borrow::Text(_)) => {
             unsafe { text.write(TextOperand::borrow_carrier(raw)) };
             (BORROWED_TEXT_TAG, text.addr() as u64)

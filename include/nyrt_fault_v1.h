@@ -344,6 +344,8 @@ uint32_t nyrt_array_checked_set_bool_v1(void *, uint64_t, int64_t, int64_t, uint
     __asm__("nyash.array.checked_set_bool_v1");
 uint32_t nyrt_array_checked_set_null_v1(void *, uint64_t, int64_t, int64_t)
     __asm__("nyash.array.checked_set_null_v1");
+uint32_t nyrt_array_checked_set_f64_v1(void *, uint64_t, int64_t, int64_t, double)
+    __asm__("nyash.array.checked_set_f64_v1");
 uint32_t nyrt_array_checked_append_f64_v1(void *, uint64_t, int64_t, double)
     __asm__("nyash.array.checked_append_f64_v1");
 /* Strict Static/Owned Text operand; copies into the Array without consuming

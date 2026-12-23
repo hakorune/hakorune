@@ -590,6 +590,21 @@ numeric `+ - * / %`; it is implemented by FL-2.
 - Bool and String are never converted to a number, and a Float is never
   truncated implicitly into an Integer position.
 
+A Float can be carried without computing with it. A literal, a local and an
+Array element keep their kind, `print` and String addition show the display
+text, and a condition reads the truth of an element. Current behaviour of a
+Float read from an Array element (`a.get(i)`):
+
+| Operation | Outcome |
+| --- | --- |
+| `print`, `"s" + element` | the display text |
+| `if element`, `not`, `and`, `or` | false for `0.0` and `-0.0`, otherwise true |
+| `element == 1` (an exact Integer) | exact comparison |
+| `element == null` | false |
+| `element == "1"` or `== true` | runtime TypeError |
+| `element + 1`, `element + element` | runtime TypeError |
+| `element == 1.5` (a Float literal) | refused |
+
 Until FL-2, no EXE route computes with a Float: a program whose finished MIR
 has an arithmetic, comparison or unary operation with a Float operand is
 refused before any physical output, object or EXE with `[freeze:contract][float-execution/unsupported]`, naming the

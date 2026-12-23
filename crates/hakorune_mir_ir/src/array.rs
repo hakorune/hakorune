@@ -131,6 +131,8 @@ pub enum ArrayElementWriteValueV1 {
     /// A Bool or a missing value: the slot keeps its kind, never an integer.
     Bool(ValueId),
     Null(ValueId),
+    /// A Float: the slot keeps the double, never an integer.
+    F64(ValueId),
 }
 impl serde::Serialize for ArrayElementWriteValueV1 {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -141,11 +143,15 @@ impl serde::Serialize for ArrayElementWriteValueV1 {
                 &StringInvokeOperand::DynamicCarrier(*value),
                 serializer,
             ),
-            // Tagged, so that no reader takes either for a plain integer.
-            Self::Bool(value) | Self::Null(value) => {
+            // Tagged, so that no reader takes any for a plain integer.
+            Self::Bool(value) | Self::Null(value) | Self::F64(value) => {
                 use serde::ser::SerializeMap;
                 let mut map = serializer.serialize_map(Some(2))?;
-                map.serialize_entry("kind", if matches!(self, Self::Bool(_)) { "bool" } else { "null" })?;
+                map.serialize_entry("kind", match self {
+                    Self::Bool(_) => "bool",
+                    Self::F64(_) => "f64",
+                    _ => "null",
+                })?;
                 map.serialize_entry("value", &value.as_u32())?;
                 map.end()
             }
@@ -156,19 +162,22 @@ impl ArrayElementWriteValueV1 {
     pub fn scalar(&self) -> Option<ValueId> {
         match self {
             Self::Scalar(value) => Some(*value),
-            Self::Text(_) | Self::DynamicCarrier(_) | Self::Bool(_) | Self::Null(_) => None,
+            Self::Text(_) | Self::DynamicCarrier(_) | Self::Bool(_) | Self::Null(_)
+            | Self::F64(_) => None,
         }
     }
     pub fn used_values(&self) -> std::option::IntoIter<ValueId> {
         match self {
-            Self::Scalar(value) | Self::DynamicCarrier(value) | Self::Bool(value) | Self::Null(value) => Some(*value),
+            Self::Scalar(value) | Self::DynamicCarrier(value) | Self::Bool(value) | Self::Null(value)
+            | Self::F64(value) => Some(*value),
             Self::Text(operand) => operand.value(),
         }
         .into_iter()
     }
     pub fn rewrite_values(&mut self, rewrite: impl FnMut(&mut ValueId)) {
         match self {
-            Self::Scalar(value) | Self::DynamicCarrier(value) | Self::Bool(value) | Self::Null(value) => {
+            Self::Scalar(value) | Self::DynamicCarrier(value) | Self::Bool(value) | Self::Null(value)
+            | Self::F64(value) => {
                 let mut rewrite = rewrite;
                 rewrite(value);
             }
@@ -183,7 +192,7 @@ impl ArrayElementWriteValueV1 {
     ) -> bool {
         match self {
             Self::Scalar(_) => kind.accepts_index(index),
-            Self::Bool(_) | Self::Null(_) => kind != ArrayElementWriteKind::Insert && kind.accepts_index(index),
+            Self::Bool(_) | Self::Null(_) | Self::F64(_) => kind != ArrayElementWriteKind::Insert && kind.accepts_index(index),
             Self::DynamicCarrier(_) => {
                 borrowing_write(kind, producer) && kind.accepts_index(index)
             }

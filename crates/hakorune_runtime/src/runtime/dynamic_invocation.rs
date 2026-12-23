@@ -7,7 +7,7 @@
 
 use crate::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
 use crate::boxes::string_ops;
-use crate::boxes::NullBox;
+use crate::boxes::{FloatBox, NullBox};
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::num::NonZeroU64;
@@ -37,6 +37,7 @@ pub enum DynamicCarrierBorrowV1 {
     Null,
     Integer(i64),
     Bool(bool),
+    Float(f64),
     Text(DynamicCarrierTextBorrowV1),
     Unsupported,
 }
@@ -72,6 +73,7 @@ impl DynamicCarrierTokenV1 {
             CarrierPayloadV1::Null => Borrow::Null,
             CarrierPayloadV1::Integer(value) => Borrow::Integer(*value),
             CarrierPayloadV1::Bool(value) => Borrow::Bool(*value),
+            CarrierPayloadV1::Float(value) => Borrow::Float(*value),
             CarrierPayloadV1::Object(value) if value.as_any().is::<StringBox>() => {
                 Borrow::Text(DynamicCarrierTextBorrowV1(Arc::clone(value)))
             }
@@ -122,6 +124,7 @@ impl DynamicCarrierTokenV1 {
             CarrierPayloadV1::Null => Display::Null,
             CarrierPayloadV1::Integer(value) => Display::Integer(*value),
             CarrierPayloadV1::Bool(value) => Display::Bool(*value),
+            CarrierPayloadV1::Float(value) => Display::Float(*value),
             CarrierPayloadV1::Object(value) => Display::BoxRef(value.as_ref()),
             CarrierPayloadV1::Weak(value) => Display::WeakBox { usable_target: value.upgrade().is_some() },
         };
@@ -220,6 +223,7 @@ pub enum DynamicInvocationValueV1 {
     Null,
     Integer(i64),
     Bool(bool),
+    Float(f64),
     Object(Arc<dyn NyashBox>),
     Weak(Weak<dyn NyashBox>),
     Carrier(DynamicCarrierTokenV1),
@@ -230,6 +234,7 @@ enum CarrierPayloadV1 {
     Null,
     Integer(i64),
     Bool(bool),
+    Float(f64),
     Object(Arc<dyn NyashBox>),
     Weak(Weak<dyn NyashBox>),
 }
@@ -240,6 +245,7 @@ impl DynamicInvocationValueV1 {
             Self::Null => Ok(CarrierPayloadV1::Null),
             Self::Integer(value) => Ok(CarrierPayloadV1::Integer(value)),
             Self::Bool(value) => Ok(CarrierPayloadV1::Bool(value)),
+            Self::Float(value) => Ok(CarrierPayloadV1::Float(value)),
             Self::Object(value) => Ok(CarrierPayloadV1::Object(value)),
             Self::Weak(value) => Ok(CarrierPayloadV1::Weak(value)),
             Self::Carrier(token) => token.snapshot_v1(),
@@ -256,6 +262,8 @@ pub fn publish_array_get_v1(
         DynamicInvocationValueV1::Integer(integer.value)
     } else if let Some(boolean) = value.as_any().downcast_ref::<BoolBox>() {
         DynamicInvocationValueV1::Bool(boolean.value)
+    } else if let Some(float) = value.as_any().downcast_ref::<FloatBox>() {
+        DynamicInvocationValueV1::Float(float.value)
     } else if value.as_any().is::<NullBox>() {
         DynamicInvocationValueV1::Null
     } else {
@@ -280,6 +288,7 @@ pub fn publish_immediate_v1(
         DynamicInvocationValueV1::Null => CarrierPayloadV1::Null,
         DynamicInvocationValueV1::Integer(value) => CarrierPayloadV1::Integer(value),
         DynamicInvocationValueV1::Bool(value) => CarrierPayloadV1::Bool(value),
+        DynamicInvocationValueV1::Float(value) => CarrierPayloadV1::Float(value),
         _ => return Err(DynamicInvocationFailureV1::InvalidCarrier),
     };
     publish_carrier_v1(payload)
@@ -350,7 +359,7 @@ pub fn plan_dynamic_invocation_v1(
     let runtime_object = match &receiver {
         CarrierPayloadV1::Object(value) => Some(value.as_ref()),
         CarrierPayloadV1::Weak(_) | CarrierPayloadV1::Null
-        | CarrierPayloadV1::Integer(_) | CarrierPayloadV1::Bool(_) => None,
+        | CarrierPayloadV1::Integer(_) | CarrierPayloadV1::Bool(_) | CarrierPayloadV1::Float(_) => None,
     };
     let provider = select_unique_provider_v1(PROVIDERS_V1.iter().filter(|entry| {
         runtime_object.is_some_and(|value| (entry.matches_runtime_class)(value))

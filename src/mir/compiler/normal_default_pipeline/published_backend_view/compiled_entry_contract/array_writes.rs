@@ -36,6 +36,9 @@ pub(super) fn issue<'module>(
                     crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value) => {
                         CompiledEntryArrayWriteValueV1::Scalar(*value)
                     }
+                    crate::mir::instruction::ArrayElementWriteValueV1::F64(value) => {
+                        CompiledEntryArrayWriteValueV1::F64(*value)
+                    }
                     crate::mir::instruction::ArrayElementWriteValueV1::Text(value) => {
                         CompiledEntryArrayWriteValueV1::Text(value.clone())
                     }

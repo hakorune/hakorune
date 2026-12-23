@@ -71,6 +71,14 @@ pub(in crate::mir) fn emit_integer_recorded(
     emit_exact_const_at_recorded(builder, None, ConstValue::Integer(value))
 }
 
+pub(in crate::mir) fn emit_float_recorded(
+    builder: &mut MirBuilder,
+    value: f64,
+) -> Result<CompletedConstV1, String> {
+    emit_exact_const_at_recorded(builder, None, ConstValue::Float(value))
+}
+
+#[inline]
 pub(in crate::mir) fn emit_bool_recorded(
     builder: &mut MirBuilder,
     value: bool,

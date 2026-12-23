@@ -120,7 +120,8 @@ pub(crate) enum ResolvedLiteralSourceV1 {
     /// A sealed string literal. The payload is sealed with the row — a
     /// consumer never re-reads the source site.
     String(Box<str>),
-    Float,
+    /// The IEEE bits of the double.
+    Float(u64),
     Bool(bool),
     Null,
     Void,
@@ -369,6 +370,16 @@ impl ResolvedExpressionSourceInventoryV1 {
             .filter(|row| row.operator() == ResolvedUnaryOperatorV1::Minus)
             .and_then(|row| match self.literal(row.operand()) {
                 Some(ResolvedLiteralSourceV1::Integer(value)) => value.checked_neg(),
+                _ => None,
+            })
+    }
+
+    /// The same sealed signed immediate for a Float literal: the sign bit flips.
+    pub(crate) fn negative_float_immediate(&self, site: &SourceExprSiteV1) -> Option<u64> {
+        self.unary(site)
+            .filter(|row| row.operator() == ResolvedUnaryOperatorV1::Minus)
+            .and_then(|row| match self.literal(row.operand()) {
+                Some(ResolvedLiteralSourceV1::Float(bits)) => Some((-f64::from_bits(*bits)).to_bits()),
                 _ => None,
             })
     }
@@ -718,7 +729,7 @@ fn map_literal(value: &LiteralValue) -> ResolvedLiteralSourceV1 {
             declared_type_name: declared_type_name.clone().into(),
         },
         LiteralValue::String(text) => ResolvedLiteralSourceV1::String(text.clone().into()),
-        LiteralValue::Float(_) => ResolvedLiteralSourceV1::Float,
+        LiteralValue::Float(value) => ResolvedLiteralSourceV1::Float(value.to_bits()),
         LiteralValue::Bool(value) => ResolvedLiteralSourceV1::Bool(*value),
         LiteralValue::Null => ResolvedLiteralSourceV1::Null,
         LiteralValue::Void => ResolvedLiteralSourceV1::Void,

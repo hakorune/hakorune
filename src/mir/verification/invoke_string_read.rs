@@ -66,8 +66,16 @@ pub(super) fn check_domains(
             {
                 return Err("string-bool-domain");
             }
+            Operand::NormalFloat(value)
+                if intrinsic_scalar_type(function, *value, &mut Default::default())
+                    != Some(crate::mir::MirType::Float) =>
+            {
+                return Err("string-float-domain");
+            }
             Operand::NormalInteger(value)
                 if results.contains_key(value)
+                    || intrinsic_scalar_type(function, *value, &mut Default::default())
+                        == Some(crate::mir::MirType::Float)
                     || has_scalar_read_origin(function, *value, &crate::mir::MirType::Bool)
                     || check_borrowed_operand(function, *value).is_ok() =>
             {

@@ -371,7 +371,8 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
   for (size_t i = 0; i < fn->value_count; i++) {
     hako_lv4_value* value = &fn->values[i];
     if (!lv4_is(value->instruction, "op", "phi") ||
-        value->kind == LV4_I64 || value->kind == LV4_BOOL || value->kind == LV4_TEXT_OPERAND ||
+        value->kind == LV4_I64 || value->kind == LV4_BOOL || value->kind == LV4_F64 ||
+        value->kind == LV4_TEXT_OPERAND ||
         value->kind == LV4_COUNTED || value->kind == LV4_DYNAMIC_CARRIER) continue;
     hako_lv4_value* root = lv4_value_alias_root(fn, value);
     /* A readonly graph retains all Calls instead of choosing one origin. */
@@ -393,7 +394,7 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
     if (value->kind == LV4_MAP || value->kind == LV4_KEY || value->kind == LV4_OUTCOME ||
         value->kind == LV4_MAP_VIEW || value->kind == LV4_TEXT_VIEW || value->kind == LV4_OWNED_STRING)
       return 0;
-    if (value->kind == LV4_I64 || value->kind == LV4_BOOL) continue;
+    if (value->kind == LV4_I64 || value->kind == LV4_BOOL || value->kind == LV4_F64) continue;
     hako_lv4_value* source = value->kind == LV4_DYNAMIC_CARRIER ?
         lv4_carrier_root(fn, value) : lv4_value_alias_root(fn, value);
     if (!source || source->kind != value->kind) return 0;
@@ -464,7 +465,7 @@ static int lv4_body_readonly(hako_lv4_function_index* fn, int closed) {
   if (!lv4_is(fn->function, "role", "ordinary_i64") &&
       !(lv4_is(fn->function, "role", "ordinary_borrowed_nullable_handle") &&
         yyjson_is_true(yyjson_obj_get(fn->function, "result_read")))) return 0;
-  static const char* const pure[] = {"const_i64", "const_bool", "const_null", "const_unit", "copy", "phi",
+  static const char* const pure[] = {"const_i64", "const_bool", "const_f64_bits", "const_null", "const_unit", "copy", "phi",
       "add", "sub", "mul", "div", "mod", "compare", "borrowed_null_compare",
       "object_field_get", "invoke_normal_result", "fault_frame_enter", "keep_alive"};
   for (size_t bi = 0; bi < fn->block_count; bi++) {

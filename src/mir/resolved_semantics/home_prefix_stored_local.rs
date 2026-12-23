@@ -4,6 +4,8 @@ use super::super::{CheckedInitializerExpressionFrameV1, FieldWritePlanV1, MapFie
 
 #[derive(Clone)]
 pub(super) enum StoredLocal {
+    /// A Float Local: carried and displayed only, with no obligation.
+    Float,
     StaticText {
         definition: SourceExprSiteV1,
     },
@@ -107,7 +109,7 @@ impl OrdinaryObservation {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_trivial(&self) -> bool {
         match self {
             Self::Integer(_) | Self::Bool(_) | Self::TrivialLocal(..) => true,
-            Self::Null | Self::Handle(_) | Self::TaggedDynamicLocal(_) | Self::BoundValue(_) => false,
+            Self::Null | Self::Float | Self::Handle(_) | Self::TaggedDynamicLocal(_) | Self::BoundValue(_) => false,
         }
     }
 
@@ -116,6 +118,7 @@ impl OrdinaryObservation {
             Self::Integer(value) => Some(SelectedNewArgumentKindV1::Integer(value)),
             Self::Bool(value) => Some(SelectedNewArgumentKindV1::Bool(value)),
             Self::Null => Some(SelectedNewArgumentKindV1::Null),
+            Self::Float => None,
             Self::TrivialLocal(binding, _) => Some(SelectedNewArgumentKindV1::Local { binding }),
             Self::Handle(root) => Some(SelectedNewArgumentKindV1::Handle { binding: root }),
             Self::TaggedDynamicLocal(binding) => {
@@ -226,6 +229,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stored_local_same(lef
         (StoredLocal::BoundValue, StoredLocal::BoundValue) => true,
         (StoredLocal::TaggedDynamic, StoredLocal::TaggedDynamic) => true,
         (StoredLocal::Null, StoredLocal::Null) => true,
+        (StoredLocal::Float, StoredLocal::Float) => true,
         (StoredLocal::Uninitialized, StoredLocal::Uninitialized) => true,
         _ => false,
     }

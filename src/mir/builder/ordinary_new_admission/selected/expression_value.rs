@@ -187,6 +187,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 | CheckedExpressionReferenceV1::DynamicEntry(_)
                 | CheckedExpressionReferenceV1::Alias(_)
                 | CheckedExpressionReferenceV1::Direct(_)
+                | CheckedExpressionReferenceV1::FloatLocal(_)
                 | CheckedExpressionReferenceV1::DynamicInvocationResult(_)
                 | CheckedExpressionReferenceV1::NullableResult(crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) {
             return Err(freeze("expression/reference-execution-pending"));
@@ -319,12 +320,14 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             continue;
         }
         if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Alias(_) | CheckedExpressionReferenceV1::Direct(_)
+            | CheckedExpressionReferenceV1::FloatLocal(_)
             | CheckedExpressionReferenceV1::NullableResult(
             crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) {
             let read = reference_reads.get(&index).ok_or_else(|| freeze("expression/reference-read-missing"))?;
             let value = read.declared_read_value_v1(frame, index, CallValidationContextV1::Lowering(ledger))?;
             values[index] = Some(match &frame.references()[&index] {
                 CheckedExpressionReferenceV1::Direct(read) if read.acquisition.is_none() => EvaluatedExpressionValueV1::Null(value),
+                CheckedExpressionReferenceV1::FloatLocal(_) => EvaluatedExpressionValueV1::Float(value),
                 reference => EvaluatedExpressionValueV1::borrowed_reference_v1(value, reference)?,
             });
             continue;
@@ -367,6 +370,13 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             let value = crate::mir::builder::emission::constant::emit_bool_recorded(builder, *literal)?
                 .into_recorded_value(&mut bindings);
             values[index] = Some(EvaluatedExpressionValueV1::Bool(value));
+            continue;
+        }
+        if let Node::Literal(Literal::Float(bits)) = node.source() {
+            builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
+            let value = crate::mir::builder::emission::constant::emit_float_recorded(builder, f64::from_bits(*bits))?
+                .into_recorded_value(&mut bindings);
+            values[index] = Some(EvaluatedExpressionValueV1::Float(value));
             continue;
         }
         let value = match node.source() {

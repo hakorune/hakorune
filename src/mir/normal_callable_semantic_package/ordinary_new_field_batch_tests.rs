@@ -436,11 +436,11 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
         "\"arg=\" + c.echo(9)",
         "\"p=\" + c.run(h)",
         "\"bad=\" + c",
-        "\"bad=\" + 1.5",
+        "\"flt=\" + 1.5",
         "\"bad=\" + null",
         "c.n + \"bad\"",
         "(\"bad=\" + c.n) + c",
-        "(\"bad=\" + c.read()) + 1.5",
+        "(\"flt=\" + c.read()) + 1.5",
         // `plain(p) { return p }` with the literal actual 9 is a corroborated I64
         // source at the package (the CLI refuses it later, at lowering).
         "\"arg=\" + c.plain(9)",

@@ -113,6 +113,7 @@ pub(super) enum OrdinaryObservation {
     Integer(i64),
     Bool(bool),
     Null,
+    Float,
     TrivialLocal(BindingRefV1, Option<SourceScalarKind>),
     Handle(BindingRefV1),
     TaggedDynamicLocal(BindingRefV1),
@@ -452,6 +453,10 @@ impl<'source> PrefixLocalFlow<'source> {
         self.store(binding, StoredLocal::DynamicInvocationResult { frame });
     }
 
+    pub(super) fn install_float_literal(&mut self, binding: BindingRefV1) {
+        self.store(binding, StoredLocal::Float);
+    }
+
     /// A `me.<ArrayBox field>.m(..)` result proven scalar by the generated
     /// core-method manifest row — the class comes from the contract, never
     /// from MIR types or runtime layout.
@@ -538,6 +543,7 @@ impl<'source> PrefixLocalFlow<'source> {
             OrdinaryObservation::TrivialLocal(_, kind) => StoredLocal::Trivial(kind),
             OrdinaryObservation::BoundValue(_) => StoredLocal::BoundValue,
             OrdinaryObservation::Null => StoredLocal::Null,
+            OrdinaryObservation::Float => StoredLocal::Float,
         };
         self.store(binding, stored);
     }

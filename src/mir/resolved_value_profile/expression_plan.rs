@@ -632,6 +632,14 @@ fn build_plan(
             });
             continue;
         }
+        if let Some(bits) = ledger.negative_float_immediate(&site) {
+            nodes.push(ExpressionSourceNodeV1 {
+                site,
+                source: ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Float(bits)),
+                children: ExpressionChildrenV1::Known(Vec::new()),
+            });
+            continue;
+        }
         let children = expression_children_v1(ledger, shape, &site)?;
         let source = match expression_source_v1(ledger, shape, &site).ok_or(Issue::MissingSource)? {
             ResolvedExpressionSourceV1::Binary(row) => ExpressionNodeSourceV1::Binary(row.clone()),

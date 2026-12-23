@@ -63,7 +63,7 @@ impl BorrowedReadFlowV1 {
                 }
                 state.loans().collect::<Vec<_>>()
             },
-            StoredLocal::Null => Vec::new(),
+            StoredLocal::Null | StoredLocal::Float => Vec::new(),
             _ => return None,
         };
         let mut terminals = BTreeMap::new();
@@ -124,7 +124,7 @@ impl PrefixLocalFlow<'_> {
         let right = other.locals.get(&binding)?;
         let valid = |state: &StoredLocal| match state {
             StoredLocal::BorrowedNullable(state) => state.read_valid(),
-            StoredLocal::Null => true,
+            StoredLocal::Null | StoredLocal::Float => true,
             _ => false,
         };
         let source = BorrowedReadFlowV1::issue_join(self.input, binding, statement, left, right)?;

@@ -130,7 +130,8 @@ static int hako_physical_string_operand(yyjson_val* function, yyjson_val* operan
       hako_physical_string(yyjson_obj_get(operand, "kind"), "owned_string") ||
       hako_physical_string(yyjson_obj_get(operand, "kind"), "borrowed_text") ||
       (!text_only && (hako_physical_string(yyjson_obj_get(operand, "kind"), "normal_integer") ||
-          hako_physical_string(yyjson_obj_get(operand, "kind"), "normal_bool")))) &&
+          hako_physical_string(yyjson_obj_get(operand, "kind"), "normal_bool") ||
+          hako_physical_string(yyjson_obj_get(operand, "kind"), "normal_float")))) &&
       hako_physical_exact_keys(operand, value_keys, 2) &&
       hako_physical_u32(yyjson_obj_get(operand, "value"), &value) &&
       hako_physical_value_available_at(function, value, block, index);
@@ -449,6 +450,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
           (hako_physical_array_text_write(operation) ||
            hako_physical_string(yyjson_obj_get(operation, "representation"), "dynamic") ||
            hako_physical_string(yyjson_obj_get(operation, "representation"), "bool") ||
+           hako_physical_string(yyjson_obj_get(operation, "representation"), "f64") ||
            hako_physical_string(yyjson_obj_get(operation, "representation"), "null")))) &&
         hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
         hako_physical_u32(yyjson_obj_get(operation, "array"), &value) &&
@@ -474,8 +476,8 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     return hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
         (hako_physical_string(repr, "i64") || hako_physical_string(repr, "bool") ||
-         (!native && (hako_physical_string(repr, "dynamic") || hako_physical_string(repr, "null"))) ||
-         (native && hako_physical_string(repr, "f64")));
+         hako_physical_string(repr, "f64") ||
+         (!native && (hako_physical_string(repr, "dynamic") || hako_physical_string(repr, "null"))));
   }
   if (native) {
     static const char* const array_new[] = {"kind", "site"};
@@ -723,7 +725,7 @@ static int hako_physical_validate_instruction(yyjson_val* function, yyjson_val* 
       strcmp(op, "return") && strcmp(op, "return_fault")) return 0;
   if (terminal && strcmp(op, "invoke") && strcmp(op, "branch") && strcmp(op, "jump") && strcmp(op, "return") && strcmp(op, "return_fault")) return 0;
   if (!terminal && (!strcmp(op, "invoke") || !strcmp(op, "branch") || !strcmp(op, "jump") || !strcmp(op, "return") || !strcmp(op, "return_fault"))) return 0;
-  if (native && !strcmp(op, "const_f64_bits")) {
+  if (!strcmp(op, "const_f64_bits")) {
     static const char* const keys[] = {"op", "dst", "bits"};
     return hako_physical_exact_keys(instruction, keys, 3) &&
         hako_physical_u32(yyjson_obj_get(instruction, "dst"), &a) &&

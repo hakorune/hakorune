@@ -16,6 +16,8 @@ pub enum StringInvokeOperand {
     NormalInteger(ValueId),
     /// Exact source Bool displayed by Text Add; never an integer view.
     NormalBool(ValueId),
+    /// Exact source Float displayed by print and Text Add; carried as a double.
+    NormalFloat(ValueId),
     /// Original tag/payload pair from a verified untyped formal; not Text.
     Dynamic(ValueId),
     /// Opaque result of a checked Dynamic invocation; never a tag/payload pair.
@@ -41,6 +43,9 @@ impl serde::Serialize for StringInvokeOperand {
             Self::NormalBool(value) => {
                 serde_json::json!({"kind":"normal_bool", "value":value.as_u32()})
             }
+            Self::NormalFloat(value) => {
+                serde_json::json!({"kind":"normal_float", "value":value.as_u32()})
+            }
             Self::Dynamic(value) => {
                 serde_json::json!({"kind":"tagged_dynamic", "value":value.as_u32()})
             }
@@ -60,6 +65,7 @@ impl StringInvokeOperand {
             | Self::TextOperand(value)
             | Self::NormalInteger(value)
             | Self::NormalBool(value)
+            | Self::NormalFloat(value)
             | Self::Dynamic(value) => Some(*value),
             Self::DynamicCarrier(value) => Some(*value),
         }
@@ -72,6 +78,7 @@ impl StringInvokeOperand {
             | Self::TextOperand(value)
             | Self::NormalInteger(value)
             | Self::NormalBool(value)
+            | Self::NormalFloat(value)
             | Self::Dynamic(value) => rewrite(value),
             Self::DynamicCarrier(value) => rewrite(value),
         }
@@ -81,6 +88,7 @@ impl StringInvokeOperand {
             self,
             Self::NormalInteger(_)
                 | Self::NormalBool(_)
+                | Self::NormalFloat(_)
                 | Self::Dynamic(_)
                 | Self::DynamicCarrier(_)
         )

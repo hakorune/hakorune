@@ -134,6 +134,7 @@ pub(super) fn qualify_expression_operations_v1(
     let class_domain = |class| match class {
         Class::I64 => Some(DynamicOperatorValueClassV1::NormalInteger),
         Class::Bool => Some(DynamicOperatorValueClassV1::Bool),
+        Class::F64 => Some(DynamicOperatorValueClassV1::Float),
         Class::String => Some(DynamicOperatorValueClassV1::String),
         Class::Dynamic => Some(DynamicOperatorValueClassV1::Dynamic),
         _ => None,

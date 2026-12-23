@@ -24,6 +24,8 @@ pub(crate) enum DynamicOperatorValueClassV1 {
     NormalInteger,
     /// Exact source-qualified Boolean, never an integer or a truthiness view.
     Bool,
+    /// Exact source Float, only ever displayed.
+    Float,
     /// The exact source `null` literal producer; Integer zero and Bool
     /// false are never this class.
     Null,

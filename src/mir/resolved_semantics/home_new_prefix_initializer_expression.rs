@@ -120,7 +120,10 @@ pub(super) fn observe<E>(
     // evaluation frame, including a scalar literal or a plain read.
     let loop_scalar_requested = locals.in_source_loop_v1() && (root_reference || matches!(source.nodes()[0].source(),
         ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::Bool(_))));
-    if !copy_requested && !arithmetic_requested
+    // A negative Float literal is one constant of this frame; the ordinary
+    // lowering would compute it with a Float negation.
+    let float_literal = input.core().expression_source().negative_float_immediate(site).is_some();
+    if !copy_requested && !arithmetic_requested && !float_literal
         && !loop_scalar_requested
         && !root_reference
         && !root_compare
@@ -269,6 +272,7 @@ pub(super) fn observe<E>(
         && signed_root_sum.is_none()
         && !arithmetic_requested
         && !loop_scalar_requested && !copy_requested
+        && !float_literal
     {
         if debug {
             eprintln!("[initializer-expression] statement={:?} site={site:?} no admissible call or root", statement.site());
@@ -328,6 +332,8 @@ pub(super) fn observe<E>(
         InitializerDestinationKindV1::DynamicAlias
     } else if frame.is_text_residence() {
         InitializerDestinationKindV1::TextResidence
+    } else if float_literal {
+        InitializerDestinationKindV1::Float
     } else {
         return declined(statement.site(), 9);
     };
@@ -349,6 +355,7 @@ pub(super) fn observe<E>(
             statement.site(), frame.is_i64(), frame.owns_dynamic_result_v1(), frame.is_dynamic_alias(), frame.is_text_residence());
     }
     match destination {
+        InitializerDestinationKindV1::Float => locals.install_float_literal(frame.binding()),
         InitializerDestinationKindV1::Bool => {
             locals.install_scalar_call_result(frame.binding(), SourceScalarKind::Bool)
         }
@@ -391,6 +398,8 @@ fn direct_comparison_reads_v1(
 
 /// Where a qualified initializer frame installs its result.
 enum InitializerDestinationKindV1 {
+    /// A Float literal: carried and displayed, with no obligation.
+    Float,
     Bool,
     Integer,
     DynamicResult,

@@ -346,7 +346,7 @@ pub(super) fn reference_operand(
     )
     .map_err(|error| error.to_string())?;
     match reference {
-        Reference::NullableResult(_) | Reference::Alias(_) | Reference::Direct(_) => {
+        Reference::NullableResult(_) | Reference::Alias(_) | Reference::Direct(_) | Reference::FloatLocal(_) => {
             Err(freeze("expression/reference-source-node"))
         }
         Reference::DynamicInvocationResult(initializer) => {

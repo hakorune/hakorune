@@ -38,6 +38,7 @@ BOOL = 2
 HANDLE = 3
 TEXT = 4
 TYPED_STORE_BORROW = 5
+F64 = 6
 
 [dynamic_invocation_operands]
 TAGGED = 1

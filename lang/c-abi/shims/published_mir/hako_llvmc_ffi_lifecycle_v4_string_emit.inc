@@ -136,6 +136,17 @@ static void lv4_string_operand_storage_emit(FILE* f, yyjson_val* operand,
         name,NYRT_STRING_TAGGED_DYNAMIC_V1,name,name,NYRT_DYNAMIC_TAG_BOOL_V1,name,name,value,name,name);
     return;
   }
+  if (lv4_is(operand, "kind", "normal_float")) {
+    /* A Float displays through the same tagged spelling: its payload is the bits. */
+    fprintf(f,
+        "  %%floatbits%s = bitcast double %%v%u to i64\n"
+        "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n"
+        "  %%str%s_1 = insertvalue %%nyrt.string.operand %%str%s_0, i32 %u, 1\n"
+        "  %%str%s_2 = insertvalue %%nyrt.string.operand %%str%s_1, i64 %%floatbits%s, 6\n"
+        "  store %%nyrt.string.operand %%str%s_2, ptr %%strarg%s, align 8\n",
+        name,value,name,NYRT_STRING_TAGGED_DYNAMIC_V1,name,name,NYRT_DYNAMIC_TAG_F64_V1,name,name,name,name,name);
+    return;
+  }
   if (carrier) {
     fprintf(f,
         "  %%str%s_0 = insertvalue %%nyrt.string.operand zeroinitializer, i32 %u, 0\n"

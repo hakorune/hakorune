@@ -229,6 +229,7 @@ static int lv4_string_indexed_operand(hako_lv4_function_index* fn, yyjson_val* o
   if (lv4_is(operand, "kind", "text_operand")) return lv4_text_readable(fn, value, state);
   if (lv4_is(operand, "kind", "normal_integer")) return value && value->kind == LV4_I64;
   if (lv4_is(operand, "kind", "normal_bool")) return value && value->kind == LV4_BOOL;
+  if (lv4_is(operand, "kind", "normal_float")) return value && value->kind == LV4_F64;
   if (lv4_is(operand, "kind", "borrowed_text")) return lv4_borrowed_text_formal(fn, value);
   if (lv4_is(operand, "kind", "tagged_dynamic"))
     return hako_physical_finite_domain(lv4_borrowed_formal_parameter(fn, value)) != 0;

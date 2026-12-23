@@ -895,6 +895,14 @@ index: i64, value: u32) -> u32` and
 index: i64) -> u32` write a Bool (exactly 0/1) or `null` with its own kind,
 under the same Faults.
 
+`nyash.array.checked_set_f64_v1(frame: ptr, site: u64, array: i64,
+index: i64, value: double) -> u32` writes a Float with its own kind, under the
+same Faults.
+
+The Dynamic value tag `NYRT_DYNAMIC_TAG_F64_V1` (6) carries the IEEE bits of a
+Float in the payload. It is not an Integer view: integer readers report a
+TypeError for it.
+
 ### Checked append of a borrowed Dynamic Array element
 
 `nyash.array.checked_append_dynamic_v1(frame: ptr, site: u64, array: i64,
