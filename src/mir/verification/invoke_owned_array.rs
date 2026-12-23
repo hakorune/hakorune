@@ -348,9 +348,8 @@ impl<'f, 'g> Inventory<'f, 'g> {
                         && (matches!(instruction,
                         MirInstruction::Invoke { operation:
                             InvokeOperation::ArrayElementWrite {
-                                kind: crate::mir::ArrayElementWriteKind::Push,
-                                producer: crate::mir::ArrayWriteProducerKind::MethodCall,
-                                receiver: array, index: None, value: WriteValue::Text(_) | WriteValue::DynamicCarrier(_), ..
+                                kind: crate::mir::ArrayElementWriteKind::Push | crate::mir::ArrayElementWriteKind::Set,
+                                receiver: array, value: WriteValue::Text(_) | WriteValue::DynamicCarrier(_), ..
                             } | InvokeOperation::DynamicArrayGet { array, .. },
                         .. } if *array == value)
                             || matches!(instruction, MirInstruction::ArrayRead {

@@ -18,7 +18,6 @@ typedef struct {
   size_t carrier_support, carrier_alias;
   lv4_array_end array_end;
   unsigned char alias_state, seed_state;
-  unsigned char element_classes;
 } hako_lv4_value;
 
 typedef struct {

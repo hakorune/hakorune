@@ -462,7 +462,10 @@ fn encode_array_write(
     Ok(match (issued.kind, issued.index) {
         (Kind::Push | Kind::LiteralAppend, None) => json!({"kind": "array_append",
             "array": value(&issued.array), "value": payload, "representation": representation}),
-        (Kind::Set | Kind::Insert, Some(index)) if representation == "i64" => json!({
+        (Kind::Set, Some(index)) => json!({
+            "kind": "array_indexed_write", "action": issued.kind.as_str(), "array": value(&issued.array),
+            "index": value(&index), "value": payload, "representation": representation}),
+        (Kind::Insert, Some(index)) if representation == "i64" => json!({
             "kind": "array_indexed_write", "action": issued.kind.as_str(), "array": value(&issued.array),
             "index": value(&index), "value": payload, "representation": representation}),
         _ => return Err(fault("array-write-shape")),
@@ -494,6 +497,9 @@ mod array_write_spelling_tests {
         assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, None, scalar.clone())).is_err());
         assert!(super::encode_array_write(&row(Kind::Push, Producer::MethodCall, Some(4), scalar)).is_err());
         let carrier = CompiledEntryArrayWriteValueV1::DynamicCarrier(ValueId::new(5));
-        assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, Some(4), carrier)).is_err());
+        assert_eq!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, Some(4),
+                carrier.clone())).unwrap()["representation"], "dynamic");
+        assert!(super::encode_array_write(&row(Kind::Insert, Producer::MethodCall, Some(4),
+                carrier)).is_err());
     }
 }

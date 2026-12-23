@@ -291,6 +291,23 @@ pub unsafe extern "C" fn append_text(
         array.slot_append_box_result(Box::new(hakorune_runtime::box_trait::StringBox::new(text)))))
 }
 
+/// The Array's own copy of the value a live Dynamic result holds.
+fn carrier_box(raw: u64) -> Option<Box<dyn hakorune_runtime::box_trait::NyashBox>> {
+    use hakorune_runtime::box_trait::{BoolBox, IntegerBox, StringBox};
+    use hakorune_runtime::boxes::NullBox;
+    use hakorune_runtime::runtime::dynamic_invocation::{
+        DynamicCarrierBorrowV1 as Borrow, DynamicCarrierTokenV1,
+    };
+    let borrowed = DynamicCarrierTokenV1::from_raw_v1(raw).and_then(|token| token.borrow_sync_v1());
+    Some(match borrowed {
+        Ok(Borrow::Text(text)) => Box::new(StringBox::new(text.as_str())),
+        Ok(Borrow::Integer(value)) => Box::new(IntegerBox::new(value)),
+        Ok(Borrow::Bool(value)) => Box::new(BoolBox::new(value)),
+        Ok(Borrow::Null) => Box::new(NullBox::new()),
+        Ok(Borrow::Unsupported) | Err(_) => return None,
+    })
+}
+
 /// Synchronously borrow the caller's result; the array owns its own value.
 #[export_name = "nyash.array.checked_append_dynamic_v1"]
 pub unsafe extern "C" fn append_dynamic(
@@ -299,24 +316,13 @@ pub unsafe extern "C" fn append_dynamic(
     handle: i64,
     raw: u64,
 ) -> u32 {
-    use hakorune_runtime::box_trait::{BoolBox, IntegerBox, NyashBox, StringBox};
-    use hakorune_runtime::boxes::NullBox;
-    use hakorune_runtime::runtime::dynamic_invocation::{
-        DynamicCarrierBorrowV1 as Borrow, DynamicCarrierTokenV1,
-    };
-
     let frame = match unsafe { admit(storage) } {
         Ok(frame) => frame,
         Err(status) => return status as u32,
     };
-    let value: Box<dyn NyashBox> =
-        match DynamicCarrierTokenV1::from_raw_v1(raw).and_then(|token| token.borrow_sync_v1()) {
-            Ok(Borrow::Text(text)) => Box::new(StringBox::new(text.as_str())),
-            Ok(Borrow::Integer(value)) => Box::new(IntegerBox::new(value)),
-            Ok(Borrow::Bool(value)) => Box::new(BoolBox::new(value)),
-            Ok(Borrow::Null) => Box::new(NullBox::new()),
-            Ok(Borrow::Unsupported) | Err(_) => return Status::InvalidContract as u32,
-        };
+    let Some(value) = carrier_box(raw) else {
+        return Status::InvalidContract as u32;
+    };
     append_result(
         frame,
         site,
@@ -390,6 +396,42 @@ pub unsafe extern "C" fn set_i64(
         ARRAY_SET_BOUNDS,
         ARRAY_SET_ELEMENT_MISMATCH,
     )
+}
+
+/// Set with a strict Text descriptor: borrowed, then stored as the Array's own
+/// String. Same bounds and element-contract Faults as the integer Set.
+#[export_name = "nyash.array.checked_set_text_v1"]
+pub unsafe extern "C" fn set_text(
+    storage: *mut c_void, site: u64, handle: i64, index: i64,
+    value: *const super::checked_string::Operand,
+) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame, Err(status) => return status as u32,
+    };
+    if with_array_box_direct(handle, |_| ()).is_none() { return Status::InvalidContract as u32; }
+    let text = match unsafe { super::checked_string::text_operand(value) } {
+        Ok(text) => text, Err(status) => return status as u32,
+    };
+    let value = Box::new(hakorune_runtime::box_trait::StringBox::new(text));
+    indexed_write_result(frame, site, index,
+        with_array_box_direct(handle, |array| array.slot_store_box_result(index, value)),
+        ARRAY_SET_BOUNDS, ARRAY_SET_ELEMENT_MISMATCH)
+}
+
+/// Set from a live Dynamic result; the caller retains its End on all outcomes.
+#[export_name = "nyash.array.checked_set_dynamic_v1"]
+pub unsafe extern "C" fn set_dynamic(
+    storage: *mut c_void, site: u64, handle: i64, index: i64, raw: u64,
+) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame, Err(status) => return status as u32,
+    };
+    let Some(value) = carrier_box(raw) else {
+        return Status::InvalidContract as u32;
+    };
+    indexed_write_result(frame, site, index,
+        with_array_box_direct(handle, |array| array.slot_store_box_result(index, value)),
+        ARRAY_SET_BOUNDS, ARRAY_SET_ELEMENT_MISMATCH)
 }
 
 /// Insert a primitive integer at the supplied index. The same frame contract

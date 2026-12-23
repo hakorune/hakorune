@@ -470,6 +470,11 @@ impl<'module> PublishedMirBackendView<'module> {
         {
             return Err("[freeze:contract][published-final-verification/foreign-module-or-root]".into());
         }
+        if !self.has_lifecycle_instructions
+            && verified.root().is_some_and(|root| root.script_root().is_none())
+        {
+            refuse_printed_text_element_v1(&self)?;
+        }
         if verified.proves_root() {
             self.final_verified_handoff = self.retained_handoff;
         }
@@ -742,3 +747,31 @@ mod named_array_source_tests;
 
 #[cfg(test)]
 mod falling_main_tests;
+
+/// StaticV2 prints an Array element as an integer. An App Main that holds Text
+/// in an Array and prints an element would print the handle number: refuse it.
+fn refuse_printed_text_element_v1(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
+    use crate::mir::value_origin::{build_value_def_map, resolve_value_origin};
+    let function = |name: &str| &view.module.functions[name];
+    let text_written = view.array_element_writes.iter().any(|write| {
+        match function(write.function_name).metadata.value_types.get(&write.value) {
+            Some(crate::mir::MirType::String) => true,
+            Some(crate::mir::MirType::Box(name)) => name == "StringBox",
+            _ => false,
+        }
+    });
+    let element_printed = || view.builtin_print_calls.iter().any(|print| {
+        let owner = function(print.function_name);
+        let definitions = build_value_def_map(owner);
+        print.args.iter().any(|arg| {
+            let origin = resolve_value_origin(owner, &definitions, *arg);
+            view.array_element_reads.iter()
+                .any(|read| read.function_name == print.function_name && read.dst == Some(origin))
+        })
+    });
+    if text_written && element_printed() {
+        return Err("[freeze:contract][array-append/value-source] App Main prints an element of \
+            an Array that holds Text, which only the lifecycle path can display".into());
+    }
+    Ok(())
+}

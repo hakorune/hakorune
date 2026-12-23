@@ -22,8 +22,7 @@ pub(crate) struct ComparisonDomainRecordV1 {
     additions: BTreeMap<SourceExprSiteV1, RefusedAdditionV1>,
 }
 
-/// A `+` of String with a fixed class that cannot join it: any other class on
-/// the left, or null on the right.
+/// A `+` of two source-fixed classes the law does not join.
 pub(crate) type RefusedAdditionV1 = (DynamicOperatorValueClassV1, DynamicOperatorValueClassV1);
 
 impl ComparisonDomainRecordV1 {
@@ -52,11 +51,18 @@ impl ComparisonDomainRecordV1 {
             .filter(|binary| binary.operator() == super::ResolvedBinaryOperatorV1::Add)
             .filter_map(|binary| {
                 use DynamicOperatorValueClassV1 as Class;
-                let null_right = matches!(source.literal(binary.rhs()), Some(ResolvedLiteralSourceV1::Null));
-                let left = class(binary.lhs())?;
-                let right = if null_right { Class::Null } else { class(binary.rhs())? };
-                ((right == Class::String && !matches!(left, Class::String | Class::Dynamic))
-                    || (left == Class::String && right == Class::Null))
+                // Only the null literal itself is a source-fixed Null here.
+                let operand = |site: &SourceExprSiteV1| match source.literal(site) {
+                    Some(ResolvedLiteralSourceV1::Null) => Some(Class::Null),
+                    _ => class(site),
+                };
+                let (left, right) = (operand(binary.lhs())?, operand(binary.rhs())?);
+                // types.md 4.1: with no Dynamic side, only Integer + Integer
+                // and String + non-null join.
+                let integer = |class| matches!(class, Class::I64 | Class::NormalInteger);
+                let permitted = (integer(left) && integer(right))
+                    || (left == Class::String && right != Class::Null);
+                (left != Class::Dynamic && right != Class::Dynamic && !permitted)
                     .then(|| (binary.site().clone(), (left, right)))
             })
             .collect();

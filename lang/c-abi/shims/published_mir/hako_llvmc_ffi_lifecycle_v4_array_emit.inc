@@ -143,7 +143,7 @@ static void lv4_array_primitive_emit_call(FILE* f, yyjson_val* op, uint32_t b,
   } else if (lv4_is(op, "kind", "array_claim")) {
     fprintf(f, "@\"nyash.array.checked_claim_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, i32 %u)\n",
         site, lv4_u(op, "array"), lv4_u(op, "element_tag"));
-  } else if (hako_physical_array_text_append(op)) {
+  } else if (hako_physical_array_text_write(op)) {
     fprintf(f, "@\"nyash.array.checked_append_text_v1\"(ptr %%frame, i64 %llu, i64 %s, ptr %%strarg%u_0)\n",
         site, array, b);
   } else {

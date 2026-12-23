@@ -347,6 +347,12 @@ uint32_t nyrt_array_checked_append_text_v1(void *, uint64_t, int64_t,
 /* Borrow a live Dynamic result; the caller retains its End on all outcomes. */
 uint32_t nyrt_array_checked_append_dynamic_v1(void *, uint64_t, int64_t, uint64_t)
     __asm__("nyash.array.checked_append_dynamic_v1");
+/* Indexed writes of a Text pair or a live Dynamic result; index==length
+ * appends. The value is borrowed, never consumed. */
+uint32_t nyrt_array_checked_set_text_v1(void *, uint64_t, int64_t, int64_t,
+    const NyrtStringOperandV1 *) __asm__("nyash.array.checked_set_text_v1");
+uint32_t nyrt_array_checked_set_dynamic_v1(void *, uint64_t, int64_t, int64_t, uint64_t)
+    __asm__("nyash.array.checked_set_dynamic_v1");
 /* Source-issued append-only object slots. Descriptor is an immutable live AOT
  * constant; its address and all fields must be identical at every operation.
  * Profiles: 1=SafeMutex, 2=SingleThreadExact; nullable is exactly 0/1.

@@ -64,6 +64,25 @@ pub(crate) enum NamedArrayHolderUseV1 {
     Value,
 }
 
+/// How one element value is written: a Text copy, a borrowed Dynamic carrier,
+/// or a plain I64.
+struct ElementProofV1 {
+    text: bool,
+    carrier_producer: Option<SourceExprSiteV1>,
+    integer: bool,
+}
+
+impl ElementProofV1 {
+    fn of(proof: Option<&super::callable_source_ledger::CallableValueSourceV1<'_, '_, '_>>) -> Option<Self> {
+        let proof = proof?;
+        let text = proof.is_text();
+        let carrier_producer = proof.is_plain_carrier().then(|| proof.producer.clone());
+        let integer = !text && carrier_producer.is_none() && proof.is_integer();
+        (text || carrier_producer.is_some() || integer)
+            .then_some(Self { text, carrier_producer, integer })
+    }
+}
+
 #[derive(Debug)]
 pub(crate) struct NamedArrayAppendSourceV1 {
     call: SourceExprSiteV1,
@@ -366,6 +385,18 @@ impl NamedArrayAppendOnlySourceV1 {
                     == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
             }
         });
+        // An element read back into the holder is borrowed as a value only when
+        // some other element is not an I64; an I64 Array keeps its own lane.
+        let not_i64 = |site: &SourceExprSiteV1| ledger
+            .value_source_at(site, core_result, result_sources)
+            .is_some_and(|proof| proof.is_text() || proof.is_plain_carrier());
+        let holds_text = construction.literal_elements().into_iter().flatten().any(not_i64)
+            || direct_calls().any(|(_, call)| call.arguments().last()
+                .is_some_and(|argument| not_i64(argument.site())))
+            || body_shape.is_some_and(|shape| shape.assignment_sources().iter()
+                .any(|assignment| not_i64(assignment.value_site())));
+        let result_sources = super::CallableValueResultSourcesV1 {
+            array_holder: holds_text.then_some(binding), ..result_sources };
         let original_values: std::collections::BTreeMap<_, _> = direct_calls()
             .filter(|(_, call)| {
                 body_shape.is_some() && named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)
@@ -562,18 +593,24 @@ impl NamedArrayAppendOnlySourceV1 {
                     {
                         return Err(E::UnsupportedUse);
                     }
-                    // Plain I64 only: both the index and the value are proved integers.
-                    let integer = |operand: &SourceExprSiteV1| ledger
-                        .value_source_at(operand, core_result, result_sources)
-                        .is_some_and(|proof| proof.is_integer());
-                    if !integer(index.site()) || !integer(value.site()) {
+                    // The index is a proved integer. A Set value takes the
+                    // same element classes as a Push; Insert stays I64.
+                    let proof = |operand: &SourceExprSiteV1| ledger
+                        .value_source_at(operand, core_result, result_sources);
+                    let element = ElementProofV1::of(proof(value.site()).as_ref())
+                        .filter(|element| op == CoreMethodOp::ArraySet || element.integer);
+                    let Some(element) = element
+                        .filter(|_| proof(index.site()).is_some_and(|proof| proof.is_integer()))
+                    else {
                         return Err(E::ValueSourceMissing {
                             push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
                         });
-                    }
+                    };
                     let kind = named_array_write_kind_v1(op).ok_or(E::UnsupportedUse)?;
                     appends.push(NamedArrayAppendSourceV1 {
-                        integer: true,
+                        text_copy: element.text,
+                        carrier_producer: element.carrier_producer,
+                        integer: element.integer,
                         index: Some(index.site().clone()),
                         ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), value.site().clone(),
                             kind, crate::mir::ArrayWriteProducerKind::MethodCall)
@@ -656,16 +693,19 @@ impl NamedArrayAppendOnlySourceV1 {
                 let index = super::SourcePathV1::from_node(assignment.target_site().node())
                     .child(SourcePathSegmentV1::Argument(0)).expr();
                 let site = SourceExprSiteV1::from_node(assignment.statement_site().node().clone());
-                let integer = |operand: &SourceExprSiteV1| ledger
-                    .value_source_at(operand, core_result, result_sources)
-                    .is_some_and(|proof| proof.is_integer());
-                if !integer(&index) || !integer(assignment.value_site()) {
+                let proof = |operand: &SourceExprSiteV1| ledger
+                    .value_source_at(operand, core_result, result_sources);
+                let Some(element) = ElementProofV1::of(proof(assignment.value_site()).as_ref())
+                    .filter(|_| proof(&index).is_some_and(|proof| proof.is_integer()))
+                else {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), site),
                     });
-                }
+                };
                 appends.push(NamedArrayAppendSourceV1 {
-                    integer: true,
+                    text_copy: element.text,
+                    carrier_producer: element.carrier_producer,
+                    integer: element.integer,
                     index: Some(index),
                     ..NamedArrayAppendSourceV1::write(site, receiver.clone(), assignment.value_site().clone(),
                         crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)
@@ -728,15 +768,8 @@ impl NamedArrayAppendOnlySourceV1 {
         if required_read.is_some_and(|read| !reads.iter().any(|row| row.call() == read.site())) {
             return Err(E::UnsupportedUse);
         }
-        if appends.iter().any(|append| append.text_copy)
-            && (appends.iter().any(|append| !append.text_copy && append.carrier_producer.is_none()) || !returned_values.is_empty())
-        {
-            return Err(E::CandidateSource);
-        }
-        // A plain I64 holder keeps one element kind: no Text and no Dynamic
-        // carrier share its storage.
-        if appends.iter().any(|append| append.integer)
-            && appends.iter().any(|append| !append.integer)
+        // Each element keeps its own kind; only a returned Text holder is closed.
+        if appends.iter().any(|append| append.text_copy) && !returned_values.is_empty()
         {
             return Err(E::CandidateSource);
         }

@@ -89,6 +89,8 @@ pub(crate) struct CallableValueResultSourcesV1<'row, 'completed> {
     pub(crate) completed_static: Option<&'completed dyn Fn(
         &SourceExprSiteV1,
     ) -> Option<OriginalStaticResultProofV1<'completed>>>,
+    /// The Array local whose `get` results the caller may borrow as elements.
+    pub(crate) array_holder: Option<BindingRefV1>,
 }
 
 #[derive(Debug)]
@@ -103,6 +105,8 @@ pub(crate) enum CallableValueResultV1<'core, 'result, 'completed> {
     DynamicInvocation(&'result crate::mir::source_call_target::VerifiedSourceBoundDynamicMemberCallV1),
     Cataloged(&'result crate::mir::callable_result_representation::OwnedCallableResultCallSiteV1),
     CompletedStatic(OriginalStaticResultProofV1<'completed>),
+    /// An element read of `array_holder`: a borrowed Dynamic carrier.
+    ArrayElement,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,6 +165,7 @@ impl CallableValueSourceV1<'_, '_, '_> {
             }
             CallableValueResultV1::Cataloged(source) => source.result_representation() == Repr::NullableText,
             CallableValueResultV1::CompletedStatic((_, ref representation)) => *representation == Repr::NullableText,
+            CallableValueResultV1::ArrayElement => true,
             _ => false,
         }
     }
@@ -414,6 +419,12 @@ impl<'a> OwnerSourceReadsV1<'a> {
         // The sealed signed immediate is the same constant as an integer literal.
         if self.negative_integer_immediate(site).is_some() {
             return Some(evidence(Result::Scalar { kind: Scalar::Integer, core: None }));
+        }
+        if result_sources.array_holder.is_some_and(|holder| self.method_call(site).is_some_and(|call| {
+            self.variable_ref(call.receiver_site()) == Some(ResolvedLexicalRefV1::Local(holder))
+                && super::named_array_core_method_op_v1(call) == Some(crate::mir::core_method_op::CoreMethodOp::ArrayGet)
+        })) {
+            return Some(evidence(Result::ArrayElement));
         }
         if let Some(contract) = core_method(site) {
             if contract.owner() != self.owner()

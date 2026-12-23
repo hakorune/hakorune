@@ -81,7 +81,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
     failed = 1;
     if (lv4_string_pending(state, count) && !(lv4_is(op, "kind", "string_end") || lv4_is(op, "kind", "string_end_if_owned"))) return 0;
     if ((lv4_string_held(state, count) || lv4_string_call_pending(state, count)) && (lv4_is(op, "kind", "ordinary_call") ||
-        hako_physical_array_text_append(op) || hako_physical_map_field_text_access(op) || (hako_physical_string_kind(yyjson_get_str(yyjson_obj_get(op, "kind"))) && !(lv4_is(op, "kind", "string_end") || lv4_is(op, "kind", "string_end_if_owned"))))) return 0;
+        hako_physical_array_text_write(op) || hako_physical_map_field_text_access(op) || (hako_physical_string_kind(yyjson_get_str(yyjson_obj_get(op, "kind"))) && !(lv4_is(op, "kind", "string_end") || lv4_is(op, "kind", "string_end_if_owned"))))) return 0;
     if (hako_physical_counted_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) {
       if (!lv4_counted_step(in, fn, op, lv4_u(block, "id"), faulted, state, normal)) {
         work->counted_error = "counted-invalid-slot";
@@ -105,7 +105,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       if (faulted || birth || state[bi] || !lv4_birth_dynamic(in, op) ||
           !lv4_received_field_readable(in, fn, op, state, lv4_u(block, "id"), use_position) ||
           !lv4_string_push(state, count, &normal[bi])) return 0;
-    } else if (!hako_physical_array_text_append(op) && hako_physical_string_operand_count(op)) {
+    } else if (!hako_physical_array_text_write(op) && hako_physical_string_operand_count(op)) {
       if ((birth && !hako_physical_string_kind(yyjson_get_str(yyjson_obj_get(op, "kind")))) || faulted || state[bi]) return 0;
       if (hako_physical_map_field_text_access(op) && (in->profile != LV4_INDEXED_SAFE_MUTEX ||
           !lv4_birth_dynamic(in, op) || lv4_slot(in, op) < 0 ||

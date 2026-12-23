@@ -173,20 +173,27 @@ impl ArrayElementWriteValueV1 {
         match self {
             Self::Scalar(_) => kind.accepts_index(index),
             Self::DynamicCarrier(_) => {
-                kind == ArrayElementWriteKind::Push
-                    && producer == ArrayWriteProducerKind::MethodCall
-                    && kind.accepts_index(index)
+                borrowing_write(kind, producer) && kind.accepts_index(index)
             }
             Self::Text(value) => {
-                matches!((kind, producer, value),
-                    (ArrayElementWriteKind::Push, ArrayWriteProducerKind::MethodCall, _)
-                    | (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal,
-                        StringInvokeOperand::StaticText { .. }))
+                (borrowing_write(kind, producer)
+                    || matches!((kind, producer, value),
+                        (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal,
+                            StringInvokeOperand::StaticText { .. })))
                     && kind.accepts_index(index)
                     && value.is_text()
             }
         }
     }
+}
+
+/// A write that may borrow a Text or Dynamic value: a Push, or a Set.
+fn borrowing_write(kind: ArrayElementWriteKind, producer: ArrayWriteProducerKind) -> bool {
+    matches!(
+        (kind, producer),
+        (ArrayElementWriteKind::Push | ArrayElementWriteKind::Set, ArrayWriteProducerKind::MethodCall)
+            | (ArrayElementWriteKind::Set, ArrayWriteProducerKind::IndexAssignment)
+    )
 }
 
 #[cfg(test)]
