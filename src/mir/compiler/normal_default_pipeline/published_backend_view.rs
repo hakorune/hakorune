@@ -746,6 +746,14 @@ mod named_array_source_tests;
 #[cfg(test)]
 mod falling_main_tests;
 
+/// The operand pairs of every `+` of a function.
+fn added_operands_v1(owner: &MirFunction) -> Vec<(ValueId, ValueId)> {
+    owner.blocks.values().flat_map(|block| block.all_instructions()).filter_map(|row| match row {
+        MirInstruction::BinOp { op: crate::mir::BinaryOp::Add, lhs, rhs, .. } => Some((*lhs, *rhs)),
+        _ => None,
+    }).collect()
+}
+
 /// StaticV2 prints every value as an integer. An App Main that would print a
 /// Bool, Float or missing value, or an element of an Array holding anything but
 /// integers, would show a number that is not the value: refuse it. An Array or
@@ -790,12 +798,10 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: boo
         .map(|print| (print.function_name, print.args.to_vec(), true));
     let additions = view.module.functions.iter().flat_map(|(name, owner)| {
         let defs = build_value_def_map(owner);
-        owner.blocks.values().flat_map(|block| block.all_instructions()).filter_map(|row| match row {
-            MirInstruction::BinOp { op: crate::mir::BinaryOp::Add, lhs, rhs, .. }
-                if non_integer(owner, &defs, *lhs) == Some(Shown::Text) =>
-                Some((name.as_str(), vec![*rhs], false)),
-            _ => None,
-        }).collect::<Vec<_>>()
+        added_operands_v1(owner).into_iter()
+            .filter(|(lhs, _)| non_integer(owner, &defs, *lhs) == Some(Shown::Text))
+            .map(|(_, rhs)| (name.as_str(), vec![rhs], false))
+            .collect::<Vec<_>>()
     });
     for (function_name, mut pending, printed) in prints.chain(additions) {
         let owner = function(function_name);
