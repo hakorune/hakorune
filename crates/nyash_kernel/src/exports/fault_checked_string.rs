@@ -887,7 +887,7 @@ mod tests {
         ] {
             let (status, out, _) = add(left, right);
             assert_eq!(status, Status::Normal as u32);
-            assert_eq!(unsafe { display(&Operand::borrow_carrier(out)) }.unwrap(), shown);
+            assert_eq!(unsafe { display(&Operand::borrow_carrier(out)) }.unwrap().unwrap(), shown);
             invocation::DynamicCarrierTokenV1::from_raw_v1(out).unwrap().end_v1().unwrap();
         }
         for (left, right) in [(&one, &carrier), (&null, &carrier), (&carrier, &null), (&one, &null)] {
