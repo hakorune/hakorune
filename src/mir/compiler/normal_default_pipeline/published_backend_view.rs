@@ -757,9 +757,7 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>) -> Result<(
     fn source<'f>(owner: &'f MirFunction, defs: &ValueDefMap, value: ValueId)
         -> (ValueId, Option<&'f MirInstruction>) {
         let origin = resolve_value_origin(owner, defs, value);
-        let instruction = defs.get(&origin)
-            .and_then(|(block, index)| owner.blocks[block].instructions.get(*index));
-        (origin, instruction)
+        (origin, crate::mir::array_receiver_proof::def_instruction(owner, defs, origin))
     }
     // `Some(true)` for Text, `Some(false)` for another non-integer value.
     let non_integer = |owner: &MirFunction, defs: &ValueDefMap, value: ValueId| {

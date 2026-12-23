@@ -436,7 +436,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
         "\"arg=\" + c.echo(9)",
         "\"p=\" + c.run(h)",
         "\"bad=\" + c",
-        "\"bad=\" + true",
+        "\"bad=\" + 1.5",
         "\"bad=\" + null",
         "c.n + \"bad\"",
         "(\"bad=\" + c.n) + c",
