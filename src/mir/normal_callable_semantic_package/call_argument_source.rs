@@ -675,7 +675,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter_map(|row| row.as_ref().ok())
             .chain(
                 self.root_completion
-                    .iter()
+                    .get().into_iter()
                     .filter_map(|row| row.as_ref().ok())
                     .filter(|row| !self.completion_index.contains_key(&row.owner())),
             );

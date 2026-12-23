@@ -554,7 +554,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         for completion in self.completion_index.values().filter_map(|row| row.as_ref().ok())
-            .chain(self.root_completion.as_ref().and_then(|row| row.as_ref().ok())
+            .chain(self.root_completion.get().and_then(|row| row.as_ref().ok())
                 .filter(|row| !self.completion_index.contains_key(&row.owner())))
         {
             if let Some(flow) = completion.cleanup().root_flow() {

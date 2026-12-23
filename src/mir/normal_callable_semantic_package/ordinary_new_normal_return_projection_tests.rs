@@ -244,7 +244,7 @@ fn normal_projection_missing_index_or_terminal_never_retries_root_evidence() {
         let (owner, exit) = identity(&package);
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         if missing_completion {
-            ledger.root_completion = Some(ledger.completion_index.remove(&owner).unwrap());
+            ledger.root_completion = std::cell::OnceCell::from(ledger.completion_index.remove(&owner).unwrap());
         } else {
             let relation = Rc::make_mut(ledger.terminal_relation_index.get_mut(&owner).unwrap())
                 .remove(&exit)

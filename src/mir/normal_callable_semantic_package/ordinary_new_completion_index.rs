@@ -13,7 +13,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), OrdinaryNewCoSealIssueV1> {
         if self
             .root_completion
-            .as_ref()
+            .get()
             .is_some_and(|root| root.is_ok())
             && (!self.completion_index.is_empty() || !self.terminal_relation_index.is_empty())
         {
@@ -25,7 +25,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .map(|(owner, completion)| (owner, Ok(completion)))
             .collect::<std::collections::BTreeMap<_, _>>();
         let mut terminal_relation_index = seeds.terminal_relation_index();
-        if let Some(Ok(completion)) = &self.root_completion {
+        if let Some(Ok(completion)) = self.root_completion.get() {
             let owner = completion.owner();
             if completion_index.contains_key(&owner) || terminal_relation_index.contains_key(&owner)
             {

@@ -156,7 +156,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 let Some(flow) = completion.cleanup().root_flow() else { return Ok(None); };
                 // App Main falls off its body into the same exit, once the
                 // walk proved it. An unproven exit keeps its own refusal.
-                if self.root_completion_v1().is_some_and(|root| Rc::ptr_eq(root, completion))
+                if self.root_completion.get().and_then(|row| row.as_ref().ok()).is_some_and(|root| Rc::ptr_eq(root, completion))
                 {
                     if !matches!(flow.implicit_exit(), Some(Ok(_))) { return Ok(None); }
                     self.implicit_root_home_source_v1(owner, completion)?;

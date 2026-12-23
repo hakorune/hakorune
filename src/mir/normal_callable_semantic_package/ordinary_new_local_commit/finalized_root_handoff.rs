@@ -97,7 +97,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         return Err(freeze("artifact-root-unit-owner-drift"));
                     }
                     let completion = self
-                        .root_completion_v1()
+                        .root_completion.get().and_then(|row| row.as_ref().ok())
                         .ok_or_else(|| freeze("artifact-root-completion-unavailable"))?;
                     if !completion.explicit_sites().contains(relation.return_site()) {
                         return Err(freeze("artifact-root-unit-site-drift"));
@@ -258,7 +258,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // Print in the source handoff when both packet and MIR are erased.
         let has_expression_source = self.completion_index.values()
             .filter_map(|row| row.as_ref().ok())
-            .chain(self.root_completion_v1())
+            .chain(self.root_completion.get().and_then(|row| row.as_ref().ok()))
             .filter_map(|completion| completion.cleanup().root_flow())
             .any(|flow| flow.expression_plans().iter().any(|plan| plan.initializer_frame().is_some() || plan.move_initializer_v1().is_some() || plan.shared_initializer_source_v1().is_some() || plan.rebind_frame().is_some() || plan.print_frame().is_some() || plan.condition_frame().is_some() || plan.field_write_frame().is_some() || !plan.source_fields().is_empty()));
         // The source loan follows verified main identity plus retained
@@ -275,7 +275,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 || construction.iter().any(|(_, row)| row.has_provider_calls_v1());
         let identity = if !needs_source {
             None
-        } else if self.script_root_completion.get().is_some() {
+        } else if self.app_main_identity.is_none() && self.app_main_catalog_key.is_none() {
+            // Only the Script root registers without an App Main declaration.
             Some(RootSourceIdentityV1::Script)
         } else {
             if self.app_main_catalog_key.is_none() {

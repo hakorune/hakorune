@@ -75,7 +75,7 @@ fn root_return_construction_missing_original_index_does_not_borrow_root_fallback
     let (owner, exit) = identity(&package);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     // Even an exact retained root copy cannot replace the original index.
-    ledger.root_completion = Some(Ok(Rc::clone(
+    ledger.root_completion = std::cell::OnceCell::from(Ok(Rc::clone(
         ledger.completion_index[&owner].as_ref().unwrap(),
     )));
     ledger.completion_index.remove(&owner);

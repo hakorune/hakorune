@@ -22,7 +22,7 @@ fn original(
     BindingRefV1,
 ) {
     let ledger = &package.ordinary_new_claim_ledger;
-    let completion = ledger.root_completion.as_ref().unwrap().as_ref().unwrap();
+    let completion = ledger.root_completion.get().unwrap().as_ref().unwrap();
     let flow = completion.cleanup().root_flow().unwrap();
     let observation = &flow.local_calls()[0];
     let target = ledger.lexical_instance_calls.slots().get(observation.site()).and_then(|slot| match slot {
@@ -62,7 +62,7 @@ fn received_handle_source_observation_preserves_opaque_typed_zero_and_original_h
         let ledger = &package.ordinary_new_claim_ledger;
         let flow = ledger
             .root_completion
-            .as_ref()
+            .get()
             .unwrap()
             .as_ref()
             .unwrap()

@@ -210,7 +210,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter_map(|row| row.as_ref().ok())
             .chain(
                 self.root_completion
-                    .iter()
+                    .get().into_iter()
                     .filter_map(|row| row.as_ref().ok())
                     .filter(|root| !self.completion_index.contains_key(&root.owner())),
             );
@@ -303,30 +303,9 @@ impl OrdinaryNewClaimLedgerV1 {
             .get(&owner)
             .and_then(|row| row.as_ref().ok())
             .or_else(|| {
-                self.root_completion_v1()
+                self.root_completion.get().and_then(|row| row.as_ref().ok())
                     .filter(|completion| completion.owner() == owner)
             })
     }
 
-    /// The root's verified completion: App Main's from issuance, or the
-    /// Script root's installed before its body lowers.
-    pub(in crate::mir::normal_callable_semantic_package) fn root_completion_v1(
-        &self,
-    ) -> Option<&Rc<VerifiedFunctionCompletionV1>> {
-        self.root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
-            .or_else(|| self.script_root_completion.get())
-    }
-
-    /// Adopt the Script root once; its lowering is then this ledger's.
-    pub(in crate::mir) fn install_script_root_completion_v1(
-        &self,
-        completion: Rc<VerifiedFunctionCompletionV1>,
-    ) -> Result<(), String> {
-        if self.root_completion.is_some() || self.script_root_completion.set(completion).is_err() {
-            return Err("[freeze:contract][script-root/duplicate-completion]".into());
-        }
-        Ok(())
-    }
 }

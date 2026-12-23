@@ -300,7 +300,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 observation,
                 self.has_pending_object_return_v1(owner),
                 self.root_completion
-                    .as_ref()
+                    .get()
                     .and_then(|row| row.as_ref().ok())
                     .and_then(|row| row.cleanup().root_flow())
                     .map(|flow| flow.terminal_homes().map(|homes| homes.len())),

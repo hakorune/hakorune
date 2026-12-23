@@ -213,7 +213,7 @@ fn rejected_indexed_completion_cannot_retry_a_matching_root_completion() {
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
     let owner = witness.site().owner();
     let original = ledger.completion_index[&owner].as_ref().unwrap().clone();
-    ledger.root_completion = Some(Ok(original));
+    ledger.root_completion = std::cell::OnceCell::from(Ok(original));
     ledger.completion_index.insert(
         owner,
         Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::OwnerClosureMismatch),

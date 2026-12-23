@@ -4,11 +4,13 @@ use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::normal_callable_semantic_package::{
     OrdinaryNewClaimLedgerV1,
 };
+use crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1;
+use crate::mir::MirBuilder;
 use crate::parser::CallableMethodSourceObservationV1;
 
 use super::super::normal_callable_semantic_lowering_state::CallableSemanticLoweringState;
 use super::super::raw_invocation_source_transport::{
-    RawInvocationRootLineageV1, RawInvocationSourceTransportV1,
+    RawInvocationRootLineageV1, RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };
 use super::super::recursive_child_lowering::RawInvocationChildPortV1;
 use super::SelectedCallableLoweringInputRefV1;
@@ -160,3 +162,34 @@ mod exact_usize_tests;
 #[cfg(test)]
 #[path = "borrowed_entry_scope_tests.rs"]
 mod tests;
+
+impl RawInvocationChildPortV1<'_, '_> {
+    /// Lend the Script root's own state for the whole program lowering.
+    pub(in crate::mir::builder) fn with_covered_script_root_v1<R>(
+        &mut self,
+        builder: &mut MirBuilder,
+        input: ResolvedOwnerLoweringInputV1<'_>,
+        completion: Rc<VerifiedFunctionCompletionV1>,
+        ledger: Rc<OrdinaryNewClaimLedgerV1>,
+        execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
+    ) -> Result<R, String> {
+        ledger.register_new_root(input.owner(), Some(completion))?;
+        with_callable_source_scope(
+            self,
+            RawInvocationRootLineageV1::ScriptRoot,
+            input,
+            None,
+            BTreeMap::new(),
+            None,
+            None,
+            ledger,
+            None,
+            |inner, _| {
+                inner.with_source_transport_v1(
+                    RawInvocationSourceTransportV1::script_semantic_root(()),
+                    |inner, ()| execute(builder, inner),
+                )
+            },
+        )
+    }
+}

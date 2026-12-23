@@ -343,7 +343,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .is_some_and(|completion| pending(completion))
         });
         let root_pending = self
-            .root_completion_v1()
+            .root_completion.get().and_then(|row| row.as_ref().ok())
             .is_some_and(|completion| pending(completion));
         let implicit_pending = self
             .completion_index

@@ -65,8 +65,8 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
         crate::mir::EffectMask::CONTROL,
         crate::mir::BasicBlockId::new(0),
     );
-    ledger.register_new_root(sites[0].owner()).unwrap();
-    assert!(ledger.register_new_root(sites[0].owner()).is_err());
+    ledger.register_new_root(sites[0].owner(), None).unwrap();
+    assert!(ledger.register_new_root(sites[0].owner(), None).is_err());
     assert_eq!(
         ledger.try_take(&sites[1], "Page", 0),
         Err(OrdinaryNewClaimTakeErrorV1::Mismatch)

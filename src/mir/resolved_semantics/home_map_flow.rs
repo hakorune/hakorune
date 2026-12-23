@@ -189,7 +189,7 @@ impl RootHomeFlow {
     /// The walk covered the whole body to its implicit end, and that end has
     /// no Home, Map, Array or call to settle.
     pub(crate) fn holds_nothing_to_its_body_end_v1(&self) -> bool {
-        self.exits.len() == 1
+        self.exits.keys().all(|exit| matches!(exit, RootHomeExitKeyV1::ImplicitBodyEnd))
             && matches!(self.implicit_exit(), Some(Ok(exit)) if exit.homes().is_empty())
             && self.local_calls.is_empty()
             && self.maps.is_empty()

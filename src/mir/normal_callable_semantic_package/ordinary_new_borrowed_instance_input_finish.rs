@@ -360,7 +360,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     .require_borrowed_formal_ingress_v1(|| freeze("array-lifecycle/original-ingress-missing"))?;
                 let root = self
                     .root_completion
-                    .as_ref()
+                    .get()
                     .ok_or_else(|| freeze("array-lifecycle/root-completion-missing"))?
                     .as_ref()
                     .map_err(|issue| {

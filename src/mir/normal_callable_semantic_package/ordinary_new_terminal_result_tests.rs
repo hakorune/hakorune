@@ -106,7 +106,7 @@ fn root_instance_call_rejects_emitted_receiver_mutation() {
         .collect::<Vec<_>>();
     drop(claims);
     drop(claim_rows);
-    ledger.register_new_root(owner).expect("root registration");
+    ledger.register_new_root(owner, None).expect("root registration");
     for (index, site) in sites.iter().enumerate() {
         let claim = ledger
             .try_take(site, "Page", 0)

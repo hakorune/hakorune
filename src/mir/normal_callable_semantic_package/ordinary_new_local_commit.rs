@@ -519,12 +519,22 @@ impl NewLocalCommitV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(crate) fn register_new_root(&self, owner: FunctionOwnerIdV1) -> Result<(), String> {
+    /// The Script root brings the completion Resolve reaches after issuance.
+    pub(crate) fn register_new_root(
+        &self,
+        owner: FunctionOwnerIdV1,
+        script: Option<std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>>,
+    ) -> Result<(), String> {
         let mut state = self.root_validation.borrow_mut();
         if !matches!(*state, RootNewValidation::Unregistered) {
             return Err(freeze("duplicate-root-registration"));
         }
-        if self.root_completion_v1().is_some_and(|completion| completion.owner() != owner)
+        if let Some(completion) = script {
+            if self.root_completion.set(Ok(completion)).is_err() {
+                return Err(freeze("duplicate-root-completion"));
+            }
+        }
+        if self.root_completion.get().and_then(|row| row.as_ref().ok()).is_some_and(|completion| completion.owner() != owner)
         {
             return Err(freeze("root-completion-owner-mismatch"));
         }
@@ -543,7 +553,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if selected.peek().is_none() {
             return Ok(NoSelectedLocalNew);
         }
-        let completion = match &self.root_completion {
+        let completion = match self.root_completion.get() {
             None => return Ok(Unavailable(CompletionMissing)),
             Some(Err(_)) => return Ok(Unavailable(CompletionRejected)),
             Some(Ok(completion)) => completion,

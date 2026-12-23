@@ -404,7 +404,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // A retained indexed refusal is authoritative: never retry the root.
         let completion = match self.completion_index.get(&binding.owner()) {
             Some(row) => row,
-            None => match self.root_completion.as_ref() {
+            None => match self.root_completion.get() {
                 Some(row @ Ok(root)) if root.owner() == binding.owner() => row,
                 Some(Err(issue)) => {
                     return Err(format!(

@@ -178,7 +178,7 @@ static box Main {
         ledger.borrowed_nullable_actual_class_v1(binding).unwrap(),
         None
     );
-    ledger.root_completion = Some(Err(
+    ledger.root_completion = std::cell::OnceCell::from(Err(
         crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::SourceNavigation(
             "retained-root-refusal".into(),
         ),
@@ -187,7 +187,7 @@ static box Main {
         .borrowed_nullable_actual_class_v1(binding)
         .unwrap_err()
         .contains("retained-root-refusal"));
-    ledger.root_completion = original;
+    ledger.root_completion = (original).map_or_else(Default::default, std::cell::OnceCell::from);
     if let Some(indexed) = indexed {
         ledger.completion_index.insert(binding.owner(), indexed);
     }

@@ -123,7 +123,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
-        if let Some(Ok(root)) = self.root_completion.as_ref() {
+        if let Some(Ok(root)) = self.root_completion.get() {
             if !self.completion_index.contains_key(&root.owner()) {
                 if let Some(flow) = root.cleanup().root_flow() {
                     for observation in flow.maps() {
@@ -151,7 +151,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .collect();
         if let Some(root) = self
             .root_completion
-            .as_ref()
+            .get()
             .and_then(|row| row.as_ref().ok())
         {
             if !completions

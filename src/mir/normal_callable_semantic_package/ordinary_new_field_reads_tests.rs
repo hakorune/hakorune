@@ -458,7 +458,7 @@ fn returned_field_argument_descriptor_retains_exact_use_and_refuses_source_loss(
         .find(|row| row.source().returned_argument_v1().is_some())
         .map(|row| Rc::clone(&row.source())).unwrap_or_else(|| panic!(
             "original argument reconstruction must stage its descriptor; root={:?}; pending={:?}",
-            ledger.root_completion.as_ref().map(|row| row.as_ref().map(|completion| completion.owner())),
+            ledger.root_completion.get().map(|row| row.as_ref().map(|completion| completion.owner())),
             ledger.borrowed_formal_actuals));
     let (call, ordinal, loan) = source.returned_argument_v1().unwrap();
     let (call, ordinal, loan) = (call.clone(), ordinal, loan.clone());

@@ -19,7 +19,7 @@ impl FinalizedRootSourceHandoffV1 {
         &self, module: &crate::mir::MirModule,
         mut visit: impl FnMut(FunctionOwnerIdV1, &MirFunction) -> Result<(), String>,
     ) -> Result<(), String> {
-        let owners: BTreeSet<_> = self.ledger.completion_index.values().chain(self.ledger.root_completion.iter())
+        let owners: BTreeSet<_> = self.ledger.completion_index.values().chain(self.ledger.root_completion.get().into_iter())
             .filter_map(|row| row.as_ref().ok())
             .filter(|completion| completion.cleanup().root_flow().is_some_and(|flow|
                 flow.expression_plans().iter().filter_map(|plan| plan.field_write_frame()).any(|frame| !frame.is_borrowed())))
