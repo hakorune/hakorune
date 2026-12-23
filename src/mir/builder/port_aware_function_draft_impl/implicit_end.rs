@@ -54,11 +54,17 @@ impl ImplicitCallableEndV1 {
             || body.kind() != crate::mir::compiler::located::SourceBodyKindV1::Program {
             return Err("[freeze:contract][implicit-exit/body-end-drift]".into());
         }
-        match tail {
-            Some(value) => self.emit(builder, value, BodyEndValueV1::Retained),
+        // A tail with no process status is evaluated and dropped here.
+        let unsupported = self.completion.unsupported_tail_v1();
+        match tail.filter(|_| unsupported.is_none()) {
+            Some(value) => {
+                let value = defined_here_v1(builder, value)?;
+                self.emit(builder, value, BodyEndValueV1::Retained)
+            }
             None => {
                 let value = crate::mir::builder::emission::constant::emit_void(builder)?;
-                self.emit(builder, value, BodyEndValueV1::Unit)
+                self.emit(builder, value,
+                    unsupported.map_or(BodyEndValueV1::Unit, BodyEndValueV1::Unsupported))
             }
         }
     }
@@ -84,4 +90,21 @@ impl ImplicitCallableEndV1 {
         selected::emit_implicit_root_home_exit_v1(builder, &mut *self.state.borrow_mut(),
             &self.ledger, self.owner, self.completion.clone(), producer, value, meaning)
     }
+}
+
+/// The tail value as a row of the current block: a bare Local read gives the
+/// value of an earlier block, which is copied here.
+fn defined_here_v1(builder: &mut MirBuilder, value: ValueId) -> Result<ValueId, String> {
+    let defined = builder.function_state.current_block.zip(builder.function_state.current_function.as_ref())
+        .and_then(|(block, function)| function.get_block(block))
+        .is_some_and(|block| block.instructions.iter().any(|row| row.dst_value() == Some(value)));
+    if defined {
+        return Ok(value);
+    }
+    let dst = builder.next_value_id();
+    if let Some(kind) = builder.function_state.type_ctx.value_types.get(&value).cloned() {
+        builder.function_state.type_ctx.value_types.insert(dst, kind);
+    }
+    builder.emit_instruction(crate::mir::MirInstruction::Copy { dst, src: value })?;
+    Ok(dst)
 }

@@ -74,19 +74,22 @@ impl RawInvocationChildPortV1<'_, '_> {
                 |_| None,
             ),
         )?;
-        // A Script tail expression is the root's result only when it is a
-        // proven Integer; any other tail value keeps the Script state.
+        // A Script tail expression is the root's result when it is a proven
+        // Integer. A proven String has no process status: it is dropped and
+        // the root Faults. Any other tail value keeps the Script state.
+        use crate::mir::resolved_semantics::comparison_domain_record as class;
+        let tail_index = match tail {
+            Some(ScriptTailV1::Expression(ordinal)) =>
+                source.source().runtime_source_indices().get(ordinal).copied(),
+            _ => None,
+        };
+        let unsupported = tail_index
+            .filter(|index| class::program_value_is_string_v1(root_input, *index))
+            .map(|_| crate::mir::resolved_control_flow::ProcessResultKindV1::String);
         let walkable = match tail {
             Some(ScriptTailV1::Statement) => true,
-            Some(ScriptTailV1::Expression(ordinal)) => source
-                .source()
-                .runtime_source_indices()
-                .get(ordinal)
-                .is_some_and(|index| {
-                    crate::mir::resolved_semantics::comparison_domain_record::program_value_is_integer_v1(
-                        root_input, *index,
-                    )
-                }),
+            Some(ScriptTailV1::Expression(_)) => unsupported.is_some() || tail_index
+                .is_some_and(|index| class::program_value_is_integer_v1(root_input, index)),
             Some(ScriptTailV1::Empty) | None => false,
         };
         // A feature the walk has not moved covers nothing; broken evidence is
@@ -105,6 +108,10 @@ impl RawInvocationChildPortV1<'_, '_> {
             completion.cleanup().root_flow()
                 .is_some_and(|flow| flow.settles_at_most_arrays_at_its_body_end_v1())
         });
+        let covered = match unsupported {
+            Some(kind) => covered.and_then(|completion| completion.with_unsupported_tail_v1(kind)),
+            None => covered,
+        };
         // A Script's `new` is admitted only when the ledger root holds it: the
         // Script state has no checked construction and no End for it.
         if covered.is_none()

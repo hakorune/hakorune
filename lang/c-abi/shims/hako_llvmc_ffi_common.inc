@@ -14,9 +14,10 @@ static const char* hako_llvmc_resolve_explicit_tool(
 
 typedef enum hako_llvmc_process_result {
   HAKO_PROCESS_RESULT_COMPAT,
-  /* These two values also encode Fault 116 detail 0. */
-  HAKO_PROCESS_RESULT_BOOL = 1,
-  HAKO_PROCESS_RESULT_FLOAT = 2,
+  /* The values before INTEGER also encode Fault 116 detail 0. */
+  HAKO_PROCESS_RESULT_BOOL = NYRT_PROCESS_RESULT_BOOL_V1,
+  HAKO_PROCESS_RESULT_FLOAT = NYRT_PROCESS_RESULT_FLOAT_V1,
+  HAKO_PROCESS_RESULT_STRING = NYRT_PROCESS_RESULT_STRING_V1,
   HAKO_PROCESS_RESULT_INTEGER,
 } hako_llvmc_process_result;
 

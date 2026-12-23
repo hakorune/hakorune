@@ -14,6 +14,7 @@ RUST_OUT = ROOT / "crates/hakorune_runtime/src/abi/fault_abi_v1.rs"
 C_OUT = ROOT / "include/nyrt_fault_abi_values_v1.h"
 GROUPS = {
     "fault_reasons": ("FAULT_REASON", "u32", "u"),
+    "process_result_kinds": ("PROCESS_RESULT", "i64", "u"),
     "dynamic_tags": ("DYNAMIC_TAG", "u32", "u"),
     "dynamic_invocation_operands": ("DYNAMIC_INVOCATION", "u32", "u"),
     "string_operands": ("STRING", "u32", "u"),

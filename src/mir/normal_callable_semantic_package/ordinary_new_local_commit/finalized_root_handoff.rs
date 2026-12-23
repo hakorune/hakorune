@@ -271,7 +271,12 @@ impl OrdinaryNewClaimLedgerV1 {
         // program admits it only through the retained source.
         let has_owned_arrays = self.local_commits.borrow().values()
             .any(|row| matches!(row, LocalCommitV1::OwnedArray(_)));
-        let needs_source = has_owned_arrays || self.main_arguments.borrow().is_some() ||
+        // A root which Faults for its result's kind carries that with its source.
+        let unsupported_end = self.root_exits.borrow().values().any(|row| matches!(row,
+            super::RootHomeExitProgress::Finalized(order) | super::RootHomeExitProgress::Emitted { order, .. }
+                if matches!(order.body_end_value, Some((_, _, super::BodyEndValueV1::Unsupported(_))))));
+        let needs_source = has_owned_arrays || unsupported_end
+            || self.main_arguments.borrow().is_some() ||
             !self.terminal_relation.is_empty()
                 || !actuals.is_empty()
                 || has_lexical_local_calls

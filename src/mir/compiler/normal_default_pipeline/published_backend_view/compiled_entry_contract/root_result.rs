@@ -6,6 +6,7 @@ use super::*;
 pub(crate) enum CompiledEntryRootResultV1 {
     I64,
     Unit,
+    Unsupported(crate::mir::resolved_control_flow::ProcessResultKindV1),
 }
 
 pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn root_result_category(
@@ -17,5 +18,7 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
         }
         FinalizedRootResultAbiV1::I64Return { .. } => Ok(CompiledEntryRootResultV1::I64),
         FinalizedRootResultAbiV1::UnitReturn { .. } => Ok(CompiledEntryRootResultV1::Unit),
+        FinalizedRootResultAbiV1::UnsupportedReturn { kind, .. } =>
+            Ok(CompiledEntryRootResultV1::Unsupported(kind)),
     }
 }

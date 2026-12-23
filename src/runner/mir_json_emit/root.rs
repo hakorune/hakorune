@@ -43,6 +43,7 @@ impl MirJsonRootV1 {
             crate::mir::MirType::Integer => Some("integer"),
             crate::mir::MirType::Bool => Some("bool"),
             crate::mir::MirType::Float => Some("float"),
+            crate::mir::MirType::String => Some("string"),
             _ => None,
         });
         if let Some(projection) = projection {

@@ -27,6 +27,20 @@ static int hako_physical_string(yyjson_val* value, const char* expected) {
       memcmp(text, expected, expected_len) == 0;
 }
 
+/* A root which returns no value: `root_unit` ends with status 0;
+ * `root_unsupported` then records Fault 116 with its source result kind. */
+static int hako_physical_unit_root(yyjson_val* function) {
+  yyjson_val* role = yyjson_obj_get(function, "role");
+  return hako_physical_string(role, "root_unit") || hako_physical_string(role, "root_unsupported");
+}
+
+/* The kind's Fault 116 detail; 0 is no accepted kind. */
+static unsigned hako_physical_result_kind(yyjson_val* function) {
+  yyjson_val* kind = yyjson_obj_get(function, "result_kind");
+  if (hako_physical_string(kind, "String")) return NYRT_PROCESS_RESULT_STRING_V1;
+  return 0;
+}
+
 static int hako_physical_i64(yyjson_val* value) {
   return (value && yyjson_is_sint(value)) ||
       (value && yyjson_is_uint(value) && yyjson_get_uint(value) <= INT64_MAX);
@@ -645,9 +659,11 @@ static int hako_physical_validate_function(yyjson_val* function, yyjson_val* fun
       !hako_physical_string(yyjson_obj_get(function, "role"), "ordinary_borrowed_nullable_handle"))) return 0;
   yyjson_val* blocks; yyjson_val* params; uint32_t entry; const char* mode; size_t bi, i, j;
   yyjson_val* declared_result = yyjson_obj_get(function, "declared_result_type");
+  int unsupported = hako_physical_string(yyjson_obj_get(function, "role"), "root_unsupported");
+  if (unsupported && (native || declared_result || !hako_physical_result_kind(function))) return 0;
   if ((borrowed && native) || !hako_physical_exact_keys_with(function,
       read_result ? (receiver_result ? receiver_read_keys : read_keys) : borrowed ? (slot_result ? slot_keys : borrowed_keys) : keys,
-      read_result ? 9 : borrowed ? 8 : 7, declared_result ? "declared_result_type" : NULL) || !(yyjson_get_str(yyjson_obj_get(function, "name"))) || !(params = yyjson_obj_get(function, "params")) || !hako_physical_params(function, layouts) || !hako_physical_u32(yyjson_obj_get(function, "entry"), &entry) || !(blocks = hako_physical_blocks(function)) || !yyjson_is_arr(blocks) || !yyjson_arr_size(blocks) || !hako_physical_unique_block_ids(function) || !hako_physical_has_block(function, entry)) return 0;
+      read_result ? 9 : borrowed ? 8 : 7, declared_result ? "declared_result_type" : unsupported ? "result_kind" : NULL) || !(yyjson_get_str(yyjson_obj_get(function, "name"))) || !(params = yyjson_obj_get(function, "params")) || !hako_physical_params(function, layouts) || !hako_physical_u32(yyjson_obj_get(function, "entry"), &entry) || !(blocks = hako_physical_blocks(function)) || !yyjson_is_arr(blocks) || !yyjson_arr_size(blocks) || !hako_physical_unique_block_ids(function) || !hako_physical_has_block(function, entry)) return 0;
   if (borrowed && receiver_result) {
     uint32_t receiver, object;
     if (!hako_physical_u32(yyjson_obj_get(function, "receiver"), &receiver) ||
@@ -678,7 +694,7 @@ static int hako_physical_validate_function(yyjson_val* function, yyjson_val* fun
         yyjson_obj_get(yyjson_arr_get(params, support), "bool_view") ||
         yyjson_obj_get(yyjson_arr_get(params, support), "finite_domain")) return 0;
   }
-  if (ordinal == 0) { if (!(hako_physical_string(yyjson_obj_get(function, "role"), "root_i64") || hako_physical_string(yyjson_obj_get(function, "role"), "root_unit")) || yyjson_arr_size(params) || !yyjson_is_null(yyjson_obj_get(function, "receiver")) || !yyjson_is_null(yyjson_obj_get(function, "receiver_object"))) return 0; mode = "root_owned"; }
+  if (ordinal == 0) { if (!(hako_physical_string(yyjson_obj_get(function, "role"), "root_i64") || hako_physical_unit_root(function)) || yyjson_arr_size(params) || !yyjson_is_null(yyjson_obj_get(function, "receiver")) || !yyjson_is_null(yyjson_obj_get(function, "receiver_object"))) return 0; mode = "root_owned"; }
   else if (hako_physical_string(yyjson_obj_get(function, "role"), "birth_unit")) {
     if (!hako_physical_u32(yyjson_obj_get(function, "receiver"), NULL) || !yyjson_is_null(yyjson_obj_get(function, "receiver_object"))) return 0;
     mode = "borrowed";

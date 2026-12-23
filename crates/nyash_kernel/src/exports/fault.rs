@@ -34,8 +34,11 @@ const SUPPRESSED_CAPACITY: usize = 8;
 #[cfg(feature = "legacy-entry")]
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_EXIT_CODE_OUT_OF_RANGE_V1 as EXIT_CODE_OUT_OF_RANGE;
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_UNSUPPORTED_PROCESS_RESULT_V1 as UNSUPPORTED_PROCESS_RESULT;
-const PROCESS_RESULT_BOOL: i64 = 1;
-const PROCESS_RESULT_FLOAT: i64 = 2;
+use hakorune_runtime::abi::fault_abi_v1::{
+    NYRT_PROCESS_RESULT_BOOL_V1 as PROCESS_RESULT_BOOL,
+    NYRT_PROCESS_RESULT_FLOAT_V1 as PROCESS_RESULT_FLOAT,
+    NYRT_PROCESS_RESULT_STRING_V1 as PROCESS_RESULT_STRING,
+};
 const RUNTIME_ABI_DESCRIPTOR_SIZE: usize = 236;
 const RUNTIME_ABI_TARGET_CAPACITY: usize = 128;
 
@@ -322,6 +325,9 @@ impl FaultFrame {
                 }
                 (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_FLOAT, 0]) => {
                     output.write_all(b" message=UnsupportedProcessResult(Float)")?;
+                }
+                (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_STRING, 0]) => {
+                    output.write_all(b" message=UnsupportedProcessResult(String)")?;
                 }
                 _ => {
                     if let Some(message) = diagnostic.message() {
