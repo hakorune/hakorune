@@ -78,8 +78,8 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .is_some_and(|flow| flow.holds_nothing_to_its_body_end_v1())
             });
         if let (Some(completion), Some(ledger)) = (covered, ledger) {
-            let value = crate::mir::builder::normal_callable_semantic_loan_port::with_covered_script_root_v1(
-                self, builder, root_input, Rc::new(completion), ledger, execute,
+            let value = self.with_covered_script_root_v1(
+                builder, root_input, Rc::new(completion), ledger, execute,
             )?;
             return Ok((value, None));
         }

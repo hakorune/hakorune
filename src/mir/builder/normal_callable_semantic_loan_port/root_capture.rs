@@ -269,33 +269,35 @@ impl RootCallableCapturePortV1 for NormalCallableSemanticPackagePortAdapterV1<'_
     }
 }
 
-/// Lend the Script root's own state for the whole program lowering.
-pub(in crate::mir::builder) fn with_covered_script_root_v1<R>(
-    port: &mut RawInvocationChildPortV1<'_, '_>,
-    builder: &mut MirBuilder,
-    input: ResolvedOwnerLoweringInputV1<'_>,
-    completion: Rc<VerifiedFunctionCompletionV1>,
-    ledger: Rc<OrdinaryNewClaimLedgerV1>,
-    execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
-) -> Result<R, String> {
-    ledger.install_script_root_completion_v1(completion)?;
-    super::source_scope::with_callable_source_scope(
-        port,
-        RawInvocationRootLineageV1::ScriptRoot,
-        input,
-        None,
-        BTreeMap::new(),
-        None,
-        None,
-        ledger,
-        None,
-        |inner, _| {
-            inner.with_source_transport_v1(
-                RawInvocationSourceTransportV1::script_semantic_root(()),
-                |inner, ()| execute(builder, inner),
-            )
-        },
-    )
+impl RawInvocationChildPortV1<'_, '_> {
+    /// Lend the Script root's own state for the whole program lowering.
+    pub(in crate::mir::builder) fn with_covered_script_root_v1<R>(
+        &mut self,
+        builder: &mut MirBuilder,
+        input: ResolvedOwnerLoweringInputV1<'_>,
+        completion: Rc<VerifiedFunctionCompletionV1>,
+        ledger: Rc<OrdinaryNewClaimLedgerV1>,
+        execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
+    ) -> Result<R, String> {
+        ledger.install_script_root_completion_v1(completion)?;
+        super::source_scope::with_callable_source_scope(
+            self,
+            RawInvocationRootLineageV1::ScriptRoot,
+            input,
+            None,
+            BTreeMap::new(),
+            None,
+            None,
+            ledger,
+            None,
+            |inner, _| {
+                inner.with_source_transport_v1(
+                    RawInvocationSourceTransportV1::script_semantic_root(()),
+                    |inner, ()| execute(builder, inner),
+                )
+            },
+        )
+    }
 }
 
 /// The two ends of the covered Script body inside its wrapper function. Every
