@@ -318,6 +318,9 @@ impl PrefixLocalFlow<'_> {
                         if support.binding() != binding {
                             return Some(Input::Borrowed { producer, support });
                         }
+                        // Its own carrier moves into the join, as when the
+                        // other arm rebinds the local.
+                        return Some(Input::Transfer { producer, home: support });
                     }
                     SourceLoopDynamicProducerV1::BindingRebind(frame)
                         if frame.owns_lexical_dynamic_v2() =>

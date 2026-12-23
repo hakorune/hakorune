@@ -15,7 +15,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     EvaluatedExpressionValueV1::Bool(value),
             crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic) =>
-                    EvaluatedExpressionValueV1::Operand(if self.frame.owned_result_nodes().contains(&0) {
+                    EvaluatedExpressionValueV1::Operand(if self.frame.holds_carrier_root_v1() {
                         Operand::DynamicCarrier(value)
                     } else {
                         Operand::Dynamic(value)

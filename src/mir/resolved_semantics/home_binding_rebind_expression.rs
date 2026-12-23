@@ -98,7 +98,7 @@ impl CheckedBindingRebindFrameV1 {
         )
     }
     pub(crate) fn retains_dynamic_root_v2(&self) -> bool {
-        self.is_dynamic_rebind_v1() && self.evaluation.owned_result_nodes().contains(&0)
+        self.is_dynamic_rebind_v1() && self.evaluation.holds_carrier_root_v1()
     }
     pub(in crate::mir::resolved_semantics) fn is_moved_dynamic_tail_v1(
         self: &Rc<Self>, target: BindingRefV1, homes: &[LiveHomeV1],
@@ -288,7 +288,9 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         BindingRebindDestinationV1::CarrierReplacement(_)
             if prior_homes.iter().filter(|home| **home == LiveHomeV1::Stable(*target)).count() != 1
                 || !SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
-                    .is_some_and(|(_, nested)| nested.is_empty()) =>
+                    .is_some_and(|(_, nested)| nested.iter().all(|segment| matches!(segment,
+                        SourcePathSegmentV1::IfThenBody | SourcePathSegmentV1::IfThen(_)
+                            | SourcePathSegmentV1::IfElseBody | SourcePathSegmentV1::IfElse(_)))) =>
         {
             reject_rebind!("carrier-replacement-outside-straight-line");
         }
@@ -334,7 +336,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             return Ok(None);
         }
     }
-    let Ok((evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(
+    let Ok((mut evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(
         prepared,
         initial_dynamic_references.into_iter().collect(),
         static_reference,
@@ -348,6 +350,14 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
+    // Inside an If, the other path keeps the carrier: a literal joins it as one.
+    if matches!(destination, BindingRebindDestinationV1::CarrierReplacement(_)
+            | BindingRebindDestinationV1::DynamicReplacement(_))
+        && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+            .is_some_and(|(_, nested)| !nested.is_empty())
+    {
+        evaluation.carry_text_literal_v1();
+    }
     if scalar_can_rebind_dynamic && evaluation.root_class() == Leaf::Value(Class::Dynamic)
         && evaluation.owned_result_nodes().contains(&0)
         && matches!(destination, BindingRebindDestinationV1::Integer
@@ -373,7 +383,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     if evaluation.transfers_node(0) || evaluation.root_class() != Leaf::Value(class) {
         reject_rebind!("root-class-or-transfer");
     }
-    if !evaluation.owned_result_nodes().contains(&0) {
+    if !evaluation.holds_carrier_root_v1() {
         match &mut destination {
             BindingRebindDestinationV1::DynamicLocal { moved, .. } => {
                 let Some(original) = lexical_dynamic_move_source_v2(input, *target, &evaluation) else {

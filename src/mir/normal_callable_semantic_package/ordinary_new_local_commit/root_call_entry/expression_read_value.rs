@@ -40,6 +40,9 @@ impl EvaluatedExpressionValueV1 {
             (Some(Normal::Null), Self::Null(value)) => Ok(ResultOperand::Null(*value)),
             (None, Self::Operand(Operand::Dynamic(value))) if frame.materialized_dynamic_read_v1().is_some() =>
                 Ok(ResultOperand::Tagged(*value)),
+            (None, Self::Operand(value)) if frame.is_literal_carrier_v1() => value.value()
+                .map(ResultOperand::StaticText)
+                .ok_or_else(|| freeze("expression/return-carrier-origin")),
             _ => Err(freeze("expression/return-carrier-origin")),
         }
     }
