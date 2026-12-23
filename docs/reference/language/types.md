@@ -523,6 +523,11 @@ The truthiness rules apply to these values.
 
 This is intentionally fail-fast: “any object is truthy” is **not** assumed by default today.
 
+Current EXE limit: where a condition (`if`, `loop`, `!`, `&&`, `||`) is not on
+the checked route and its value is statically a Float, String, `null`, Array or
+Box, the build is refused (`float-execution/unsupported` for Float,
+`condition-truth/unsupported` for the others). The rules above are unchanged.
+
 ---
 
 ## 4. Operators: `+`, comparisons, equality

@@ -59,3 +59,45 @@ fn a_carried_float_is_not_refused() {
 fn an_integer_module_is_unchanged() {
     enforce_float_execution_supported_v1(&module_with(ConstValue::Integer(2), MirType::Integer)).unwrap();
 }
+
+fn tested(ty: MirType, negated: bool) -> MirModule {
+    let entry = BasicBlockId::new(0);
+    let mut function = crate::mir::test_support::function(
+        "main".into(), vec![], MirType::Integer, EffectMask::PURE, entry);
+    let (value, result) = (ValueId::new(1), ValueId::new(2));
+    let block = function.blocks.get_mut(&entry).unwrap();
+    if negated {
+        block.instructions.push(MirInstruction::UnaryOp { dst: result, op: crate::mir::UnaryOp::Not, operand: value });
+        block.set_terminator(MirInstruction::Return { value: None });
+    } else {
+        block.set_terminator(MirInstruction::Branch { condition: value, then_bb: entry, else_bb: entry,
+            then_edge_args: None, else_edge_args: None });
+    }
+    function.metadata.value_types.insert(value, ty);
+    let mut module = MirModule::new("fc".into());
+    module.functions.insert("main".into(), function);
+    module
+}
+
+#[test]
+fn a_truth_test_of_an_unreadable_static_type_is_refused() {
+    for negated in [false, true] {
+        for ty in [MirType::String, MirType::Void, MirType::Array(Box::new(MirType::Integer)),
+            MirType::Box("MapBox".into())]
+        {
+            let error = enforce_float_execution_supported_v1(&tested(ty, negated)).unwrap_err();
+            assert!(error.starts_with(CONDITION_TRUTH_UNSUPPORTED_TAG), "{error}");
+        }
+    }
+    let error = enforce_float_execution_supported_v1(&tested(MirType::Float, false)).unwrap_err();
+    assert!(error.starts_with(FLOAT_EXECUTION_UNSUPPORTED_TAG), "{error}");
+}
+
+#[test]
+fn a_truth_test_of_bool_integer_or_unknown_is_unchanged() {
+    for negated in [false, true] {
+        for ty in [MirType::Bool, MirType::Integer, MirType::Unknown] {
+            enforce_float_execution_supported_v1(&tested(ty, negated)).unwrap();
+        }
+    }
+}
