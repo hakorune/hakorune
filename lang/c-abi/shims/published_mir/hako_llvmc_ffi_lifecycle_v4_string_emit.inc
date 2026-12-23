@@ -101,7 +101,7 @@ static void lv4_string_alloca(FILE* f, yyjson_val* op, uint32_t b) {
     }
     return;
   }
-  if (hako_physical_map_field_text_access(op) || hako_physical_array_text_append(op)) {
+  if (hako_physical_map_field_text_access(op) || hako_physical_array_text_write(op)) {
     fprintf(f, "  %%strarg%u_0 = alloca %%nyrt.string.operand, align 8\n", b);
     return;
   }

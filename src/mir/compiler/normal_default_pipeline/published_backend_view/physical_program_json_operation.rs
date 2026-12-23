@@ -462,7 +462,10 @@ fn encode_array_write(
     Ok(match (issued.kind, issued.index) {
         (Kind::Push | Kind::LiteralAppend, None) => json!({"kind": "array_append",
             "array": value(&issued.array), "value": payload, "representation": representation}),
-        (Kind::Set | Kind::Insert, Some(index)) if representation == "i64" => json!({
+        (Kind::Set, Some(index)) => json!({
+            "kind": "array_indexed_write", "action": issued.kind.as_str(), "array": value(&issued.array),
+            "index": value(&index), "value": payload, "representation": representation}),
+        (Kind::Insert, Some(index)) if representation == "i64" => json!({
             "kind": "array_indexed_write", "action": issued.kind.as_str(), "array": value(&issued.array),
             "index": value(&index), "value": payload, "representation": representation}),
         _ => return Err(fault("array-write-shape")),

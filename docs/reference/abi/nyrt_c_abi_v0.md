@@ -877,6 +877,17 @@ Numeric field-write range checks and atomic publication remain authoritative.
 Detailed slices and pending activation are owned by the
 [task-4 card](../../development/current/main/investigations/mirbuilder-app-mimalloc-lite-opaque-checked-compare-task4-d0-2026-10-03.md).
 
+### Checked indexed writes of Text and Dynamic values
+
+`nyash.array.checked_set_text_v1(frame: ptr, site: u64, array: i64,
+index: i64, text: ptr) -> u32` and
+`nyash.array.checked_set_dynamic_v1(frame: ptr, site: u64, array: i64,
+index: i64, carrier: u64) -> u32` store the Array's own copy of a borrowed
+value into a plain ArrayBox. `index == length` appends. An out-of-range index
+and a typed-element mismatch record the existing Set Faults before any
+mutation; a malformed handle, descriptor or carrier returns InvalidContract.
+The caller keeps its own value and its End obligation on every outcome.
+
 ### Checked append of a borrowed Dynamic Array element
 
 `nyash.array.checked_append_dynamic_v1(frame: ptr, site: u64, array: i64,

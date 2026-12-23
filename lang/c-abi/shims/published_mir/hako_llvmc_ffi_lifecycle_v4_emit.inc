@@ -495,7 +495,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
           lv4_is(yyjson_obj_get(op, "exact_numeric_runtime_check"), "kind", "dynamic_integer_range"))
         lv4_emit_usize_field_range(f, b, yyjson_get_uint(yyjson_obj_get(yyjson_obj_get(block, "terminator"), "index")),
             lv4_u(op, "value"), site, fault_label);
-      if (hako_physical_array_text_append(op))
+      if (hako_physical_array_text_write(op))
         lv4_string_operand_emit(f, yyjson_obj_get(op, "value"), fi, b, 0);
       if (lv4_is(op, "kind", "array_append") && lv4_is(op, "representation", "bool"))
         fprintf(f, "  %%bool%u = trunc i64 %%v%u to i32\n", b, lv4_u(op, "value"));
@@ -655,6 +655,14 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       } else if (lv4_is(op, "kind", "script_arguments_new")) {
         fprintf(f, "@\"nyash.array.checked_script_arguments_new_v1\"(ptr %%frame, i64 %llu, ptr @argv_%zu_%u, i64 %zu, ptr %%new%u)\n",
             site, fi, b, yyjson_arr_size(yyjson_obj_get(op, "values")), b);
+      } else if (hako_physical_array_text_write(op) &&
+          lv4_is(op, "kind", "array_indexed_write")) {
+        fprintf(f, "@\"nyash.array.checked_set_text_v1\"(ptr %%frame, i64 %llu, i64 %s, i64 %%v%u, ptr %%strarg%u_0)\n",
+            site, array_handle, lv4_u(op, "index"), b);
+      } else if (lv4_is(op, "kind", "array_indexed_write") &&
+          lv4_is(op, "representation", "dynamic")) {
+        fprintf(f, "@\"nyash.array.checked_set_dynamic_v1\"(ptr %%frame, i64 %llu, i64 %s, i64 %%v%u, i64 %%v%u)\n",
+            site, array_handle, lv4_u(op, "index"), lv4_u(op, "value"));
       } else if (lv4_is(op, "kind", "array_indexed_write")) {
         fprintf(f, "@\"nyash.array.checked_%s_i64_v1\"(ptr %%frame, i64 %llu, i64 %s, i64 %%v%u, i64 %%v%u)\n",
             lv4_is(op, "action", "insert") ? "insert" : "set", site, array_handle,
@@ -773,6 +781,8 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
       "declare i32 @\"nyash.array.checked_append_bool_v1\"(ptr, i64, i64, i32)\n"
       "declare i32 @\"nyash.array.checked_append_f64_v1\"(ptr, i64, i64, double)\n"
       "declare i32 @\"nyash.array.checked_set_i64_v1\"(ptr, i64, i64, i64, i64)\n"
+      "declare i32 @\"nyash.array.checked_set_text_v1\"(ptr, i64, i64, i64, ptr)\n"
+      "declare i32 @\"nyash.array.checked_set_dynamic_v1\"(ptr, i64, i64, i64, i64)\n"
       "declare i32 @\"nyash.array.checked_insert_i64_v1\"(ptr, i64, i64, i64, i64)\n"
       "declare i64 @\"nyash.array.slot_load_hi\"(i64, i64)\n"
       "declare i64 @\"nyash.array.slot_len_h\"(i64)\n"

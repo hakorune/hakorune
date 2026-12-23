@@ -73,13 +73,15 @@ static int hako_physical_string_result(const char* kind) {
 static int hako_physical_string_kind(const char* kind) {
   return hako_physical_string_result(kind) || (kind && (!strcmp(kind, "string_print") || !strcmp(kind, "string_end") || !strcmp(kind, "string_end_if_owned")));
 }
-static int hako_physical_array_text_append(yyjson_val* op) {
-  return hako_physical_string(yyjson_obj_get(op, "kind"), "array_append") &&
+static int hako_physical_array_text_write(yyjson_val* op) {
+  yyjson_val* kind = yyjson_obj_get(op, "kind");
+  return (hako_physical_string(kind, "array_append") ||
+          hako_physical_string(kind, "array_indexed_write")) &&
       hako_physical_string(yyjson_obj_get(op, "representation"), "text");
 }
 static size_t hako_physical_string_operand_count(yyjson_val* op) {
   const char* kind = yyjson_get_str(yyjson_obj_get(op, "kind"));
-  if (hako_physical_array_text_append(op) || hako_physical_map_field_text_access(op)) return 1;
+  if (hako_physical_array_text_write(op) || hako_physical_map_field_text_access(op)) return 1;
   if (kind && !strcmp(kind, "dynamic_add")) return 2;
   if (!hako_physical_string_kind(kind) || !strcmp(kind, "string_end") || !strcmp(kind, "string_end_if_owned") || !strcmp(kind, "string_field_materialize")) return 0;
   if (!strcmp(kind, "string_substring")) return 3;
@@ -436,19 +438,26 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     return !native && hako_physical_map_operation(function, layouts, operation, block, index);
   if (!strcmp(kind, "array_indexed_write")) {
     /* A checked Set or Insert at a written index; both edges are explicit
-       and the kernel records bounds/element faults at this site. */
+       and the kernel records bounds/element faults at this site. A Set may
+       also borrow a Text pair or a Dynamic carrier. */
     static const char* const keys[] = {"kind", "action", "array", "index", "value", "representation", "site"};
     yyjson_val* action = yyjson_obj_get(operation, "action");
     return !native && hako_physical_exact_keys(operation, keys, 7) &&
         (hako_physical_string(action, "set") || hako_physical_string(action, "insert")) &&
-        hako_physical_string(yyjson_obj_get(operation, "representation"), "i64") &&
+        (hako_physical_string(yyjson_obj_get(operation, "representation"), "i64") ||
+         (hako_physical_string(action, "set") &&
+          (hako_physical_array_text_write(operation) ||
+           hako_physical_string(yyjson_obj_get(operation, "representation"), "dynamic")))) &&
         hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) &&
         hako_physical_u32(yyjson_obj_get(operation, "array"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
         hako_physical_u32(yyjson_obj_get(operation, "index"), &value) &&
         hako_physical_value_available_at(function, value, block, index) &&
-        hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
-        hako_physical_value_available_at(function, value, block, index);
+        (hako_physical_array_text_write(operation)
+            ? hako_physical_string_operand(function,
+                  yyjson_obj_get(operation, "value"), block, index, 1, 0, 0)
+            : hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&
+                  hako_physical_value_available_at(function, value, block, index));
   }
   if (!strcmp(kind, "array_append")) {
     static const char* const keys[] = {"kind", "array", "value", "representation", "site"};
@@ -457,7 +466,7 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
         !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) ||
         !hako_physical_u32(yyjson_obj_get(operation, "array"), &value) ||
         !hako_physical_value_available_at(function, value, block, index)) return 0;
-    if (hako_physical_array_text_append(operation))
+    if (hako_physical_array_text_write(operation))
       return !native && hako_physical_string_operand(function,
           yyjson_obj_get(operation, "value"), block, index, 1, 0, 0);
     return hako_physical_u32(yyjson_obj_get(operation, "value"), &value) &&

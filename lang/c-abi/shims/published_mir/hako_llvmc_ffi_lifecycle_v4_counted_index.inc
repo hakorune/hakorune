@@ -92,7 +92,7 @@ static int lv4_counted_array_ends(hako_lv4_function_index* fn) {
     hako_lv4_value* array = lv4_index_value(fn, lv4_u(op, "array"));
     if (!lv4_counted_class(array, 0, 0, HAKO_COUNTED_ARRAY)) continue;
     lv4_array_end end;
-    if (hako_physical_array_text_append(op)) end = LV4_ARRAY_END_TEXT;
+    if (hako_physical_array_text_write(op)) end = LV4_ARRAY_END_TEXT;
     else if (indexed || lv4_is(op, "representation", "dynamic") || lv4_is(op, "representation", "i64"))
       end = LV4_ARRAY_END_MIXED;
     else return 0;

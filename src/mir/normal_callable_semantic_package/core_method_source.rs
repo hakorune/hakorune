@@ -98,6 +98,7 @@ pub(crate) fn issue_source_core_method_calls_with_named_arrays_and_dynamic_calls
                 dynamic: dynamic_calls,
                 static_result: Some(&static_result),
                     completed_static: None,
+                array_holder: None,
             },
         )?;
         let mut providers = field_providers.borrow_mut();

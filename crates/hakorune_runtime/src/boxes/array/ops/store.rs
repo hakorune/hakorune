@@ -13,45 +13,52 @@ impl ArrayBox {
     /// Raw store helper for substrate/plugin routes.
     /// Keeps the current append-at-end and OOB policy while visible `set()` stays above this seam.
     pub fn slot_store_box_raw(&self, idx: i64, value: Box<dyn NyashBox>) -> bool {
+        self.slot_store_box_result(idx, value).is_ok()
+    }
+
+    /// The same store with the refusal reason; nothing changes on an error.
+    pub fn slot_store_box_result(
+        &self,
+        idx: i64,
+        value: Box<dyn NyashBox>,
+    ) -> Result<(), ArrayPrimitiveWriteError> {
         if idx < 0 {
             if Self::oob_strict_enabled() {
                 crate::runtime::observe::mark_oob();
             }
-            return false;
+            return Err(ArrayPrimitiveWriteError::InvalidIndex);
         }
         let idx = idx as usize;
         let mut state = self.items.state.write();
-        if idx > state.storage.len()
-            || matches!(
-                &state.storage,
-                ArrayStorage::InlineRecord(_) | ArrayStorage::OwnedSlots(_)
-            )
-        {
-            return false;
+        if matches!(
+            &state.storage,
+            ArrayStorage::InlineRecord(_) | ArrayStorage::OwnedSlots(_)
+        ) {
+            return Err(ArrayPrimitiveWriteError::UnsupportedStorage);
         }
-        if super::super::runtime_contract::validate_boxed_element(
+        if idx > state.storage.len() {
+            return Err(ArrayPrimitiveWriteError::InvalidIndex);
+        }
+        super::super::runtime_contract::validate_boxed_element(
             state.element_contract,
             value.as_ref(),
         )
-        .is_err()
-        {
-            return false;
-        }
+        .map_err(|reason| ArrayPrimitiveWriteError::ElementContract { reason })?;
         let mut items = &mut state.storage;
         if let Some(text_value) = value.as_str_fast() {
             if let ArrayStorage::Text(values) = &mut *items {
                 let text_value = text_value.to_owned();
                 if idx < values.len() {
                     values[idx] = ArrayTextCell::from(text_value);
-                    return true;
+                    return Ok(());
                 } else if idx == values.len() {
                     values.push(ArrayTextCell::from(text_value));
-                    return true;
+                    return Ok(());
                 } else {
                     if Self::oob_strict_enabled() {
                         crate::runtime::observe::mark_oob();
                     }
-                    return false;
+                    return Err(ArrayPrimitiveWriteError::InvalidIndex);
                 }
             }
         }
@@ -59,15 +66,15 @@ impl ArrayBox {
             if let Some(values) = Self::ensure_inline_bool(&mut items) {
                 if idx < values.len() {
                     values[idx] = bool_value;
-                    return true;
+                    return Ok(());
                 } else if idx == values.len() {
                     values.push(bool_value);
-                    return true;
+                    return Ok(());
                 } else {
                     if Self::oob_strict_enabled() {
                         crate::runtime::observe::mark_oob();
                     }
-                    return false;
+                    return Err(ArrayPrimitiveWriteError::InvalidIndex);
                 }
             }
         }
@@ -75,31 +82,31 @@ impl ArrayBox {
             if let Some(values) = Self::ensure_inline_f64(&mut items) {
                 if idx < values.len() {
                     values[idx] = float_value;
-                    return true;
+                    return Ok(());
                 } else if idx == values.len() {
                     values.push(float_value);
-                    return true;
+                    return Ok(());
                 } else {
                     if Self::oob_strict_enabled() {
                         crate::runtime::observe::mark_oob();
                     }
-                    return false;
+                    return Err(ArrayPrimitiveWriteError::InvalidIndex);
                 }
             }
         }
         let boxed = Self::ensure_boxed(&mut items);
         if idx < boxed.len() {
             boxed[idx] = value;
-            true
+            Ok(())
         } else if idx == boxed.len() {
             // Pragmatic semantics: allow set at exact end to append
             boxed.push(value);
-            true
+            Ok(())
         } else {
             if Self::oob_strict_enabled() {
                 crate::runtime::observe::mark_oob();
             }
-            false
+            Err(ArrayPrimitiveWriteError::InvalidIndex)
         }
     }
 

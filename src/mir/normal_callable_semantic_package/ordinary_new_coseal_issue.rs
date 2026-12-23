@@ -384,6 +384,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     dynamic: dynamic_source_calls,
                     static_result: Some(&static_result),
                     completed_static: None,
+                    array_holder: None,
                 };
                 let (counted_array_sources, requires_array_borrow) = if app_main.is_some() {
                     let completed_static = |producer: &crate::mir::resolved_semantics::SourceExprSiteV1| {
