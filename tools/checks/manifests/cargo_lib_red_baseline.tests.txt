@@ -4402,6 +4402,7 @@ runner::mir_json_emit::emitters::sum::tests::variant_make_none_keeps_instantiati
 runner::mir_json_emit::emitters::sum::tests::variant_make_some_zero_payload_is_not_unit_variant
 runner::mir_json_emit::emitters::sum::tests::variant_project_emits_boxed_sum_site_plan_metadata
 runner::mir_json_emit::emitters::sum::tests::variant_tag_emits_boxed_sum_site_plan_id_when_proven
+runner::mir_json_emit::io::tests::process_copy_names_a_text_or_array_entry_result
 runner::mir_json_emit::io::tests::production_shaped_dual_function_fixture_keeps_launch_and_helper_distinct
 runner::mir_json_emit::io::tests::published_body_does_not_rebuild_missing_array_write_witnesses
 runner::mir_json_emit::io::tests::published_body_preserves_the_borrowed_image_and_typed_site
