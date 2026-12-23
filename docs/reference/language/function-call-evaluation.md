@@ -304,11 +304,11 @@ Current gaps, measured on 2026-12-23 with native executables:
 
 | Source | Script | `Main.main` |
 | --- | --- | --- |
-| `print(true)` | shows `1` | refused |
-| `print(1.5)`, `print(null)` | shows `0` | refused |
-| `print(a.get(0))` with `a = ["p"]` | shows `2` | none: shows `p` |
-| the same after `a.set(0, "z")` | shows a handle number | none: shows `z` |
+| `print(true)`, `print(1 == 1)` | shows `1` | shows `true` |
+| `print(null)` | shows `0` | shows `null`; a local holding `null` is refused |
+| `print(1.5)`, `print("v=" + 1.5)` | shows `0` | refused |
+| `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `p` |
+| the same after `a.set(0, "z")` | shows `4` | shows `z` |
 | the same after `a = ["q"]` | shows a handle number | refused |
-| `print(a.get(0))` with `a = [true]` | shows `1` | shows `1`, or refused before `return` |
-| the same with `[1.5]` | shows `0` | shows `0`, or refused before `return` |
-| `print("v=" + null)` | none: refused as a type error | none: refused as a type error |
+| a Bool, `null` or Float element of an Array | shows a number | refused |
+| `print("v=" + null)` | refused as a static type error | refused; through a local it is refused, not as a TypeError |

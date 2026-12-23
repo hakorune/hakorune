@@ -28,6 +28,26 @@ impl EvaluatedExpressionValueV1 {
             }
         }
     }
+    /// The operand `print` consumes for this root value. A missing value has
+    /// one display text.
+    pub(in crate::mir) fn print_operand_v1(
+        &self,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+    ) -> Result<Operand, String> {
+        let operand = match self {
+            Self::Bool(value) => Operand::NormalBool(*value),
+            Self::Null(_) => Operand::StaticText { utf8: "null".into() },
+            _ => frame.display_operand_v1(frame.source().nodes()[0].site(), self.as_operand()?.clone()),
+        };
+        Ok(frame.borrowed_carrier_operand_v1(0, &operand))
+    }
+    /// An operand of a binary node; String addition displays a Bool on its right.
+    pub(in crate::mir) fn binary_operand_v1(&self) -> Result<Operand, String> {
+        match self {
+            Self::Bool(value) => Ok(Operand::NormalBool(*value)),
+            _ => self.as_operand().cloned(),
+        }
+    }
     pub(in crate::mir) fn owned_carrier_operand_v1(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,

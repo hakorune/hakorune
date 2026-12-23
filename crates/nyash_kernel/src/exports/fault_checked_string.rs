@@ -195,6 +195,10 @@ unsafe fn text(value: &Operand) -> Result<String, Status> {
 /// one borrow and shown by the runtime display table, missing as `null`. Any
 /// other carrier payload is refused before output. `text()` stays Text-only.
 unsafe fn display(value: &Operand) -> Result<String, Status> {
+    // A Bool scalar arrives as the tagged spelling the String Add already uses.
+    if value.kind == TAGGED_DYNAMIC && value.reserved == NYRT_DYNAMIC_TAG_BOOL_V1 {
+        return unsafe { dynamic_text(value) }.map_err(|_| Status::InvalidContract);
+    }
     if value.kind != DYNAMIC_CARRIER {
         return unsafe { text(value) };
     }

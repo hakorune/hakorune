@@ -174,16 +174,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
             packet.validate_source_v1(self.frame, self.values, observed, context, self.original)?;
         }
-        let find_value = |site| {
-            source
-                .nodes()
-                .iter()
-                .position(|node| node.site() == site)
-                .and_then(|index| self.values[index].as_ref())
-                .map(|value| value.as_operand().cloned())
-                .transpose()?
-                .ok_or_else(|| freeze("print-expression/operand-missing"))
-        };
         for &index in self
             .frame
             .ordered_nodes()
@@ -294,6 +284,14 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 if read.declared_read_value_v1(self.frame, index, context)? != *value {
                     return Err(freeze("expression/reference-source-node"));
                 }
+                continue;
+            }
+            if index == 0
+                && matches!(node.source(), Node::Literal(Literal::Null))
+                && matches!(source.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
+                    role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::PrintValue, .. })
+                && matches!(value, Some(EvaluatedExpressionValueV1::Operand(Operand::StaticText { utf8 })) if utf8 == "null")
+            {
                 continue;
             }
             if let (Node::Literal(Literal::Null), Some(EvaluatedExpressionValueV1::Null(value))) =
@@ -474,9 +472,13 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         packet.source().site().site() == node.site() && packet.value() == *value
                     }) => {}
                 (Node::Binary(binary), Some(value)) => {
-                    let left = find_value(binary.lhs())?;
-                    let right = find_value(binary.rhs())?;
-                    let right = self.frame.string_add_right_operand_v1(binary.rhs(), right);
+                    let operand = |site| source.nodes().iter().position(|node| node.site() == site)
+                        .and_then(|node| self.values[node].as_ref())
+                        .ok_or_else(|| freeze("print-expression/operand-missing"))?
+                        .binary_operand_v1();
+                    let left = operand(binary.lhs())?;
+                    let right = operand(binary.rhs())?;
+                    let right = self.frame.display_operand_v1(binary.rhs(), right);
                     match (value, left, right) {
                         (
                             Operand::NormalInteger(dst),

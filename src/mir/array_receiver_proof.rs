@@ -143,7 +143,7 @@ fn value_is_array_box_newbox(
     } if box_type == "ArrayBox")
 }
 
-fn def_instruction<'a>(
+pub(in crate::mir) fn def_instruction<'a>(
     function: &'a MirFunction,
     def_map: &ValueDefMap,
     value: ValueId,

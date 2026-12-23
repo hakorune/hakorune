@@ -331,6 +331,15 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         }
         let local_result = index == 0 && source.root().initializer().is_some();
         if let Node::Literal(Literal::Null) = node.source() {
+            let printed = index == 0 && matches!(source.root(),
+                crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
+                    role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::PrintValue, ..
+                });
+            // A missing value has one display text, so print takes that text.
+            if printed {
+                values[index] = Some(EvaluatedExpressionValueV1::Operand(Operand::StaticText { utf8: "null".into() }));
+                continue;
+            }
             if !local_result && !frame.operations().iter().any(|loan| {
                 loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
                     .is_some_and(|(_, null)| null == index)
@@ -540,7 +549,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             Node::Binary(binary) => {
                 let operand = |site| source.nodes().iter().position(|node| node.site() == site)
                     .and_then(|node| values[node].as_ref()).ok_or_else(|| freeze("print-expression/operand-missing"))
-                    .and_then(|value| value.as_operand().cloned());
+                    .and_then(|value| value.binary_operand_v1());
                 let left = operand(binary.lhs())?;
                 let right = operand(binary.rhs())?;
                 let operation = frame.operations().iter().find(|loan| loan.node() == index)
@@ -581,7 +590,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         Operand::NormalInteger(value)
                     }
                     ResultKind::OwnedStringValue => {
-                        let right = frame.string_add_right_operand_v1(binary.rhs(), right);
+                        let right = frame.display_operand_v1(binary.rhs(), right);
                         emit_string_value(builder, &mut writer, Operation::Add { left, right }, index,
                             require_fault_frame()?, &mut temporaries,
                             &homes, &mut bindings)?
