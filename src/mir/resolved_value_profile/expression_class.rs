@@ -126,7 +126,10 @@ pub(crate) fn binary_expression_class_v1(
                 .map(|_| Class::Bool)
                 .map_err(|_| ExpressionClassIssueV1::Unproven)
         }
-        Op::And | Op::Or if lhs == Class::Bool && rhs == Class::Bool => Ok(Class::Bool),
+        // A condition reads a Dynamic operand's truth; other uses are refused
+        // by the operation walk.
+        Op::And | Op::Or if matches!(lhs, Class::Bool | Class::Dynamic)
+            && matches!(rhs, Class::Bool | Class::Dynamic) => Ok(Class::Bool),
         _ => Err(ExpressionClassIssueV1::Unproven),
     }
 }

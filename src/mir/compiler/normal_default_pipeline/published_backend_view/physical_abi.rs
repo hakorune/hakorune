@@ -66,6 +66,7 @@ pub(crate) enum PublishedLifecycleCheckedOperationKindV1 {
     DynamicMaterializeBorrowed,
     DynamicCarrierSubI64,
     DynamicAdd,
+    DynamicTruthy,
     DynamicCarrierEnd,
     DynamicCarrierArrayClaim,
     DynamicCarrierArrayEnd,
@@ -146,6 +147,7 @@ impl PublishedLifecycleCheckedOperationKindV1 {
             InvokeOperation::DynamicMaterializeBorrowed { .. } => Some(Self::DynamicMaterializeBorrowed),
             InvokeOperation::DynamicCarrierSubI64 { .. } => Some(Self::DynamicCarrierSubI64),
             InvokeOperation::DynamicAdd { .. } => Some(Self::DynamicAdd),
+            InvokeOperation::DynamicTruthy { .. } => Some(Self::DynamicTruthy),
             InvokeOperation::DynamicCarrierEnd { .. } => Some(Self::DynamicCarrierEnd),
             InvokeOperation::DynamicCarrierArray(operation) => Some(match operation {
                 crate::mir::instruction::DynamicCarrierArrayInvokeOperation::Claim { .. } => Self::DynamicCarrierArrayClaim,

@@ -291,6 +291,7 @@ impl<'module> PublishedLifecyclePhysicalProgramV1<'module> {
                             | InvokeOperation::DynamicMaterializeBorrowed { .. }
                             | InvokeOperation::DynamicCarrierSubI64 { .. }
                             | InvokeOperation::DynamicAdd { .. }
+                            | InvokeOperation::DynamicTruthy { .. }
                             | InvokeOperation::DynamicCarrierEnd { .. }
                             | InvokeOperation::OwnedArray(_)
                             | InvokeOperation::Shared(_)
@@ -737,6 +738,7 @@ fn validate_instruction_with_context(
                         | InvokeOperation::DynamicMaterializeBorrowed { .. }
                         | InvokeOperation::DynamicCarrierSubI64 { .. }
                             | InvokeOperation::DynamicAdd { .. }
+                        | InvokeOperation::DynamicTruthy { .. }
                         | InvokeOperation::DynamicCarrierEnd { .. },
                     ..
                 }

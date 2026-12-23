@@ -423,6 +423,9 @@ pub enum InvokeOperation {
     /// `+` over operands whose kinds are known only at run time. Both are
     /// borrowed; Normal publishes a fresh carrier, Fault none.
     DynamicAdd { left: StringInvokeOperand, right: StringInvokeOperand },
+    /// Truth of a value whose kind is known only at run time, for a Boolean
+    /// context. The carrier is borrowed; Normal publishes a Bool.
+    DynamicTruthy { carrier: ValueId },
     /// End exactly one opaque Dynamic result carrier.
     DynamicCarrierEnd { carrier: ValueId },
     /// Source-owned object slots; distinct from numeric Array state.
@@ -565,6 +568,7 @@ impl InvokeOperation {
                 Some(InvokeNormalResultKind::I64),
             Self::DynamicCarrierSubI64 { .. } | Self::DynamicAdd { .. } =>
                 Some(InvokeNormalResultKind::DynamicCarrier),
+            Self::DynamicTruthy { .. } => Some(InvokeNormalResultKind::Bool),
             Self::OwnedArray(operation) => operation.normal_result_kind(),
             Self::Shared(operation) => operation.normal_result_kind(),
             Self::CountedBox(_) => None,
@@ -635,6 +639,7 @@ impl InvokeOperation {
             Self::DynamicArrayGet { .. } => EffectMask::READ.add(Effect::Alloc).add(Effect::Control),
             Self::DynamicCarrierInteger { .. } | Self::DynamicBorrowedInteger { .. } =>
                 EffectMask::READ.add(Effect::Control),
+            Self::DynamicTruthy { .. } => EffectMask::READ.add(Effect::Control),
             Self::DynamicCarrierSubI64 { .. } | Self::DynamicAdd { .. } => {
                 EffectMask::READ.add(Effect::Alloc).add(Effect::Control)
             }
@@ -690,6 +695,7 @@ impl InvokeOperation {
             Self::DynamicBorrowedInteger { tagged } => vec![*tagged],
             Self::DynamicMaterializeBorrowed { operand } => vec![operand.value()],
             Self::DynamicCarrierSubI64 { carrier, rhs } => vec![*carrier, *rhs],
+            Self::DynamicTruthy { carrier } => vec![*carrier],
             Self::DynamicAdd { left, right } =>
                 [left, right].into_iter().filter_map(StringInvokeOperand::value).collect(),
             Self::OwnedArray(operation) => operation.used_values(),
@@ -741,6 +747,7 @@ impl InvokeOperation {
             Self::DynamicCarrierInteger { carrier } | Self::DynamicCarrierEnd { carrier } => rewrite(carrier),
             Self::DynamicBorrowedInteger { tagged } => rewrite(tagged),
             Self::DynamicMaterializeBorrowed { operand } => operand.rewrite_value(rewrite),
+            Self::DynamicTruthy { carrier } => rewrite(carrier),
             Self::DynamicCarrierSubI64 { carrier, rhs } => {
                 rewrite(carrier);
                 rewrite(rhs);

@@ -436,7 +436,7 @@ caller. The selector-independent contract and failure boundary are defined in
 
 Dynamic operators have a separate envelope. `DynamicAdd` borrows both
 operands without escape and publishes a self-contained non-aliasing carrier
-only on Normal; `DynamicLess` publishes a trivial Bool. The shared carrier
+only on Normal; `DynamicLess` and `DynamicTruthy` publish a trivial Bool. The shared carrier
 lifecycle vocabulary is not Home. See `dynamic-operators.md`.
 
 ### Value capability is separate

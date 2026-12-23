@@ -182,7 +182,7 @@ pub(crate) fn qualify_condition_expression_v1<E>(
     else {
         return Ok(None);
     };
-    if evaluation.root_class() != Leaf::Value(Class::Bool)
+    if (evaluation.root_class() != Leaf::Value(Class::Bool) && !evaluation.truth_node_v1(0))
         || evaluation.calls().iter().any(|call| {
             !matches!(
                 call.result(),
@@ -215,10 +215,11 @@ pub(crate) fn qualify_condition_expression_v1<E>(
         {
             return Ok(None);
         }
+        let truth = frame.evaluation().truth_node_v1(node);
         let scalar_core = frame.evaluation().cores().get(&node).is_some_and(|core| {
             core.field_map().is_some() && core.source().target().checked_map_presence_law_v1()
         });
-        if frame.comparison_input_children_v1(node).is_none() && !scalar_core {
+        if frame.comparison_input_children_v1(node).is_none() && !scalar_core && !truth {
             continue;
         }
         let Some(inputs) = frame.evaluation().scalar_invoke_input_order_v1(node) else {

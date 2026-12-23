@@ -213,6 +213,9 @@ fn selects(
                     )
                 });
         }
+        if let Some(operand) = source.not_operand_node_v1(index) {
+            return supported(source, operand, divisor_proven);
+        }
         matches!(
             node.source(),
             Node::MethodCall
@@ -269,10 +272,15 @@ fn selects(
             .nodes()
             .first()
             .is_some_and(|node| matches!(node.source(), Node::MethodCall))
+            || source.not_operand_node_v1(0).is_some()
         {
             return true;
         }
-        return !locals.in_source_loop_v1()
+        // A held Dynamic value is truth-tested inside a Loop body as well.
+        let root = source.nodes()[0].site();
+        return (!locals.in_source_loop_v1()
+            || locals.dynamic_invocation_result_reference_v1(root).is_some()
+            || locals.loop_dynamic_reference_v1(root).is_some())
             && source.nodes().len() == 1
             && matches!(
                 source.nodes()[0].source(),
@@ -360,7 +368,22 @@ pub(super) fn observe<E>(
     let Some(source) = source else {
         return Ok(ConditionInstallationV1::Refused);
     };
-    let original_profile = requests_condition(input, source.nodes()[0].site());
+    let dynamic_get = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
+        locals.local_aggregate_read_source_v1(&source,
+            &OwnedExprSiteV1::new(input.owner(), site.clone()), homes)
+            .is_some_and(|core| core.is_array_dynamic_get_v1())
+    };
+    // `not x` is owned here only when `x` is a Dynamic value.
+    let negated_dynamic = source.not_operand_node_v1(0).is_some_and(|operand| {
+        let site = source.nodes()[operand].site();
+        locals.dynamic_invocation_result_reference_v1(site).is_some()
+            || locals.loop_dynamic_reference_v1(site).is_some()
+            || dynamic_get(site)
+    });
+    // `<local array>.get(i)` as a whole condition is truth-tested.
+    let original_profile = requests_condition(input, source.nodes()[0].site())
+        || negated_dynamic
+        || dynamic_get(source.nodes()[0].site());
     let nested_call_profile = has_unconditional_nested_call_in_plan_v1(input, &source);
     // Original finite-input membership selects this owner before execution.
     // Other borrowed profiles keep their existing null-guard owner; a selected
