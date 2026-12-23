@@ -497,6 +497,9 @@ mod array_write_spelling_tests {
         assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, None, scalar.clone())).is_err());
         assert!(super::encode_array_write(&row(Kind::Push, Producer::MethodCall, Some(4), scalar)).is_err());
         let carrier = CompiledEntryArrayWriteValueV1::DynamicCarrier(ValueId::new(5));
-        assert!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, Some(4), carrier)).is_err());
+        assert_eq!(super::encode_array_write(&row(Kind::Set, Producer::MethodCall, Some(4),
+                carrier.clone())).unwrap()["representation"], "dynamic");
+        assert!(super::encode_array_write(&row(Kind::Insert, Producer::MethodCall, Some(4),
+                carrier)).is_err());
     }
 }

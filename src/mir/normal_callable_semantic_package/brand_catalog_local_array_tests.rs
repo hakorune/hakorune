@@ -2,8 +2,8 @@
 // whose pushes are proved plain I64 values, through the real pipeline.
 
 /// A counted local Array of proved I64 pushes lowers each Push once as a
-/// checked Scalar write, and the closed executable issues its V4 input. Text
-/// and I64 never share one holder; an escaping holder stays refused.
+/// checked Scalar write, and the closed executable issues its V4 input. A Text
+/// Push shares the holder with them; an escaping holder stays refused.
 #[test]
 fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
     use crate::mir::instruction::{ArrayElementWriteValueV1, InvokeOperation};
@@ -30,7 +30,7 @@ fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
         .expect("plain I64 holder");
     assert_eq!(checked, (2, true), "two checked Scalar pushes and a V4 input");
     let mixed = compile("static box Main { main() { local a = new ArrayBox() a.push(1) a.push(\"x\") return 0 } }");
-    assert!(!matches!(mixed, Ok((count, _)) if count > 0), "Text and I64 never share one holder: {mixed:?}");
+    assert_eq!(mixed.expect("mixed holder"), (1, true), "one Scalar Push beside a Text Push");
     let escaped = compile("static box Main { take(a) { return 0 } main() { local a = new ArrayBox() a.push(1) me.take(a) return 0 } }");
     assert!(format!("{escaped:?}").contains("array-holder/append-source"), "{escaped:?}");
     // No consumer takes a plain read as Main's return value: Resolve refuses
@@ -45,8 +45,8 @@ fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
 
 /// An unannotated Array literal of proved I64 elements is the counted local
 /// holder's acquisition: each element is one checked LiteralAppend and the
-/// closed executable issues its V4 input. Escaping, unproved, Text and mixed
-/// literals are not acquired.
+/// closed executable issues its V4 input. Escaping and unproved literals are
+/// not acquired, and a Text literal has no Scalar LiteralAppend.
 #[test]
 fn integer_array_literal_acquires_with_checked_literal_appends() {
     use crate::mir::instruction::{ArrayElementWriteValueV1, InvokeOperation};
@@ -76,6 +76,7 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
         ("local a = [7] print(a.length()) return 0", 1),
         ("local a = [10, 20] a.push(30) print(a.length()) return 0", 2),
         ("local x = 4 local a = [x, 2] print(a.length()) return 0", 2),
+        ("local a = [1, 2] a.push(\"x\") return 0", 2),
     ] {
         assert_eq!(literal_appends(body, "").expect(body), (elements, true), "{body}");
     }
@@ -83,7 +84,6 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
         ("local a = [1, 2] me.take(a) return 0", "take(a) { return 0 }"),
         ("local a = [me.make()] return 0", "make() { return 1 }"),
         ("local a = [\"a\", \"b\"] print(a.length()) return 0", ""),
-        ("local a = [1, 2] a.push(\"x\") return 0", ""),
     ] {
         let seen = literal_appends(body, methods);
         assert!(!matches!(seen, Ok((count, _)) if count > 0), "not acquired: {body}: {seen:?}");
