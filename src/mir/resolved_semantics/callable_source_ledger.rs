@@ -563,6 +563,11 @@ impl<'a> OwnerSourceReadsV1<'a> {
         self.core.expression_source().negative_float_immediate(site)
     }
 
+    /// Does this owner write any `new`?
+    pub(crate) fn has_construction_source_v1(&self) -> bool {
+        self.core.expression_source().constructions().next().is_some()
+    }
+
     /// Borrows named-construction syntax without selecting a constructor.
     pub(crate) fn construction_source(
         &self,

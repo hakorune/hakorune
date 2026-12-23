@@ -101,21 +101,39 @@ impl<'source> ScriptSemanticSourceCoreV1<'source> {
 }
 
 impl ScriptSemanticSourceCoreV1<'_> {
+    /// Each Array local's holder, from the append-only groups App Main uses.
+    pub(super) fn array_holders_v1(
+        &self,
+        ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
+        brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> Vec<crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1> {
+        let Ok(input) = self.root_input() else { return Vec::new() };
+        let (Some(shape), Some(reads)) = (
+            input.body_shape(),
+            crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner()),
+        ) else {
+            return Vec::new();
+        };
+        crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
+            &reads, shape, ordinary, brands, &|_| true, &|_| None, &|_| None,
+            crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
+                builtin_map_shape: Some(shape),
+                ..Default::default()
+            },
+        )
+    }
+
     /// The Home walk of the Script root, with no declaration context: a
-    /// Script has no parameter, field or selected callee to answer for.
+    /// Script has no parameter, field or selected callee to answer for, only
+    /// the holders of its own Arrays.
     pub(super) fn home_walk_v1(
         &self,
-        actuals: &mut impl FnMut(
-            &crate::mir::resolved_semantics::OwnedExprSiteV1,
-            crate::mir::resolved_semantics::home_new_prefix::BorrowedCallActualRequestV1<'_>,
-        ) -> Result<
-            Option<crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1>,
-            String,
-        >,
+        holders: &[crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1],
     ) -> Result<Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String>, String> {
         use crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1 as Refusal;
         use crate::mir::resolved_semantics::home_new_prefix::{
-            LocalFieldReadDemandV1, LocalFieldReadRequestV1,
+            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, LocalFieldReadDemandV1,
+            LocalFieldReadRequestV1,
         };
         let refuse = |reason: &str| format!("[freeze:contract][script-root/completion-{reason}]");
         let input = self.root_input().map_err(|_| refuse("input"))?;
@@ -127,7 +145,14 @@ impl ScriptSemanticSourceCoreV1<'_> {
             &mut |requests: &[LocalFieldReadRequestV1], _: LocalFieldReadDemandV1| {
                 Ok(requests.is_empty().then(Vec::new))
             },
-            actuals,
+            &mut |site, request| Ok(match request {
+                BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) => holders
+                    .iter()
+                    .find(|holder| holder.binding() == binding && &holder.construction() == site)
+                    .cloned()
+                    .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
+                _ => None,
+            }),
             &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
         )?
         .map(|(completion, ..)| Ok(completion))
@@ -143,37 +168,13 @@ impl ScriptSemanticSourceCoreV1<'_> {
         })
     }
 
-    /// The same walk with each Array local's holder from the append-only
-    /// groups App Main uses. Only observations read it.
     #[cfg(test)]
     pub(super) fn root_completion(
         &self,
         ordinary: &crate::parser::ParserOrdinaryBoxSourceCoverageV1,
         brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1,
-        };
-        let refuse = |reason: &str| format!("[freeze:contract][script-root/completion-{reason}]");
-        let input = self.root_input().map_err(|_| refuse("input"))?;
-        let shape = input.body_shape().ok_or_else(|| refuse("body-shape"))?;
-        let reads = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner())
-            .ok_or_else(|| refuse("owner"))?;
-        let holders = crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
-            &reads, shape, ordinary, brands, &|_| true, &|_| None, &|_| None,
-            crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
-                builtin_map_shape: Some(shape),
-                ..Default::default()
-            },
-        );
-        self.home_walk_v1(&mut |site, request| Ok(match request {
-            BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) => holders
-                .iter()
-                .find(|holder| holder.binding() == binding && &holder.construction() == site)
-                .cloned()
-                .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
-            _ => None,
-        }))?
+        self.home_walk_v1(&self.array_holders_v1(ordinary, brands))?
     }
 }
 

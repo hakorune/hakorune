@@ -461,6 +461,10 @@ impl InstalledNormalCallableSemanticPackageV1 {
         ))
     }
 
+    pub(crate) fn ordinary_box_coverage(&self) -> &crate::parser::ParserOrdinaryBoxSourceCoverageV1 {
+        self.batch.ordinary_box_coverage()
+    }
+
     pub(crate) fn ordinary_new_claim_ledger(&self) -> Rc<OrdinaryNewClaimLedgerV1> {
         Rc::clone(&self.ordinary_new_claim_ledger)
     }

@@ -34,6 +34,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         &mut self,
         builder: &mut MirBuilder,
         source: CanonicalScriptCPreparedLoweringSourceV1<'_>,
+        array_holders: &[crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1],
         ledger: Option<Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>>,
         tail: Option<crate::mir::builder::program_root_work_plan::ScriptTailV1>,
         execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
@@ -87,7 +88,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         // A feature the walk has not moved covers nothing; broken evidence is
         // an error.
         let completion = match ledger.as_ref().filter(|_| walkable) {
-            Some(_) => source.source().home_walk_v1()?.ok(),
+            Some(_) => source.source().home_walk_v1(array_holders)?.ok(),
             None => None,
         };
         if let Some(issue) = completion.as_ref()
@@ -98,8 +99,17 @@ impl RawInvocationChildPortV1<'_, '_> {
         }
         let covered = completion.filter(|completion| {
             completion.cleanup().root_flow()
-                .is_some_and(|flow| flow.holds_nothing_to_its_body_end_v1())
+                .is_some_and(|flow| flow.settles_at_most_arrays_at_its_body_end_v1())
         });
+        // A Script's `new` is admitted only when the ledger root holds it: the
+        // Script state has no checked construction and no End for it.
+        if covered.is_none()
+            && crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(source.source().forest(), *root)
+                .ok_or_else(|| "[freeze:contract][mir/script-semantic/source-proof]".to_owned())?
+                .has_construction_source_v1()
+        {
+            return Err("[freeze:contract][mir/script-semantic/uncovered-construction]".to_owned());
+        }
         if let (Some(completion), Some(ledger)) = (covered, ledger) {
             let value = self.with_covered_script_root_v1(
                 builder, root_input, Rc::new(completion), ledger, execute,

@@ -187,13 +187,12 @@ impl RootHomeFlow {
     }
 
     /// The walk covered the whole body to its implicit end, and that end has
-    /// no Home, Map, Array or call to settle.
-    pub(crate) fn holds_nothing_to_its_body_end_v1(&self) -> bool {
+    /// no Map or call to settle: at most the Arrays its locals hold.
+    pub(crate) fn settles_at_most_arrays_at_its_body_end_v1(&self) -> bool {
         self.exits.keys().all(|exit| matches!(exit, RootHomeExitKeyV1::ImplicitBodyEnd))
-            && matches!(self.implicit_exit(), Some(Ok(exit)) if exit.homes().is_empty())
+            && matches!(self.implicit_exit(), Some(Ok(_)))
             && self.local_calls.is_empty()
             && self.maps.is_empty()
-            && self.named_arrays.is_empty()
     }
 
     /// The body has no implicit end and every explicit exit has a proven

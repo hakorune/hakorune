@@ -80,6 +80,15 @@ impl ShadowTraversalProfileV1 {
                 | ASTNode::RecordLiteral { .. }
                 | ASTNode::EnumMatchExpr { .. } => true,
                 ASTNode::FromCall { .. } => matches!(self, Self::ScriptLexicalCoreV1),
+                // The builtin Array's empty construction, the law of
+                // `NamedArrayConstructionSourceV1`; other `new` stays refused.
+                ASTNode::New { class, arguments, field_initializers, .. } => {
+                    matches!(self, Self::ScriptLexicalCoreV1)
+                        && hakorune_runtime::runtime::CoreBoxId::from_name(class)
+                            == Some(hakorune_runtime::runtime::CoreBoxId::Array)
+                        && arguments.is_empty()
+                        && field_initializers.is_empty()
+                }
                 ASTNode::BlockExpr {
                     prelude_stmts,
                     tail_expr,

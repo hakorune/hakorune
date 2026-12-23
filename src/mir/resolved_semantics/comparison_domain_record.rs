@@ -89,7 +89,9 @@ impl ComparisonDomainRecordV1 {
     }
 }
 
-/// Does the source alone fix the Program-body value at `index` as Integer?
+/// Does the source alone fix the Program-body value at `index` as Integer,
+/// with no operation to run? The walk drops an operator's value at its
+/// statement end, so it issues no checked operation for one used as a result.
 pub(crate) fn program_value_is_integer_v1(
     input: ResolvedOwnerLoweringInputV1<'_>,
     index: usize,
@@ -98,7 +100,8 @@ pub(crate) fn program_value_is_integer_v1(
         let site = super::SourcePathV1::program_body()
             .child(super::SourcePathSegmentV1::ProgramBody(index))
             .expr();
-        matches!(
+        let source = input.core().expression_source();
+        source.binary(&site).is_none() && source.unary(&site).is_none() && matches!(
             operand_class_v1(input, &site),
             Some(DynamicOperatorValueClassV1::I64 | DynamicOperatorValueClassV1::NormalInteger)
         )

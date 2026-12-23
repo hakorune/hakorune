@@ -58,6 +58,10 @@ impl NormalCallableSemanticPackagePortV1<'_> {
             .map_err(|_| NormalCallableSemanticPackageInstallIssueV1::BatchLoan)
     }
 
+    pub(crate) fn ordinary_box_coverage(&self) -> &crate::parser::ParserOrdinaryBoxSourceCoverageV1 {
+        self.installed.ordinary_box_coverage()
+    }
+
     pub(crate) fn ordinary_new_claim_ledger(
         &self,
     ) -> Rc<super::super::ordinary_new_coseal::OrdinaryNewClaimLedgerV1> {

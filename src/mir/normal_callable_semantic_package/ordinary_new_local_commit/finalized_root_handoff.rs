@@ -267,7 +267,11 @@ impl OrdinaryNewClaimLedgerV1 {
         // real source evidence, so presence derives from their union,
         // never from the terminal map alone. An actually-empty terminal
         // map is legitimate transport data.
-        let needs_source = self.main_arguments.borrow().is_some() ||
+        // A held Array's construction is source evidence too: the physical
+        // program admits it only through the retained source.
+        let has_owned_arrays = self.local_commits.borrow().values()
+            .any(|row| matches!(row, LocalCommitV1::OwnedArray(_)));
+        let needs_source = has_owned_arrays || self.main_arguments.borrow().is_some() ||
             !self.terminal_relation.is_empty()
                 || !actuals.is_empty()
                 || has_lexical_local_calls
