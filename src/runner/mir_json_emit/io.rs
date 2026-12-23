@@ -529,4 +529,22 @@ mod tests {
         assert!(error.contains("invalid selected Dynamic metadata lifecycle"));
         assert!(!path.exists());
     }
+
+    /// A String or Array entry result has no process status: the EXE copy
+    /// names its kind so the backend Faults instead of returning a number.
+    #[test]
+    fn process_copy_names_a_text_or_array_entry_result() {
+        for (return_type, projection) in [
+            (MirType::Integer, "integer"),
+            (MirType::String, "string"),
+            (MirType::Array(Box::new(MirType::Integer)), "array"),
+        ] {
+            let mut module = published_print_module();
+            module.functions.get_mut("main").unwrap().signature.return_type = return_type;
+            let view = crate::mir::function::PublishedMirBackendView::try_new(&module).unwrap();
+            let body: serde_json::Value =
+                serde_json::from_str(&super::emit_published_body(&view, true).unwrap()).unwrap();
+            assert_eq!(body["process_result_projection"], projection);
+        }
+    }
 }

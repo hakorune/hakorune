@@ -36,6 +36,7 @@ DYNAMIC_INVOCATION = 400
 BOOL = 1
 FLOAT = 2
 STRING = 3
+ARRAY = 4
 
 [dynamic_tags]
 NULL = 0

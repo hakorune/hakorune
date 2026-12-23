@@ -38,6 +38,7 @@ use hakorune_runtime::abi::fault_abi_v1::{
     NYRT_PROCESS_RESULT_BOOL_V1 as PROCESS_RESULT_BOOL,
     NYRT_PROCESS_RESULT_FLOAT_V1 as PROCESS_RESULT_FLOAT,
     NYRT_PROCESS_RESULT_STRING_V1 as PROCESS_RESULT_STRING,
+    NYRT_PROCESS_RESULT_ARRAY_V1 as PROCESS_RESULT_ARRAY,
 };
 const RUNTIME_ABI_DESCRIPTOR_SIZE: usize = 236;
 const RUNTIME_ABI_TARGET_CAPACITY: usize = 128;
@@ -328,6 +329,9 @@ impl FaultFrame {
                 }
                 (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_STRING, 0]) => {
                     output.write_all(b" message=UnsupportedProcessResult(String)")?;
+                }
+                (UNSUPPORTED_PROCESS_RESULT, [PROCESS_RESULT_ARRAY, 0]) => {
+                    output.write_all(b" message=UnsupportedProcessResult(Array)")?;
                 }
                 _ => {
                     if let Some(message) = diagnostic.message() {
