@@ -770,7 +770,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
     )?;
     ledger.array_i64_fields = array_i64_field_sets;
     ledger.birth_site_index = std::cell::RefCell::new(birth_site_index);
-    ledger.root_completion = root_completion;
+    ledger.root_completion = root_completion.map_or_else(Default::default, std::cell::OnceCell::from);
     ledger.argument_field_reads = field_reads::ArgumentFieldReadTableV1::issue(argument_field_reads);
     ledger.local_field_reads = local_field_reads;
     ledger.birth_abi_handoffs = std::cell::RefCell::new(birth_abi_handoffs);

@@ -53,7 +53,8 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             ("fault", "normal-value-drift"),
         ] {
             let completed = completed(if mutation == "unit-value" {
-                "local a = 10"
+                // A local computed from another stays on the Script route.
+                "local a = 10\nlocal b = a + 1"
             } else {
                 "local a = 10\n30"
             });
@@ -187,14 +188,15 @@ fn rootless_and_scalar_script_keep_module_callable_contracts() {
         assert!(callable.root_key().is_some());
         assert!(callable.births().unwrap().is_empty());
 
+        // A body with nothing to settle and no tail value is the ledger's
+        // root: it seals as a callable root, not as a Script result.
+        for source in ["local a = 1", "local a = null"] {
+            let handoff = check(completed(source), artifact, |_| {}).unwrap().unwrap();
+            assert!(matches!(handoff, FinalizedRootHandoffV1::Callable { .. }), "{source}");
+            assert!(handoff.births().unwrap().is_empty());
+        }
+
         for (source, result, keep_cohort) in [
-            (
-                "static box Api { run() { return 7 } }\nlocal a = 1",
-                Unit,
-                true,
-            ),
-            ("static box Api { run() { return 7 } }", Unit, true),
-            ("local a = 1", Unit, false),
             ("void", Unit, true),
             ("local a = void\na", Unit, true),
             ("local a = null\na", Outside, true),

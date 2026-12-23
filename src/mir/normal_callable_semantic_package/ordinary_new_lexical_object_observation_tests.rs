@@ -22,7 +22,7 @@ fn object_slot_indexed_caller_missing_or_refused_cannot_use_root_copy() {
         };
         *slot = LexicalInstanceCallDispositionSlotV1::SourcePending(row.source.clone());
         drop(slots);
-        ledger.root_completion = Some(ledger.completion_index.remove(&site.owner()).unwrap());
+        ledger.root_completion = std::cell::OnceCell::from(ledger.completion_index.remove(&site.owner()).unwrap());
         if rejected {
             ledger.completion_index.insert(site.owner(), Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::SourceNavigation("original-caller-refusal".into())));
         }

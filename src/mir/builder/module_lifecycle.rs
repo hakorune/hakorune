@@ -58,6 +58,15 @@ use super::type_hint_providers;
 pub(in crate::mir::builder) trait RootCallableCapturePortV1:
     RawBoxMethodChildPortV1 + RawAstChildLoweringPortV1
 {
+    /// Called after the last Script runtime statement, inside the program
+    /// block. Only a covered Script root ends its body here.
+    fn close_script_runtime_body_v1(
+        &mut self,
+        _builder: &mut super::MirBuilder,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
     fn lower_script_body_v1(
         &mut self,
         builder: &mut super::MirBuilder,

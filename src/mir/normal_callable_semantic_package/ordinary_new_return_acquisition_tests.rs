@@ -99,7 +99,7 @@ fn completed_object_acquisition_missing_index_never_retries_root() {
     let mut package = package(false, false);
     let value = terminal(&package);
     let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
-    ledger.root_completion = Some(ledger.completion_index.remove(&value.owner()).unwrap());
+    ledger.root_completion = std::cell::OnceCell::from(ledger.completion_index.remove(&value.owner()).unwrap());
     assert!(ledger
         .checked_completed_object_acquisition_v1(
             &value,

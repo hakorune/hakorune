@@ -101,11 +101,40 @@ impl<'source> ScriptSemanticSourceCoreV1<'source> {
 }
 
 impl ScriptSemanticSourceCoreV1<'_> {
-    /// The Script root's verified completion with its Home flow. Each Array
-    /// local's holder comes from the same append-only groups App Main uses,
-    /// read through the Script owner's source reads; every callable-only
-    /// context is absent. Only observations read it until the Script root
-    /// lowering does.
+    /// The Home walk of the Script root, with no declaration context: a
+    /// Script has no parameter, field or selected callee to answer for.
+    pub(super) fn home_walk_v1(
+        &self,
+        actuals: &mut impl FnMut(
+            &crate::mir::resolved_semantics::OwnedExprSiteV1,
+            crate::mir::resolved_semantics::home_new_prefix::BorrowedCallActualRequestV1<'_>,
+        ) -> Result<
+            Option<crate::mir::resolved_semantics::home_new_prefix::BorrowedCallArgumentsV1>,
+            String,
+        >,
+    ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            LocalFieldReadDemandV1, LocalFieldReadRequestV1,
+        };
+        let refuse = |reason: &str| format!("[freeze:contract][script-root/completion-{reason}]");
+        let input = self.root_input().map_err(|_| refuse("input"))?;
+        crate::mir::resolved_control_flow::verify_function_completion_with_new_homes_and_argument_observations_v1::<String>(
+            input, None, &Default::default(), std::iter::empty(), None, None,
+            &mut |_, _| Ok(false), &mut |_| Ok(false), &mut |_| Ok(None), &Default::default(),
+            // A Script has no declared field: an empty batch is answered, any
+            // field read is not.
+            &mut |requests: &[LocalFieldReadRequestV1], _: LocalFieldReadDemandV1| {
+                Ok(requests.is_empty().then(Vec::new))
+            },
+            actuals,
+            &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
+        )?
+        .map(|(completion, ..)| completion)
+        .map_err(|error| format!("{}: {error:?}", refuse("unverified")))
+    }
+
+    /// The same walk with each Array local's holder from the append-only
+    /// groups App Main uses. Only observations read it.
     #[cfg(test)]
     pub(super) fn root_completion(
         &self,
@@ -113,7 +142,7 @@ impl ScriptSemanticSourceCoreV1<'_> {
         brands: &crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1, String> {
         use crate::mir::resolved_semantics::home_new_prefix::{
-            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1, NoScalarFieldSourceV1,
+            BorrowedCallActualRequestV1, BorrowedCallArgumentsV1,
         };
         let refuse = |reason: &str| format!("[freeze:contract][script-root/completion-{reason}]");
         let input = self.root_input().map_err(|_| refuse("input"))?;
@@ -127,22 +156,14 @@ impl ScriptSemanticSourceCoreV1<'_> {
                 ..Default::default()
             },
         );
-        crate::mir::resolved_control_flow::verify_function_completion_with_new_homes_and_argument_observations_v1::<String>(
-            input, None, &Default::default(), std::iter::empty(), None, None,
-            &mut |_, _| Ok(false), &mut |_| Ok(false), &mut |_| Ok(None), &Default::default(),
-            &mut NoScalarFieldSourceV1,
-            &mut |site, request| Ok(match request {
-                BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) => holders
-                    .iter()
-                    .find(|holder| holder.binding() == binding && &holder.construction() == site)
-                    .cloned()
-                    .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
-                _ => None,
-            }),
-            &mut |_, _| Ok(false), &mut |_| Ok(None), &mut |_| Ok(None),
-        )?
-        .map(|(completion, ..)| completion)
-        .map_err(|error| format!("{}: {error:?}", refuse("unverified")))
+        self.home_walk_v1(&mut |site, request| Ok(match request {
+            BorrowedCallActualRequestV1::NamedArrayHolderInitializer(binding) => holders
+                .iter()
+                .find(|holder| holder.binding() == binding && &holder.construction() == site)
+                .cloned()
+                .map(BorrowedCallArgumentsV1::NamedArrayHolderSource),
+            _ => None,
+        }))
     }
 }
 

@@ -30,7 +30,7 @@ impl OrdinaryNewClaimLedgerV1 {
         ) {
             return Ok(None);
         }
-        let Some(root) = &self.root_completion else {
+        let Some(root) = self.root_completion.get() else {
             return Ok(None);
         };
         let root = root

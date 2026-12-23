@@ -102,7 +102,7 @@ fn direct_return_source_missing_index_and_proof_do_not_borrow_root_copies() {
         let (owner, exit) = identity(&package);
         let ledger = Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
         if missing_index {
-            ledger.root_completion = Some(ledger.completion_index.remove(&owner).unwrap());
+            ledger.root_completion = std::cell::OnceCell::from(ledger.completion_index.remove(&owner).unwrap());
         } else {
             ledger.normal_return_dispositions = None;
         }

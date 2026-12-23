@@ -98,7 +98,7 @@ fn corroborate_main_arguments_v1(
     ledger: &OrdinaryNewClaimLedgerV1,
     emission: &crate::mir::builder::MainArgumentsEmissionV1,
 ) -> Result<(), String> {
-    let owner = ledger.root_completion.as_ref().and_then(|row| row.as_ref().ok())
+    let owner = ledger.root_completion.get().and_then(|row| row.as_ref().ok())
         .map(|row| row.owner()).ok_or_else(|| fault("root-completion"))?;
     let source = ledger.main_arguments_source.as_ref().ok_or_else(|| fault("source-missing"))?;
     if !emission.corroborates_source(owner, source) {

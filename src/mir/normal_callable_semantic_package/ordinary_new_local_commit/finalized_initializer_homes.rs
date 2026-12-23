@@ -13,7 +13,7 @@ impl FinalizedRootSourceHandoffV1 {
         // Source remains authoritative even if both a physical instruction
         // and its packet were accidentally removed together.
         for completion in self.ledger.completion_index.values().filter_map(|row| row.as_ref().ok())
-            .chain(self.ledger.root_completion.iter().filter_map(|row| row.as_ref().ok())) {
+            .chain(self.ledger.root_completion.get().into_iter().filter_map(|row| row.as_ref().ok())) {
             if completion.owner() != self.owner && !self.ledger.child_physical_validation.borrow().contains_key(&completion.owner()) {
                 continue;
             }
@@ -210,7 +210,7 @@ impl FinalizedRootSourceHandoffV1 {
     }
     pub(crate) fn move_ownership_owners_v1(&self) -> std::collections::BTreeSet<FunctionOwnerIdV1> {
         let mut owners: std::collections::BTreeSet<_> = self.ledger.completion_index.values().filter_map(|row| row.as_ref().ok())
-            .chain(self.ledger.root_completion.iter().filter_map(|row| row.as_ref().ok()))
+            .chain(self.ledger.root_completion.get().into_iter().filter_map(|row| row.as_ref().ok()))
             .filter(|completion| completion.cleanup().root_flow().is_some_and(|flow|
                 flow.expression_plans().iter().any(|plan| plan.move_initializer_v1().is_some()
                     || plan.shared_initializer_source_v1().is_some())))

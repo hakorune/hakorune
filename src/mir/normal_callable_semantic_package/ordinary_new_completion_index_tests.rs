@@ -36,7 +36,7 @@ fn package(received: bool, opaque: bool, nullable: bool, zero: bool) -> Package 
 
 fn identity(package: &Package) -> (FunctionOwnerIdV1, SourceStmtSiteV1) {
     let ledger = &package.ordinary_new_claim_ledger;
-    let completion = ledger.root_completion.as_ref().unwrap().as_ref().unwrap();
+    let completion = ledger.root_completion.get().unwrap().as_ref().unwrap();
     assert_eq!(completion.explicit_sites().len(), 1);
     (completion.owner(), completion.explicit_sites()[0].clone())
 }
@@ -89,7 +89,7 @@ fn root_completion_index_direct_received_matrix_lends_same_original_source() {
                     .is_none());
                 assert!(Rc::ptr_eq(
                     ledger.completion_index[&owner].as_ref().unwrap(),
-                    ledger.root_completion.as_ref().unwrap().as_ref().unwrap()
+                    ledger.root_completion.get().unwrap().as_ref().unwrap()
                 ));
                 assert!(Rc::ptr_eq(
                     &ledger.terminal_relation_index[&owner],
@@ -98,7 +98,7 @@ fn root_completion_index_direct_received_matrix_lends_same_original_source() {
                 let Some(terminal) = ledger.terminal_relation.get(&exit) else {
                     missing.push(format!(
                         "missing Root terminal: received={received} opaque={opaque} nullable={nullable} zero={zero}; flow={:#?}",
-                        ledger.root_completion.as_ref().unwrap().as_ref().unwrap().cleanup().root_flow()
+                        ledger.root_completion.get().unwrap().as_ref().unwrap().cleanup().root_flow()
                     ));
                     continue;
                 };
@@ -261,7 +261,7 @@ fn root_completion_index_collision_and_late_identity_drift_are_atomic() {
         ledger.terminal_relation_index.clear();
         let reason = match corruption {
             0 => {
-                ledger.root_completion = Some(Ok(child));
+                ledger.root_completion = std::cell::OnceCell::from(Ok(child));
                 "root-owner-collision"
             }
             1 => {
@@ -298,7 +298,7 @@ fn root_completion_index_collision_and_late_identity_drift_are_atomic() {
         );
         assert!(ledger.completion_index.is_empty());
         assert!(ledger.terminal_relation_index.is_empty());
-        assert!(ledger.root_completion.is_some());
+        assert!(ledger.root_completion.get().is_some());
         if corruption != 0 {
             assert_eq!(ledger.root_owner(), Some(owner));
         }
@@ -377,18 +377,18 @@ fn root_completion_index_unavailable_completion_keeps_original_fields() {
         ledger.terminal_relation_index.clear();
         let original = Rc::clone(&ledger.terminal_relation);
         ledger.root_completion = if missing {
-            None
+            Default::default()
         } else {
-            Some(Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::OwnerClosureMismatch))
+            std::cell::OnceCell::from(Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::OwnerClosureMismatch))
         };
         ledger.retain_completion_index(&seeds).unwrap();
         assert!(Rc::ptr_eq(&original, &ledger.terminal_relation));
         assert!(!ledger.completion_index.contains_key(&owner));
         assert!(!ledger.terminal_relation_index.contains_key(&owner));
         if missing {
-            assert!(ledger.root_completion.is_none());
+            assert!(ledger.root_completion.get().is_none());
         } else {
-            assert!(matches!(ledger.root_completion, Some(Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::OwnerClosureMismatch))));
+            assert!(matches!(ledger.root_completion.get(), Some(Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::OwnerClosureMismatch))));
         }
         assert!(!ledger.completion_index.is_empty());
     }

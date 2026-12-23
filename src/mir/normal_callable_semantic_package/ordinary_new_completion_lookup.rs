@@ -210,7 +210,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter_map(|row| row.as_ref().ok())
             .chain(
                 self.root_completion
-                    .iter()
+                    .get().into_iter()
                     .filter_map(|row| row.as_ref().ok())
                     .filter(|root| !self.completion_index.contains_key(&root.owner())),
             );
@@ -303,10 +303,9 @@ impl OrdinaryNewClaimLedgerV1 {
             .get(&owner)
             .and_then(|row| row.as_ref().ok())
             .or_else(|| {
-                self.root_completion
-                    .as_ref()
-                    .and_then(|row| row.as_ref().ok())
+                self.root_completion.get().and_then(|row| row.as_ref().ok())
                     .filter(|completion| completion.owner() == owner)
             })
     }
+
 }

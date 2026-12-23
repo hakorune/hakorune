@@ -4,6 +4,7 @@ use super::super::super::super::RootLifecyclePrefixBindingGroupV1;
 use super::super::super::{RootHomeExitEntry, RootHomeExitProgress};
 use super::terminal_tests::function;
 use super::*;
+use super::super::super::RootSourceIdentityV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
 use crate::mir::resolved_semantics::SourceStmtSiteV1;
 use std::rc::Rc;
@@ -278,7 +279,8 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
     .unwrap();
     let source = FinalizedRootSourceHandoffV1 {
         ledger: Rc::clone(&ledger),
-        app_main_identity: ledger.app_main_identity.as_ref().unwrap().clone(),
+        identity: RootSourceIdentityV1::AppMain(
+            ledger.app_main_identity.as_ref().unwrap().clone()),
         owner: ledger.root_owner().unwrap(),
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries: Default::default(),
@@ -390,7 +392,8 @@ fn empty_terminal_root_source_keeps_verified_owner_without_abi() {
     .unwrap();
     let source = FinalizedRootSourceHandoffV1 {
         ledger: Rc::clone(&ledger),
-        app_main_identity: ledger.app_main_identity.as_ref().unwrap().clone(),
+        identity: RootSourceIdentityV1::AppMain(
+            ledger.app_main_identity.as_ref().unwrap().clone()),
         owner,
         terminals: Default::default(),
         call_entries: Default::default(),

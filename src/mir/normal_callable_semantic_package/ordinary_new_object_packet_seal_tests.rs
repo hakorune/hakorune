@@ -59,7 +59,7 @@ fn original_main_object_packet_matrix_borrows_same_executable_storage_and_affine
             for nullable in [false, true] {
                 let package = package_with_caller(received, opaque, nullable, zero, true);
                 let ledger = &package.ordinary_new_claim_ledger;
-                let root = ledger.root_completion.as_ref().unwrap().as_ref().unwrap();
+                let root = ledger.root_completion.get().unwrap().as_ref().unwrap();
                 let owner = root.owner();
                 assert!(Rc::ptr_eq(
                     ledger.completion_index[&owner].as_ref().unwrap(),

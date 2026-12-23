@@ -16,7 +16,7 @@ impl FinalizedRootSourceHandoffV1 {
         mut visit: impl FnMut(&MirFunction, Binding, CanonicalFieldRefV1) -> Result<(), String>,
     ) -> Result<(), String> {
         let owners: std::collections::BTreeSet<_> = self.ledger.completion_index.values()
-            .chain(self.ledger.root_completion.iter()).filter_map(|row| row.as_ref().ok())
+            .chain(self.ledger.root_completion.get().into_iter()).filter_map(|row| row.as_ref().ok())
             .map(|row| row.owner()).collect();
         for owner in owners {
             // No finished function is demanded for a source-only declaration
@@ -283,7 +283,7 @@ impl FinalizedRootSourceHandoffV1 {
         mut visit: impl FnMut(FunctionOwnerIdV1, &MirFunction) -> Result<(), String>,
     ) -> Result<(), String> {
         let mut owners: std::collections::BTreeSet<_> = self.ledger.completion_index.values()
-            .chain(self.ledger.root_completion.iter()).filter_map(|row| row.as_ref().ok())
+            .chain(self.ledger.root_completion.get().into_iter()).filter_map(|row| row.as_ref().ok())
             .map(|row| row.owner()).filter(|owner| self.ledger.has_checked_field_reads_v1(*owner)).collect();
         owners.extend(self.ledger.checked_field_read_owners_v1());
         for owner in owners {

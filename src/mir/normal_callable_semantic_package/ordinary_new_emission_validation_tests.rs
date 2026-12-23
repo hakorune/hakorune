@@ -59,7 +59,7 @@ pub(super) fn fixture() -> EmissionFixture {
         .clone();
     drop(claim_rows);
     let ledger = package.ordinary_new_claim_ledger;
-    ledger.register_new_root(owner).expect("root registration");
+    ledger.register_new_root(owner, None).expect("root registration");
     let claim = ledger
         .try_take(&site, "Page", 2)
         .expect("claim take")
@@ -242,7 +242,7 @@ fn ordinary_new_finalizer_rejects_residual_emission() {
     let site = claim.core().site().clone();
     drop(claim_rows);
     let ledger = package.ordinary_new_claim_ledger;
-    ledger.register_new_root(owner).expect("root registration");
+    ledger.register_new_root(owner, None).expect("root registration");
     let claim = ledger.try_take(&site, "Page", 2).unwrap().unwrap();
     assert!(ledger.prepare_new_emission(&claim).unwrap().is_ok());
     ledger.begin_new_emission(&site).expect("emission begun");

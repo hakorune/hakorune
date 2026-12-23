@@ -262,21 +262,37 @@ impl MirBuilder {
                 RawInvocationChildPortV1::new(&mut module_port)
             };
             match script_mode {
-                NormalScriptRootLoweringMode::Complete(source) => port
-                    .with_script_semantic_source_v1(source, |port| {
-                        self.lower_prepared_program_root_with_callable_mode_v1(
-                            work,
-                            snapshot,
-                            expansion,
-                            materialization,
-                            runtime_inputs,
-                            declaration_facts,
-                            callable_mode,
-                            port,
-                            target_binding,
-                        )
-                    })
-                    .map(|(value, source)| (value, Some(source))),
+                NormalScriptRootLoweringMode::Complete(source) => {
+                    let ledger = match &callable_mode {
+                        NormalCallableSemanticPackageMode::Installed(package_port) => {
+                            Some(package_port.ordinary_new_claim_ledger())
+                        }
+                        NormalCallableSemanticPackageMode::Compatibility(_) => None,
+                    };
+                    let statement_tail = matches!(
+                        work.terminal,
+                        ProgramRootTerminalScheduleV1::ScriptRuntime(ScriptTailV1::Statement)
+                    );
+                    port.with_script_semantic_source_v1(
+                        self,
+                        source,
+                        ledger,
+                        statement_tail,
+                        |builder, port| {
+                            builder.lower_prepared_program_root_with_callable_mode_v1(
+                                work,
+                                snapshot,
+                                expansion,
+                                materialization,
+                                runtime_inputs,
+                                declaration_facts,
+                                callable_mode,
+                                port,
+                                target_binding,
+                            )
+                        },
+                    )
+                }
                 NormalScriptRootLoweringMode::Unavailable if installed_app_main_root => {
                     // Installed App Main owns its exact Cataloged root scope
                     // in the body hook.  Do not wrap the whole lowering in a
@@ -364,6 +380,7 @@ impl MirBuilder {
                     target_binding,
                     constructor_manifest,
                 )?;
+                loan.open_covered_script_body_v1(self)?;
                 let result = self.lower_prepared_program_root_with_callable_port_v1(
                     work,
                     snapshot,
@@ -373,6 +390,7 @@ impl MirBuilder {
                     declaration_facts,
                     &mut loan,
                 )?;
+                loan.close_covered_script_body_v1(self)?;
                 loan.complete()?;
                 Ok(result)
             }

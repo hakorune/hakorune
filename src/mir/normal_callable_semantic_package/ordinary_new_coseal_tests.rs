@@ -138,13 +138,13 @@ fn exact_claim_is_consumed_once() {
         crate::mir::EffectMask::CONTROL,
         crate::mir::BasicBlockId::new(0),
     );
-    ledger.register_new_root(site.owner()).unwrap();
+    ledger.register_new_root(site.owner(), None).unwrap();
     assert_eq!(
         ledger.validate_finalized_new_root(&physical).unwrap(),
         O::Unavailable(U::CompletionMissing)
     );
     let mut ledger = ledger;
-    ledger.root_completion = Some(Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::BodyLengthOverflow));
+    ledger.root_completion = std::cell::OnceCell::from(Err(crate::mir::resolved_control_flow::FunctionCompletionVerificationErrorV1::BodyLengthOverflow));
     *ledger.root_validation.borrow_mut() = local_commit::RootNewValidation::Pending(site.owner());
     assert_eq!(
         ledger.validate_finalized_new_root(&physical).unwrap(),
@@ -155,7 +155,7 @@ fn exact_claim_is_consumed_once() {
         empty.validate_finalized_new_root(&physical).unwrap(),
         O::NotIssued
     );
-    empty.register_new_root(site.owner()).unwrap();
+    empty.register_new_root(site.owner(), None).unwrap();
     assert_eq!(
         empty.validate_finalized_new_root(&physical).unwrap(),
         O::NoSelectedLocalNew

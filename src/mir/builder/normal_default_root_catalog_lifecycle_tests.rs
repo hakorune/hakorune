@@ -249,7 +249,8 @@ fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
 #[test]
 fn source_backed_print_producer_publishes_typed_builtin_row() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    let print_source = callable_source("print(42)", ParserBuildConfig::default());
+    // A tail value keeps the Script route and its typed builtin row.
+    let print_source = callable_source("print(42)\n30", ParserBuildConfig::default());
     let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             print_source,
@@ -339,6 +340,29 @@ fn assert_source_backed_root_catalog_symbol(text: &str, symbol: &str, expectatio
         .functions
         .iter()
         .any(|(_, function)| function.signature.name == symbol));
+}
+
+#[test]
+fn source_backed_covered_script_print_is_a_lifecycle_output() {
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let completed = session()
+        .complete_normal_default_program_root_catalog_lifecycle(
+            callable_source("print(42)", ParserBuildConfig::default()),
+            CallableMainMaterializationPolicyV1::Omitted,
+            NormalRuntimeInputSnapshotV1::empty(),
+        )
+        .expect("covered Script print must lower");
+    let (_, module, _) = completed.into_parts();
+    let blocks = module.functions.values().flat_map(|function| function.blocks.values());
+    let outputs = blocks
+        .clone()
+        .filter(|block| matches!(block.terminator, Some(crate::mir::MirInstruction::Invoke { .. })))
+        .count();
+    let calls = blocks
+        .flat_map(|block| block.all_instructions())
+        .filter(|row| matches!(row, crate::mir::MirInstruction::Call(_)))
+        .count();
+    assert_eq!((outputs, calls), (1, 0));
 }
 
 #[test]

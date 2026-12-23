@@ -19,10 +19,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn root_owner(
         &self,
     ) -> Option<crate::mir::resolved_semantics::FunctionOwnerIdV1> {
-        self.root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
-            .map(|completion| completion.owner())
+        self.root_completion.get().and_then(|row| row.as_ref().ok()).map(|completion| completion.owner())
     }
 
     /// Every retained terminal relation for `owner`, in exit-site order.
@@ -214,7 +211,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1,
         &crate::mir::resolved_semantics::home_new_prefix::TerminalI64CallReturnV1,
     )> {
-        let Some(Ok(completion)) = self.root_completion.as_ref() else {
+        let Some(Ok(completion)) = self.root_completion.get() else {
             return None;
         };
         let relations = self.terminal_relation.values().collect::<Vec<_>>();
@@ -266,7 +263,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(|row| row.as_ref().ok())
             .or_else(|| {
                 self.root_completion
-                    .as_ref()
+                    .get()
                     .and_then(|row| row.as_ref().ok())
                     .filter(|completion| completion.owner() == owner)
             })

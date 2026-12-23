@@ -73,7 +73,7 @@ fn completed_object_callee_missing_index_never_retries_root_completion() {
         .completion_index
         .remove(&target.callee_owner())
         .unwrap();
-    ledger.root_completion = Some(completion);
+    ledger.root_completion = completion.into();
     assert!(ledger
         .checked_completed_object_callee_exits_v1(&target, &loan)
         .unwrap()

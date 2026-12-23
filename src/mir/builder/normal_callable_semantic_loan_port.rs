@@ -173,6 +173,17 @@ fn validate_selected_signature_loan_parts(
 impl RecursiveChildLoweringPortV1
     for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_>
 {
+    // A covered Script root's statements arrive here under the callable
+    // state, so its checked Print is the same as a declared body's.
+    fn prepare_checked_print_expression_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>>, String> {
+        self.inner.prepare_checked_print_expression_v1()
+    }
+    fn lower_checked_print_value_v1(&mut self, builder: &mut MirBuilder,
+        frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>,
+    ) -> Result<ValueId, String> {
+        self.inner.lower_checked_print_value_v1(builder, frame)
+    }
+
     type BodyInput = Vec<ASTNode>;
     type StatementInput = ASTNode;
     type ExpressionInput = ASTNode;

@@ -193,7 +193,7 @@ impl OrdinaryNewClaimLedgerV1 {
         indexed
             || self
                 .root_completion
-                .as_ref()
+                .get()
                 .and_then(|row| row.as_ref().ok())
                 .and_then(|completion| completion.cleanup().root_flow())
                 .is_some_and(carries_map)
@@ -237,7 +237,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
     ) -> &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1 {
         self.root_completion
-            .as_ref()
+            .get()
             .expect("selected root")
             .as_ref()
             .expect("verified completion")
@@ -362,7 +362,7 @@ impl OrdinaryNewClaimLedgerV1 {
             normal_return_dispositions: None,
             terminal_scalar_literal_value: RefCell::new(BTreeMap::new()),
             terminal_scalar_literal_values: RefCell::new(BTreeMap::new()),
-            root_completion: None,
+            root_completion: Default::default(),
             completion_index: BTreeMap::new(),
             main_arguments_source: None,
             app_main_identity: None,
@@ -686,7 +686,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !expected.same_as(identity) {
             return Err("[freeze:contract][ordinary-new/app-main-identity-mismatch]".to_owned());
         }
-        self.register_new_root(owner)
+        self.register_new_root(owner, None)
     }
 
     /// Whether this declaration identity is the co-sealed App Main. The
