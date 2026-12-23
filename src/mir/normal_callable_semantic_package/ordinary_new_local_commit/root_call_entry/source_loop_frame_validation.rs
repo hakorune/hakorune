@@ -137,6 +137,12 @@ impl EmittedSourceLoopProjectionV2 {
                             targets,
                         )?;
                 }
+                LifecyclePrefixSourceV1::PrintExpression { .. } => {
+                    child
+                        .print_expression()
+                        .ok_or_else(|| freeze("source-loop/print-packet"))?
+                        .corroborate_loop_frame_v2(context.ledger(), observed.entry, observed.end)?;
+                }
                 _ => return Err(freeze("source-loop/frame-purpose")),
             }
             child.require_sealed_condition_v1()?;

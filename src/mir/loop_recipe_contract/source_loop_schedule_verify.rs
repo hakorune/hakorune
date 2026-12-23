@@ -71,6 +71,8 @@ impl SourceLoopScheduleDraftV2 {
                     .any(|plan| plan.initializer_frame().is_some_and(|old| Rc::ptr_eq(old, frame))),
                 Prefix::BindingRebind { frame, .. } => source.body_expressions.iter()
                     .any(|plan| plan.rebind_frame().is_some_and(|old| Rc::ptr_eq(old, frame))),
+                Prefix::PrintExpression { frame, .. } => source.body_expressions.iter()
+                    .any(|plan| plan.print_frame().is_some_and(|old| Rc::ptr_eq(old, frame))),
                 _ => false,
             };
             if !original || !Rc::ptr_eq(frame.source(), &execution.source)

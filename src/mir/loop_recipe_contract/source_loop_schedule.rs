@@ -24,6 +24,7 @@ impl SourceLoopScheduledFrameV2 {
             Prefix::BoolCondition { frame, .. } => frame.references(),
             Prefix::InitializerExpression { frame, .. } => frame.evaluation().references(),
             Prefix::BindingRebind { frame, .. } => frame.evaluation().references(),
+            Prefix::PrintExpression { frame, .. } => frame.evaluation().references(),
             _ => unreachable!("source projector frame"),
         }
     }
@@ -32,6 +33,7 @@ impl SourceLoopScheduledFrameV2 {
             Prefix::BoolCondition { frame, .. } => frame.evaluation(),
             Prefix::InitializerExpression { frame, .. } => frame.evaluation(),
             Prefix::BindingRebind { frame, .. } => frame.evaluation(),
+            Prefix::PrintExpression { frame, .. } => frame.evaluation(),
             _ => unreachable!("source projector frame"),
         }
     }
@@ -43,6 +45,7 @@ impl SourceLoopScheduledFrameV2 {
             Prefix::BoolCondition { frame, .. } => frame.source(),
             Prefix::InitializerExpression { frame, .. } => frame.source(),
             Prefix::BindingRebind { frame, .. } => frame.source(),
+            Prefix::PrintExpression { frame, .. } => frame.source(),
             _ => unreachable!("only the source projector constructs scheduled frames"),
         }
     }

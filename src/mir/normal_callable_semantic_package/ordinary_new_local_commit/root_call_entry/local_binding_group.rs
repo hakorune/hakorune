@@ -634,6 +634,14 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
     }
 
+    pub(super) fn print_expression(
+        &self,
+    ) -> Option<&ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>>> {
+        match &self.proof {
+            PrefixPhysicalProofV1::PrintExpression(packet) => Some(packet),
+            _ => None,
+        }
+    }
     pub(super) fn bool_condition(&self) -> Option<&EmittedBoolConditionProjectionV1> {
         match &self.proof {
             PrefixPhysicalProofV1::BoolCondition(packet) => Some(packet),

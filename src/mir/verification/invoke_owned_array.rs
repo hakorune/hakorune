@@ -31,7 +31,7 @@ struct Inventory<'f, 'g> {
     candidate_objects: BTreeMap<ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     carrier_arrays: BTreeSet<ValueId>,
     plain_arrays: BTreeSet<ValueId>,
-    counted_appends: BTreeMap<BasicBlockId, ValueId>,
+    counted_uses: BTreeMap<BasicBlockId, ValueId>,
     append_borrows: BTreeSet<ValueId>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
     retained_map_shares: BTreeSet<ValueId>,
@@ -128,7 +128,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             candidate_objects: BTreeMap::new(),
             carrier_arrays: BTreeSet::new(),
             plain_arrays: BTreeSet::new(),
-            counted_appends: BTreeMap::new(),
+            counted_uses: BTreeMap::new(),
             append_borrows: BTreeSet::new(),
             borrows: BTreeMap::new(),
             retained_map_shares: BTreeSet::new(),
@@ -161,7 +161,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             }
             let raw = if direct {
                 // The counted walk checks this exact receive slot and its edges.
-                row.counted_appends.insert(block, *receiver);
+                row.counted_uses.insert(block, *receiver);
                 None
             } else {
                 let array = row.intrinsic_array_source(
@@ -188,6 +188,24 @@ impl<'f, 'g> Inventory<'f, 'g> {
             if let Some(array) = raw {
                 row.plain_arrays.insert(array);
                 row.arrays.insert(array);
+            }
+        }
+        // A read keeps the same direct local alive across a loop as an append.
+        for (&block, data) in &function.blocks {
+            for instruction in data.all_instructions() {
+                let receiver = match instruction {
+                    MirInstruction::ArrayRead { receiver, .. }
+                    | MirInstruction::Invoke {
+                        operation: InvokeOperation::DynamicArrayGet { array: receiver, .. }, ..
+                    } => *receiver,
+                    _ => continue,
+                };
+                if row.identities.origin(receiver)
+                    .and_then(|origin| row.producer(origin))
+                    .and_then(InvokeOperation::counted_container_new_target) == Some(CountedBoxTargetV1::Array)
+                {
+                    row.counted_uses.insert(block, receiver);
+                }
             }
         }
         // Determine overlap before validating the owned lane's operations.
@@ -737,7 +755,7 @@ fn check(
                 continue;
             }
             if !raw_holder {
-                let receivers = || members.iter().filter_map(|id| row.counted_appends.get(id));
+                let receivers = || members.iter().filter_map(|id| row.counted_uses.get(id));
                 if !state.carriers.is_empty() || receivers().next().is_none() {
                     continue;
                 }

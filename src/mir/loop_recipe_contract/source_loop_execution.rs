@@ -243,7 +243,7 @@ fn evaluation(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, frame: 
                 loan.normal_result_v1() == Some(Normal::SelfContainedNonAliasingDynamicCarrier)
                     && loan.single_envelope().is_some_and(|envelope| {
                         let domain = envelope.domain();
-                        domain.family() == Family::Sub
+                        matches!(domain.family(), Family::Add | Family::Sub)
                             && domain.left() == Value::Dynamic
                             && domain.right() == Value::I64
                     })
@@ -530,6 +530,9 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                         homes = reaching.into_boxed_slice().into_vec();
                     }
                     output.push(lifecycle);
+                } else if let Some(print) = frame.print_frame() {
+                    // Print only borrows: every acquisition ends with it.
+                    output.push(evaluation(input, source, print.evaluation(), &homes, false, &carriers)?);
                 } else { return Err(reject("execution-root-purpose")); }
             }
             Statement::Program { body: child, normal_end, .. } => {

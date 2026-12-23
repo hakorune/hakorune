@@ -146,6 +146,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
             Prefix::BoolCondition { frame, .. } => Some(frame.evaluation()),
             Prefix::InitializerExpression { frame, .. } => Some(frame.evaluation()),
             Prefix::BindingRebind { frame, .. } => Some(frame.evaluation()),
+            Prefix::PrintExpression { frame, .. } => Some(frame.evaluation()),
             _ => None,
         });
         let append_evaluations = self.schedule().blocks_array_appends_v2().filter_map(|observation| match observation {

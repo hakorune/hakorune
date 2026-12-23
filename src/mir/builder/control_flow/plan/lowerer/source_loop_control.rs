@@ -45,7 +45,8 @@ impl EmittedSourceLoopGraphV2 {
                         return Err(reject("condition-branch"));
                     }
                 }
-                (Prefix::InitializerExpression { .. } | Prefix::BindingRebind { .. }, None, None) => {},
+                (Prefix::InitializerExpression { .. } | Prefix::BindingRebind { .. }
+                    | Prefix::PrintExpression { .. }, None, None) => {},
                 _ => return Err(reject("frame-purpose")),
             }
         }
