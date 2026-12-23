@@ -8,7 +8,7 @@
 
 static box Main {
     g(flag) {
-        local x
+        local x = null
         x = 1
         if flag == 1 {
             x = 2

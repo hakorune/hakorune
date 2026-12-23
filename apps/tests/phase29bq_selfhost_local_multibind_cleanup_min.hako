@@ -4,7 +4,8 @@ static box Main {
   main() {
     local out = 0
     {
-      local a, b
+      local a = null
+      local b = null
       a = 1
       b = 2
       out = out + a

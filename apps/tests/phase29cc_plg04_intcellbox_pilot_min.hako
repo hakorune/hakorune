@@ -5,8 +5,8 @@
 
 static box Main {
   main() {
-    local c
-    local v
+    local c = null
+    local v = null
     c = new IntCellBox(5)
     c.set(7)
     v = c.get()

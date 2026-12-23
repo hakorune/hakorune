@@ -1,7 +1,12 @@
 // AOT Python math.sqrt with separate print calls
 static box Main {
   main() {
-    local py, math, sqrt_func, sixteen, result, console
+    local py = null
+    local math = null
+    local sqrt_func = null
+    local sixteen = null
+    local result = null
+    local console = null
     
     // Create console for output
     console = new ConsoleBox()
@@ -10,7 +15,7 @@ static box Main {
     py = new PyRuntimeBox()
     
     // Print just text first
-    local msg1
+    local msg1 = null
     msg1 = new StringBox("Starting calculation")
     console.log(msg1)
     
@@ -27,7 +32,7 @@ static box Main {
     result = py.call(sqrt_func, sixteen)
     
     // Print just text again
-    local msg2
+    local msg2 = null
     msg2 = new StringBox("Calculation done")
     console.log(msg2)
     

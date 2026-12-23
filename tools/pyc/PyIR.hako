@@ -3,7 +3,7 @@
 
 static box PyIR {
   buildReturn(value) {
-    local s
+    local s = null
     // value can be integer or string literal already
     s = "{\"module\":{\"functions\":[{\"name\":\"main\",\"return_value\":" + value + "}]}}"
     return new StringBox(s)

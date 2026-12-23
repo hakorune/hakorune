@@ -1,5 +1,7 @@
 
-local i, j, count
+local i = null
+local j = null
+local count = null
 i = 0
 count = 0
 loop(i < 3) {

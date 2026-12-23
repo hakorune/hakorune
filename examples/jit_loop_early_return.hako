@@ -3,7 +3,7 @@
 
 static box Main {
     main() {
-        local i
+        local i = null
         i = 0
         loop(i < 10) {
             if (i == 3) {

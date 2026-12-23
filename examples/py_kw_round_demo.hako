@@ -6,7 +6,10 @@
 
 static box Main {
   main() {
-    local py, bi, roundf, r
+    local py = null
+    local bi = null
+    local roundf = null
+    local r = null
     py = new PyRuntimeBox()
     bi = py.import("builtins")
     f = bi.getattr("int")

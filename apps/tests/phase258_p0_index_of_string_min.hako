@@ -19,7 +19,7 @@
 
 static box StringUtils {
     index_of_string(s, substr) {
-        local i
+        local i = null
         i = 0
         loop(i <= s.length() - substr.length()) {
             if s.substring(i, i + substr.length()) == substr {
@@ -33,7 +33,7 @@ static box StringUtils {
 
 static box Main {
     main() {
-        local result
+        local result = null
         result = StringUtils.index_of_string("hello world", "world")
         return result  // Expected: 6 (index of "world" in "hello world")
     }

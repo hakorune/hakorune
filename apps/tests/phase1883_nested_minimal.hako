@@ -6,14 +6,14 @@
 
 static box Main {
     main() {
-        local sum
+        local sum = null
         sum = 0
 
-        local i
+        local i = null
         i = 0
 
         loop(i < 3) {
-            local j
+            local j = null
             j = 0
 
             loop(j < 3) {

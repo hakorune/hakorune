@@ -8,7 +8,7 @@ static box Main {
         // (The smoke passes one arg to force the "then" path at runtime.)
         local args_json = env.env.get("NYASH_SCRIPT_ARGS_JSON")
 
-        local x
+        local x = null
         if args_json {
             x = 1
         } else {

@@ -20,7 +20,11 @@
 
 static box Main {
   main() {
-    local c, py, mod, fun, r
+    local c = null
+    local py = null
+    local mod = null
+    local fun = null
+    local r = null
     c = new ConsoleBox()
     py = new PyRuntimeBox()
     mod = py.import("math")

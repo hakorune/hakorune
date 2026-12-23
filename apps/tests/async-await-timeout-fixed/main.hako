@@ -4,7 +4,8 @@
 // @env NYASH_AWAIT_MAX_MS=100
 static box Main {
   main() {
-    local fut, res
+    local fut = null
+    local res = null
     fut = env.future.delay(500)
     res = await fut
     print(res.toString())

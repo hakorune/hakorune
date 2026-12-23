@@ -7,7 +7,7 @@ static box Main {
   }
 
   g(flag) {
-    local v
+    local v = null
     v = 0
     if flag == 1 {
       v = me.f(1)

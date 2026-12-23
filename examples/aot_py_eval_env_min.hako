@@ -10,7 +10,8 @@
 
 static box Main {
   main() {
-    local py, _
+    local py = null
+    local _ = null
     py = new PyRuntimeBox()
     _ = py.eval()  // no args; plugin reads NYASH_PY_EVAL_CODE
     return 0       // keep return simple for AOT strict

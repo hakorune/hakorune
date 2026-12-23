@@ -3,7 +3,9 @@
 
 static box Main {
     main() {
-        local a, b, x
+        local a = null
+        local b = null
+        local x = null
         a = 3
         b = 5
         if (a < b) {

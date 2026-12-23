@@ -1,9 +1,9 @@
 // std.string smoke: length/concat/slice/index_of/equals
 static box Main {
   main() {
-    local S
+    local S = null
     using apps.std.string as S
-    local fails
+    local fails = null
     fails = 0
 
     // length

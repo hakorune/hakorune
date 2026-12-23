@@ -34,7 +34,7 @@ box ScientificCalc from MathBox {
     }
     
     override sin(x) {
-        local result
+        local result = null
         result = from MathBox.sin(x)
         me.history.push("sin(" + x.toString() + ") = " + result.toString())
         return result
@@ -48,16 +48,16 @@ box ScientificCalc from MathBox {
 // Main test
 static box Main {
     main() {
-        local console
+        local console = null
         console = new ConsoleBox()
         
         console.log("Testing built-in Box inheritance...")
         
         // Test MathBox inheritance
-        local calc
+        local calc = null
         calc = new ScientificCalc()
         
-        local result
+        local result = null
         result = calc.sin(3.14159 / 2)
         console.log("Sin(π/2) = " + result.toString())
         console.log("Calculation history: " + calc.getHistory().toString())

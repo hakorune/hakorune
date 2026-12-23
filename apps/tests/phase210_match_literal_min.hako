@@ -11,16 +11,16 @@
 
 static box Main {
     main() {
-        local s
+        local s = null
         s = "hello"
-        local literal
+        local literal = null
         literal = "hello"
-        local pos
+        local pos = null
         pos = 0
-        local len
+        local len = null
         len = 5
 
-        local i
+        local i = null
         i = 0
         loop(i < len) {
             // Character-by-character comparison

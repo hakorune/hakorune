@@ -26,7 +26,7 @@ box Child from Parent {
     
     // overrideで明示的置換
     override process(x) {
-        local result
+        local result = null
         result = from Parent.process(x)
         return result + me.extra
     }
@@ -38,7 +38,7 @@ box Child from Parent {
 }
 
 // テスト実行
-local child
+local child = null
 child = new Child()
 print("getValue: " + child.getValue())
 print("process: " + child.process("test"))

@@ -1,5 +1,5 @@
 // Simple ConsoleBox test
-local c
+local c = null
 c = new ConsoleBox()
 
 // First, let's see if the box was created

@@ -8,7 +8,7 @@ box TestBox {
     }
 }
 
-local t
+local t = null
 t = new TestBox()
 print("Value: " + t.value)
 

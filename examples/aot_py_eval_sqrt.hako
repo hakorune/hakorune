@@ -1,7 +1,9 @@
 // AOT Python eval sqrt - direct eval approach
 static box Main {
   main() {
-    local py, code, result
+    local py = null
+    local code = null
+    local result = null
     
     // Create Python runtime
     py = new PyRuntimeBox()

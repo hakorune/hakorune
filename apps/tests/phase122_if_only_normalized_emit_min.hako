@@ -5,7 +5,7 @@
 static box Main {
   main() {
     local flag = 0
-    local result
+    local result = null
 
     if flag == 0 {
       result = 1

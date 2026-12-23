@@ -15,7 +15,9 @@ box Helper {
 
 static box Main {
   main() {
-    local P, H, A
+    local P = null
+    local H = null
+    local A = null
     P = new JitPolicyBox()
     // Enable read-only first (deny mutating)
     P.set("read_only", true)

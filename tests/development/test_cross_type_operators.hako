@@ -1,20 +1,20 @@
 // Cross-type演算子全パターンテスト
-local console
+local console = null
 console = new ConsoleBox()
 
 console.log("=== Cross-type Operator Tests ===")
 
 // 基本型の準備
-local num
+local num = null
 num = 42
 
-local float
+local float = null
 float = new FloatBox(3.14)
 
-local str
+local str = null
 str = "Hello"
 
-local bool
+local bool = null
 bool = true
 
 // === 数値 + 浮動小数点 ===
@@ -47,9 +47,9 @@ console.log("not true: " + (not bool))
 
 // === FloatBox specific ===
 console.log("=== FloatBox operations ===")
-local float1
+local float1 = null
 float1 = new FloatBox(2.5)
-local float2
+local float2 = null
 float2 = new FloatBox(1.5)
 
 console.log("2.5 + 1.5 = " + (float1.value + float2.value))

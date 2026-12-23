@@ -4,7 +4,7 @@
 print("🗂️ Testing ArrayBox improvements...")
 
 // Create and populate array
-local arr
+local arr = null
 arr = new ArrayBox()
 arr.push(3)
 arr.push(1) 
@@ -21,7 +21,7 @@ arr.reverse()
 print("Reversed: " + arr.toString())
 
 // Test indexOf() method
-local index
+local index = null
 index = arr.indexOf(2)
 print("Index of 2: " + index.toString())
 
@@ -32,7 +32,7 @@ index = arr.indexOf(99)
 print("Index of 99: " + index.toString())
 
 // Test slice() method
-local slice
+local slice = null
 slice = arr.slice(0, 2)
 print("Slice [0,2): " + slice.toString())
 
@@ -40,7 +40,7 @@ slice = arr.slice(1, 3)
 print("Slice [1,3): " + slice.toString())
 
 // Test with string array
-local strArr
+local strArr = null
 strArr = new ArrayBox()
 strArr.push("zebra")
 strArr.push("apple")

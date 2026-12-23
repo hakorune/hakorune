@@ -30,7 +30,7 @@ box StringUtils {
 
 static box Main {
     main() {
-        local u
+        local u = null
         u = new StringUtils()
         if u.is_integer("123") {
             return 7

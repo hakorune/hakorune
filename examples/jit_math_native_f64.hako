@@ -9,12 +9,12 @@ box Runner {
     // no-op constructor
   }
   calc_sin(x) {
-    local m
+    local m = null
     m = new MathBox()
     return m.sin(x)
   }
   calc_min(a, b) {
-    local m
+    local m = null
     m = new MathBox()
     return m.min(a, b)
   }
@@ -22,7 +22,9 @@ box Runner {
 
 static box Main {
   main() {
-    local r, m, pi2
+    local r = null
+    local m = null
+    local pi2 = null
     r = new Runner()
     // pi/2 ≒ 1.5707963267948966
     pi2 = 1.5707963267948966

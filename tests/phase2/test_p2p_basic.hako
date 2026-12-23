@@ -5,15 +5,15 @@ print("=== P2PBox Basic Test ===")
 
 // 1. IntentBoxの作成
 print("\n1. Creating IntentBox...")
-local world
+local world = null
 world = new IntentBox()
 print("✅ IntentBox created: " + world.type())
 
 // 2. P2PBoxノードの作成
 print("\n2. Creating P2PBox nodes...")
-local alice
-local bob
-local charlie
+local alice = null
+local bob = null
+local charlie = null
 
 alice = new P2PBox("alice", world)
 bob = new P2PBox("bob", world)
@@ -42,7 +42,7 @@ print("✅ Broadcast sent")
 
 // 6. リスナー解除テスト
 print("\n6. Testing listener removal...")
-local result
+local result = null
 result = bob.off("greeting")
 print("✅ Bob's listener removed: " + result)
 

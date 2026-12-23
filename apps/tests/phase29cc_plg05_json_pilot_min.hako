@@ -5,9 +5,9 @@
 
 static box Main {
   main(args) {
-    local doc
-    local json
-    local root
+    local doc = null
+    local json = null
+    local root = null
     json = "{\"kind\":\"Program\",\"statements\":[]}"
     doc = new JsonDocBox()
     doc.parse(json)

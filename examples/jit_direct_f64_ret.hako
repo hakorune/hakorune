@@ -5,7 +5,9 @@
 
 static box Main {
   main() {
-    local x, y, s
+    local x = null
+    local y = null
+    local s = null
     x = 1.5
     y = 2.25
     s = x + y

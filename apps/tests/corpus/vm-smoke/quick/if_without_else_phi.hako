@@ -1,5 +1,5 @@
 
-  local v
+  local v = null
   v = "before"
   if 0 {
     v = "then"

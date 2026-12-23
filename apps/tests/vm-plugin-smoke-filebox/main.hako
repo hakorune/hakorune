@@ -4,9 +4,9 @@
 
 static box Main {
   main() {
-    local path
-    local f
-    local s
+    local path = null
+    local f = null
+    local s = null
     path = "tmp/vm_filebox_smoke.txt"
     f = new FileBox()
     f.open(path, "r")

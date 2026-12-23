@@ -5,7 +5,9 @@ print("🔢 Testing cross-type operators implementation...")
 
 // Test 1: IntegerBox + FloatBox
 print("=== Type Conversion Tests ===")
-local i, f, result
+local i = null
+local f = null
+local result = null
 i = 10
 f = new FloatBox(3.14)
 result = i + f
@@ -37,7 +39,9 @@ print("3.14 - 10 = " + result.toString())
 
 // Test 2: String concatenation with numbers
 print("\n=== String Concatenation Tests ===")
-local text, num, boolVal
+local text = null
+local num = null
+local boolVal = null
 text = "Value: "
 num = 42
 boolVal = true
@@ -57,7 +61,7 @@ print("42 + \" items\" = " + result)
 
 // Test 3: Cross-type comparisons
 print("\n=== Cross-Type Comparison Tests ===")
-local comparison
+local comparison = null
 
 comparison = f > i
 print("3.14 > 10: " + comparison.toString())
@@ -85,7 +89,7 @@ print("3.14 != 10: " + comparison.toString())
 
 // Test 4: Complex expressions
 print("\n=== Complex Expression Tests ===")
-local complex
+local complex = null
 
 complex = (i + f) > 12
 print("(10 + 3.14) > 12: " + complex.toString())
@@ -101,7 +105,9 @@ print("(10 < 5) or (3.14 > 3): " + complex.toString())
 
 // Test 5: Number to string auto-conversion in concatenation
 print("\n=== Auto-Conversion Tests ===")
-local auto1, auto2, auto3
+local auto1 = null
+local auto2 = null
+local auto3 = null
 
 auto1 = "Result: " + (i + f)
 print("\"Result: \" + (10 + 3.14) = " + auto1)

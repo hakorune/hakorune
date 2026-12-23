@@ -1,10 +1,10 @@
 // IntCellBox plugin demo with ConsoleBox
 static box Main {
   main() {
-    local c
+    local c = null
     c = new ConsoleBox()
     
-    local i
+    local i = null
     i = new IntCellBox()
     i.set(42)
     c.println("IntCellBox set to 42")

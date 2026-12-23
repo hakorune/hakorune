@@ -2,7 +2,8 @@
 
 static box Main {
     main() {
-        local future, result
+        local future = null
+        local result = null
         
         // Create a future with initial value
         future = new FutureBox(42)

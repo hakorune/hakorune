@@ -4,20 +4,23 @@
 print("🎆 === Particle Fireworks Demo Starting ===")
 
 // Initialize components
-local canvas, timer, random
+local canvas = null
+local timer = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 800, 600)
 timer = new TimerBox()
 random = new RandomBox()
 
 // Particle system data
-local particles, maxParticles
+local particles = null
+local maxParticles = null
 particles = []
 maxParticles = 100
 
 // Particle properties structure (Everything is Box approach)
-local createParticle
+local createParticle = null
 createParticle = function(x, y, vx, vy, color, life) {
-    local particle
+    local particle = null
     particle = {
         x: x,
         y: y,
@@ -32,14 +35,16 @@ createParticle = function(x, y, vx, vy, color, life) {
 }
 
 // Physics constants
-local gravity, friction
+local gravity = null
+local friction = null
 gravity = 0.1
 friction = 0.99
 
 // Update particle physics
-local updateParticles
+local updateParticles = null
 updateParticles = function() {
-    local i, particle
+    local i = null
+    local particle = null
     i = 0
     
     loop(i < particles.length()) {
@@ -67,9 +72,12 @@ updateParticles = function() {
 }
 
 // Render particles
-local drawParticles
+local drawParticles = null
 drawParticles = function() {
-    local i, particle, alpha, size
+    local i = null
+    local particle = null
+    local alpha = null
+    local size = null
     i = 0
     
     loop(i < particles.length()) {
@@ -88,9 +96,15 @@ drawParticles = function() {
 }
 
 // Create firework burst
-local createFirework
+local createFirework = null
 createFirework = function(x, y) {
-    local i, angle, speed, vx, vy, colors, color
+    local i = null
+    local angle = null
+    local speed = null
+    local vx = null
+    local vy = null
+    local colors = null
+    local color = null
     colors = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff", "#00ffff", "#ffffff", "#ff8800"]
     
     i = 0
@@ -111,9 +125,11 @@ createFirework = function(x, y) {
 }
 
 // Trail particles for rocket
-local createTrail
+local createTrail = null
 createTrail = function(x, y) {
-    local i, vx, vy
+    local i = null
+    local vx = null
+    local vy = null
     i = 0
     loop(i < 3) {
         vx = random.random() * 2 - 1
@@ -125,11 +141,12 @@ createTrail = function(x, y) {
 }
 
 // Main animation loop simulation
-local frame, lastFirework
+local frame = null
+local lastFirework = null
 frame = 0
 lastFirework = 0
 
-local animate
+local animate = null
 animate = function() {
     // Clear canvas with night sky
     canvas.setFillStyle("#000011")
@@ -141,7 +158,8 @@ animate = function() {
     
     // Create new fireworks periodically
     if (frame - lastFirework > 60) {  // Every ~1 second at 60fps
-        local fx, fy
+        local fx = null
+        local fy = null
         fx = random.randInt(100, 700)
         fy = random.randInt(100, 300)
         
@@ -151,7 +169,8 @@ animate = function() {
     
     // Add some continuous sparkles
     if (frame % 10 == 0) {
-        local sx, sy
+        local sx = null
+        local sy = null
         sx = random.randInt(0, 800)
         sy = random.randInt(400, 600)
         createTrail(sx, sy)
@@ -175,7 +194,7 @@ createFirework(400, 200)
 createFirework(600, 180)
 
 // Run a few animation frames for demo
-local demoFrames
+local demoFrames = null
 demoFrames = 0
 loop(demoFrames < 10) {
     animate()
@@ -196,10 +215,11 @@ print("🌐 Everything is Box - explosive entertainment!")
 
 // Add some decorative elements
 canvas.setFillStyle("#444444")
-local i
+local i = null
 i = 0
 loop(i < 50) {
-    local starX, starY
+    local starX = null
+    local starY = null
     starX = random.randInt(0, 800)
     starY = random.randInt(0, 200)
     canvas.fillCircle(starX, starY, 1)

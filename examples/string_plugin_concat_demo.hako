@@ -3,7 +3,8 @@
 
 static box Main {
   main() {
-    local s, t
+    local s = null
+    local t = null
     s = new StringBox()
     // concat with literal
     t = s.concat("hello")

@@ -2,7 +2,7 @@
 // 「なんでもBoxにできる」化け物言語の実証！
 
 // シンプルなGUIアプリケーション作成
-local app
+local app = null
 app = new EguiBox()
 
 // タイトル設定

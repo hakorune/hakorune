@@ -5,9 +5,9 @@
 
 static box Main {
   main() {
-    local m
-    local s
-    local g
+    local m = null
+    local s = null
+    local g = null
     m = new MapBox()
     m.set(1, 4)
     m.set(2, 8)

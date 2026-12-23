@@ -4,13 +4,14 @@
 //  - VM:                    ./target/release/nyash --backend vm examples/ny_bench_simple.hako
 // The historical Cranelift JIT instructions require the archived toolchain.
 
-local ITER
+local ITER = null
 ITER = 100000  // change for heavier runs
 
 print("\n=== Nyash Simple Benchmarks (ITER=" + ITER + ") ===")
 
 // 1) Simple arithmetic loop: sum 0..ITER-1
-local i, sum
+local i = null
+local sum = null
 i = 0
 sum = 0
 loop(i < ITER) {
@@ -20,7 +21,7 @@ loop(i < ITER) {
 print("[arith_loop] sum = " + sum)
 
 // 2) Array push loop: push integers 0..ITER-1
-local arr
+local arr = null
 arr = new ArrayBox()
 i = 0
 loop(i < ITER) {
@@ -30,7 +31,9 @@ loop(i < ITER) {
 print("[array_push] length = " + arr.length())
 
 // 3) Mixed arithmetic: simple_add repeated
-local a, b, z
+local a = null
+local b = null
+local z = null
 a = 1
 b = 2
 i = 0

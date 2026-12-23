@@ -1,7 +1,11 @@
 // Minimal math.sqrt example with console output
 static box Main {
   main() {
-    local py, code, result, console, msg
+    local py = null
+    local code = null
+    local result = null
+    local console = null
+    local msg = null
     
     // Create console
     console = new ConsoleBox()

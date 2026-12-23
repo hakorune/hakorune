@@ -4,8 +4,8 @@
 
 static box Main {
     main() {
-        local i
-        local sum
+        local i = null
+        local sum = null
         i = 0
         sum = 0
         loop(i < 3) {

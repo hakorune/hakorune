@@ -6,7 +6,9 @@
 
 static box Main {
   main() {
-    local m, k, v
+    local m = null
+    local k = null
+    local v = null
     m = new MapBox()
     k = "key1"
     v = "value1"

@@ -1,7 +1,12 @@
 // AOT Python eval with ConsoleBox output
 static box Main {
   main() {
-    local py, code, result, console, msg1, msg2
+    local py = null
+    local code = null
+    local result = null
+    local console = null
+    local msg1 = null
+    local msg2 = null
     
     // Create console for output
     console = new ConsoleBox()

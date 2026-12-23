@@ -1,15 +1,15 @@
 // 🌐 P2PBox Phase 2: 実際のP2P通信テスト
 // 目標: send・isReachable API実証テスト
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("🌐 Phase 2: 実際のP2P通信テスト開始")
 
 // 2.1 ノードセットアップ
 console.log("\n🔗 2.1 P2Pノードセットアップ")
 
-local alice
-local bob
+local alice = null
+local bob = null
 alice = new P2PBox("alice", "inprocess")
 bob = new P2PBox("bob", "inprocess")
 
@@ -20,8 +20,8 @@ console.log("Bob: " + bob.getNodeId())
 // 2.2 到達可能性テスト
 console.log("\n🔍 2.2 到達可能性テスト")
 
-local alice_to_bob
-local bob_to_alice
+local alice_to_bob = null
+local bob_to_alice = null
 alice_to_bob = alice.isReachable("bob")
 bob_to_alice = bob.isReachable("alice")
 
@@ -29,14 +29,14 @@ console.log("Alice → Bob 到達可能: " + alice_to_bob)
 console.log("Bob → Alice 到達可能: " + bob_to_alice)
 
 // 存在しないノードテスト
-local alice_to_unknown
+local alice_to_unknown = null
 alice_to_unknown = alice.isReachable("unknown_node")
 console.log("Alice → Unknown 到達可能: " + alice_to_unknown)
 
 // 2.3 メッセージ送信テスト
 console.log("\n📤 2.3 メッセージ送信テスト")
 
-local greeting
+local greeting = null
 greeting = new IntentBox("greeting", "Hello from Alice!")
 
 console.log("送信メッセージ:")
@@ -45,21 +45,21 @@ console.log("- Payload: " + greeting.getPayload())
 
 // Alice → Bob メッセージ送信
 console.log("\n📡 Alice → Bob 送信実行...")
-local send_result
+local send_result = null
 send_result = alice.send("bob", greeting)
 console.log("送信結果: " + send_result)
 
 // 2.4 複数メッセージ送信テスト
 console.log("\n📨 2.4 複数メッセージ送信テスト")
 
-local chat_msg
-local info_msg
+local chat_msg = null
+local info_msg = null
 
 chat_msg = new IntentBox("chat", "こんにちは！")
 info_msg = new IntentBox("info", "システム情報です")
 
-local result1
-local result2
+local result1 = null
+local result2 = null
 result1 = alice.send("bob", chat_msg)
 result2 = alice.send("bob", info_msg)
 
@@ -67,10 +67,10 @@ console.log("Chat送信結果: " + result1)
 console.log("Info送信結果: " + result2)
 
 // Bob → Alice 送信もテスト
-local reply_msg
+local reply_msg = null
 reply_msg = new IntentBox("reply", "返信メッセージです")
 
-local result3
+local result3 = null
 result3 = bob.send("alice", reply_msg)
 console.log("Bob → Alice 送信結果: " + result3)
 
@@ -78,7 +78,7 @@ console.log("Bob → Alice 送信結果: " + result3)
 console.log("\n⚠️ 2.5 エラーケーステスト")
 
 // 存在しないノードへの送信
-local error_msg
+local error_msg = null
 error_msg = new IntentBox("test", "This should fail")
 
 console.log("存在しないノード宛送信テスト...")

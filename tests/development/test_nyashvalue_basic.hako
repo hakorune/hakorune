@@ -3,13 +3,16 @@
 
 static box Main {
     main() {
-        local console
+        local console = null
         console = new ConsoleBox()
         console.log("🔥 NyashValue Revolution Test Started!")
         
         // 基本値テスト
         console.log("=== Basic Values Test ===")
-        local testInteger, testFloat, testBool, testString
+        local testInteger = null
+        local testFloat = null
+        local testBool = null
+        local testString = null
         testInteger = 42
         testFloat = 3.14
         testBool = true
@@ -26,7 +29,8 @@ static box Main {
         
         // 等価性テスト
         console.log("=== Cross-type Equality Test ===")
-        local intVal, floatVal
+        local intVal = null
+        local floatVal = null
         intVal = 42
         floatVal = 42.0
         console.log("Integer 42: " + intVal)
@@ -34,7 +38,7 @@ static box Main {
         
         // 配列テスト
         console.log("=== Array Test ===")
-        local arr
+        local arr = null
         arr = new ArrayBox()
         arr.push(1)
         arr.push(2)

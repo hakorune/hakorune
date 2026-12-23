@@ -2,7 +2,7 @@ using lang.runtime.kernel.string.search as StringSearchKernelBox
 
 static box Main {
   main() {
-    local fails
+    local fails = null
     fails = 0
 
     if StringSearchKernelBox.ends_with("banana", "na") != 1 { fails = fails + 1 }

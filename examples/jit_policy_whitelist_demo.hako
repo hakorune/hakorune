@@ -17,7 +17,7 @@ box Helper {
 static box Main {
   main() {
     // Enable compile-time events and output path via DebugConfigBox
-    local D
+    local D = null
     D = new DebugConfigBox()
     D = D.setFlag("jit_events_compile", true)
     D = D.setFlag("jit_events_runtime", true)
@@ -25,12 +25,13 @@ static box Main {
     D.apply()
 
     // Prepare JIT policy: read_only first
-    local P
+    local P = null
     P = new JitPolicyBox()
     P.set("read_only", true)
 
     // Prepare data and helper
-    local H, A
+    local H = null
+    local A = null
     H = new Helper()
     A = new ArrayBox()
 

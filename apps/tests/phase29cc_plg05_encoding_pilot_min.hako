@@ -5,7 +5,7 @@
 
 static box Main {
   main(args) {
-    local e
+    local e = null
     e = new EncodingBox()
     print("enc_b64=" + e.base64Encode("hello"))
     print("enc_hex=" + e.hexEncode("hello"))

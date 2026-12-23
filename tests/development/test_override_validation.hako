@@ -39,7 +39,7 @@ box Dog from Animal {
 // テスト実行
 print("=== 🔍 Override検証テスト ===")
 
-local dog
+local dog = null
 dog = new Dog("Buddy", "Labrador")
 print("Dog speak: " + dog.speak())
 print("Dog move: " + dog.move())

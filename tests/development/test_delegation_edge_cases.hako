@@ -1,5 +1,5 @@
 // デリゲーション・overrideの詳細テスト（エッジケース）
-local console
+local console = null
 console = new ConsoleBox()
 
 // === 基本デリゲーション ===
@@ -36,7 +36,7 @@ box ExtendedBox from BaseBox {
     
     // override with parent call
     override increment() {
-        local result
+        local result = null
         result = from BaseBox.increment()
         return result * me.multiplier
     }
@@ -44,13 +44,13 @@ box ExtendedBox from BaseBox {
 
 // === テスト実行 ===
 console.log("=== Basic delegation test ===")
-local base
+local base = null
 base = new BaseBox("Hello")
 console.log("Base value: " + base.getValue())
 console.log("Base increment: " + base.increment())
 
 console.log("=== Extended delegation test ===")
-local ext
+local ext = null
 ext = new ExtendedBox("World", 2)
 console.log("Extended value: " + ext.getValue())
 console.log("Extended increment: " + ext.increment())
@@ -67,13 +67,13 @@ box SuperExtendedBox from ExtendedBox {
     }
     
     override getValue() {
-        local parentValue
+        local parentValue = null
         parentValue = from ExtendedBox.getValue()
         return parentValue + me.suffix
     }
 }
 
-local super
+local super = null
 super = new SuperExtendedBox("Chain", 3, "!!!")
 console.log("Super value: " + super.getValue())
 console.log("Super increment: " + super.increment())

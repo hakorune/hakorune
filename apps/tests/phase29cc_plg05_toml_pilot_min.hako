@@ -5,8 +5,8 @@
 
 static box Main {
   main(args) {
-    local t
-    local ok
+    local t = null
+    local ok = null
     t = new TOMLBox()
     ok = t.parse("a = 7")
     print("toml_ok=" + ok)

@@ -3,7 +3,9 @@
 
 static box Main {
   main() {
-    local a, b, f
+    local a = null
+    local b = null
+    local f = null
     a = 42
     b = a // Copy
     f = 100.0

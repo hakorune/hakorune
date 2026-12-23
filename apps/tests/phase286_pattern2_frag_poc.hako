@@ -24,7 +24,8 @@
 
 static box Main {
     main() {
-        local i, result
+        local i = null
+        local result = null
         i = 0
         result = 0
         loop(i < 2) {

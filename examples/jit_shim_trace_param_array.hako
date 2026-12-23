@@ -8,7 +8,9 @@
 
 static box Main {
   main() {
-    local a, debug, len
+    local a = null
+    local debug = null
+    local len = null
     me.console = new ConsoleBox()
     debug = new DebugBox()
     debug.tracePluginCalls(true)

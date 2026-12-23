@@ -4,16 +4,16 @@
 static box Main {
     main() {
         // Dynamic string construction (loop-outer)
-        local s
+        local s = null
         s = "a" + "b" + "c"
 
         // Loop using s as receiver (requires Pinned capture)
         // Current contract: this minimal fixture only needs the first iteration
         // to prove receiver resolution through CapturedEnv(Pinned).
-        local i
+        local i = null
         i = 0
         loop(i < 1) {
-            local ch
+            local ch = null
             ch = s.substring(i, i + 1)
             print(i)
             i = i + 1

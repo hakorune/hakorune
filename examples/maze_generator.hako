@@ -32,7 +32,10 @@ box Maze {
         me.cells = new MapBox()  // 座標→Cellのマップ
         
         // 初期化：全部壁にする
-        local y, x, key, cell
+        local y = null
+        local x = null
+        local key = null
+        local cell = null
         y = 0
         loop(y < h) {
             x = 0
@@ -48,7 +51,7 @@ box Maze {
     
     // 座標からCellを取得
     getCell(x, y) {
-        local key
+        local key = null
         key = x + "," + y
         return me.cells.get(key)
     }
@@ -58,7 +61,9 @@ box Maze {
         print("Generating maze...")
         
         // まず通路を作る（1マスおきに）
-        local y, x, cell
+        local y = null
+        local x = null
+        local cell = null
         y = 1
         loop(y < me.height - 1) {
             x = 1
@@ -92,7 +97,13 @@ box Maze {
     // ランダムに壁を置く
     placeRandomWall(x, y) {
         // ランダムな方向を選ぶ（簡易版：固定パターン）
-        local pattern, dir, dx, dy, targetX, targetY, key
+        local pattern = null
+        local dir = null
+        local dx = null
+        local dy = null
+        local targetX = null
+        local targetY = null
+        local key = null
         pattern = (x + y) * 7  // 疑似ランダム
         dir = pattern - (pattern >= 4) * 4  // 0-3の値
         
@@ -122,7 +133,7 @@ box Maze {
         
         // MapBox.hasを使ってキーの存在確認
         if me.cells.has(key) {
-            local cell
+            local cell = null
             cell = me.getCell(targetX, targetY)
             cell.wall = true
         }
@@ -131,7 +142,10 @@ box Maze {
     // 迷路を表示
     display() {
         print("\nGenerated Maze:")
-        local y, x, line, cell
+        local y = null
+        local x = null
+        local line = null
+        local cell = null
         y = 0
         loop(y < me.height) {
             line = ""
@@ -165,7 +179,7 @@ static function MazeFactory.create(width, height) {
     maze = new Maze(width, height)
     
     // local変数も使う
-    local message
+    local message = null
     message = "Creating maze of size " + width + "x" + height
     print(message)
     
@@ -192,7 +206,7 @@ static function MazeFactory.createMultiple() {
 // ヘルパー関数（%演算子がないため工夫）
 function isOdd(n) {
     // n % 2 == 1 の代替実装
-    local half
+    local half = null
     half = 0
     loop(half * 2 < n) {
         half = half + 1
@@ -202,7 +216,7 @@ function isOdd(n) {
 
 function isEven(n) {
     // n % 2 == 0 の代替実装
-    local half
+    local half = null
     half = 0
     loop(half * 2 < n) {
         half = half + 1

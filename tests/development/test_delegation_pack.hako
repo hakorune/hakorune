@@ -17,10 +17,10 @@ box AdminUser from User {
     }
 }
 
-local admin
+local admin = null
 admin = new AdminUser("Bob", "bob@admin.com", "ALL")
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("Admin name: " + admin.name)
 console.log("Admin email: " + admin.email)

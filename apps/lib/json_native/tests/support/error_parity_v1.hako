@@ -16,8 +16,8 @@ static box JsonErrorParityV1 {
     with_policy(text, policy, kind, code) {
         local facade = new JsonParser()
         local engine = new JsonIterativeParserEngineV1()
-        local facade_value
-        local engine_value
+        local facade_value = null
+        local engine_value = null
         if policy == null {
             facade_value = facade.parse(text)
             engine_value = engine.parse(text)

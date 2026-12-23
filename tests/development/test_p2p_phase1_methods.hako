@@ -1,12 +1,12 @@
 // Phase 1: IntentBox基本テスト（メソッド形式）
-local intent
+local intent = null
 intent = new IntentBox("test", "Hello")
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("Intent created: " + intent.toString())
 
 // P2PBox作成テスト
-local node
+local node = null
 node = new P2PBox("test_node", "inprocess")
 console.log("P2PBox created: " + node.toString())

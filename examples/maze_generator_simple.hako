@@ -32,7 +32,10 @@ box Maze {
         me.cells = new MapBox()
         
         // 初期化：全部壁にする
-        local y, x, key, cell
+        local y = null
+        local x = null
+        local key = null
+        local cell = null
         y = 0
         loop(y < h) {
             x = 0
@@ -48,7 +51,7 @@ box Maze {
     
     // 座標からCellを取得
     getCell(x, y) {
-        local key
+        local key = null
         key = x + "," + y
         return me.cells.get(key)
     }
@@ -58,7 +61,9 @@ box Maze {
         print("Generating simple maze...")
         
         // 奇数座標を通路にする（単純なグリッドパターン）
-        local y, x, cell
+        local y = null
+        local x = null
+        local cell = null
         y = 1
         loop(y < me.height - 1) {
             x = 1
@@ -111,7 +116,10 @@ box Maze {
     // 迷路を表示
     display() {
         print("\nGenerated Maze:")
-        local y, x, line, cell
+        local y = null
+        local x = null
+        local line = null
+        local cell = null
         y = 0
         loop(y < me.height) {
             line = ""
@@ -153,7 +161,7 @@ static function MazeFactory.createSimple(width, height) {
 // ヘルパー関数（簡易版）
 function isOddSimple(n) {
     // 2で割った余りが1かチェック（簡易実装）
-    local div2
+    local div2 = null
     div2 = n * 0  // 0で初期化
     loop(div2 * 2 + 1 <= n) {
         div2 = div2 + 1
@@ -163,7 +171,7 @@ function isOddSimple(n) {
 
 function isEvenSimple(n) {
     // 2で割った余りが0かチェック（簡易実装）
-    local div2
+    local div2 = null
     div2 = n * 0  // 0で初期化
     loop(div2 * 2 < n) {
         div2 = div2 + 1
@@ -174,7 +182,7 @@ function isEvenSimple(n) {
 // 疑似ランダムで通路にするか決定
 function shouldMakePassage(x, y) {
     // 座標ベースの疑似ランダム
-    local seed
+    local seed = null
     seed = (x * 7 + y * 13) - ((x * 7 + y * 13) >= 100) * 100
     return seed < 50
 }

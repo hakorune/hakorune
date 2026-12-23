@@ -1,7 +1,9 @@
 // Test just import
 static box Main {
   main() {
-    local py, math_name, math
+    local py = null
+    local math_name = null
+    local math = null
     
     // Create Python runtime  
     py = new PyRuntimeBox()

@@ -3,7 +3,8 @@
 
 static box Main {
     main() {
-        local a, f
+        local a = null
+        local f = null
         a = 7
         f = 7.5
         // mixed compare (i64 < f64) should promote to f64 compare and yield b1

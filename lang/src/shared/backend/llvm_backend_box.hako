@@ -137,7 +137,7 @@ static box LlvmBackendBox {
         extra = text
       }
     }
-    local exe
+    local exe = null
     if extra == null {
       exe = env.codegen.link_object(obj, out)
     } else {

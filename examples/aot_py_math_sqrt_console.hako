@@ -1,7 +1,12 @@
 // AOT Python math.sqrt with ConsoleBox output
 static box Main {
   main() {
-    local py, math, sqrt_func, sixteen, result, console
+    local py = null
+    local math = null
+    local sqrt_func = null
+    local sixteen = null
+    local result = null
+    local console = null
     
     // Create console for output
     console = new ConsoleBox()

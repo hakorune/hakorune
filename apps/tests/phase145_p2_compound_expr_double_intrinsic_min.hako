@@ -5,10 +5,10 @@
 
 static box Main {
     main() {
-        local s1
+        local s1 = null
         s1 = "Hi"  // length = 2
 
-        local s2
+        local s2 = null
         s2 = "Bye"  // length = 3
 
         // Compound expression: s1.length() + s2.length()
@@ -16,7 +16,7 @@ static box Main {
         //   t1 = s1.length()  (= 2)
         //   t2 = s2.length()  (= 3)
         //   result = t1 + t2  (= 2 + 3 = 5)
-        local result
+        local result = null
         result = s1.length() + s2.length()
 
         return result

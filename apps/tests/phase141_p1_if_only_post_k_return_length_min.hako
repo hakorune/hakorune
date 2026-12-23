@@ -13,8 +13,8 @@
 
 static box Main {
     main() {
-        local s
-        local flag
+        local s = null
+        local flag = null
         s = "abc"
         flag = 1
         if flag == 1 {

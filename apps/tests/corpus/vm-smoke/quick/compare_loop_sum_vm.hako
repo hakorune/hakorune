@@ -1,5 +1,6 @@
 
-local count, sum
+local count = null
+local sum = null
 count = 0
 sum = 0
 loop(count < 5) {

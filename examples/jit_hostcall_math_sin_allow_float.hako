@@ -5,7 +5,8 @@
 
 static box Main {
   main() {
-    local m, x
+    local m = null
+    local x = null
     m = new MathBox()
     // pi/2 in double precision
     x = 1.5707963267948966

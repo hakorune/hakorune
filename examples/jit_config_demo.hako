@@ -1,7 +1,7 @@
 // JitConfigBox demo
 static box Main {
   main() {
-    local jc
+    local jc = null
     jc = new JitConfigBox()
     jc.enable("exec")
     jc.setThreshold(1)

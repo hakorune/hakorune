@@ -4,13 +4,15 @@
 print("📈 === Real-time Data Chart Demo Starting ===")
 
 // Initialize components
-local canvas, timer, random
+local canvas = null
+local timer = null
+local random = null
 canvas = new WebCanvasBox("demo-canvas", 800, 500)
 timer = new TimerBox()
 random = new RandomBox()
 
 // Chart configuration
-local chartConfig
+local chartConfig = null
 chartConfig = {
     type: "line",  // line, bar, area, scatter
     title: "Nyash Performance Metrics",
@@ -26,7 +28,7 @@ chartConfig = {
 }
 
 // Data series
-local dataSeries
+local dataSeries = null
 dataSeries = [
     {name: "Memory Usage", data: [], color: "#3498db", unit: "MB"},
     {name: "CPU Usage", data: [], color: "#e74c3c", unit: "%"},
@@ -35,9 +37,12 @@ dataSeries = [
 ]
 
 // Chart drawing functions
-local drawAxes
+local drawAxes = null
 drawAxes = function() {
-    local plotX, plotY, plotWidth, plotHeight
+    local plotX = null
+    local plotY = null
+    local plotWidth = null
+    local plotHeight = null
     plotX = chartConfig.marginLeft
     plotY = chartConfig.marginTop
     plotWidth = chartConfig.width - chartConfig.marginLeft - chartConfig.marginRight
@@ -57,7 +62,9 @@ drawAxes = function() {
     canvas.setStrokeStyle("#ecf0f1")
     canvas.setLineWidth(1)
     
-    local i, x, y
+    local i = null
+    local x = null
+    local y = null
     // Vertical grid lines
     i = 1
     loop(i < 10) {
@@ -75,9 +82,12 @@ drawAxes = function() {
     }
 }
 
-local drawLabels
+local drawLabels = null
 drawLabels = function() {
-    local plotX, plotY, plotWidth, plotHeight
+    local plotX = null
+    local plotY = null
+    local plotWidth = null
+    local plotHeight = null
     plotX = chartConfig.marginLeft
     plotY = chartConfig.marginTop
     plotWidth = chartConfig.width - chartConfig.marginLeft - chartConfig.marginRight
@@ -85,7 +95,9 @@ drawLabels = function() {
     
     // Y axis labels
     canvas.setFillStyle("#2c3e50")
-    local i, value, y
+    local i = null
+    local value = null
+    local y = null
     i = 0
     loop(i <= 8) {
         value = 100 - (i * 12.5)  // 0-100 scale
@@ -97,7 +109,8 @@ drawLabels = function() {
     // X axis labels (time)
     i = 0
     loop(i <= 10) {
-        local timeLabel, x
+        local timeLabel = null
+        local x = null
         timeLabel = "-" + (10 - i) + "s"
         x = plotX + (plotWidth / 10) * i
         canvas.fillText(timeLabel, x - 10, plotY + plotHeight + 20, "12px Arial", "#2c3e50")
@@ -111,15 +124,19 @@ drawLabels = function() {
     canvas.fillText("Value", 20, plotY + plotHeight / 2, "14px Arial", "#2c3e50")
 }
 
-local drawLineChart
+local drawLineChart = null
 drawLineChart = function() {
-    local plotX, plotY, plotWidth, plotHeight
+    local plotX = null
+    local plotY = null
+    local plotWidth = null
+    local plotHeight = null
     plotX = chartConfig.marginLeft
     plotY = chartConfig.marginTop
     plotWidth = chartConfig.width - chartConfig.marginLeft - chartConfig.marginRight
     plotHeight = chartConfig.height - chartConfig.marginTop - chartConfig.marginBottom
     
-    local i, series
+    local i = null
+    local series = null
     i = 0
     loop(i < dataSeries.length()) {
         series = dataSeries[i]
@@ -129,7 +146,10 @@ drawLineChart = function() {
             canvas.setLineWidth(3)
             canvas.beginPath()
             
-            local j, x, y, value
+            local j = null
+            local x = null
+            local y = null
+            local value = null
             j = 0
             loop(j < series.data.length()) {
                 value = series.data[j]
@@ -164,20 +184,30 @@ drawLineChart = function() {
     }
 }
 
-local drawBarChart
+local drawBarChart = null
 drawBarChart = function() {
-    local plotX, plotY, plotWidth, plotHeight
+    local plotX = null
+    local plotY = null
+    local plotWidth = null
+    local plotHeight = null
     plotX = chartConfig.marginLeft
     plotY = chartConfig.marginTop
     plotWidth = chartConfig.width - chartConfig.marginLeft - chartConfig.marginRight
     plotHeight = chartConfig.height - chartConfig.marginTop - chartConfig.marginBottom
     
     if (dataSeries[0].data.length() > 0) {
-        local barWidth, spacing, i, series, value, x, y, height
+        local barWidth = null
+        local spacing = null
+        local i = null
+        local series = null
+        local value = null
+        local x = null
+        local y = null
+        local height = null
         barWidth = (plotWidth / chartConfig.maxDataPoints) * 0.8
         spacing = (plotWidth / chartConfig.maxDataPoints) * 0.2
         
-        local dataIndex
+        local dataIndex = null
         dataIndex = dataSeries[0].data.length() - 1
         
         i = 0
@@ -203,15 +233,19 @@ drawBarChart = function() {
     }
 }
 
-local drawAreaChart
+local drawAreaChart = null
 drawAreaChart = function() {
-    local plotX, plotY, plotWidth, plotHeight
+    local plotX = null
+    local plotY = null
+    local plotWidth = null
+    local plotHeight = null
     plotX = chartConfig.marginLeft
     plotY = chartConfig.marginTop
     plotWidth = chartConfig.width - chartConfig.marginLeft - chartConfig.marginRight
     plotHeight = chartConfig.height - chartConfig.marginTop - chartConfig.marginBottom
     
-    local i, series
+    local i = null
+    local series = null
     i = 0
     loop(i < dataSeries.length()) {
         series = dataSeries[i]
@@ -220,7 +254,10 @@ drawAreaChart = function() {
             // Create area fill
             canvas.beginPath()
             
-            local j, x, y, value
+            local j = null
+            local x = null
+            local y = null
+            local value = null
             j = 0
             loop(j < series.data.length()) {
                 value = series.data[j]
@@ -242,7 +279,7 @@ drawAreaChart = function() {
             canvas.closePath()
             
             // Fill with semi-transparent color
-            local fillColor
+            local fillColor = null
             fillColor = series.color.replace(")", ", 0.3)")
             if (series.color.startsWith("#")) {
                 // Convert hex to rgba
@@ -276,9 +313,12 @@ drawAreaChart = function() {
 }
 
 // Legend drawing
-local drawLegend
+local drawLegend = null
 drawLegend = function() {
-    local legendX, legendY, i, series
+    local legendX = null
+    local legendY = null
+    local i = null
+    local series = null
     legendX = chartConfig.width - chartConfig.marginRight - 150
     legendY = chartConfig.marginTop + 20
     
@@ -301,7 +341,8 @@ drawLegend = function() {
         
         // Series name and latest value
         canvas.setFillStyle("#2c3e50")
-        local latestValue, valueText
+        local latestValue = null
+        local valueText = null
         if (series.data.length() > 0) {
             latestValue = series.data[series.data.length() - 1]
             valueText = series.name + ": " + latestValue + series.unit
@@ -315,9 +356,11 @@ drawLegend = function() {
 }
 
 // Data generation
-local generateDataPoint
+local generateDataPoint = null
 generateDataPoint = function(seriesIndex) {
-    local baseValue, variation, value
+    local baseValue = null
+    local variation = null
+    local value = null
     
     if (seriesIndex == 0) {  // Memory Usage
         baseValue = 45
@@ -338,9 +381,11 @@ generateDataPoint = function(seriesIndex) {
 }
 
 // Update data
-local updateData
+local updateData = null
 updateData = function() {
-    local i, series, newValue
+    local i = null
+    local series = null
+    local newValue = null
     i = 0
     loop(i < dataSeries.length()) {
         series = dataSeries[i]
@@ -359,7 +404,7 @@ updateData = function() {
 }
 
 // Main chart drawing function
-local drawChart
+local drawChart = null
 drawChart = function() {
     // Clear canvas
     canvas.setFillStyle("#ffffff")
@@ -388,13 +433,13 @@ drawChart = function() {
     
     // Status info
     canvas.setFillStyle("#6c757d")
-    local statusText
+    local statusText = null
     statusText = "Data Points: " + dataSeries[0].data.length() + "/" + chartConfig.maxDataPoints + " | Update Rate: " + chartConfig.updateInterval + "ms"
     canvas.fillText(statusText, 50, 480, "12px Arial", "#6c757d")
 }
 
 // Initialize with some sample data
-local i
+local i = null
 i = 0
 loop(i < 10) {
     updateData()
@@ -405,12 +450,12 @@ loop(i < 10) {
 drawChart()
 
 // Simulate real-time updates
-local updateCount
+local updateCount = null
 updateCount = 0
 
-local simulateUpdates
+local simulateUpdates = null
 simulateUpdates = function() {
-    local frameCount
+    local frameCount = null
     frameCount = 0
     
     loop(frameCount < 20) {
@@ -431,7 +476,7 @@ print("• Update interval: " + chartConfig.updateInterval + "ms")
 print("• Total updates: " + updateCount)
 
 // Demo different chart types
-local chartTypes
+local chartTypes = null
 chartTypes = ["line", "bar", "area"]
 i = 0
 loop(i < chartTypes.length()) {

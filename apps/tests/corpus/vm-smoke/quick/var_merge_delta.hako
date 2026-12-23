@@ -1,5 +1,5 @@
 
-  local a
+  local a = null
   a = 1
   if 1 {
     a = 2

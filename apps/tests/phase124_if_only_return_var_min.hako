@@ -3,7 +3,7 @@
 
 static box Main {
     main() {
-        local x
+        local x = null
         x = 7
         print(x)
         return x

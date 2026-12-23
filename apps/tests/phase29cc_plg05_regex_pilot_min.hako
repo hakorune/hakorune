@@ -5,7 +5,7 @@
 
 static box Main {
   main(args) {
-    local r
+    local r = null
     r = new RegexBox()
     r.compile("h.llo")
     print("regex_match_hello=" + r.isMatch("hello"))

@@ -4,29 +4,29 @@
 print("⚡ Quick check for Phase 1 fixes...")
 
 // Quick Test 1: FloatBox toString()
-local f
+local f = null
 f = new FloatBox(3.14)
 print("FloatBox toString(): " + f.toString())
 
 // Quick Test 2: DateTimeBox toString()  
-local dt
+local dt = null
 dt = new DateTimeBox()
 print("DateTimeBox toString(): " + dt.toString())
 
 // Quick Test 3: 比較演算結果 toString()
-local result
+local result = null
 result = 10 > 5
 print("Comparison toString(): " + result.toString())
 
 // Quick Test 4: ArrayBox基本動作
-local arr
+local arr = null
 arr = new ArrayBox()
 arr.push(1)
 arr.push(2)
 print("ArrayBox toString(): " + arr.toString())
 
 // Quick Test 5: 型間演算
-local mixed
+local mixed = null
 mixed = 10 + 3.14
 print("Mixed operation: " + mixed.toString())
 

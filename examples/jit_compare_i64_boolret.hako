@@ -3,7 +3,8 @@
 
 static box Main {
   main() {
-    local a, b
+    local a = null
+    local b = null
     a = 10
     b = 4
     // return boolean result directly

@@ -46,17 +46,17 @@ box Cat from Animal {
 print("=== init構文テスト ===")
 
 // 1. 基本的なinit
-local animal
+local animal = null
 animal = new Animal("Generic", 5)
 print("Animal: " + animal.speak())
 
 // 2. デリゲーションでのinit
-local dog
+local dog = null
 dog = new Dog("Buddy", 3, "Golden Retriever")
 print("Dog: " + dog.speak())
 
 // 3. 従来形式との互換性
-local cat
+local cat = null
 cat = new Cat("Whiskers", 2, "Black")
 print("Cat: " + cat.speak())
 
@@ -73,7 +73,7 @@ box SimpleBox {
     }
 }
 
-local simple
+local simple = null
 simple = new SimpleBox()
 print("SimpleBox: " + simple.getValue())
 

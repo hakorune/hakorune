@@ -1,10 +1,11 @@
 // Nyash-only Python parser using PyRuntimeBox (no Rust build)
 static box PythonParserNy {
   parse(code) {
-    local src
+    local src = null
     if (code == null || code.length() == 0) {
       // Fallback: read from env via Python os.getenv
-      local os, getenv
+      local os = null
+      local getenv = null
       local py = new PyRuntimeBox()
       os = py.import("os")
       getenv = os.getattr("getenv")
@@ -14,7 +15,12 @@ static box PythonParserNy {
     }
 
     // ast.dump(ast.parse(src))
-    local ast, parsef, dumpf, tree, dump, dump_str
+    local ast = null
+    local parsef = null
+    local dumpf = null
+    local tree = null
+    local dump = null
+    local dump_str = null
     local py2 = new PyRuntimeBox()
     ast = py2.import("ast")
     parsef = ast.getattr("parse")
@@ -25,7 +31,7 @@ static box PythonParserNy {
 
     // Minimal JSON (escape quotes minimally by replacing \" -> \\\" )
     // Note: for robust escaping, prefer Python json.dumps in a later pass
-    local esc
+    local esc = null
     esc = dump_str.replace("\"", "\\\"")
     return new StringBox("{\"ast\":\"Module\",\"dump\":\"" + esc + "\"}")
   }

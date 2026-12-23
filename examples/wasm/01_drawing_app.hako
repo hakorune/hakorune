@@ -4,13 +4,17 @@
 print("🎨 === Drawing App Demo Starting ===")
 
 // Initialize drawing components  
-local canvas, events, timer
+local canvas = null
+local events = null
+local timer = null
 canvas = new WebCanvasBox("demo-canvas", 800, 600)
 events = new CanvasEventBox("demo-canvas") 
 timer = new TimerBox()
 
 // Drawing state
-local isDrawing, currentColor, brushSize
+local isDrawing = null
+local currentColor = null
+local brushSize = null
 isDrawing = false
 currentColor = "black"
 brushSize = 3
@@ -21,10 +25,12 @@ canvas.setFillStyle("white")
 canvas.fillRect(0, 0, 800, 600)
 
 // Draw UI - color palette at top
-local colors
+local colors = null
 colors = ["black", "red", "blue", "green", "yellow", "purple", "orange"]
 
-local i, color, x
+local i = null
+local color = null
+local x = null
 i = 0
 loop(i < 7) {
     color = colors[i]
@@ -59,7 +65,7 @@ print("• Click and drag to draw")
 print("• Open your browser to see the interactive drawing canvas")
 
 // Timer-based drawing simulation for demo purposes
-local demoTime
+local demoTime = null
 demoTime = timer.now()
 
 // Draw a sample doodle to show the app works

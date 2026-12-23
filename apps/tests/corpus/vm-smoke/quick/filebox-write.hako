@@ -1,5 +1,6 @@
 
-  local fb, n
+  local fb = null
+  local n = null
   fb = new FileBox()
   fb.open("/dev/null", "w")
   n = fb.write("hello")

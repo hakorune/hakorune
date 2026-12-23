@@ -1,17 +1,17 @@
 // 基本的なBoxの存在確認
-local console
+local console = null
 console = new ConsoleBox()
 
 // 文字列リテラルと数値リテラルの動作確認
-local str
+local str = null
 str = "Hello World"
 console.log("String literal: " + str)
 
-local num
+local num = null
 num = 42
 console.log("Number literal: " + num.toString())
 
-local bool
+local bool = null
 bool = true
 console.log("Bool literal: " + bool.toString())
 
@@ -20,16 +20,16 @@ console.log("=== Constructor tests ===")
 
 // これらがエラーになるかテスト
 console.log("Testing StringBox...")
-local str_box
+local str_box = null
 str_box = new StringBox("test")
 console.log("StringBox created")
 
 console.log("Testing IntegerBox...")
-local int_box
+local int_box = null
 int_box = new IntegerBox(123)
 console.log("IntegerBox created")
 
 console.log("Testing BoolBox...")
-local bool_box
+local bool_box = null
 bool_box = new BoolBox(false)
 console.log("BoolBox created")

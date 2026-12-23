@@ -11,7 +11,7 @@
 
 static box Main {
     main() {
-        local flag
+        local flag = null
         flag = 1
 
         loop(true) {

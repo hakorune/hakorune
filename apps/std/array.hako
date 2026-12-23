@@ -38,7 +38,9 @@ static box StdArrayNy {
 
   array_slice(a, start, end) {
     if a == null { return new ArrayBox() }
-    local n, b, e
+    local n = null
+    local b = null
+    local e = null
     n = a.length()
     b = start
     e = end

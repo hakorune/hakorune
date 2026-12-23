@@ -4,16 +4,19 @@
 //  - VM:                    ./target/release/hakorune --backend vm examples/ny_bench_fixed.hako
 // The historical Cranelift JIT instructions require the archived toolchain.
 
-local ITER
+local ITER = null
 ITER = 100000  // change for heavier runs
 
-local timer
+local timer = null
 timer = new TimeBox()
 
 print("\n=== Nyash Micro Benchmarks (ITER=" + ITER + ") ===")
 
 // 1) Simple arithmetic loop: sum 0..ITER-1
-local i, sum, ms, ops
+local i = null
+local sum = null
+local ms = null
+local ops = null
 i = 0
 sum = 0
 timer.reset()
@@ -26,7 +29,7 @@ ops = (ITER * 1000.0) / ms
 print("[arith_loop] elapsed_ms=" + ms + ", ops/sec=" + ops)
 
 // 2) Array push loop: push integers 0..ITER-1
-local arr
+local arr = null
 arr = new ArrayBox()
 i = 0
 timer.reset()
@@ -39,7 +42,9 @@ ops = (ITER * 1000.0) / ms
 print("[array_push] elapsed_ms=" + ms + ", ops/sec=" + ops)
 
 // 3) Mixed arithmetic: simple_add repeated
-local a, b, z
+local a = null
+local b = null
+local z = null
 a = 1
 b = 2
 i = 0

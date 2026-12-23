@@ -4,7 +4,9 @@
 
 static box Main {
   main() {
-    local py, n, s
+    local py = null
+    local n = null
+    local s = null
     py = new PyRuntimeBox()
     n = py.eval("3.14159")
     s = py.eval("'hello world'")

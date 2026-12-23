@@ -1,24 +1,24 @@
 // 利用可能なBox型の確認
-local console
+local console = null
 console = new ConsoleBox()
 console.log("ConsoleBox: OK")
 
 // ArrayBox
-local arr
+local arr = null
 arr = new ArrayBox()
 console.log("ArrayBox: OK")
 
 // FloatBox  
-local float
+local float = null
 float = new FloatBox(3.14)
 console.log("FloatBox: OK")
 
 // MathBox
-local math
+local math = null
 math = new MathBox()
 console.log("MathBox: OK")
 
 // NullBox
-local null
+local null = null
 null = new NullBox()
 console.log("NullBox: OK")

@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local xs
+    local xs = null
     xs = new ArrayBox()
     xs.push(1)
     return xs.length() // expect 1 in VM; under JIT read-only policy push is denied → still 1 via VM path

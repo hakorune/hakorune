@@ -5,7 +5,9 @@
 
 static box Main {
   main() {
-    local py, obj, result
+    local py = null
+    local obj = null
+    local result = null
     py = new PyRuntimeBox()
     
     // Evaluate simple Python expression

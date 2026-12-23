@@ -12,7 +12,7 @@ box Test {
     }
 }
 
-local t
+local t = null
 print("Creating Test...")
 t = new Test("hello")
 print("getValue: " + t.getValue())

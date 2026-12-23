@@ -1,6 +1,6 @@
 static box IfSelectTest {
     main() {
-        local result
+        local result = null
         result = me.test(1)
         print(result)
         return 0

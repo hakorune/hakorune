@@ -5,7 +5,8 @@
 
 static box Main {
   main() {
-    local py, r
+    local py = null
+    local r = null
     py = new PyRuntimeBox()
     // Division by zero triggers a Python exception → Err(...)
     r = py.evalR(1/0)

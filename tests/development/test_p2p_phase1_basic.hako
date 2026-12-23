@@ -1,21 +1,21 @@
 // 🧪 P2PBox Phase 1: 基本テスト
 // 目標: IntentBox作成・P2PBox基本動作・MessageBus確認
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("🚀 Phase 1: P2PBox基本テスト開始")
 
 // 1.1 IntentBox基本テスト
 console.log("\n📦 1.1 IntentBox基本テスト")
 
-local intent
+local intent = null
 intent = new IntentBox("test", "Hello")
 console.log("✅ IntentBox作成成功")
 console.log("Intent名: " + intent.getName())         // "test"
 console.log("Payload: " + intent.getPayload())       // "Hello"
 
 // 異なるペイロードでのテスト
-local msgIntent
+local msgIntent = null
 msgIntent = new IntentBox("message", "Hello P2P World!")
 console.log("✅ メッセージIntentBox作成成功")
 console.log("Intent名: " + msgIntent.getName())      // "message"
@@ -24,14 +24,14 @@ console.log("Payload: " + msgIntent.getPayload())    // "Hello P2P World!"
 // 1.2 P2PBox作成テスト
 console.log("\n🌐 1.2 P2PBox作成テスト")
 
-local node
+local node = null
 node = new P2PBox("test_node", "inprocess")
 console.log("✅ P2PBox作成成功")
 console.log("ノードID: " + node.getNodeId())       // "test_node"
 
 // 複数ノード作成テスト
-local alice
-local bob
+local alice = null
+local bob = null
 alice = new P2PBox("alice", "inprocess")
 bob = new P2PBox("bob", "inprocess")
 console.log("✅ 複数P2PBox作成成功")

@@ -21,7 +21,7 @@ box PythonMathExample {
     me.sqrt_func = me.py.getattr(me.math, "sqrt")
     
     // Call sqrt(16)
-    local sixteen
+    local sixteen = null
     sixteen = new IntegerBox(16)
     me.result = me.py.call(me.sqrt_func, sixteen)
     

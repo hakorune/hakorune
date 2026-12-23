@@ -6,8 +6,8 @@
 
 static box Main {
   main() {
-    local c
-    local n
+    local c = null
+    local n = null
     c = new CounterBox()
     c.inc()
     n = c.get()

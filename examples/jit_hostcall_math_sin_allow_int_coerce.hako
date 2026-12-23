@@ -5,7 +5,8 @@
 
 static box Main {
   main() {
-    local m, x
+    local m = null
+    local x = null
     m = new MathBox()
     x = 0
     // Registry signature allows i64 -> f64 coercion (v0 policy)

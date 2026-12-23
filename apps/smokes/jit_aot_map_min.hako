@@ -1,7 +1,8 @@
 // JIT AOT smoke: MapBox minimal (set/get/size)
 static box Main {
   main() {
-    local m, s
+    local m = null
+    local s = null
     m = new MapBox()
     m.set(1, 42)
     s = m.size()

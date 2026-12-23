@@ -1,5 +1,6 @@
 
-  local score, x
+  local score = null
+  local x = null
   score = 75
   if score >= 80 {
     x = "A"

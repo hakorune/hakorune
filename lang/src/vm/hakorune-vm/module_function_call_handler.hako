@@ -24,7 +24,7 @@ static box ModuleFunctionCallHandlerBox {
     // Note: call() requires string literal target, so we dispatch explicitly
     // Future: Extend with more module functions as needed
 
-    local result_val
+    local result_val = null
     local argc = args_array.length()
     local want_name = me._canonical_name(name, argc)
 

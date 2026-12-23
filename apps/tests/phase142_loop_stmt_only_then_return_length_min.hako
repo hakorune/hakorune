@@ -14,7 +14,7 @@
 
 static box Main {
     main() {
-        local s
+        local s = null
         s = "abc"
         loop(true) {
             break

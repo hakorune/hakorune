@@ -1,5 +1,6 @@
 
-local i, sum
+local i = null
+local sum = null
 i = 0
 sum = 0
 loop(i < 10) {

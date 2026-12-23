@@ -1,7 +1,7 @@
 // 🔥 P2PBox Phase 3B: ユーザー定義Box間デリゲーション実証
 // 目標: ユーザー定義Box同士のデリゲーション・override完全実証
 
-local console
+local console = null
 console = new ConsoleBox()
 console.log("🔥 Phase 3B: ユーザー定義デリゲーション革命！")
 
@@ -44,7 +44,7 @@ box ChatNodeBox from BaseNodeBox {
     
     // 3B.3 sendMessage()のoverride - ログ機能追加
     override sendMessage(target, message) {
-        local logEntry
+        local logEntry = null
         logEntry = "[CHAT] " + message + " -> " + target
         me.chatHistory.push(logEntry)
         
@@ -57,7 +57,7 @@ box ChatNodeBox from BaseNodeBox {
     
     // 3B.4 getId()のoverride - 拡張情報付き
     override getId() {
-        local baseId
+        local baseId = null
         baseId = from BaseNodeBox.getId()
         return "[" + me.specialFeature + "]" + baseId + "(" + me.getMessageCount() + ")"
     }
@@ -79,8 +79,8 @@ box ChatNodeBox from BaseNodeBox {
 // 3B.6 デリゲーション動作テスト
 console.log("\n🚀 3B.6 ユーザー定義デリゲーション動作テスト")
 
-local baseNode
-local chatNode
+local baseNode = null
+local chatNode = null
 
 baseNode = new BaseNodeBox("base_alice")
 chatNode = new ChatNodeBox("chat_bob", "AdvancedChat")
@@ -92,8 +92,8 @@ console.log("ChatNode ID: " + chatNode.getId())  // override版
 // 3B.7 Override機能テスト
 console.log("\n🔄 3B.7 Override sendMessage()テスト")
 
-local result1
-local result2
+local result1 = null
+local result2 = null
 
 result1 = baseNode.sendMessage("target1", "Hello from base")
 console.log("Base送信結果: " + result1)
@@ -104,8 +104,8 @@ console.log("Chat送信結果: " + result2)
 // 3B.8 複数メッセージテスト
 console.log("\n📨 3B.8 複数メッセージ送信テスト")
 
-local result3
-local result4
+local result3 = null
+local result4 = null
 
 result3 = chatNode.sendMessage("alice", "First chat message")
 result4 = chatNode.sendMessage("bob", "Second chat message")

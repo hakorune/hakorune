@@ -9,13 +9,13 @@
 
 static box Main {
     main() {
-        local s
+        local s = null
         s = "abc"              // String with length 3
 
-        local x
+        local x = null
         x = 5
 
-        local result
+        local result = null
         result = x + s.length()  // 5 + 3 = 8
         return result + 4        // 8 + 4 = 12
     }

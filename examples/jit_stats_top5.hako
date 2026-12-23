@@ -3,7 +3,7 @@
 
 static box Main {
   main() {
-    local s
+    local s = null
     s = new JitStatsBox()
     print(s.top5())
     return 0

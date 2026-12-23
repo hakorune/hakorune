@@ -29,7 +29,7 @@ box SimpleEditor {
 }
 
 // メイン処理
-local editor
+local editor = null
 editor = new SimpleEditor()
 editor.setText("Welcome to Nyash Simple Editor!\nEverything is Box!")
 print("Text content: " + editor.getText())

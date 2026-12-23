@@ -1,7 +1,7 @@
 // Simple Nyash program for WASM testing
 static box Main {
     main() {
-        local result
+        local result = null
         result = 42 + 8
         print(result)
         return result

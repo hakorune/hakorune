@@ -7,8 +7,8 @@
 
 static box IfMergeTest {
     simple_true() {
-        local x
-        local y
+        local x = null
+        local y = null
 
         if true {
             x = 1
@@ -22,8 +22,8 @@ static box IfMergeTest {
     }
 
     simple_false() {
-        local x
-        local y
+        local x = null
+        local y = null
 
         if false {
             x = 1
@@ -37,8 +37,8 @@ static box IfMergeTest {
     }
 
     main() {
-        local result_true
-        local result_false
+        local result_true = null
+        local result_false = null
 
         result_true = me.simple_true()
         result_false = me.simple_false()

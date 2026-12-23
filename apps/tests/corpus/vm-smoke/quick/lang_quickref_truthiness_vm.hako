@@ -2,7 +2,7 @@ static box Main {
   main(){
     if (0) { print("T0") } else { print("F0") }
     if (1) { print("T1") } else { print("F1") }
-    local s
+    local s = null
     s = ""
     if (s) { print("Ts") } else { print("Fs") }
     s = "x"

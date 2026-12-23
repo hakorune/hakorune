@@ -4,7 +4,12 @@
 
 static box MacroBoxSpec {
   expand(json, ctx) {
-    local s, out, i, pat, plen, ins
+    local s = null
+    local out = null
+    local i = null
+    local pat = null
+    local plen = null
+    local ins = null
     s = json
     out = ""
     i = 0
