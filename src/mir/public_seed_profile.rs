@@ -337,14 +337,50 @@ pub(crate) fn verify_document_string_operands(function: &MirFunction) -> Result<
     verify_scalar_uses(function, &definitions, false)
 }
 
+/// Results of checked arithmetic on Integers. The least fixed point over
+/// producer-fixed Integers, so rows that only feed each other prove nothing.
+fn computed_integers(
+    function: &MirFunction,
+    definitions: &ValueDefMap,
+    origins: &mut ValueOriginQueryContext<'_>,
+) -> std::collections::BTreeSet<ValueId> {
+    use crate::mir::BinaryOp as Op;
+    let row = |id: ValueId| definitions.get(&id)
+        .and_then(|&(block, index)| function.get_block(block)?.instructions.get(index));
+    let rows: Vec<_> = definitions.keys()
+        .filter_map(|id| match row(*id)? {
+            MirInstruction::BinOp { op: Op::Add | Op::Sub | Op::Mul | Op::Div | Op::Mod, lhs, rhs, .. } =>
+                Some((*id, [origins.origin(*lhs), origins.origin(*rhs)])),
+            _ => None,
+        })
+        .collect();
+    let fixed = |id: ValueId| row(id).and_then(direct_scalar_result).is_some_and(|(_, ty)| ty == MirType::Integer);
+    let mut computed = std::collections::BTreeSet::new();
+    loop {
+        let before = computed.len();
+        for (dst, operands) in &rows {
+            if operands.iter().all(|id| computed.contains(id) || fixed(*id)) {
+                computed.insert(*dst);
+            }
+        }
+        if computed.len() == before {
+            return computed;
+        }
+    }
+}
+
 fn verify_scalar_uses(
     function: &MirFunction,
     definitions: &ValueDefMap,
     seed: bool,
 ) -> Result<(), String> {
     let mut origins = ValueOriginQueryContext::new(function, definitions);
+    let computed = computed_integers(function, definitions, &mut origins);
     let mut has_scalar_kind = |id: ValueId, kind: MirType| {
         let origin = origins.origin(id);
+        if kind == MirType::Integer && computed.contains(&origin) {
+            return true;
+        }
         let Some(&(block, index)) = definitions.get(&origin) else {
             return false;
         };
