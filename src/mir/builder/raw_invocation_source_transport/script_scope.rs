@@ -77,12 +77,11 @@ impl RawInvocationChildPortV1<'_, '_> {
                 .source()
                 .runtime_source_indices()
                 .get(ordinal)
-                .and_then(|index| match source.source().source() {
-                    ASTNode::Program { statements, .. } => statements.get(*index),
-                    _ => None,
-                })
-                .is_some_and(|statement| matches!(statement,
-                    ASTNode::Literal { value: crate::ast::LiteralValue::Integer(_), .. })),
+                .is_some_and(|index| {
+                    crate::mir::resolved_semantics::comparison_domain_record::program_value_is_integer_v1(
+                        root_input, *index,
+                    )
+                }),
             Some(ScriptTailV1::Empty) | None => false,
         };
         // A feature the walk has not moved covers nothing; broken evidence is
