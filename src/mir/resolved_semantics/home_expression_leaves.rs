@@ -32,9 +32,9 @@ impl ExpressionLeafProfileV1 {
     pub(super) fn covers_arithmetic_domains_v1(
         self,
         exact_integer_operands: bool,
-        owned_text_add: bool,
+        owned_result_add: bool,
     ) -> bool {
-        self != Self::BoolCondition || exact_integer_operands || owned_text_add
+        self != Self::BoolCondition || exact_integer_operands || owned_result_add
     }
     /// A condition evaluates an I64 operation node wherever it sits; a
     /// divisor is proven positive by the operation's own issuer.

@@ -82,7 +82,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
             operation.normal_result_v1() == Some(ResultKind::SelfContainedNonAliasingDynamicCarrier)
                 && operation
                     .single_envelope()
-                    .is_some_and(|envelope| envelope.domain().family() == OperatorFamily::Sub)
+                    .is_some_and(|envelope| matches!(envelope.domain().family(), OperatorFamily::Add | OperatorFamily::Sub))
         } else {
             false
         };
