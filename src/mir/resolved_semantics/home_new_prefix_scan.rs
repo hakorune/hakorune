@@ -162,7 +162,11 @@ pub(super) fn scan_statement_flow<'a, E>(
             None
         };
         if unavailable.is_none() {
-            if let Some(row) = assignment.and_then(|write| no_displaced_home(function, write, locals, homes)) {
+            // A `new` write's own replacement row answers what it displaces.
+            if let Some(row) = assignment
+                .filter(|write| !walk.selected.contains_key(&OwnedExprSiteV1::new(input.owner(), write.value.clone())))
+                .and_then(|write| no_displaced_home(function, write, locals, homes))
+            {
                 walk.no_displaced_homes.push(row);
             }
             locals.observe_comparison_prefix_homes(statement.site(), homes);

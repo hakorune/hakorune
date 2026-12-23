@@ -794,8 +794,8 @@ fn return_boundary_map_rejects_uncovered_entry_value_classes() {
         ("local p = new Page() return %{\"a\" => [p]}", 1usize),
         // alias of a live Home is a transfer question, not a borrow
         ("local p = new Page() local a = p return %{\"x\" => a}", 1),
-        // an uninitialized local has no live object to reference
-        ("local u return %{\"x\" => u}", 1),
+        // a null local has no live object to reference
+        ("local u = null return %{\"x\" => u}", 1),
     ] {
         let package = issue(&source(body)).unwrap();
         let flow = package

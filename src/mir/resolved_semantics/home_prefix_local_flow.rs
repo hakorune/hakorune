@@ -471,6 +471,8 @@ impl<'source> PrefixLocalFlow<'source> {
     pub(super) fn replaceable_home_v1(&self, binding: BindingRefV1, homes: &HomesV1) -> Option<Option<LiveHomeV1>> {
         match self.locals.get(&binding)? {
             StoredLocal::Uninitialized | StoredLocal::MovedOut => Some(None),
+            // The `null` the source wrote holds nothing to end.
+            StoredLocal::Null if self.displaced_home_absent(binding, homes) => Some(None),
             StoredLocal::Home { acquisition, .. } => {
                 let expected = LiveHomeV1::Acquired { binding, site: acquisition.clone() };
                 homes.contains(&expected).then_some(Some(expected))

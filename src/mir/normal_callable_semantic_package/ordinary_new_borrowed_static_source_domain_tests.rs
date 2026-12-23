@@ -186,7 +186,7 @@ fn static_source_domain_never_omits_mixed_original_actuals() {
         ("", "\"text\"", Some(BTreeSet::from([Value::Text]))),
         ("local value = \"text\"", "value", Some(BTreeSet::from([Value::Text]))),
         ("local value = \"text\" value = 7", "value", Some(BTreeSet::from([Value::SignedI64]))),
-        ("local value", "value", None),
+        ("local value = null", "value", Some(BTreeSet::from([Value::Null]))),
         ("local value = \"text\" local capture = fn() { return value }", "value", None),
         ("", "Values.text()", Some(BTreeSet::from([Value::Text]))),
         ("", "Values.identity(7)", Some(BTreeSet::from([Value::SignedI64]))),

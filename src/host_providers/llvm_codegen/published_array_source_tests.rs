@@ -159,7 +159,7 @@ fn unsupported_typed_array_and_loop_sources_keep_their_pre_effect_stop() {
     for (source, kind) in [
         ("local a: Array<String> = []", "Local"),
         ("local a: PackedArray<i64> = []", "Local"),
-        ("local a: Array<i64>", "Local"),
+        ("local a: Array<i64> = null", "Local"),
         ("local a = []\nlocal b: Array<i64> = a", "Local"),
         (
             "local i = 0\nloop(i < 2) { local a = [10, 20] i = i + 1 }",

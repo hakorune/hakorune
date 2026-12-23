@@ -39,7 +39,7 @@ static box Main {
 
     // Union-like: pick token path deterministically
     local cond = true
-    local obj
+    local obj = null
     if cond { obj = new JsonToken("EOF", "", 0, 0) } else { obj = new JsonScanner("") }
     print(obj.is_eof())
     return 0

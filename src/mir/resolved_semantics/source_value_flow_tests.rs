@@ -292,15 +292,23 @@ fn source_value_flow_short_circuit_assignment_is_conditional_and_rhs_uses_old_va
 }
 
 #[test]
-fn source_value_flow_uninitialized_and_compound_result_stay_unknown() {
+fn source_value_flow_compound_result_stays_unknown_through_a_join() {
     let tree = ASTNode::FunctionDeclaration {
         name: "fixture".into(),
         params: Vec::new(),
         param_decls: Vec::new(),
         return_type_name: None,
         body: vec![
-            local(None),
-            branch(vec![set(int(1))], vec![]),
+            local(Some(int(0))),
+            branch(
+                vec![ASTNode::CompoundAssignment {
+                    target: Box::new(var()),
+                    operator: BinaryOperator::Add,
+                    value: Box::new(int(1)),
+                    span: Span::unknown(),
+                }],
+                vec![],
+            ),
             var(),
             ASTNode::CompoundAssignment {
                 target: Box::new(var()),

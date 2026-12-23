@@ -235,7 +235,7 @@ fn finalized_local_replacement_requires_the_displaced_end_after_placement() {
             }
             static box Main { main() {
                 local other = new Cell(19)
-                local c
+                local c = null
                 c = new Cell(7)
                 c = new Cell(11)
                 local n = c.get()

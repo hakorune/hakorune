@@ -16,7 +16,7 @@ fn static_source_domain_core_point_premises_keep_original_reaching_definitions()
         ("local start = 0 local end = start loop(end < 3) { end = \"bad\" break }", "q.substring(start,end)", false),
         ("local start = 0 local end = start loop(end < 3) { end = null break }", "q.substring(start,end)", false),
         ("local start = 0 local end = start loop(end < 3) { end = true break }", "q.substring(start,end)", false),
-        ("local start = 0 local end if q.length() == 0 { end = 1 }", "q.substring(start,end)", false),
+        ("local start = 0 local end = null if q.length() == 0 { end = 1 }", "q.substring(start,end)", false),
         ("local start = 0 local end = 0 loop(end < 3) { end = end + 1 } end = \"bad\"", "q.substring(start,end)", false),
         ("local start = 0 local end = 1 local saved = q.substring(start,end) end = \"bad\"", "saved", true),
         ("local start = 0 local end = 1 local capture = fn() { return end }", "q.substring(start,end)", false),

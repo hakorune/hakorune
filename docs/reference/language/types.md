@@ -65,7 +65,10 @@ checker" and "a value is never Dynamic unless written so".
 
 Enforcement: the builder applies these rules when its Resolve responsibility
 is consolidated (builder blueprint §13, §23). Until that round, current
-acceptance is unchanged.
+acceptance is unchanged. Rule 6 is
+applied already where Resolve runs (`decl/local-initializer-required`); a
+source kept on the compatibility route (for example one declaring a `record`
+or an `interface box`) is not yet refused.
 
 An ordinary call through an exact resolver-proven Dynamic receiver uses the
 single selector-independent contract in

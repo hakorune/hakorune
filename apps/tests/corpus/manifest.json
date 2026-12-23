@@ -44157,16 +44157,13 @@
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_local_fini_no_init_min.hako",
+      "expected_refusal": "decl/local-initializer-required",
       "sha256": "a56f460c9fef1cf1383096ed628eb8652b47db3903b60b522b707c6c3a33ea13",
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
-      "cadence": "every",
-      "expected": {
-        "exit": 0,
-        "program_stdout": "BA"
-      }
+      "coverage_exe": false,
+      "cadence": "every"
     },
     {
       "path": "apps/tests/phase29bq_selfhost_blocker_parse_loop_min.hako",
@@ -53107,7 +53104,7 @@
     },
     {
       "path": "lang/src/runtime/meta/core_method_contract_box.hako",
-      "sha256": "7ab6e45fb1e4f26e6c224f4c62303d5ba611eb4ed4488916b7f561a74f66c289",
+      "sha256": "c62f14db8a37e29ea642141f85e4037dcff040e2363a29f84091777c05367304",
       "groups": [
         "B"
       ],

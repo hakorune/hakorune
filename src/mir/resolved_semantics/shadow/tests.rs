@@ -159,7 +159,7 @@ fn nowait_expression_resolves_before_its_binding_is_declared() {
 
 #[test]
 fn same_scope_redeclaration_is_rejected() {
-    let tree = function(&[], vec![local("x", None), local("x", None)]);
+    let tree = function(&[], vec![local("x", Some(int(1))), local("x", Some(int(2)))]);
     assert!(matches!(
         resolve_function_shadow_v0(FunctionOriginV1::new(0, 0), &tree),
         Err(ShadowResolveErrorV0::SameScopeRedeclaration { name }) if &*name == "x"
@@ -342,7 +342,7 @@ fn unsupported_statement_rejects_without_partial_publication() {
 
 #[test]
 fn body_local_may_shadow_parameter_but_not_a_body_sibling() {
-    let tree = function(&["x"], vec![local("x", Some(int(1))), local("x", None)]);
+    let tree = function(&["x"], vec![local("x", Some(int(1))), local("x", Some(int(2)))]);
     assert!(matches!(
         resolve_function_shadow_v0(FunctionOriginV1::new(0, 0), &tree),
         Err(ShadowResolveErrorV0::SameScopeRedeclaration { name }) if &*name == "x"
@@ -465,7 +465,7 @@ fn outbox_has_its_own_binding_kind_and_ignores_compat_initializer() {
 }
 
 #[test]
-fn missing_local_metadata_and_initializer_entries_are_valid() {
+fn missing_local_initializer_entry_is_refused() {
     let tree = function(
         &[],
         vec![ASTNode::Local {
@@ -475,11 +475,10 @@ fn missing_local_metadata_and_initializer_entries_are_valid() {
             span: span(),
         }],
     );
-    let product = resolve(&tree);
-    assert!(product
-        .bindings
-        .values()
-        .any(|record| &*record.diagnostic_name == "x"));
+    assert!(matches!(
+        resolve_function_shadow_v0(FunctionOriginV1::new(0, 0), &tree),
+        Err(ShadowResolveErrorV0::LocalInitializerRequired { name, .. }) if &*name == "x"
+    ));
 }
 
 #[test]

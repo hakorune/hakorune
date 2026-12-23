@@ -13,7 +13,7 @@ TMP_DIR="/tmp/lang_quickref_equals_box_error_vm_$$"
 mkdir -p "$TMP_DIR"
 cat > "$TMP_DIR/code.hako" << 'EOF'
 box A { }
-static box Main { main(){ local x,y; x = new A(); y = new A(); if (x == y) { print("eq") } else { print("ne") } return 0 } }
+static box Main { main(){ local x = null; local y = null; x = new A(); y = new A(); if (x == y) { print("eq") } else { print("ne") } return 0 } }
 EOF
 
 if check_error_pattern "$TMP_DIR/code.hako" "Type error|Invalid|equals" "lang_quickref_equals_box_error_vm"; then

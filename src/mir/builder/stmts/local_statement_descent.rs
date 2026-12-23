@@ -81,7 +81,6 @@ impl RawLegacyLocalInputV1 {
             return Err(drift());
         }
         match (relation.initializer_site(), initializer_source) {
-            (None, None) => {}
             (Some(site), Some(PreparedRawChildSourceV1::Exact(context)))
                 if context.site() == Some(site.node()) => {}
             _ => return Err(drift()),
