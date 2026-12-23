@@ -66,6 +66,9 @@ pub(in crate::mir::builder) fn emit(
     if dynamic_root != frame.is_dynamic_rebind_v1() {
         return Err(freeze("rebind-expression/dynamic-carrier-source"));
     }
+    if frame.evaluation().is_literal_carrier_v1() {
+        expression_value::materialize_carrier_return_v1(builder, &mut expression, frame.evaluation())?;
+    }
     let value = match &expression.value {
         EvaluatedExpressionValueV1::BoxReference(value) if frame.declared_read_v1().is_some() => value.value(),
         EvaluatedExpressionValueV1::Bool(value)

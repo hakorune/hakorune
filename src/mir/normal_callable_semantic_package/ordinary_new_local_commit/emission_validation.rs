@@ -41,7 +41,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 | LocalCommitV1::CallReceived(_)
                 | LocalCommitV1::TextResidence(_)
                 | LocalCommitV1::DynamicCarrierResidence(_)
-                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_) => continue,
+                | LocalCommitV1::Shared(_) | LocalCommitV1::Counted(_)
+                | LocalCommitV1::ReboundCarrier { .. } => continue,
             };
             if parent_owner != site.owner() || parent_site.owner() != site.owner() {
                 continue;
@@ -116,6 +117,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter(|(_, row)| row.owner() == owner)
         {
             match row {
+                LocalCommitV1::ReboundCarrier { .. } => continue,
                 LocalCommitV1::TextResidence(_) => {
                     let packet = self.published_text_residence_v1(site, context)?;
                     if projection.is_none() {
@@ -450,7 +452,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     LocalCommitV1::OwnedArray(other) => other.emitted_bindings(),
                     LocalCommitV1::TextResidence(_)
                     | LocalCommitV1::DynamicCarrierResidence(_)
-                    | LocalCommitV1::Shared(_) => &[],
+                    | LocalCommitV1::Shared(_) | LocalCommitV1::ReboundCarrier { .. } => &[],
                     LocalCommitV1::Counted(row) => row.bindings.as_slice(),
                 })
                 .filter(|(_, instruction)| operation.matches_instruction(instruction))

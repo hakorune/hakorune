@@ -275,7 +275,7 @@ impl PrefixLocalFlow<'_> {
                     })
             }
             StoredLocal::LexicalDynamic(SourceLoopDynamicProducerV1::BindingRebind(frame))
-                if frame.is_moved_dynamic_tail_v1(binding, homes)
+                if frame.is_replaceable_dynamic_home_v1(binding, homes)
                     && !homes.text_ends_v1().iter().any(|end| end.older.contains(&LiveHomeV1::DynamicRebind(Rc::clone(frame)))) =>
             {
                 Some(BindingRebindDestinationV1::DynamicReplacement(Rc::clone(frame)))

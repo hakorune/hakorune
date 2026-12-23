@@ -359,7 +359,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             continue;
         }
         let value = match node.source() {
-            Node::Literal(Literal::String(text)) if local_result => Operand::TextOperand(
+            Node::Literal(Literal::String(text)) if local_result || frame.is_literal_carrier_v1() => Operand::TextOperand(
                 crate::mir::builder::emission::constant::emit_string_recorded(builder, text.to_string())?
                     .into_recorded_value(&mut bindings),
             ),

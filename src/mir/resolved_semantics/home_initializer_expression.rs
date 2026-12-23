@@ -469,6 +469,7 @@ pub(crate) fn qualify_alias_null_initializer_v1(
     }
     let evaluation = CheckedExpressionEvaluationV1 {
         scalar_carrier_return: None,
+        literal_carrier: false,
         source,
         prior_homes: homes.into(),
         ownership: crate::mir::resolved_semantics::home_new_prefix::ExpressionOwnershipV1::entry(

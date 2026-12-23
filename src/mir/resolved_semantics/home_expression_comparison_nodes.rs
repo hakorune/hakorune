@@ -404,8 +404,9 @@ impl CheckedExpressionEvaluationV1 {
                         || allow_dynamic_call && self.operations().iter().any(|loan| {
                             loan.node() == node
                                 && Rc::ptr_eq(loan.source(), self.source())
-                                && loan.normal_result_v1() == Some(
-                                    crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::OwnedStringValue)
+                                && matches!(loan.normal_result_v1(), Some(
+                                    crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::OwnedStringValue
+                                        | crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier))
                         })) => {},
                 _ => return None,
             }

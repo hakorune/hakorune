@@ -28,6 +28,8 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(super) owned_results: Box<[usize]>,
     pub(in crate::mir::resolved_semantics) scalar_carrier_return: Option<crate::mir::callable_result_representation::NormalReturnValueV1>,
     pub(super) transferred_inputs: BTreeSet<usize>,
+    /// The root is a Text literal written into a carrier of its own.
+    pub(in crate::mir::resolved_semantics) literal_carrier: bool,
 }
 impl CheckedExpressionEvaluationV1 {
     /// The retained source laws, not an emitted opcode, decide whether this
@@ -148,6 +150,36 @@ impl CheckedExpressionEvaluationV1 {
 
     pub(crate) fn materializes_dynamic_root_v1(&self) -> bool {
         self.scalar_carrier_return.is_some() || self.materialized_dynamic_read_v1().is_some()
+            || self.literal_carrier
+    }
+
+    pub(crate) fn is_literal_carrier_v1(&self) -> bool {
+        self.literal_carrier
+    }
+
+    /// The root ends up in a Dynamic carrier: its own result, or the one its
+    /// destination acquires for a literal.
+    pub(crate) fn holds_carrier_root_v1(&self) -> bool {
+        self.literal_carrier || self.owned_results.contains(&0)
+    }
+
+    /// A lone Text literal is written into a Dynamic carrier, so it can meet
+    /// the carrier that another path keeps.
+    pub(in crate::mir::resolved_semantics) fn carry_text_literal_v1(&mut self) -> bool {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        // A literal root has no children.
+        let text_root = self.source.nodes().first().is_some_and(|root| match root.source() {
+            Node::Literal(literal) => matches!(literal, Literal::String(_)),
+            _ => false,
+        });
+        if !text_root {
+            return false;
+        }
+        self.classes[0] = ExpressionLeafClassV1::Value(Class::Dynamic);
+        self.literal_carrier = true;
+        true
     }
 
     pub(in crate::mir) fn scalar_carrier_return_v1(&self) -> Option<crate::mir::callable_result_representation::NormalReturnValueV1> {

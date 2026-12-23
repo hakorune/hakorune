@@ -175,6 +175,9 @@ pub(in crate::mir::normal_callable_semantic_package) enum LocalCommitV1 {
     CallReceived(CallReceivedCommitV1),
     TextResidence(PublishedExpressionHomeV1),
     DynamicCarrierResidence(PublishedExpressionHomeV1),
+    /// The carrier a lexical rebinding wrote, by its value site. It installs
+    /// no Home; its End is owed after the emission packets have moved on.
+    ReboundCarrier { owner: FunctionOwnerIdV1, value: ValueId },
     Shared(std::rc::Rc<SharedLocalCommitV1>),
     Counted(CountedBindingLocalV1),
 }
@@ -188,7 +191,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(super) fn ordinary_mut(&mut self) -> Option<&mut NewLocalCommitV1> {
@@ -200,7 +203,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(super) fn result(&self) -> Option<&NewResultCommitV1> {
@@ -212,7 +215,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(super) fn result_mut(&mut self) -> Option<&mut NewResultCommitV1> {
@@ -224,7 +227,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     /// Shared emission-state access for ordinary and result rows — the
@@ -239,7 +242,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(super) fn new_emission_mut(&mut self) -> Option<&mut NewEmissionProgress> {
@@ -251,7 +254,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(super) fn new_box_source(&self) -> Option<&crate::parser::ParserOrdinaryBoxSourceRowV1> {
@@ -263,7 +266,7 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn new_argument_rows(
@@ -282,14 +285,14 @@ impl LocalCommitV1 {
             | Self::OwnedArray(_)
             | Self::TextResidence(_)
             | Self::DynamicCarrierResidence(_)
-            | Self::Shared(_) | Self::Counted(_) => None,
+            | Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => None,
         }
     }
     pub(super) fn binding(&self) -> Option<BindingRefV1> {
         match self {
             Self::Ordinary(row) => Some(row.binding),
             // A returned construction installs no local destination.
-            Self::Result(_) => None,
+            Self::Result(_) | Self::ReboundCarrier { .. } => None,
             Self::Map(row) => row.binding,
             Self::CallReceived(row) => Some(row.binding),
             Self::OwnedArray(row) => Some(row.binding()),
@@ -302,6 +305,7 @@ impl LocalCommitV1 {
         match self {
             Self::Ordinary(row) => row.binding.owner(),
             Self::Result(row) => row.site.owner(),
+            Self::ReboundCarrier { owner, .. } => *owner,
             Self::Map(row) => row.owner,
             Self::CallReceived(row) => row.owner,
             Self::OwnedArray(row) => row.owner(),
@@ -313,7 +317,7 @@ impl LocalCommitV1 {
     pub(super) fn declaration(&self) -> Option<&SourceBindingSiteV1> {
         match self {
             Self::Ordinary(row) => Some(&row.declaration),
-            Self::Result(_) => None,
+            Self::Result(_) | Self::ReboundCarrier { .. } => None,
             Self::Map(row) => row.declaration.as_ref(),
             Self::CallReceived(row) => Some(&row.declaration),
             Self::OwnedArray(row) => Some(row.declaration()),
@@ -330,7 +334,7 @@ impl LocalCommitV1 {
             Self::CallReceived(row) => row.is_complete(),
             Self::OwnedArray(row) => row.is_complete(),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) => true,
-            Self::Shared(_) | Self::Counted(_) => true,
+            Self::Shared(_) | Self::Counted(_) | Self::ReboundCarrier { .. } => true,
         }
     }
     pub(in crate::mir::normal_callable_semantic_package) fn installs(
@@ -339,7 +343,7 @@ impl LocalCommitV1 {
     ) -> bool {
         match self {
             Self::Ordinary(row) => row.installs(binding),
-            Self::Result(_) => false,
+            Self::Result(_) | Self::ReboundCarrier { .. } => false,
             Self::Map(row) => row.binding == Some(binding) && row.local().is_some(),
             Self::OwnedArray(row) => row.binding() == binding && row.local().is_some(),
             Self::TextResidence(row) | Self::DynamicCarrierResidence(row) => row.binding == binding,
@@ -359,7 +363,7 @@ impl LocalCommitV1 {
             Self::Ordinary(row) => row.emission.local(),
             // `Checked { local }` on a result row marks the emitted object
             // value itself; no physical local binding exists to expose.
-            Self::Result(_) => None,
+            Self::Result(_) | Self::ReboundCarrier { .. } => None,
             Self::Map(row) => row.local(),
             Self::CallReceived(row) => row.local(),
             Self::OwnedArray(row) => row.local(),
@@ -389,7 +393,7 @@ impl LocalCommitV1 {
     pub(super) fn initializer(&self) -> Option<ValueId> {
         match self {
             Self::Ordinary(row) => row.emission.completed_initializer(),
-            Self::Result(_) => None,
+            Self::Result(_) | Self::ReboundCarrier { .. } => None,
             Self::Map(row) => row.initializer(),
             Self::CallReceived(row) => row.initializer(),
             Self::OwnedArray(row) => row.initializer(),
@@ -408,7 +412,8 @@ impl LocalCommitV1 {
             Self::Map(row) => row.install(local),
             Self::CallReceived(row) => row.install(local),
             Self::OwnedArray(row) => row.install(local),
-            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_) => {
+            Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_)
+            | Self::ReboundCarrier { .. } => {
                 unreachable!("initializer Home publishes only through its completed Local receipt")
             }
         }
@@ -423,7 +428,7 @@ impl LocalCommitV1 {
             }
             // Ownership leaves with the caller; the callee never ends the
             // returned object.
-            Self::Result(_) => false,
+            Self::Result(_) | Self::ReboundCarrier { .. } => false,
             Self::Map(row) => row.local().is_some(),
             Self::OwnedArray(row) => row.local().is_some(),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) => true,
@@ -460,6 +465,7 @@ impl LocalCommitV1 {
         match self {
             Self::Ordinary(row) => row.end_plan(),
             Self::Result(_) => unreachable!("returned object has no caller-side `End` here"),
+            Self::ReboundCarrier { .. } => unreachable!("a rebinding installs no Home"),
             Self::Map(row) => {
                 let map = row.local().expect("installed Map");
                 Box::new([(
@@ -521,6 +527,7 @@ impl LocalCommitV1 {
             Self::Ordinary(row) => &row.original.construction,
             Self::Result(row) => row.construction(),
             Self::Map(_) => panic!("map row has no construction eligibility"),
+            Self::ReboundCarrier { .. } => panic!("a rebound carrier constructs no object"),
             Self::TextResidence(_) | Self::DynamicCarrierResidence(_) | Self::Shared(_) | Self::Counted(_) => {
                 panic!("initializer residence has no object construction eligibility")
             }

@@ -180,13 +180,21 @@ pub(super) fn classify(
                                     value: crate::mir::ConstValue::Integer(_)
                                         | crate::mir::ConstValue::Bool(_)
                                         | crate::mir::ConstValue::Void
-                                        | crate::mir::ConstValue::Null,
+                                        | crate::mir::ConstValue::Null
+                                        // Static literal bytes; nothing is allocated.
+                                        | crate::mir::ConstValue::String(_),
                                     ..
                                 } | MirInstruction::ArrayRead { operation: crate::mir::instruction::ArrayReadOperationV1::Count, .. }
                                     | MirInstruction::BinOp { .. }
                                     | MirInstruction::UnaryOp { .. }
                                     | MirInstruction::Compare { .. }
                                     | MirInstruction::NullCompare { .. }
+                                    // Text reads borrow their operands and
+                                    // answer a Bool or an Integer.
+                                    | MirInstruction::StringCompare { .. }
+                                    | MirInstruction::StringLength { .. }
+                                    | MirInstruction::StringIndexOf { .. }
+                                    | MirInstruction::StringSearch { .. }
                                     | MirInstruction::Copy { .. }
                                     | MirInstruction::FaultFrameEnter { .. }
                                     | MirInstruction::ObjectFieldGet { .. }

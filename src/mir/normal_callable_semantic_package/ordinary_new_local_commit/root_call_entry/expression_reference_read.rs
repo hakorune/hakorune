@@ -35,6 +35,14 @@ pub(in crate::mir) enum ReferenceProducerV1 {
     Branch(std::rc::Rc<BranchScalarPhiObservationV1>),
 }
 impl ReferenceProducerV1 {
+    /// The same acquisition or the same join, never merely an equal value.
+    pub(super) fn same_source_v1(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Phi(a), Self::Phi(b)) => std::rc::Rc::ptr_eq(a, b),
+            (Self::Definition(a), Self::Definition(b)) => a == b,
+            _ => false,
+        }
+    }
     pub(super) fn join_relation(
         &self,
     ) -> Option<&std::rc::Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>> {
@@ -234,15 +242,7 @@ impl ExpressionReferenceReadV1 {
                 loop_text_reference_relation_v1(frame, node, original, read, context)?,
             ),
             Reference::LoopDynamic(original) => {
-                ReferenceProducerV1::Phi(loop_dynamic_reference_relation_v1(
-                    frame.source(),
-                    node,
-                    original,
-                    read,
-                    context,
-                    function,
-                    None,
-                )?)
+                loop_dynamic_producer_v1(frame.source(), node, original, read, context, function, None)?
             }
             Reference::ArgumentEntry(requirement) => ReferenceProducerV1::Entry(prepare_entry(
                 requirement,
@@ -325,17 +325,10 @@ impl ExpressionReferenceReadV1 {
             }
         }
         if let Reference::LoopDynamic(original) = reference {
-            let relation = loop_dynamic_reference_relation_v1(
-                frame.source(),
-                node,
-                original,
-                &self.read,
-                context,
-                function,
-                finishing,
+            let producer = loop_dynamic_producer_v1(
+                frame.source(), node, original, &self.read, context, function, finishing,
             )?;
-            if !matches!(&self.producer, ReferenceProducerV1::Phi(point) if std::rc::Rc::ptr_eq(point, &relation))
-            {
+            if !self.producer.same_source_v1(&producer) {
                 return Err(freeze("source-loop/dynamic-point-binding"));
             }
         }
@@ -682,11 +675,10 @@ impl ExpressionReferenceReadV1 {
                 dynamic_entry_value(read.requirement(), &self.read, &self.producer)
             }
             Reference::LoopDynamic(original) => {
-                let relation = loop_dynamic_reference_relation_v1(
+                let producer = loop_dynamic_producer_v1(
                     plan, node, original, &self.read, context, function, finishing,
                 )?;
-                if !matches!(&self.producer, ReferenceProducerV1::Phi(point) if std::rc::Rc::ptr_eq(point, &relation))
-                {
+                if !self.producer.same_source_v1(&producer) {
                     return Err(freeze("source-loop/dynamic-point-binding"));
                 }
                 let value = self
@@ -697,7 +689,7 @@ impl ExpressionReferenceReadV1 {
                         original.binding(),
                     )
                     .map_err(|error| error.to_string())?;
-                if relation.values().0 != value {
+                if matches!(&producer, ReferenceProducerV1::Phi(point) if point.values().0 != value) {
                     return Err(freeze("source-loop/dynamic-point-value"));
                 }
                 if let Some(finishing) = finishing {

@@ -46,6 +46,26 @@ pub(super) fn node_result_finite_v1(
     }
 }
 
+fn evaluation_result_finite_v1(evaluation: &super::evaluation::CheckedExpressionEvaluationV1) -> bool {
+    evaluation.is_literal_carrier_v1()
+        || node_result_finite_v1(0, evaluation.cores(), evaluation.operations(), evaluation.references())
+}
+
+fn producer_result_finite_v1(
+    producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
+) -> bool {
+    use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+    match producer {
+        Producer::Initializer(frame) => evaluation_result_finite_v1(frame.evaluation()),
+        Producer::BindingRebind(frame) if frame.is_lexical_dynamic_rebind_v1() =>
+            evaluation_result_finite_v1(frame.evaluation()),
+        // An acquired arm is a source literal.
+        Producer::BranchNormal(source) => source.incoming().iter()
+            .all(|(_, _, input)| input.carrier().is_none_or(producer_result_finite_v1)),
+        _ => false,
+    }
+}
+
 /// A Local read the prefix proves at its read site: the one stable live Home
 /// of the binding, acquired in this owner (`acquisition`), or the stored null
 /// (`None`). It lends identity or nullness only; no share moves, and it is
@@ -72,11 +92,13 @@ impl CheckedExpressionReferenceV1 {
     /// Follow a local carrier to the evaluation that produced its value. An
     /// alias has no Core of its own and asks the read it was made from.
     fn original_result_finite_v1(&self) -> bool {
-        let Self::DynamicInvocationResult(frame) = self else {
-            return false;
-        };
-        let evaluation = frame.evaluation();
-        node_result_finite_v1(0, evaluation.cores(), evaluation.operations(), evaluation.references())
+        match self {
+            Self::DynamicInvocationResult(frame) => evaluation_result_finite_v1(frame.evaluation()),
+            // A straight-line rebinding holds what its right-hand side made,
+            // and an If join holds what either arm brought.
+            Self::LoopDynamic(read) => producer_result_finite_v1(read.producer()),
+            _ => false,
+        }
     }
     pub(crate) fn is_static_argument_local_carrier_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
