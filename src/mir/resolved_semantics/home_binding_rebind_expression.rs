@@ -108,6 +108,17 @@ impl CheckedBindingRebindFrameV1 {
             && homes.last() == Some(&LiveHomeV1::DynamicRebind(Rc::clone(self)))
     }
 
+    /// A later write may end this value: a moved one still at the newest
+    /// slot, or one this rebinding acquired itself.
+    pub(in crate::mir::resolved_semantics) fn is_replaceable_dynamic_home_v1(
+        self: &Rc<Self>, target: BindingRefV1, homes: &[LiveHomeV1],
+    ) -> bool {
+        self.is_moved_dynamic_tail_v1(target, homes)
+            || self.target() == target && self.owns_lexical_dynamic_v2()
+                && self.retains_dynamic_root_v2()
+                && homes.contains(&LiveHomeV1::DynamicRebind(Rc::clone(self)))
+    }
+
     pub(crate) fn moved_dynamic_initializer_v2(&self) -> Option<&Rc<CheckedInitializerExpressionFrameV1>> {
         match &self.destination {
             BindingRebindDestinationV1::DynamicLocal { moved, .. } => moved.as_ref(),
@@ -261,7 +272,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             return Ok(None)
         }
         BindingRebindDestinationV1::DynamicReplacement(previous)
-            if !previous.is_moved_dynamic_tail_v1(*target, &prior_homes) =>
+            if !previous.is_replaceable_dynamic_home_v1(*target, &prior_homes) =>
         {
             return Ok(None);
         }
