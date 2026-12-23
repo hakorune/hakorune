@@ -314,6 +314,10 @@ fn selects(
                     && (locals.static_text_reference(node.site()).is_some()
                         || locals.text_reference(node.site()).is_some())
         })
+        // A held Dynamic value is compared through its checked reader.
+        || (super::scalar_expression::is_comparison_operator_v1(binary.operator())
+            && source.nodes_outside_calls().any(|(_, node)| matches!(node.source(), Node::Reference(_))
+                && locals.dynamic_invocation_result_reference_v1(node.site()).is_some()))
         || (super::scalar_expression::is_comparison_operator_v1(binary.operator()) && instance_calls(input, source, 0).is_some_and(|count| count > 0))
         // `<field array>.length()` compared with a scalar: the Count is read by
         // the checked field-array writer, not by a Call lane.
