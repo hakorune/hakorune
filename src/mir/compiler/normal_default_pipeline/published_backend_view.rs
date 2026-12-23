@@ -470,10 +470,8 @@ impl<'module> PublishedMirBackendView<'module> {
         {
             return Err("[freeze:contract][published-final-verification/foreign-module-or-root]".into());
         }
-        if !self.has_lifecycle_instructions
-            && verified.root().is_some_and(|root| root.script_root().is_none())
-        {
-            refuse_non_integer_display_v1(&self)?;
+        if let Some(root) = verified.root().filter(|_| !self.has_lifecycle_instructions) {
+            refuse_non_integer_display_v1(&self, root.script_root().is_some())?;
         }
         if verified.proves_root() {
             self.final_verified_handoff = self.retained_handoff;
@@ -750,8 +748,10 @@ mod falling_main_tests;
 
 /// StaticV2 prints every value as an integer. An App Main that would print a
 /// Bool, Float or missing value, or an element of an Array holding anything but
-/// integers, would show a number that is not the value: refuse it.
-fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
+/// integers, would show a number that is not the value: refuse it. An Array or
+/// a Map has no display yet, so printing one, or an element of an Array which
+/// holds one, is refused in a Script too.
+fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: bool) -> Result<(), String> {
     use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
     use crate::mir::{ConstValue, MirType};
     fn source<'f>(owner: &'f MirFunction, defs: &ValueDefMap, value: ValueId)
@@ -759,32 +759,47 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>) -> Result<(
         let origin = resolve_value_origin(owner, defs, value);
         (origin, crate::mir::array_receiver_proof::def_instruction(owner, defs, origin))
     }
-    // `Some(true)` for Text, `Some(false)` for another non-integer value.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Shown { Text, Other, Container }
     let non_integer = |owner: &MirFunction, defs: &ValueDefMap, value: ValueId| {
         let (origin, instruction) = source(owner, defs, value);
         if let Some(MirInstruction::Const { value, .. }) = instruction {
             return match value {
                 ConstValue::Integer(_) => None,
-                ConstValue::String(_) => Some(true),
-                _ => Some(false),
+                ConstValue::String(_) => Some(Shown::Text),
+                _ => Some(Shown::Other),
             };
         }
         match owner.metadata.value_types.get(&origin)? {
-            MirType::String => Some(true),
-            MirType::Box(name) if name == "StringBox" => Some(true),
-            MirType::Float | MirType::Bool => Some(false),
+            MirType::String => Some(Shown::Text),
+            MirType::Box(name) if name == "StringBox" => Some(Shown::Text),
+            MirType::Float | MirType::Bool => Some(Shown::Other),
+            MirType::Array(_) => Some(Shown::Container),
+            MirType::Box(name) if name == "ArrayBox" || name == "MapBox" => Some(Shown::Container),
             _ => None,
         }
     };
     let function = |name: &str| &view.module.functions[name];
-    let mixed_written = view.array_element_writes.iter().any(|write| {
+    let written = view.array_element_writes.iter().filter_map(|write| {
         let owner = function(write.function_name);
-        non_integer(owner, &build_value_def_map(owner), write.value).is_some()
-    });
-    for print in &view.builtin_print_calls {
-        let owner = function(print.function_name);
+        non_integer(owner, &build_value_def_map(owner), write.value)
+    }).collect::<Vec<_>>();
+    // What is displayed: each print argument, and each value a String addition
+    // turns into text.
+    let prints = view.builtin_print_calls.iter()
+        .map(|print| (print.function_name, print.args.to_vec(), true));
+    let additions = view.module.functions.iter().flat_map(|(name, owner)| {
         let defs = build_value_def_map(owner);
-        let mut pending = print.args.to_vec();
+        owner.blocks.values().flat_map(|block| block.all_instructions()).filter_map(|row| match row {
+            MirInstruction::BinOp { op: crate::mir::BinaryOp::Add, lhs, rhs, .. }
+                if non_integer(owner, &defs, *lhs) == Some(Shown::Text) =>
+                Some((name.as_str(), vec![*rhs], false)),
+            _ => None,
+        }).collect::<Vec<_>>()
+    });
+    for (function_name, mut pending, printed) in prints.chain(additions) {
+        let owner = function(function_name);
+        let defs = build_value_def_map(owner);
         let mut seen = std::collections::BTreeSet::new();
         while let Some(value) = pending.pop() {
             if !seen.insert(value) {
@@ -792,8 +807,13 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>) -> Result<(
             }
             let (origin, instruction) = source(owner, &defs, value);
             let element = view.array_element_reads.iter()
-                .any(|read| read.function_name == print.function_name && read.dst == Some(origin));
-            if element && mixed_written || non_integer(owner, &defs, origin) == Some(false) {
+                .any(|read| read.function_name == function_name && read.dst == Some(origin));
+            let shown = non_integer(owner, &defs, origin);
+            if shown == Some(Shown::Container) || element && written.contains(&Shown::Container) {
+                return Err("[freeze:contract][print-expression/source-unavailable] the display of an \
+                    Array or a Map is not available".into());
+            }
+            if printed && !script && (element && !written.is_empty() || shown == Some(Shown::Other)) {
                 return Err("[freeze:contract][print-expression/source-unavailable] App Main prints a value \
                     that only the lifecycle path can display".into());
             }

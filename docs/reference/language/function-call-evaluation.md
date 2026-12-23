@@ -349,7 +349,8 @@ Current gaps, measured on 2026-12-24 with native executables:
 | `print(true)`, `print(null)` in a Script the lifecycle route does not cover yet (below) | shows `1`, `0` | shows `true`, `null` |
 | a Text, Bool, `null` or Float element of an Array in such a Script | shows a number | shows the element |
 | `print(a.get(0))` after `a = ["q"]` rebinds the Array | shows a handle number | refused |
-| `print(a)` and `"v=" + a` where `a` holds an Array | shows a handle number | shows a handle number |
+| `print(a)` and `"v=" + a` where `a` holds an Array, or an element which is an Array | refused | refused |
+| an element read of any Array, in a program where some Array holds an Array | refused when displayed | refused when displayed |
 | `print(x)` after `x = 2.5`, or after `y = x`, where the local holds a Float | refused | refused |
 | `print(v)` of a Float received as a function argument or result | refused | refused |
 | `[-1.5]`: a negative Float written directly as a literal Array element | refused | refused |
@@ -363,7 +364,8 @@ an Array with its own kind, and `if a.get(i)` of a Float element is false only
 for `0.0` and `-0.0`.
 
 A Script takes the same lifecycle route as `Main.main` when it has no tail value,
-or a tail that is an Integer literal. It may read, write and alias its Arrays,
+or a tail that is a proven Integer or String. A String tail is evaluated and,
+after cleanup, the Script ends with `UnsupportedProcessResult(String)`. It may read, write and alias its Arrays,
 compute and rebind locals, and use `if`. A Script whose tail is another
 expression, or which rebinds an Array local, keeps the older route and the
 Script column above. A `loop` in a Script, and a Script which holds a Map, are

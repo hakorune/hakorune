@@ -198,28 +198,30 @@ unsafe fn text(value: &Operand) -> Result<String, Status> {
 
 /// Print's text for one borrowed value. A carrier keeps its kind: it is read by
 /// one borrow and shown by the runtime display table, missing as `null`. Any
-/// other carrier payload is refused before output. `text()` stays Text-only.
-unsafe fn display(value: &Operand) -> Result<String, Status> {
+/// other carrier payload is refused before output: `None` for a live value with
+/// no display, such as an Array. `text()` stays Text-only.
+unsafe fn display(value: &Operand) -> Result<Option<String>, Status> {
     // A Bool or Float scalar arrives as the tagged spelling the String Add already uses.
     if value.kind == TAGGED_DYNAMIC
         && matches!(value.reserved, NYRT_DYNAMIC_TAG_BOOL_V1 | NYRT_DYNAMIC_TAG_F64_V1) {
-        return unsafe { dynamic_text(value) }.map_err(|_| Status::InvalidContract);
+        return unsafe { dynamic_text(value) }.map(Some).map_err(|_| Status::InvalidContract);
     }
     if value.kind != DYNAMIC_CARRIER {
-        return unsafe { text(value) };
+        return unsafe { text(value) }.map(Some);
     }
     use hakorune_runtime::runtime::semantics::{display_string_add_value, StringAddDisplayValue};
     use DynamicCarrierBorrowV1 as Borrow;
     let token = dynamic_carrier(value).map_err(|_| Status::InvalidContract)?;
     let shown = match token.borrow_sync_v1() {
-        Ok(Borrow::Null) => return Ok("null".to_owned()),
-        Ok(Borrow::Text(text)) => return Ok(text.as_str().to_owned()),
+        Ok(Borrow::Null) => return Ok(Some("null".to_owned())),
+        Ok(Borrow::Text(text)) => return Ok(Some(text.as_str().to_owned())),
         Ok(Borrow::Integer(value)) => StringAddDisplayValue::Integer(value),
         Ok(Borrow::Bool(value)) => StringAddDisplayValue::Bool(value),
         Ok(Borrow::Float(value)) => StringAddDisplayValue::Float(value),
-        Ok(Borrow::Unsupported) | Err(_) => return Err(Status::InvalidContract),
+        Ok(Borrow::Unsupported) => return Ok(None),
+        Err(_) => return Err(Status::InvalidContract),
     };
-    display_string_add_value(shown).map_err(|_| Status::InvalidContract)
+    display_string_add_value(shown).map(Some).map_err(|_| Status::InvalidContract)
 }
 
 pub(super) unsafe fn text_operand(value: *const Operand) -> Result<String, Status> {
@@ -770,7 +772,8 @@ pub unsafe extern "C" fn print(storage: *mut c_void, site: u64, value: *const Op
         Err(s) => return s as u32,
     };
     let value = match unsafe { display(value) } {
-        Ok(v) => v,
+        Ok(Some(v)) => v,
+        Ok(None) => return fault(frame, site, TYPE_ERROR),
         Err(s) => return s as u32,
     };
     print_to(frame, site, value.as_bytes(), &mut std::io::stdout().lock())
@@ -846,16 +849,16 @@ mod tests {
         ] {
             let token = invocation::publish_immediate_v1(value).unwrap();
             let raw = token.raw_v1();
-            assert_eq!(unsafe { display(&operand(raw)) }.unwrap(), shown);
+            assert_eq!(unsafe { display(&operand(raw)) }.unwrap().unwrap(), shown);
             token.end_v1().unwrap();
             // An ended token is a broken physical contract, not a `null`.
             assert_eq!(unsafe { display(&operand(raw)) }, Err(Status::InvalidContract));
         }
         let text = invocation::publish_string_v1("p".to_owned()).unwrap();
-        assert_eq!(unsafe { display(&operand(text.raw_v1())) }.unwrap(), "p");
+        assert_eq!(unsafe { display(&operand(text.raw_v1())) }.unwrap().unwrap(), "p");
         text.end_v1().unwrap();
         let object = invocation::publish_array_get_v1(Box::new(ArrayBox::new())).unwrap();
-        assert_eq!(unsafe { display(&operand(object.raw_v1())) }, Err(Status::InvalidContract));
+        assert_eq!(unsafe { display(&operand(object.raw_v1())) }, Ok(None));
         object.end_v1().unwrap();
     }
 

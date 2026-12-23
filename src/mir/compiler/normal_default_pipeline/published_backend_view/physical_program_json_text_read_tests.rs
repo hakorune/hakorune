@@ -117,3 +117,30 @@ fn unplanned_move_names_the_unprepared_emission_cause() {
     assert!(error.contains("move-argument-unplanned") && error.contains("cause=NewEmissionUnavailable(")
         && !error.contains("cause=NewEmissionUnavailable "), "{error}");
 }
+
+/// An Array has no display yet: it is refused by name instead of showing an
+/// internal number, printed or added to a String, in a Script and in `main`.
+/// An Integer element of an Array still displays.
+#[test]
+fn array_display_is_refused_by_name_instead_of_showing_a_number() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let compile_source = |source: &str| {
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+            MirCompiler::with_options(false)
+                .compile_normal_with_published(request(source), |_, _| Ok::<(), String>(()))
+                .map(|_| ())
+        })
+    };
+    for body in [
+        "local a = [1]  print(a)",
+        "local a = [1]  local s = \"v=\" + a",
+        "local a = [[1]]  print(a.get(0))",
+    ] {
+        for source in [body.to_string(), format!("static box Main {{ main() {{ {body} }} }}")] {
+            let error = compile_source(&source).expect_err(&source);
+            assert!(error.contains("the display of an Array or a Map"), "{source}: {error}");
+        }
+    }
+    compile_source("static box Main { main() { local a = [1]  print(a.get(0)) } }")
+        .expect("an Integer element displays");
+}
