@@ -19,6 +19,8 @@ HEADS = {'none': [], 'int': ['local x = 4'], 'text': ['local x = "s"'], 'bool': 
          'text-array': ['local a = ["p"]'], 'map': ['local m = %{ "k" => 1 }'], 'box': ['local b = new B()'],
          'two-int': ['local x = 4', 'local y = x + 1'], 'rebind': ['local x = 4', 'x = x + 1'],
          'static-call': [], 'free-call': [],
+         'empty-array': ['local a = []'], 'new-array': ['local a = new ArrayBox()'],
+         'mixed-array': ['local a = [1, "p", true, 1.5, null]'],
          'true-array': ['local a = [true]'], 'false-array': ['local a = [false]'], 'null-array': ['local a = [null]']}
 BODIES = {
     'none': [], 'bool': ['print(true)'], 'false': ['print(false)'], 'eq': ['print(1 == 1)'], 'less': ['print(2 < 1)'],

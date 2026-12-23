@@ -286,9 +286,11 @@ impl NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_> {
         if builder.is_current_block_terminated() {
             return Ok(());
         }
-        match self.inner.prepare_implicit_callable_end_v1()? {
-            Some(end) => end.emit_program_body_end_v1(builder, tail),
-            None => Ok(()),
-        }
+        let Some(end) = self.inner.prepare_implicit_callable_end_v1()? else {
+            return Ok(());
+        };
+        end.emit_program_body_end_v1(builder, tail)?;
+        // The finished body's emissions are checked as App Main's are.
+        self.inner.complete_construction_stores_v1(builder)
     }
 }

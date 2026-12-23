@@ -273,9 +273,18 @@ impl MirBuilder {
                         ProgramRootTerminalScheduleV1::ScriptRuntime(tail) => Some(tail),
                         _ => None,
                     };
+                    let array_holders = match &callable_mode {
+                        NormalCallableSemanticPackageMode::Installed(package_port) => {
+                            declaration_facts.with_brand_catalog(|brands| {
+                                source.source().array_holders_v1(package_port.ordinary_box_coverage(), brands)
+                            })
+                        }
+                        NormalCallableSemanticPackageMode::Compatibility(_) => Vec::new(),
+                    };
                     port.with_script_semantic_source_v1(
                         self,
                         source,
+                        &array_holders,
                         ledger,
                         tail,
                         |builder, port| {

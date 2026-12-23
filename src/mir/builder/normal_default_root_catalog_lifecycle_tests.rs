@@ -365,29 +365,6 @@ fn source_backed_covered_script_print_is_a_lifecycle_output() {
     assert_eq!((outputs, calls), (1, 0));
 }
 
-/// A covered Script ends its body with the value of an Integer tail; any
-/// other tail keeps the Script state, which prints by call.
-#[test]
-fn source_backed_covered_script_returns_its_integer_tail() {
-    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for (text, covered) in [("print(42)\n7", true), ("print(42)\n\"s\"", false)] {
-        let completed = session()
-            .complete_normal_default_program_root_catalog_lifecycle(
-                callable_source(text, ParserBuildConfig::default()),
-                CallableMainMaterializationPolicyV1::Omitted,
-                NormalRuntimeInputSnapshotV1::empty(),
-            )
-            .expect("Script tail must lower");
-        let (_, module, _) = completed.into_parts();
-        let rows = module.functions.values().flat_map(|function| function.blocks.values());
-        let checked = rows.clone()
-            .any(|block| matches!(block.terminator, Some(crate::mir::MirInstruction::Invoke { .. })));
-        let calls = rows.flat_map(|block| block.all_instructions())
-            .any(|row| matches!(row, crate::mir::MirInstruction::Call(_)));
-        assert_eq!((checked, calls), (covered, !covered), "{text}");
-    }
-}
-
 #[test]
 fn source_backed_app_main_root_uses_cataloged_scope() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
@@ -795,3 +772,6 @@ fn parser_scan_package_passes_callable_source_handoff_without_fallback() {
 
 #[path = "normal_default_root_catalog_instance_value_tests.rs"]
 mod instance_value_tests;
+
+#[path = "normal_default_root_catalog_script_cover_tests.rs"]
+mod script_cover;
