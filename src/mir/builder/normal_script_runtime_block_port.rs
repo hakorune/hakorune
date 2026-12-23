@@ -79,7 +79,7 @@ where
             .rows
             .next()
             .expect("script runtime block index stays within owned statements");
-        match kind {
+        let value = match kind {
             Kind::DirectPrint => self.sourced(statement, index, |port, statement| {
                 lower_direct_print_v1(builder, port, statement)
             }),
@@ -118,6 +118,10 @@ where
             Kind::InstancePrefixCompatibility | Kind::NonPlainInstanceFullLifecycle => {
                 complete_instance_declaration_v1(builder, &statement)
             }
+        }?;
+        if self.rows.len() == 0 {
+            self.port.close_script_runtime_body_v1(builder)?;
         }
+        Ok(value)
     }
 }

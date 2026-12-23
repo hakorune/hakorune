@@ -42,6 +42,20 @@ impl ImplicitCallableEndV1 {
         self.emit(builder, value)
     }
 
+    /// The covered Script root's Program body falls through its last statement.
+    pub(in crate::mir::builder) fn emit_program_body_end_v1(
+        &self, builder: &mut MirBuilder,
+    ) -> Result<(), String> {
+        let (body, _) = self.completion.implicit_body_end()
+            .ok_or("[freeze:contract][implicit-exit/source-end-missing]")?;
+        if body.owner() != self.owner
+            || body.kind() != crate::mir::compiler::located::SourceBodyKindV1::Program {
+            return Err("[freeze:contract][implicit-exit/body-end-drift]".into());
+        }
+        let value = crate::mir::builder::emission::constant::emit_void(builder)?;
+        self.emit(builder, value)
+    }
+
     pub(in crate::mir::builder) fn validate_finalized_body_v1(&self, builder: &MirBuilder) -> Result<(), String> {
         let function = builder.function_state.current_function.as_ref()
             .ok_or("[freeze:contract][implicit-exit/no-function]")?;

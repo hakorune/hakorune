@@ -72,10 +72,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             _ => return Err(freeze("artifact-root-not-finished")),
         };
-        let owner = match self.root_completion.as_ref() {
-            Some(Ok(completion)) => completion.owner(),
-            _ => return Err(freeze("artifact-root-completion-unavailable")),
-        };
+        let owner = self
+            .root_owner()
+            .ok_or_else(|| freeze("artifact-root-completion-unavailable"))?;
         if owner != validated_owner || root_key != symbol {
             return Err(freeze("artifact-root-finished-identity"));
         }
@@ -98,9 +97,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         return Err(freeze("artifact-root-unit-owner-drift"));
                     }
                     let completion = self
-                        .root_completion
-                        .as_ref()
-                        .and_then(|row| row.as_ref().ok())
+                        .root_completion_v1()
                         .ok_or_else(|| freeze("artifact-root-completion-unavailable"))?;
                     if !completion.explicit_sites().contains(relation.return_site()) {
                         return Err(freeze("artifact-root-unit-site-drift"));
@@ -259,8 +256,9 @@ impl OrdinaryNewClaimLedgerV1 {
             .any(|group| group.lexical_packets().next().is_some());
         // The immutable frame, rather than emitted calls, keeps even a literal
         // Print in the source handoff when both packet and MIR are erased.
-        let has_expression_source = self.completion_index.values().chain(self.root_completion.iter())
+        let has_expression_source = self.completion_index.values()
             .filter_map(|row| row.as_ref().ok())
+            .chain(self.root_completion_v1())
             .filter_map(|completion| completion.cleanup().root_flow())
             .any(|flow| flow.expression_plans().iter().any(|plan| plan.initializer_frame().is_some() || plan.move_initializer_v1().is_some() || plan.shared_initializer_source_v1().is_some() || plan.rebind_frame().is_some() || plan.print_frame().is_some() || plan.condition_frame().is_some() || plan.field_write_frame().is_some() || !plan.source_fields().is_empty()));
         // The source loan follows verified main identity plus retained
@@ -275,18 +273,20 @@ impl OrdinaryNewClaimLedgerV1 {
                 || has_lexical_local_calls
                 || has_expression_source
                 || construction.iter().any(|(_, row)| row.has_provider_calls_v1());
-        if needs_source && self.app_main_catalog_key.is_none() {
-            return Err(freeze("artifact-root-catalog-key-unavailable"));
-        }
-        let identity = if needs_source {
-            Some(
+        let identity = if !needs_source {
+            None
+        } else if self.script_root_completion.get().is_some() {
+            Some(RootSourceIdentityV1::Script)
+        } else {
+            if self.app_main_catalog_key.is_none() {
+                return Err(freeze("artifact-root-catalog-key-unavailable"));
+            }
+            Some(RootSourceIdentityV1::AppMain(
                 self.app_main_identity
                     .as_ref()
                     .ok_or_else(|| freeze("artifact-root-identity-unavailable"))?
                     .clone(),
-            )
-        } else {
-            None
+            ))
         };
         let named_rows = callables
             .as_ref()
@@ -326,9 +326,9 @@ impl OrdinaryNewClaimLedgerV1 {
             || Box::new([]) as Box<[_]>,
             |cohort| cohort.take_named_array_emissions(),
         );
-        let root_source = identity.map(|app_main_identity| FinalizedRootSourceHandoffV1 {
+        let root_source = identity.map(|identity| FinalizedRootSourceHandoffV1 {
             ledger: Rc::clone(self),
-            app_main_identity,
+            identity,
             owner,
             terminals: self.terminal_relation.as_ref().clone(),
             call_entries,
@@ -377,8 +377,10 @@ impl FinalizedRootSourceHandoffV1 {
         owner: FunctionOwnerIdV1, caller: &CanonicalSameModuleCallableKeyV1,
     ) -> Result<bool, String> {
         if owner != self.owner { return Ok(false); }
-        if !self.ledger.app_main_identity.as_ref()
-            .is_some_and(|identity| identity.same_as(&self.app_main_identity)) {
+        let RootSourceIdentityV1::AppMain(app_main) = &self.identity else {
+            return Err(freeze("owned-holder/root-source-identity"));
+        };
+        if !self.ledger.app_main_identity.as_ref().is_some_and(|identity| identity.same_as(app_main)) {
             return Err(freeze("owned-holder/root-source-identity"));
         }
         cohort.corroborates_root_array_caller_v1(&self.ledger, owner, caller)

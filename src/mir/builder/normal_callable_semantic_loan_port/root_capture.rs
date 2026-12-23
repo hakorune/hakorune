@@ -2,6 +2,10 @@
 use super::*;
 
 impl RootCallableCapturePortV1 for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_> {
+    fn close_script_runtime_body_v1(&mut self, builder: &mut MirBuilder) -> Result<(), String> {
+        self.close_covered_script_body_v1(builder)
+    }
+
     fn lower_script_body_v1(
         &mut self,
         builder: &mut MirBuilder,

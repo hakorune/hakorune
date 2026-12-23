@@ -343,19 +343,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 .is_some_and(|completion| pending(completion))
         });
         let root_pending = self
-            .root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
+            .root_completion_v1()
             .is_some_and(|completion| pending(completion));
         let implicit_pending = self
             .completion_index
             .keys()
             .copied()
-            .chain(
-                self.root_completion
-                    .iter()
-                    .filter_map(|row| row.as_ref().ok().map(|row| row.owner())),
-            )
+            .chain(self.root_owner())
             .any(
                 |owner| match self.implicit_unit_completion_source_v1(owner) {
                     Ok(Some(_)) => !matches!(

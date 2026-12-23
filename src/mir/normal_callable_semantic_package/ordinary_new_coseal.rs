@@ -539,6 +539,9 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
             terminal_access::TerminalScalarLiteralEmissionV1,
         >,
     >,
+    /// The Script root's completion, which Resolve reaches after the ledger.
+    script_root_completion:
+        std::cell::OnceCell<std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>>,
     root_completion: Option<
         Result<
             Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,

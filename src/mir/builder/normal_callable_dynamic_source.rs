@@ -139,6 +139,14 @@ impl SourceBackedDynamicCallableIssuerV1 {
     pub(super) fn issue_from_resolved_input(
         input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<VerifiedSourceBackedDynamicCallableV1, SourceBackedDynamicCallableIssueV1> {
+        // A Script has no formal, so no local can carry one's origin.
+        if input.core().source_kind() == crate::mir::resolved_semantics::SemanticOwnerSourceKindV1::Script {
+            return Ok(VerifiedSourceBackedDynamicCallableV1 {
+                owner: input.owner(),
+                formals: Box::new([]),
+                local_initializations: Box::new([]),
+            });
+        }
         let function = input.source().root();
         let syntax = CallableFunctionSyntaxViewV1::from_function_ast(function)
             .ok_or(SourceBackedDynamicCallableIssueV1::MissingFunctionSyntax)?;

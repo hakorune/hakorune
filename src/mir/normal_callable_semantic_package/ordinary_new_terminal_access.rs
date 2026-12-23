@@ -19,10 +19,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn root_owner(
         &self,
     ) -> Option<crate::mir::resolved_semantics::FunctionOwnerIdV1> {
-        self.root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
-            .map(|completion| completion.owner())
+        self.root_completion_v1().map(|completion| completion.owner())
     }
 
     /// Every retained terminal relation for `owner`, in exit-site order.

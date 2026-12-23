@@ -26,11 +26,17 @@ impl RawInvocationChildPortV1<'_, '_> {
         Ok(value)
     }
 
+    /// Lower the Script root. A body the Home walk covers to its end, with
+    /// nothing to settle and no tail value, lowers as the ledger's root; any
+    /// other keeps the Script state. This is decided once, before lowering.
     pub(in crate::mir::builder) fn with_script_semantic_source_v1<R>(
         &mut self,
+        builder: &mut MirBuilder,
         source: CanonicalScriptCPreparedLoweringSourceV1<'_>,
-        execute: impl FnOnce(&mut Self) -> Result<R, String>,
-    ) -> Result<(R, ScriptSemanticLoweringState), String> {
+        ledger: Option<Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>>,
+        statement_tail: bool,
+        execute: impl FnOnce(&mut MirBuilder, &mut RawInvocationChildPortV1<'_, '_>) -> Result<R, String>,
+    ) -> Result<(R, Option<ScriptSemanticLoweringState>), String> {
         let root = &source.source().forest().root();
         if source
             .source()
@@ -50,8 +56,8 @@ impl RawInvocationChildPortV1<'_, '_> {
         {
             return Err("[freeze:contract][mir/script-semantic/source-proof]".to_owned());
         }
-        // A Script has no lifecycle walk, so only the fixed operand classes of
-        // its own source reach the addition law.
+        // A Script's value flow is incomplete, so only the fixed operand classes
+        // of its own source reach the addition law.
         let root_input = source
             .source()
             .root_input()
@@ -62,6 +68,21 @@ impl RawInvocationChildPortV1<'_, '_> {
                 |_| None,
             ),
         )?;
+        // A walk that fails covers nothing.
+        let covered = ledger
+            .as_ref()
+            .filter(|_| statement_tail)
+            .and_then(|_| source.source().home_walk_v1().ok())
+            .filter(|completion| {
+                completion.cleanup().root_flow()
+                    .is_some_and(|flow| flow.holds_nothing_to_its_body_end_v1())
+            });
+        if let (Some(completion), Some(ledger)) = (covered, ledger) {
+            let value = crate::mir::builder::normal_callable_semantic_loan_port::with_covered_script_root_v1(
+                self, builder, root_input, Rc::new(completion), ledger, execute,
+            )?;
+            return Ok((value, None));
+        }
         let state = Rc::new(RefCell::new(ScriptSemanticLoweringState::new(
             source.into_lowering_input(),
         )?));
@@ -69,7 +90,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         let parent = std::mem::replace(&mut self.source_ledger, crate::mir::builder::recursive_child_lowering::SourceLedgerV1::Script(state));
         let result = self.with_source_transport_v1(
             RawInvocationSourceTransportV1::script_semantic_root(()),
-            |port, ()| execute(port),
+            |port, ()| execute(builder, port),
         );
         // Restore the enclosing scope before propagating any finish error.
         // The completed payload moves out; no shared mutable source survives.
@@ -79,6 +100,6 @@ impl RawInvocationChildPortV1<'_, '_> {
             .map_err(|_| "[freeze:contract][script-source/retained-scope-alias]".to_owned())?
             .into_inner();
         state.finish_source_claims()?;
-        Ok((value, state))
+        Ok((value, Some(state)))
     }
 }

@@ -190,6 +190,14 @@ mod local_entry;
 pub(super) use local_entry::LocalCommitV1;
 use local_entry::{DynamicCarrierResidencePacketV1, SharedLocalCommitV1, TextResidencePacketV1};
 
+/// Which root the retained source belongs to. Only App Main is a declaration,
+/// so only it has a parser identity to agree with.
+#[derive(Debug)]
+enum RootSourceIdentityV1 {
+    AppMain(CallableDeclarationIdentityV1),
+    Script,
+}
+
 /// Exact source relation retained after its matching physical root passed
 /// final validation. This is transport only: it cannot select an entry ABI or
 /// recreate source membership from a physical key.
@@ -198,7 +206,7 @@ pub(crate) struct FinalizedRootSourceHandoffV1 {
     // The original issuer's source/actual/entry products and finishing proof.
     // Lenders expose read-only projections, never this mutable ledger handle.
     ledger: Rc<OrdinaryNewClaimLedgerV1>,
-    app_main_identity: CallableDeclarationIdentityV1,
+    identity: RootSourceIdentityV1,
     /// The verified main owner, carried explicitly so the handoff stays
     /// sound when the relation map is empty: checked births and retained
     /// local-call inventories are real source evidence without a terminal.
@@ -516,11 +524,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !matches!(*state, RootNewValidation::Unregistered) {
             return Err(freeze("duplicate-root-registration"));
         }
-        if self
-            .root_completion
-            .as_ref()
-            .and_then(|row| row.as_ref().ok())
-            .is_some_and(|completion| completion.owner() != owner)
+        if self.root_completion_v1().is_some_and(|completion| completion.owner() != owner)
         {
             return Err(freeze("root-completion-owner-mismatch"));
         }

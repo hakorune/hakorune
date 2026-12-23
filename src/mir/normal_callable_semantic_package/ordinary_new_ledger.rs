@@ -362,6 +362,7 @@ impl OrdinaryNewClaimLedgerV1 {
             normal_return_dispositions: None,
             terminal_scalar_literal_value: RefCell::new(BTreeMap::new()),
             terminal_scalar_literal_values: RefCell::new(BTreeMap::new()),
+            script_root_completion: Default::default(),
             root_completion: None,
             completion_index: BTreeMap::new(),
             main_arguments_source: None,
