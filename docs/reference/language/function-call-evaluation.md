@@ -308,4 +308,4 @@ Current gaps, measured on 2026-12-23 with native executables:
 | `print(1.5)`, `print(null)` | shows `0` | refused |
 | `print(a.get(0))` with `a = ["p"]` | shows `2` | none: shows `p` |
 | the same after `a.set(0, "z")` | not measured | shows a handle number, or refused before `return` |
-| `print("v=" + null)` | shows `v=0`; the rule is a TypeError | refused, not as a TypeError |
+| `print("v=" + null)` | none: refused as a type error | none: refused as a type error |
