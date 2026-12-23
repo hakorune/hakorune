@@ -2,7 +2,7 @@
 //! A root role is source structure, never permission to print or return a value.
 use super::expression_children::ExpressionChildIssueV1;
 use crate::mir::resolved_semantics::{
-    BodyStatementShapeV1, CallableSemanticSourceLedgerView, SourceExprSiteV1,
+    BodyStatementShapeV1, OwnerSourceReadsV1, SourceExprSiteV1,
     SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1, VerifiedResolvedBodyShapeInventoryV1,
 };
 
@@ -22,7 +22,7 @@ pub(crate) struct StatementExpressionRootV1<'a> {
 }
 
 pub(crate) fn statement_expression_root_v1<'a>(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     shape: &'a VerifiedResolvedBodyShapeInventoryV1,
     statement: &SourceStmtSiteV1,
 ) -> Result<Option<StatementExpressionRootV1<'a>>, ExpressionChildIssueV1> {

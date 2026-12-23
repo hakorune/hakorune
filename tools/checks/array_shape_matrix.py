@@ -32,6 +32,9 @@ ARRAYS = {
     'int-push-text': ['local a = [7]', 'a.push("p")'],
     'push-mixed': ['local a = new ArrayBox()', 'a.push("p")', 'a.push(1)'],
     'bool-null': ['local a = [true, null]'],
+    'true': ['local a = [true]'],
+    'false': ['local a = [false]'],
+    'null': ['local a = [null]'],
 }
 
 BODIES = {
@@ -131,6 +134,10 @@ BODIES = {
     'set-null': ['a.set(0, null)', 'print(a.get(0))'],
     'index-assign-null': ['a[0] = null', 'print(a.get(0))'],
     'bool-local-element': ['local x = true', 'local b = [x]', 'print(b.get(0))'],
+    'if-element': ['if a.get(0) { print("y") } else { print("n") }'],
+    'if-held-element': ['local s = a.get(0)', 'if s { print("y") } else { print("n") }'],
+    'if-not-element': ['if not a.get(0) { print("y") } else { print("n") }'],
+    'if-element-and': ['if a.get(0) and 1 == 1 { print("y") } else { print("n") }'],
     'second-array': ['local b = [3]', 'print(b.get(0))', 'print(a.get(0))'],
     'arithmetic': ['local x = 1', 'x = x + 1', 'print(x)'],
 }

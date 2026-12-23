@@ -1,7 +1,7 @@
 //! Shared structural expression view over the original callable source ledger.
 //! This selects no value class, call target, Home, Recipe or execution permission.
 use crate::mir::resolved_semantics::{
-    BodyExpressionShapeV1, CallableSemanticSourceLedgerView, ResolvedBinaryExpressionSourceV1,
+    BodyExpressionShapeV1, OwnerSourceReadsV1, ResolvedBinaryExpressionSourceV1,
     ResolvedConditionalExpressionSourceV1, ResolvedLexicalRefV1, ResolvedLiteralSourceV1,
     ResolvedMethodCallReceiverSourceV1, ResolvedUnaryExpressionSourceV1, SourceExprSiteV1,
     SourceNodeSiteV1, SourcePathSegmentV1, VerifiedResolvedBodyShapeInventoryV1,
@@ -35,7 +35,7 @@ impl<'a> ResolvedExpressionSourceV1<'a> {
 /// proof of its result or its execution. Call consumers still need the original
 /// target/result/input issuers, including a direct-call observation.
 pub(crate) fn expression_source_v1<'a>(
-    ledger: &'a CallableSemanticSourceLedgerView<'_>,
+    ledger: &'a OwnerSourceReadsV1<'_>,
     shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
     site: &SourceExprSiteV1,
 ) -> Option<ResolvedExpressionSourceV1<'a>> {
@@ -68,7 +68,7 @@ pub(crate) fn expression_source_v1<'a>(
 /// Source receiver qualification is already sealed on its original call row.
 /// It is not a value class, dispatch choice, or executable receiver permission.
 fn original_receiver_qualification<'a>(
-    ledger: &'a CallableSemanticSourceLedgerView<'_>,
+    ledger: &'a OwnerSourceReadsV1<'_>,
     site: &SourceExprSiteV1,
 ) -> Option<&'a VerifiedResolvedMethodCallSourceV1> {
     let (SourcePathSegmentV1::Receiver, parent) = site.node().segments().split_last()? else {

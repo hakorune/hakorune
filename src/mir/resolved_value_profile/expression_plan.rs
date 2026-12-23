@@ -14,7 +14,7 @@ use super::expression_children::{
 use super::expression_root::{statement_expression_root_v1, StatementExpressionRoleV1};
 use super::expression_source::{expression_source_v1, ResolvedExpressionSourceV1};
 use crate::mir::resolved_semantics::{
-    BodyExpressionShapeV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1,
+    BodyExpressionShapeV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1, OwnerSourceReadsV1,
     ResolvedAssignmentSourceV1, ResolvedBinaryExpressionSourceV1, ResolvedInitializerRelationV1,
     ResolvedLexicalRefV1, ResolvedLiteralSourceV1, ResolvedMethodCallReceiverSourceV1,
     SourceBindingSiteV1, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1,
@@ -474,7 +474,7 @@ pub(crate) fn index_write_subscript_expression_source_plan_v1(
 }
 
 pub(crate) fn statement_expression_source_plan_v1(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     shape: &VerifiedResolvedBodyShapeInventoryV1,
     statement: &SourceStmtSiteV1,
 ) -> Result<Option<Rc<ExpressionSourcePlanV1>>, ExpressionChildIssueV1> {
@@ -603,7 +603,7 @@ pub(crate) fn new_argument_expression_source_plan_v1(
 }
 
 fn build_plan(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     shape: Option<&VerifiedResolvedBodyShapeInventoryV1>,
     root: ExpressionPlanRootV1,
     site: &SourceExprSiteV1,

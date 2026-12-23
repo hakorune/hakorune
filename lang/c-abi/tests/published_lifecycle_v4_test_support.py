@@ -63,8 +63,10 @@ def build_shim(target, seam=False):
              '-I' + str(YYJSON), '-o', target, *SHIM_SOURCES, YYJSON / 'yyjson.c'])
 
 
-def release_driver(work, directory=ROOT / 'target/release'):
-    """Link the V4 driver against the cargo-built `libhako_llvmc_ffi.so` in `directory`."""
+def release_driver(work, directory=None):
+    """Link the V4 driver against the built `libhako_llvmc_ffi.so` in `directory`,
+    else in `HAKO_TEST_FFI_DIR`, else in the repository's `target/release`."""
+    directory = directory or Path(os.environ.get('HAKO_TEST_FFI_DIR', ROOT / 'target/release'))
     driver = Path(work) / 'driver'
     checked(['cc', TESTS / 'published_lifecycle_v4_driver.c', '-L' + str(directory),
              '-lhako_llvmc_ffi', '-Wl,-rpath,' + str(directory), '-o', driver])

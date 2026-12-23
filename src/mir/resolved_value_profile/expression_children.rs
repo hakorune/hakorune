@@ -2,7 +2,7 @@
 //! Reach records syntax dependence, never a Bool class or execution permission.
 use super::expression_source::{expression_source_v1, ResolvedExpressionSourceV1};
 use crate::mir::resolved_semantics::{
-    BodyExpressionShapeV1, CallableSemanticSourceLedgerView, ResolvedBinaryExpressionSourceV1,
+    BodyExpressionShapeV1, OwnerSourceReadsV1, ResolvedBinaryExpressionSourceV1,
     ResolvedBinaryOperatorV1, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1,
     SourceStmtSiteV1, VerifiedResolvedBodyShapeInventoryV1,
 };
@@ -55,7 +55,7 @@ pub(crate) fn binary_children_v1<'a>(
 }
 
 pub(crate) fn expression_children_v1(
-    ledger: &CallableSemanticSourceLedgerView<'_>,
+    ledger: &OwnerSourceReadsV1<'_>,
     shape: Option<&VerifiedResolvedBodyShapeInventoryV1>,
     root: &SourceExprSiteV1,
 ) -> Result<ExpressionChildrenV1, ExpressionChildIssueV1> {
