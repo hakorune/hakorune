@@ -28,6 +28,9 @@ ARRAYS = {
     'empty': ['local a = []'],
     'push-text': ['local a = new ArrayBox()', 'a.push("p")', 'a.push("q")'],
     'push-int': ['local a = new ArrayBox()', 'a.push(1)', 'a.push(2)'],
+    'mixed': ['local a = ["p", 1]'],
+    'int-push-text': ['local a = [7]', 'a.push("p")'],
+    'push-mixed': ['local a = new ArrayBox()', 'a.push("p")', 'a.push(1)'],
 }
 
 BODIES = {
@@ -99,6 +102,23 @@ BODIES = {
     'else-discard': ['if 1 == 2 { print("y") } else { a.get(0) }'],
     'loop-print': ['local i = 0', 'loop(i < 2) {', '  print(a.get(i))', '  i = i + 1', '}'],
     'loop-push': ['local i = 0', 'loop(i < 2) {', '  a.push("z")', '  i = i + 1', '}', 'print(a.length())'],
+    'set-over-text': ['a.set(0, "r")', 'print(a.get(0))', 'print(a.get(1))'],
+    'index-assign-text': ['a[1] = "w"', 'print(a.get(1))'],
+    'index-assign-int-over-text': ['a[0] = 7', 'print(a.get(0))'],
+    'set-missing-text': ['a.set(9, "r")', 'print("after")'],
+    'push-element': ['a.push(a.get(0))', 'print(a.get(2))'],
+    'push-held': ['local s = a.get(0)', 'a.push(s)', 'print(s)', 'print(a.get(2))'],
+    'set-held': ['local s = a.get(1)', 'a.set(0, s)', 'print(a.get(0))', 'print(s)'],
+    'set-element': ['a[1] = a.get(0)', 'print(a.get(1))'],
+    'set-text-expression': ['local t = "u"', 'a.set(0, t + "x")', 'print(a.get(0))', 'print(t)'],
+    'held-rebind-twice-get': ['local s = a.get(0)', 's = a.get(1)', 's = "r"', 'print(s)'],
+    'loop-push-element': ['local i = 0', 'loop(i < 2) {', '  a.push(a.get(i))', '  i = i + 1', '}',
+                          'print(a.get(2))', 'print(a.get(3))'],
+    'set-then-eq': ['a.set(0, "r")', 'if a.get(0) == "r" { print("y") } else { print("n") }'],
+    'set-then-add': ['a.set(0, "r")', 'print(a.get(0) + a.get(1))'],
+    'set-in-if': ['if 1 == 1 { a.set(0, "r") }', 'print(a.get(0))'],
+    'set-in-loop': ['local i = 0', 'loop(i < 2) {', '  a.set(i, "r")', '  i = i + 1', '}',
+                    'print(a.get(1))'],
     'second-array': ['local b = [3]', 'print(b.get(0))', 'print(a.get(0))'],
     'arithmetic': ['local x = 1', 'x = x + 1', 'print(x)'],
 }
