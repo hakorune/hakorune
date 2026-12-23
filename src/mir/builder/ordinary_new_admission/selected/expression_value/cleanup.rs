@@ -609,19 +609,25 @@ impl EmittedExpressionValueV1 {
         builder: &mut MirBuilder,
         receiver: ValueId,
         borrow_carrier: bool,
-        integer: bool,
+        scalar: Option<crate::mir::resolved_semantics::CallableScalarKindV1>,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
         (kind, producer): (crate::mir::ArrayElementWriteKind, crate::mir::ArrayWriteProducerKind),
         index: Option<ValueId>,
     ) -> Result<(Binding, Binding), String> {
         use crate::mir::instruction::ArrayElementWriteValueV1 as Value;
-        let operand = frame.borrowed_carrier_operand_v1(0, self.value.as_operand()?);
+        use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
         // Resolve decided the element kind once; the operand only has to agree.
-        let value = match (borrow_carrier, integer, operand) {
-            (true, false, Operand::DynamicCarrier(value)) => Value::DynamicCarrier(value),
-            (false, true, Operand::NormalInteger(value)) => Value::Scalar(value),
-            (false, false, text) if text.is_text() => Value::Text(text),
-            _ => return Err(freeze("array-append/value-source")),
+        let value = match (borrow_carrier, scalar, &self.value) {
+            (false, Some(Scalar::Bool), EvaluatedExpressionValueV1::Bool(value)) => Value::Bool(*value),
+            (false, Some(Scalar::Null), EvaluatedExpressionValueV1::Null(value)) => Value::Null(*value),
+            (false, Some(Scalar::Bool), EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value))) => Value::Bool(*value),
+            (borrow_carrier, scalar, evaluated) => match (borrow_carrier, scalar,
+                frame.borrowed_carrier_operand_v1(0, evaluated.as_operand()?)) {
+                (true, None, Operand::DynamicCarrier(value)) => Value::DynamicCarrier(value),
+                (false, Some(Scalar::Integer), Operand::NormalInteger(value)) => Value::Scalar(value),
+                (false, None, text) if text.is_text() => Value::Text(text),
+                _ => return Err(freeze("array-append/value-source")),
+            },
         };
         let site_id = builder.next_array_write_site_id();
         // The original row issued the surface; the operand only has to fit it.

@@ -51,10 +51,16 @@ impl ComparisonDomainRecordV1 {
             .filter(|binary| binary.operator() == super::ResolvedBinaryOperatorV1::Add)
             .filter_map(|binary| {
                 use DynamicOperatorValueClassV1 as Class;
-                // Only the null literal itself is a source-fixed Null here.
-                let operand = |site: &SourceExprSiteV1| match source.literal(site) {
-                    Some(ResolvedLiteralSourceV1::Null) => Some(Class::Null),
-                    _ => class(site),
+                // The null literal, or a Local it reaches, is a source-fixed Null.
+                let is_null = |site: &SourceExprSiteV1| {
+                    matches!(source.literal(site), Some(ResolvedLiteralSourceV1::Null))
+                };
+                let operand = |site: &SourceExprSiteV1| {
+                    if is_null(site) || reaching_definition_v1(input, site).is_some_and(|definition| is_null(&definition)) {
+                        Some(Class::Null)
+                    } else {
+                        class(site)
+                    }
                 };
                 let (left, right) = (operand(binary.lhs())?, operand(binary.rhs())?);
                 // types.md 4.1: with no Dynamic side, only Integer + Integer

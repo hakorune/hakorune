@@ -64,7 +64,7 @@ static int lv4_local_value_array_origin(hako_lv4_function_index* fn, ptrdiff_t o
     yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
     int mixed = (lv4_is(op, "kind", "array_append") ||
         lv4_is(op, "kind", "array_indexed_write")) &&
-        (lv4_is(op, "representation", "dynamic") || lv4_is(op, "representation", "i64"));
+        lv4_array_value_write(op);
     if (!mixed && !hako_physical_array_text_write(op)) continue;
     hako_lv4_value* root = lv4_array_result_root(fn, lv4_u(op, "array"), "array_new");
     if (!root || root->origin != origin) continue;
@@ -98,7 +98,7 @@ static int lv4_array_indexed_write_valid(hako_lv4_function_index* fn, yyjson_val
     return lv4_string_indexed_operand(fn, yyjson_obj_get(op, "value"), state);
   if (lv4_is(op, "representation", "dynamic"))
     return lv4_dynamic_carrier_live(fn, value, state);
-  return value && value->kind == LV4_I64;
+  return lv4_array_scalar_element(op, value);
 }
 
 static int lv4_array_append_valid(const hako_lv4_input* in, hako_lv4_function_index* fn,
@@ -110,6 +110,5 @@ static int lv4_array_append_valid(const hako_lv4_input* in, hako_lv4_function_in
   int text = hako_physical_array_text_write(op);
   if (!local && !lv4_field_array_readable(in, fn, array, state, use)) return 0;
   if (text) return lv4_string_indexed_operand(fn, yyjson_obj_get(op, "value"), state);
-  hako_lv4_value* value = lv4_index_value(fn, lv4_u(op, "value"));
-  return lv4_is(op, "representation", "i64") && value && value->kind == LV4_I64;
+  return lv4_array_scalar_element(op, lv4_index_value(fn, lv4_u(op, "value")));
 }

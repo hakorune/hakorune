@@ -71,6 +71,9 @@ pub(super) fn observe<E>(
             locals.dynamic_invocation_result_reference_v1(site)
                 .map(Reference::DynamicInvocationResult)
                 .or_else(|| locals.loop_dynamic_reference_v1(site).map(Reference::LoopDynamic))
+                // `print(n)` of a Local that holds the stored null.
+                .or_else(|| (source.nodes()[0].site() == site).then(|| locals.direct_local_read_v1(input.owner(), site, homes))
+                    .flatten().filter(|read| read.acquisition.is_none()).map(Reference::Direct))
         },
         &mut |site| super::field_read::expression_field_read_request(input, &source, site, locals),
         &field_seeds,

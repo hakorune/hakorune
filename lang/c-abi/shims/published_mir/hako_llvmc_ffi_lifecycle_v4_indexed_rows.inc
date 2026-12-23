@@ -31,6 +31,16 @@ static int lv4_mark_tagged_fault_cleanup(hako_lv4_function_index* fn,
   return 1;
 }
 
+/* An Array write spelled `null` consumes exactly this definition. */
+static int lv4_array_null_element(hako_lv4_function_index* fn, uint32_t value) {
+  for (size_t i = 0; i < fn->block_count; i++) {
+    yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[i].block), "operation");
+    if ((lv4_is(op, "kind", "array_append") || lv4_is(op, "kind", "array_indexed_write")) &&
+        lv4_is(op, "representation", "null") && lv4_u(op, "value") == value) return 1;
+  }
+  return 0;
+}
+
 static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* fn,
     yyjson_val* block, hako_lv4_state* state, int faulted, int birth) {
   yyjson_val* rows = yyjson_obj_get(block, "instructions");
@@ -121,6 +131,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
           !lv4_is(fn->function, "role", "ordinary_borrowed_nullable_handle") &&
           !lv4_is(fn->function, "role", "ordinary_mixed_handle") &&
           !lv4_null_lane_present(fn, lv4_u(ins, "dst")) &&
+          !lv4_array_null_element(fn, lv4_u(ins, "dst")) &&
           !(birth && lv4_birth_null_instruction(in, fn, ins))) return 0;
     } else if (lv4_is(ins, "op", "copy")) {
       hako_lv4_value* source = lv4_index_value(fn, lv4_u(ins, "src"));

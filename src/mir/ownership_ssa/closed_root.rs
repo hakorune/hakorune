@@ -102,7 +102,8 @@ fn local_array_operation(operation: &InvokeOperation) -> bool {
         // local Array. A static Text is no managed value.
         || matches!(operation, InvokeOperation::ArrayElementWrite { kind, producer, index, value, .. }
             if (value.scalar().is_some() || matches!(value,
-                    ArrayElementWriteValueV1::Text(StringInvokeOperand::StaticText { .. })))
+                    ArrayElementWriteValueV1::Text(StringInvokeOperand::StaticText { .. })
+                        | ArrayElementWriteValueV1::Bool(_) | ArrayElementWriteValueV1::Null(_)))
                 && value.valid_for(*kind, *producer, *index))
         || matches!(operation, InvokeOperation::String(StringInvokeOperation::Print { value })
             if unmanaged_print_operand(value))

@@ -434,6 +434,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_text_return_e
         input,
         std::rc::Rc::clone(&source),
         crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String,
+        false,
         &purpose_site,
         locals,
         homes,

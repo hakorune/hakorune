@@ -457,6 +457,8 @@ fn encode_array_write(
         Payload::Scalar(scalar) => ("i64", json!(value(scalar))),
         Payload::Text(text) if text.is_text() => ("text", json!(text)),
         Payload::DynamicCarrier(carrier) => ("dynamic", json!(value(carrier))),
+        Payload::Bool(scalar) => ("bool", json!(value(scalar))),
+        Payload::Null(scalar) => ("null", json!(value(scalar))),
         _ => return Err(fault("field-array-write-representation")),
     };
     Ok(match (issued.kind, issued.index) {

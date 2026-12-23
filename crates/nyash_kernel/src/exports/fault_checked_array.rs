@@ -354,6 +354,47 @@ pub unsafe extern "C" fn append_bool(
     )
 }
 
+/// Append a missing value; it keeps its own kind. Same frame contract.
+#[export_name = "nyash.array.checked_append_null_v1"]
+pub unsafe extern "C" fn append_null(storage: *mut c_void, site: u64, handle: i64) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame,
+        Err(status) => return status as u32,
+    };
+    append_result(frame, site, with_array_box_direct(handle, |array|
+        array.slot_append_box_result(Box::new(hakorune_runtime::boxes::NullBox::new()))))
+}
+
+/// Set a Bool (0/1 on the wire) at a checked index; index==length appends.
+#[export_name = "nyash.array.checked_set_bool_v1"]
+pub unsafe extern "C" fn set_bool(
+    storage: *mut c_void, site: u64, handle: i64, index: i64, value: u32,
+) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame, Err(status) => return status as u32,
+    };
+    let value = match value {
+        0 => false,
+        1 => true,
+        _ => return Status::InvalidContract as u32,
+    };
+    indexed_write_result(frame, site, index,
+        with_array_box_direct(handle, |array| array.slot_store_bool_result(index, value)),
+        ARRAY_SET_BOUNDS, ARRAY_SET_ELEMENT_MISMATCH)
+}
+
+/// Set a missing value at a checked index.
+#[export_name = "nyash.array.checked_set_null_v1"]
+pub unsafe extern "C" fn set_null(storage: *mut c_void, site: u64, handle: i64, index: i64) -> u32 {
+    let frame = match unsafe { admit(storage) } {
+        Ok(frame) => frame, Err(status) => return status as u32,
+    };
+    indexed_write_result(frame, site, index,
+        with_array_box_direct(handle, |array|
+            array.slot_store_box_result(index, Box::new(hakorune_runtime::boxes::NullBox::new()))),
+        ARRAY_SET_BOUNDS, ARRAY_SET_ELEMENT_MISMATCH)
+}
+
 /// F64 uses a double payload without integer conversion. Same frame contract.
 #[export_name = "nyash.array.checked_append_f64_v1"]
 pub unsafe extern "C" fn append_f64(

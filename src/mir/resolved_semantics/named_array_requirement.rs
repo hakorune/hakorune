@@ -328,6 +328,12 @@ impl NamedArrayHolderSourceLoanV1 {
         self.append_only.as_ref()?.write_row_v1(element)?.static_text.as_deref()
     }
 
+    /// The scalar kind of an Array literal's element.
+    pub(crate) fn literal_scalar_v1(&self, index: usize) -> Option<super::CallableScalarKindV1> {
+        let element = self.construction.literal_elements()?.get(index)?;
+        self.append_only.as_ref()?.append_scalar_v1(element)
+    }
+
     pub(super) fn with_share_v1(&self, binding: BindingRefV1, site: OwnedExprSiteV1) -> Option<Self> {
         self.is_counted_local_v1().then(|| Self { share: Some((binding, site)), ..self.clone() })
     }
@@ -362,9 +368,9 @@ impl NamedArrayHolderSourceLoanV1 {
             && self.append_only.as_ref().is_some_and(|source| source.has_text_marker_v1(call.site()))
     }
 
-    pub(crate) fn appends_integer_v1(&self, call: &OwnedExprSiteV1) -> bool {
-        call.owner() == self.binding().owner()
-            && self.append_only.as_ref().is_some_and(|source| source.appends_integer_v1(call.site()))
+    pub(crate) fn append_scalar_v1(&self, call: &OwnedExprSiteV1) -> Option<super::CallableScalarKindV1> {
+        self.append_only.as_ref().filter(|_| call.owner() == self.binding().owner())?
+            .append_scalar_v1(call.site())
     }
 
     /// The original write row of `call`: its surface (Push, Set, Insert) and index.

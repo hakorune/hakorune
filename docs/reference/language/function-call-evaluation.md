@@ -305,10 +305,13 @@ Current gaps, measured on 2026-12-23 with native executables:
 | Source | Script | `Main.main` |
 | --- | --- | --- |
 | `print(true)`, `print(1 == 1)` | shows `1` | shows `true` |
-| `print(null)` | shows `0` | shows `null`; a local holding `null` is refused |
-| `print(1.5)`, `print("v=" + 1.5)` | shows `0` | refused |
+| `print(null)`, also through a local | shows `0` | shows `null` |
+| `print(1.5)` | shows `0` | refused |
+| `print("v=" + 1.5)` | refused | refused |
 | `print(a.get(0))` with `a = ["p"]` | shows `2` | shows `p` |
 | the same after `a.set(0, "z")` | shows `4` | shows `z` |
 | the same after `a = ["q"]` | shows a handle number | refused |
-| a Bool, `null` or Float element of an Array | shows a number | refused |
-| `print("v=" + null)` | refused as a static type error | refused; through a local it is refused, not as a TypeError |
+| a Bool or `null` element of an Array | shows a number | shows `true`, `false`, `null` |
+| a Float element of an Array | shows a number | refused |
+| `print("v=" + null)` | refused as a static type error | the same |
+| the same through `local n = null` | shows `v=0` | refused as a static type error |

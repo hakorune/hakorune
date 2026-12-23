@@ -888,6 +888,13 @@ and a typed-element mismatch record the existing Set Faults before any
 mutation; a malformed handle, descriptor or carrier returns InvalidContract.
 The caller keeps its own value and its End obligation on every outcome.
 
+`nyash.array.checked_append_null_v1(frame: ptr, site: u64, array: i64) -> u32`,
+`nyash.array.checked_set_bool_v1(frame: ptr, site: u64, array: i64,
+index: i64, value: u32) -> u32` and
+`nyash.array.checked_set_null_v1(frame: ptr, site: u64, array: i64,
+index: i64) -> u32` write a Bool (exactly 0/1) or `null` with its own kind,
+under the same Faults.
+
 ### Checked append of a borrowed Dynamic Array element
 
 `nyash.array.checked_append_dynamic_v1(frame: ptr, site: u64, array: i64,

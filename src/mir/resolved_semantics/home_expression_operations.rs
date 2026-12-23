@@ -299,6 +299,11 @@ pub(super) fn qualify_expression_operations_v1(
                                     Some(CheckedExpressionReferenceV1::DynamicInvocationResult(_)),
                                     Leaf::Value(Class::Dynamic | Class::Opaque),
                                 ) => true,
+                                // The same result compared where it is produced.
+                                (None, Leaf::Value(Class::Dynamic)) => matches!(
+                                    source.nodes()[reference].source(),
+                                    ExpressionNodeSourceV1::MethodCall
+                                ),
                                 _ => false,
                             }
                         })

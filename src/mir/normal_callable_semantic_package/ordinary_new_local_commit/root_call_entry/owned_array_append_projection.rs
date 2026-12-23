@@ -332,13 +332,22 @@ impl EmittedOwnedArrayAppendV1 {
                 }
                 _ => return Err(freeze("array-write/index-source")),
             }
-            let actual = packet.values.first().and_then(Option::as_ref)
-                .ok_or_else(|| freeze("array-append/value-result-missing"))?.as_operand()?;
-            let actual = packet.contract.borrowed_carrier_operand_v1(0, actual);
-            let agrees = match (value, &actual, source.borrows_value_carrier_v1(), source.appends_integer_v1()) {
-                (Value::DynamicCarrier(expected), Operand::DynamicCarrier(actual), true, false) => expected == actual,
-                (Value::Scalar(expected), Operand::NormalInteger(actual), false, true) => expected == actual,
-                (Value::Text(expected), actual, false, false) => expected.is_text() && expected == actual,
+            let evaluated = packet.values.first().and_then(Option::as_ref)
+                .ok_or_else(|| freeze("array-append/value-result-missing"))?;
+            use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
+            let carrier = |operand| packet.contract.borrowed_carrier_operand_v1(0, operand);
+            let agrees = match (value, source.borrows_value_carrier_v1(), source.append_scalar_v1()) {
+                (Value::Bool(expected), false, Some(Scalar::Bool)) => matches!(evaluated,
+                    EvaluatedExpressionValueV1::Bool(actual)
+                    | EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(actual)) if actual == expected),
+                (Value::Null(expected), false, Some(Scalar::Null)) =>
+                    matches!(evaluated, EvaluatedExpressionValueV1::Null(actual) if actual == expected),
+                (Value::DynamicCarrier(expected), true, None) =>
+                    matches!(carrier(evaluated.as_operand()?), Operand::DynamicCarrier(actual) if actual == *expected),
+                (Value::Scalar(expected), false, Some(Scalar::Integer)) =>
+                    matches!(carrier(evaluated.as_operand()?), Operand::NormalInteger(actual) if actual == *expected),
+                (Value::Text(expected), false, None) =>
+                    expected.is_text() && *expected == carrier(evaluated.as_operand()?),
                 _ => false,
             };
             if source.value_evaluation_v1().is_none_or(|exact| !Rc::ptr_eq(exact, &packet.contract))
