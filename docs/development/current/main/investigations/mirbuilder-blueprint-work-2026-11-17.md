@@ -370,6 +370,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | OR-1 | 返す値の証拠を 1 か所にまとめ、呼び手が同じ証拠を読む(`586d7a2c96`) | 済: 出口を調べる走査 2 → 1、`print` だけの可否の判断を消して文の値の可否と 1 か所に。`box Q { m(x) { return x } }` の結果を local・別名・直接の `print` で表示(整数・Bool・null・文字)。失う成功 0、EXE の拒否 → 成功 5。引数の表は 36・35 のまま。条件 9 のまま、`ordinary_new_borrowed*` +11、本体 +59。残り: static box の `return x` は入口の壁(OR-2・3)の後、`r == s` は拒否のまま |
 | KL-1 | kernel の番号の表の鍵を、二重に取る所を無くす(`758776a8cd`) | 済: 鍵は分類と Arc の写しの間だけ持ち、放してから書く。直した所 4(`with_array_store_str_source`、`with_array_box_direct`、`with_array_box_ready`、`owned_string_from_handle`)。kernel の test を並列で 1000 回流して停止 0(前は 12 回で 2 回)。1000 回中 11 回は、解放した番号を確かめる test 同士のぶつかりで赤(正式の 1 本ずつは緑)。push の loop の時間は同じ |
 | OR-2 | 入口の構造の選び直しを消し、仮引数の読みの確かめを共有する(`b0149cb0c2`) | 済: 重複 6 件を各 1 か所に(締めの中の構造の選択、読みの元の式と起点、宣言の照合、引数の位置、関数の枠、転送 Copy)。受理の差 0(corpus 6,727 本、公開 JSON・物理 JSON・EXE の出力も同じ)。引数の表は 36・35 のまま。条件 9 のまま、`ordinary_new_borrowed*` 42,436 行(始め 42,405)、本体 −12。残り: 構造を選び直す所があと 2 つ(OR-3 で見る) |
+| OR-3 | 実引数の行を 1 度だけ読む(`030fee6c12`) | 済: 読む側の形の見直し(旗 8 つ)を消し、発行側が置いた行を読む。型なし組の入口は持ち主の判定を呼び直さない。失う成功 0。`ordinary_new_borrowed*` 42,374 行(始め 42,405。使われない code の削除 50 を除くと 42,424)、本体 +16/−131。**条件は 9 のままで未達。** 9 つをまとめて「行がある」に替えると失う成功は 3 本で、原因は整数だけの呼び手の別の仕上げの道。OR-3b で先に移す |
 | PR-2-6a-1 | reader が v3 の宣言の表・handle と string の型・`field_set` を読む(Astra `pr26` §1・§2) | 済(`f24f0fd300`): 版を読む所 2→1(`VersionV1`、v3 は種の権限なし)、宣言の表 `ObjectTable`、handle の綴りの解析を plugin と共有。`field_set` は受け手の箱・i64・借りた受け手・Fault 辺を照合。非空の検査は版の入口 1 か所(v3 統一に備える)。正例と負例 28 件。既存の文書・種・全部の段は差 0。writer は不変。本体 +388 |
 | PR-2-6b-1 | reader が v3 の `new_box`・`birth_call`・`home_release`・`reclaim_unpublished` を読み、閉じた箱の入口で既存の Home の走査に渡す(Astra `pr26` §3・§4) | 済(`a1e6cc6fb8`): 所有の walk 1→1、閉じた入口 1→1(配列と箱の 2 条件、`ClosedBoxRootV1`)、「閉じているか」の判断 2→1(`is_closed`)。初期の公開は空で、Birth の正常の辺だけが公開に進める。Fault の極性に箱の取得を足す。v3 の op を読む所は `box_operation.rs` 1 つ。z09 の正例、負例 17 件(監査で 3 件足して拒否を確認)。既存の文書・種・全部の段は差 0。writer は不変。本体 +244 |
 | PR-2-6a-2 | writer が箱の欄を書く公開の module を v3 で書き、保存バイトを source 無しで読み直す(Astra `pr26` §5、`pr26a2`) | 済(`3ccf28d4fd`): 選択 1→1(読み手 公開・内部・互換を渡す。旧 OBJ・selected EXE は内部)、版は `TransportV1::version`。宣言の表・v3 の綴りの持ち主 0→1。carrier は宣言と一致する暗黙の受け手だけ i64 を許し、照合した列を閉じた入口へ。整数は定数と裏付けのある引数だけ。v3 の関数 metadata は 3 キー、表せない契約は `contract-outside-profile`。報告用の箱 1 本が成功、5 本は拒否の名前だけ変化、他は差 0。本体 +440 |
@@ -584,7 +585,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 
 | 順 | 回 | やる事 | 詳しく |
 |---|---|---|---|
-| 1 | OR-3〜8 | 型なし仮引数の道を 1 本にする。今の道から二重の判断を消す順で、1 回の本体の追加は 300 行まで | [OR](#残りの詳細) |
+| 1 | OR-3b、OR-4〜8 | 型なし仮引数の道を 1 本にする。今の道から二重の判断を消す順で、1 回の本体の追加は 300 行まで | [OR](#残りの詳細) |
 | 2 | OR の終わりの確かめ | 終わりの条件: `static_expression_input_owner_v1` の条件(始め 10、今 9)と、`ordinary_new_borrowed*` の行数(始め 105 file・42,405 行、test を除く)が、始めより少ない事。残った旧い条件を消す | FP の計測 |
 | 3 | RV-2 | static-v2 を消す。先に、残る 10 本を移す: `Main` の 4 本(`local x = null` の後の代入、`StringBox` の `length()`)と、宣言だけの file 6 本(RV-3 と同じ仕事) | [RV](#残りの詳細) |
 | 4 | RV-3・4 | 宣言だけの file を普通の Unit の終わりにして、旧い Script の状態と compat-process を消す | [RV](#残りの詳細) |
