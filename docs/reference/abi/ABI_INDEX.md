@@ -33,7 +33,7 @@ Canonical ABI surfaces are only:
 
 ## 3. Non-canonical / Historical
 
-- `dist/0.1.0-linux-x86_64/include/hako_abi_v1.h`
+- `hako_abi_v1.h` (the file is no longer in the tree)
   - Status: design-only draft from Phase 20.6 line.
   - Policy: no new production symbol additions.
 - `docs/archive/phases/phase-12/`
