@@ -1,6 +1,6 @@
 # Statement Separation and Semicolons
 
-Status: Adopted for Phase 15.3+; parser implementation is staged.
+Status: Current rules. Newline separation and optional `;` are live in the Rust parser; bare `return` is not live yet.
 
 Function, Script-result, and entry-result boundary semantics are owned by
 `docs/reference/language/function-exit-and-entry-result.md`.
@@ -78,7 +78,7 @@ if (x = next()) != null {
 ```
 
 Notes（locals）
-- `local x` は `local x = null`（= `Void`）の糖衣。初期化が不要でも binding を作る用途に使う。
+- `local x` だけの宣言は compile error（`decl/local-initializer-required`）。値がまだ無いときは `local x = null` と書く（決まりの持ち主: [types.md](types.md#static-contract-checks) の規則 6）。
 - `null`/`Void` に対するメソッド呼び出し・フィールドアクセスは **TypeError（fail-fast）**（SSOT: `docs/reference/language/types.md`）。
 
 Implementation notes (parser)
@@ -107,7 +107,7 @@ Rules
 - Function/Script result boundaries therefore treat bare `x = expr` as Unit.
   Only the grouped assignment expression can supply an expression value, for
   example as an explicit return expression or a source-classified Script tail.
-- この拡張は syntax-3 パーサー surface のみで有効（Rust: `NYASH_FEATURES=stage3` / selfhost: `--syntax-3`、互換 alias `--stage3`、または `NYASH_NY_COMPILER_STAGE3=1`）。
+- この拡張は syntax-3 パーサー surface のみで有効（Rust: `NYASH_FEATURES=stage3` / selfhost: `--syntax-3`、互換 alias `--stage3`）。
 
 Examples
 ```nyash

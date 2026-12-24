@@ -179,8 +179,8 @@ declaration:
 
 ```hako
 @rune Gate(Build.test)
-function gated() {
-    return 1
+box Gated {
+    value() { return 1 }
 }
 ```
 

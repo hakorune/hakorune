@@ -2,7 +2,7 @@
 
 Status: Stable lexical rules; Home ownership projection is staged/provisional.
 
-This document defines the variable model used by Hakorune/Nyash and clarifies how locals interact with blocks, memory, and references across VMs (Rust VM, Hakorune VM, LLVM harness).
+This document defines the variable model used by Hakorune/Nyash and clarifies how locals interact with blocks, parameters, memory, and references. The rules belong to the language and are the same on every backend.
 
 For source ownership and aliasing, see
 `docs/reference/language/ownership.md`. For lifecycle/finalization, see
@@ -14,9 +14,9 @@ For source ownership and aliasing, see
 - Scope: Block‑scoped. The variable is visible from its declaration to the end of the lexical block.
 - Redeclaration: Writing `local name = ...` inside a nested block creates a new shadowing binding. Same-scope redeclaration (`local name` twice in one lexical scope) is a compile-time error. Writing `name = ...` without `local` updates the nearest existing binding in an enclosing scope.
 - Mutability: Locals are mutable unless a narrower verified capability says
-  otherwise. HomeV1 must separately decide whether reassignment of a
-  handle-bearing local is handle rebinding, Home replacement, or rejected;
-  runtime value kind may not decide it.
+  otherwise. Assigning to a local that holds a Box makes it name the new Box;
+  other names of the old Box do not change ([types.md](types.md),
+  [ADR-003](../../development/adr/adr-003-counted-box-default.md)).
 - Lifetime: The variable binding ends at block end (`}`). A non-owning alias may
   end earlier at its last use. Ownership and object finalization are defined
   separately in `ownership.md` and `lifecycle.md`.
@@ -88,15 +88,53 @@ Prefer clarity: avoid accidental shadowing. If you intentionally shadow, conside
 - A separate keyword (e.g., `const`) may introduce an immutable local. Its
   ownership capability remains determined independently by `ownership.md`.
 
-## Cross‑VM Consistency
+## Parameters
 
-The lexical scope, shadowing, and enclosing-assignment rules are enforced
-consistently across:
-- Rust VM (MIR interpreter): scope updates propagate to enclosing locals.
-- Hakorune VM/runner: same resolution rules.
-- LLVM harness/EXE: parity tests validate identical exit codes/behavior.
+A parameter is a local binding of one call. It starts with the value the
+caller passed.
+
+- Assigning to it (`x = 9`) rebinds only that binding. The caller's variable
+  never changes.
+- `return x` returns the value the binding has at that point.
+- When the value is a Box, the parameter and the caller name the same Box. A
+  change made through the parameter (`x.put(9)`) is visible to the caller.
+- A parameter only borrows the caller's Box. Assigning to the parameter does
+  not end or dispose that Box. Ownership is defined in
+  [ownership.md](ownership.md).
+
+```hako
+box Cell {
+    value: i64
+    birth(v) { me.value = v }
+    put(v) { me.value = v }
+}
+
+static box Main {
+    main() {
+        local n = 1
+        local c = new Cell(1)
+        local r = me.change(n, c)
+        // n is still 1, r is 9, c.value is 9
+        return 0
+    }
+
+    change(x, cell) {
+        cell.put(9)         // the caller sees this
+        cell = new Cell(5)  // the caller's c still names the first Cell
+        x = 9               // the caller's n does not change
+        return x
+    }
+}
+```
+
+This is the rule of the language. The compiler may still refuse a program that
+assigns to a parameter.
+
+## Where these rules hold
+
+The scope, shadowing, assignment and parameter rules do not depend on a
+backend. A backend that cannot keep them must refuse the program. The Rust VM
+was removed on 2026-12-09; programs run as an EXE.
 
 The Home/handle projection remains staged with production activation 0;
-this paragraph does not claim backend parity for it.
-
-See also: quick/integration smokes `scope_assign_vm.sh`, `vm_llvm_scope_assign.sh`.
+this paragraph does not claim backend support for it.

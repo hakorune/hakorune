@@ -92,9 +92,9 @@ Expressions and Calls
     メンテナ決定 2026-11-26)。box の外の `function`・`static function` は
     compile error。呼び方は、箱の中で `me.f(x)`、外から `Box.f(x)`。
   - 名前は箱ごとに 1 つ。`f/1` と `f/2` は、1 つの箱に並べられない。
-  - 実装は ADR-005 の (3) の回。それまでの今の実装は、box の外の関数を
-    FreeStatic の exact `name/arity` identity で扱い、`f/1` と `f/2` を区別する。
-    この規則を Box method へ流用しない。
+  - 実装済み。box の外の `function`・`static function` は、parser が
+    `decl/function-outside-box` で拒否する。決まりの持ち主は
+    [repl.md の File Mode](repl.md#file-mode-a-file-holds-declarations-only)。
   - `CallableContract(query)` が無い通常の declared-instance call は、source
     declaration に基づく accepted `OpaqueObservable` effect contract を持つ。
     resolver facts issuer は着地済みだが、physical production issuer はまだ 0。
@@ -108,7 +108,7 @@ Expressions and Calls
 
 Display & Conversion
 - Human‑readable display: `x.toString()`（推奨）
-  - ユーザーBoxで表示をカスタムしたい場合は `str()` または `stringify()`（互換）を実装する。VMは `toString()` を `str()/stringify()` に再ルーティングする。
+  - ユーザーBoxで表示をカスタムしたい場合は `str()` または `stringify()`（互換）を実装する。`toString()` を `str()/stringify()` に再ルーティングしていたのは、退役した Rust VM（2026-12-09 に削除）である。
 - Debug表示（構造的・安定）: `repr(x)`（将来導入、devのみ）
 - JSONシリアライズ: `toJson(x)`（文字列）/ `toJsonNode(x)`（構造）
 
@@ -122,8 +122,8 @@ Operators (precedence high→low)
 Semicolons and ASI (Automatic Semicolon Insertion)
 - Allowed to omit semicolon at:
   - End of line, before `}` or at EOF, when the statement is syntactically complete.
-- Not allowed:
-  - Line break immediately after a binary operator (e.g., `1 +\n2`)
+- Not a statement end ([statements.md](statements.md) owns the rule):
+  - Line break immediately after a binary operator: the expression continues (e.g., `1 +\n2`)
   - Ambiguous continuations; parser must Fail‑Fast with a clear message.
 
 Truthiness (boolean context)
@@ -139,7 +139,7 @@ Equality and Comparison
 String and Numeric `+`
 - SSOT: `reference/language/types.md`（runtime `+` 仕様）
 - `Integer+Integer` は加算、`Float+Float` は加算、`Integer↔Float` は `Float` に昇格して加算。
-- 現行の executable semantics では、文字列連結は `String + String` に加えて `String + <non-void>` / `<non-void> + String` も許可され、非文字列側は文字列化される。
+- 文字列連結は、左が `String` のときだけ: `String + <non-void>`。右は types.md §4.1 の表示表で文字列化される。`<非String> + String`（例: `1 + "a"`）は `TypeError`。
 - ただし `Void` / `Null` を文字列 `+` に混ぜるのは `TypeError`。
 - 新規コードで文字列化して連結したい場合は明示的に `x.toString()` を使う。`"" + x` は legacy compatibility としてまだ残っているが、推奨スタイルではない。
 
@@ -246,7 +246,7 @@ Errors (format)
 Dev/Prod toggles (indicative)
 - `NYASH_DEV=1` — developer defaults (diagnostics, tracing; behavior unchanged)
 - `NYASH_ENABLE_USING=1` — enable using resolver
-- `NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1` — allow `main` as top‑level entry
+- The entry is `static box Main { main() { ... } }`. A top-level `main()` is not an entry ([file rule](repl.md#file-mode-a-file-holds-declarations-only)); `NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN` does not change this rule.
 
 Notes
 - Keep the language small. Prefer explicit conversions (`x.toInteger()`, `x.toString()`, `x.toBool()`) over implicit coercions. The one implicit step is the numeric promotion of an Integer operand to Float inside an operation that has a Float operand (types.md, decision 2026-12-15); nothing converts Bool or String to a number.

@@ -120,9 +120,9 @@ is never reinterpreted after argument evaluation:
 | `host.exposed(args)` for a declared delegate exposure | `DelegateForward` | exact host-field/delegate relation | the exposure's declared field relation supplies the forwarded receiver; no name fallback |
 | `obj.field.method(args)` | explicit delegate-object call | the nominal target of `field` | the field path is part of the owner relation |
 | `Box.method(args)` naming a `static box` (or a `using` alias of it) | qualified static call | the exact static declaration of that Box | no receiver; the named Box is the owner |
-| `f(args)` | `FreeStatic` (current implementation until ADR-005 step 3) | exact `name/arity` identity | no Box receiver |
+| `f(args)` | none in a file; reserved forms, value calls and future REPL functions only | the form's own contract | no Box receiver |
 
-Under ADR-005 the `f(args)` row leaves the file language: a file function is
+Under ADR-005 the `f(args)` row is not a file function call: a file function is
 called through the `me.method(args)` or `Box.method(args)` row. `f(args)` stays
 the spelling of explicitly defined special forms such as `panic(message)`, of
 value calls, and of future REPL session functions

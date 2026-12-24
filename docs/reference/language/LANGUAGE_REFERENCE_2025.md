@@ -1,32 +1,32 @@
 # Nyash Language Reference 2025
 
-Status: Historical snapshot.
+Status: Historical snapshot of September 2025. **Not the current language.**
 
-This file preserves older Phase 12/15 language notes. It is not the current
-canonical reference when it conflicts with:
+Do not write or judge code from this page. Its body is kept as a record, and
+many of its examples are compile errors now. Start from the
+[language index](README.md). When this page differs from one of these, they win:
 
-- `docs/reference/language/EBNF.md`
-- `docs/reference/language/types.md`
-- `docs/reference/language/option.md`
-- `docs/reference/language/failure-outcome-relations.md`
-- `docs/reference/language/scope-exit-semantics.md`
-- `docs/reference/language/lifecycle.md`
-- `docs/reference/language/field-visibility-and-delegation.md`
-- `docs/reference/language/low-level-capabilities.md`
+- file rule: [repl.md, File Mode](repl.md#file-mode-a-file-holds-declarations-only); grammar: [EBNF.md](EBNF.md)
+- locals, scope and parameters: [variables-and-scope.md](variables-and-scope.md); types: [types.md](types.md), [option.md](option.md)
+- calls: [function-call-evaluation.md](function-call-evaluation.md); delegation: [field-visibility-and-delegation.md](field-visibility-and-delegation.md)
+- `fini`, `cleanup` and failure: [lifecycle.md](lifecycle.md), [scope-exit-semantics.md](scope-exit-semantics.md), [failure-outcome-relations.md](failure-outcome-relations.md); low level: [low-level-capabilities.md](low-level-capabilities.md)
 
-Current high-level corrections:
+The current language rejects these old forms, whether or not they appear below:
 
-- repetition is loop-only: `loop cond`, `loop i in start..end`, or `loop`;
-- `while`, `for`, `repeat`, and `until` are not canonical;
-- behavior reuse uses `delegate field exposes`, not inheritance / `super`;
-- enum variants use `Type::Variant`, not `Type.Variant`;
-- `Option<T>` and `Result<T,E>` are built-in enum prelude surfaces;
-- source `try`, `throw`, exception-style `catch`, and `RecoverableFailure` are rejected; trailing `catch`/`cleanup` stay as forms over `Result`, not built yet ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md));
-- exact Result-only postfix `?` is the accepted unchanged-propagation target,
-  while Option `?` is rejected; production activation remains 0;
-- standalone `cleanup {}` is the basic lexical cleanup form;
-- Box-member `fini {}` is a non-callable terminal Home hook and direct
-  `obj.fini()` is rejected; production activation remains 0.
+- functions outside a static box, a top-level `main()`, and top-level statements;
+- fields, `init { }` and `static { }` in a static box, `new` of a static box, and `flow`;
+- `local x` without a value;
+- a direct `obj.fini()` call: Box-member `fini {}` is a hook that is not callable;
+- `while`, `for`, `repeat` and `until`: use `loop cond`, `loop i in start..end` or `loop`;
+- inheritance and `super`: use `delegate field exposes`; `Type.Variant`: use `Type::Variant`;
+- source `try`, `throw` and exception-style `catch`; trailing `catch`/`cleanup` stay as forms over `Result`, not built yet ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md));
+- Option `?`. Postfix `?` over `Result` is an accepted target, not active yet.
+
+The Rust VM and the REPL were removed on 2026-12-09. The interpreter named below
+is gone too; programs are compiled to an EXE.
+
+Only this notice, the `local` keyword row, the entry-point section and one broken
+link were corrected later.
 
 **Historical last update: 2025年9月18日 - Property System Revolution + Method-Level Exception Handling**
 
@@ -45,7 +45,7 @@ Rust製インタープリターによる高性能実行と、直感的な構文�
 | `box` | クラス定義 | `box MyClass { }` |
 | `new` | オブジェクト生成 | `new ConsoleBox()` |
 | `me` | 自己参照（thisの代わり） | `me.field = value` |
-| `local` | ローカル変数宣言 | `local x` / `local x = 10` |
+| `local` | ローカル変数宣言 | `local x = 10`（初期値は必須） |
 | `return` | 関数リターン | `return value` |
 | `delegate` | 明示フィールド委譲 | `delegate child exposes { method }` |
 | `birth` | コンストラクタ（統一名） | `birth(param) { }` |
@@ -606,15 +606,15 @@ sum = MathUtils.add(10, 20)
 ```
 
 #### **アプリケーションエントリーポイント**
-Nyash は次の順序でエントリを解決します（既定挙動）。
+エントリは `static box Main` の `main()` だけです（訂正 2026-12-24）。
 
-1) `Main.main` が存在すれば、常にそれを優先します。
-2) `Main.main` が無く、トップレベルに `main()` があれば、それをエントリとして採用します。
+1) `Main.main` がエントリです。
+2) トップレベルの `main()` は書けません（[ファイルの決まり](repl.md#file-mode-a-file-holds-declarations-only)、[ADR-005](../../development/adr/adr-005-file-functions-live-in-static-boxes.md)）。
 
 備考
-- 既定でトップレベル `main` も許可されます（2025‑09仕様）。
-- 両方ある場合は `Main.main` を優先します（従来互換）。
-- トップレベル `main` を禁止したい場合は `NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=0|false|off` を設定してください。
+- 2025‑09 の仕様は、トップレベル `main` も許可していました。今は許可しません。
+- 下の 1 つ目の例は static box に field を持つので、今は compile error です（`decl/static-box-state`）。
+- 状態は、ふつうの `box` に置きます（[ADR-006](../../development/adr/adr-006-static-box-holds-only-static-methods.md)）。
 
 ```nyash
 # 🎯 推奨: Static Box Main パターン
@@ -634,7 +634,7 @@ static box Main {
 }
 ```
 
-トップレベル `main()` を用いる場合（既定で許可）:
+トップレベル `main()` を用いる場合（2025‑09 の記録。今は書けません）:
 ```nyash
 main() {
   println("Hello")
@@ -694,7 +694,7 @@ static box Main {
 - `new Alias.BoxName()` 構文は未サポート（Phase 174+ で対応予定）
 - 多階層名前空間（`A.B.C`）は未サポート
 
-詳細は [using.md の静的 Box セクション](using.md#📦-静的-box-の-using（phase-173）) を参照。
+詳細は [using.md](using.md) を参照。
 
 ---
 

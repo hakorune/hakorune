@@ -782,9 +782,9 @@ inspect(node: Node) {
 }
 ```
 
-An ordinary parameter is a noescape handle. It cannot store, return, capture,
-or otherwise outlive its supporting Home unless another exact contract
-permits that boundary.
+The older text here forbade storing or returning an ordinary parameter. ADR-003
+replaced it for ordinary Boxes: the call only borrows the argument, and storing
+or returning it takes a new share of the same Box, without a mark.
 
 Passing `share node` to a handle-only parameter is rejected as a redundant
 paid owner; use `inspect(node)`.
@@ -1180,16 +1180,16 @@ ownership, sharing, support provenance or finalization policy.
 
 ### Ordinary local reassignment
 
-Ordinary local reassignment is also unresolved for HomeV1:
+Decided for ordinary Boxes ([ADR-003](../../development/adr/adr-003-counted-box-default.md)):
 
 ```hako
 local b = a
 b = c
 ```
 
-The surface D0 must select handle rebinding, Home replacement, or rejection;
-runtime value kind cannot choose among them. Uninitialized/`null` locals are a
-separate row.
+`b` now names the Box of `c`, and the share `b` had in the old Box ends. `a` is
+unchanged. The rule does not depend on the runtime value kind. Parameters:
+[variables-and-scope.md](variables-and-scope.md#parameters).
 
 ## 7. CFG Home Flow
 

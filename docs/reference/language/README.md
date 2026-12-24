@@ -31,6 +31,11 @@ Current canonical surface:
 - Ownership / aliasing / explicit Shared boundary:
   [ownership.md](ownership.md)
 - Type and enum surface: [types.md](types.md)
+- Brand declarations: [brands.md](brands.md)
+- Function calls, `print` and display: [function-call-evaluation.md](function-call-evaluation.md)
+- Block expressions and Map literals:
+  [block-expressions-and-map-literals.md](block-expressions-and-map-literals.md)
+- Strings, text and bytes: [strings.md](strings.md)
 - Record vs Box / Object Storage: [types.md](types.md) “Record vs Box”,
   [record-box-two-surface-one-substrate-ssot.md](../../development/current/main/design/record-box-two-surface-one-substrate-ssot.md),
   and [object-storage-plan-boundary-ssot.md](../../development/current/main/design/object-storage-plan-boundary-ssot.md)
@@ -63,9 +68,9 @@ Historical references:
 - Phase 12.7 Grammar Specs (ternary, sugar; peek → match に統合):
   - Overview: [grammar-specs/README.md](../../archive/roadmap/phases/phase-12.7/grammar-specs/README.md)
   - Token/Grammar: [ANCP-Token-Specification-v1.md](../../archive/roadmap/phases/phase-12.7/ancp-specs/ANCP-Token-Specification-v1.md)
-- Legacy sugar notes (?., ??, |> and friends): `parser/sugar.rs` (source) and `tools/nyfmt/NYFMT_POC_ROADMAP.md`.
+- Legacy sugar notes (?., ??, |> and friends): `src/parser/sugar.rs` (source) and [NYFMT_POC_ROADMAP.md](../../tools/nyfmt/NYFMT_POC_ROADMAP.md).
   These are not permission to add new canonical surfaces.
-- Match Expression (pattern matching): see the Language Reference and EBNF (peek was replaced by match)
+- Match Expression (pattern matching): see [EBNF.md](EBNF.md) (peek was replaced by match). Design notes on guard chains: [match-guards.md](match-guards.md)
 
 Statement separation and semicolons
 - See: [statements.md](statements.md) — newline as primary separator; semicolons optional for multiple statements on one line; minimal ASI rules.
@@ -75,9 +80,9 @@ Imports and namespaces
 
 Variables and scope
 - See: [variables-and-scope.md](variables-and-scope.md) — Block-scoped locals,
-  assignment resolution, and Home/handle/weak binding guidance.
+  assignment resolution, parameters, and Home/handle/weak binding guidance.
 - See: [ownership.md](ownership.md) — SSOT for Home slots/tokens, ordinary
-  handles, declaration `take`, non-group postfix `share`, result relations,
+  handles, declaration `take`, prefix `share`, result relations,
   canonical whole-root statement `release root`, and callable Home ABI.
   Generic/composite release remains provisional; accepted target spellings
   become parser-live only when their Rust/Hako implementation rows land.
@@ -151,8 +156,8 @@ Failure, cleanup, and finalization
 Related implementation notes
 - Frontend AST schema: crates/hakorune_frontend_ast/src/
 - Tokenizer: src/tokenizer/
-- Parser (expressions/statements): src/parser/expressions/, src/parser/statements/
-- MIR Lowering (expressions): src/mir/builder/exprs.rs and related modules
+- Parser (expressions/statements): src/parser/expr/, src/parser/statements/
+- MIR Lowering (expressions): src/mir/builder/ (for example raw_expression_dispatch/)
 
 Navigation tips
 - Use EBNF + topic pages as the canonical reference.

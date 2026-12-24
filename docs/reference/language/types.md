@@ -13,7 +13,7 @@ successful execution on another backend is not fallback authority.
 
 Coercion SSOT status:
 - Decisions: `docs/development/current/main/phases/phase-274/P3-DECISIONS.md`
-- Implemented (VM + LLVM parity): Phase 275 P0
+- Implemented in Phase 275 P0 (on the VM and LLVM; the VM was removed on 2026-12-09)
 
 ---
 
@@ -226,7 +226,7 @@ Design SSOT:
 
 - `docs/development/current/main/design/record-box-two-surface-one-substrate-ssot.md`
 - `docs/development/current/main/design/object-storage-plan-boundary-ssot.md`
-- `docs/development/current/main/phases/phase-296x/296x-734-AGG-STORAGE-PLAN-000.md`
+- `docs/development/current/main/phases/phase-296x/archive/296x-734-AGG-STORAGE-PLAN-000.md`
 
 ### Builtin box names and user declarations
 
@@ -243,9 +243,9 @@ Decision (2026-11-14):
 - [ADR-006](../../development/adr/adr-006-static-box-holds-only-static-methods.md) (maintainer decision 2026-11-26): this rejection has its own name,
   `call/new-static-box`, separate from `new` of an undeclared name. A static
   box only groups static methods by name and holds no state; state belongs in
-  an ordinary `box`. Implementation pending (ADR-006 step 3): the current
-  compiler rejects both cases with the same `OrdinaryBoxCoverageMissing`
-  rejection.
+  an ordinary `box`. The compiler reports this name for a static box
+  declared in the program (ADR-006 step 3 is implemented). `new` of an
+  undeclared name keeps its own rejection.
 - Builtin construction, operation, ownership and destruction contracts come only
   from a reference that resolves to the builtin, or from syntax that carries the
   builtin meaning directly (`%{}`). A user declaration of the same name inherits
@@ -306,9 +306,9 @@ Current live semantics are intentionally narrow:
   Function metadata can carry a `DynamicIntegerRange` runtime-check contract
   for those dynamic field writes. MIR semantic refresh attaches those contracts
   for real exact numeric `FieldSet` producers after optimization and before
-  verification. The VM interpreter executes existing contracts at `FieldSet`
-  sites and rejects non-integer, negative-unsigned, and out-of-range dynamic
-  values before mutation. Parameter entry, return exit, local
+  verification. A `FieldSet` contract rejects non-integer, negative-unsigned,
+  and out-of-range dynamic values before mutation. The VM that ran these
+  contracts was removed on 2026-12-09. Parameter entry, return exit, local
   initialization/reassignment, and record construction/update have distinct
   boundary contracts as well; their active types and backend consumers are
   recorded in the [type-contract status ledger](../../development/current/main/workstreams/type-contract-status.md).
@@ -318,10 +318,10 @@ Current live semantics are intentionally narrow:
   storage, or exact numeric operation route facts.
 - MIR numeric substrate policy now defines checked exact numeric add/sub/mul:
   operands must have the same exact numeric type and results must fit the
-  target-resolved range. VM/backend exact arithmetic lowering is still future.
+  target-resolved range. Backend exact arithmetic lowering is still future.
 - MIR numeric substrate policy also defines exact numeric comparison and
   unsigned logical right shift. Type mismatch, signed logical shift, and shift
-  counts at or above the exact width fail fast. VM/backend lowering remains
+  counts at or above the exact width fail fast. Backend lowering remains
   future.
 - MIR exact numeric PHI/Select merge policy preserves exact facts only when
   all incoming exact types are identical; exact/dynamic mixes and mismatched
@@ -366,12 +366,12 @@ Accepted first-row contract:
 - The declaration publishes a source-owned Static Table contract spec. MIR
   `static_data_plans` are a derived readonly representation of that spec.
 - Semantic refresh must prove that the source spec, derived plan, and every
-  `StaticDataLoad` agree before verifier, JSON, VM, or backend consumption.
+  `StaticDataLoad` agree before verifier, JSON, or backend consumption.
 - `NAME[index]` reads from a declared static const table and lowers to MIR
   `StaticDataLoad`.
 - Static table reads return current-lane `Integer(i64)` values by zero-extending
   the `u16` element.
-- VM execution fail-fasts on negative or out-of-range indices.
+- A negative or out-of-range index fails fast.
 - Backends emit readonly data from that plan.
 - Runtime `ArrayBox` / `MapBox` construction is not an accepted
   implementation strategy for fixed static tables.
@@ -412,7 +412,7 @@ Low-level capability context:
 - canonical enum MIR lowering is now landed too:
   - `EnumCtor` lowers to `VariantMake`
   - `EnumMatch` lowers to `VariantTag` + compare/branch + `VariantProject`
-- VM/LLVM fallback runtime semantics are landed on the current route too:
+- LLVM fallback runtime semantics are landed on the current route too:
   - variant values use the existing synthetic enum runtime box `__NyVariant_<Enum>` where fallback representation is needed
   - narrow record payloads use synthetic hidden payload boxes `__NyVariantPayload_<Enum>_<Variant>`
   - LLVM recovers erased/generic payloads back to typed `Integer` / `Bool` / `Float` when local payload facts are known
@@ -421,7 +421,7 @@ Low-level capability context:
   - record shorthand block bodies and multi-payload variants are still deferred
 
 Terminology (SSOT):
-- **Runtime type**: what the VM executes on (`VMValue`).
+- **Runtime type**: the tagged value a running program carries.
 - **MIR type facts**: builder annotations (`MirType`, `value_types`, `value_origin_newbox`, `TypeCertainty`).
 
 ### Null vs Void (SSOT)
@@ -538,9 +538,9 @@ Box, the build is refused (`float-execution/unsupported` for Float,
 ### 4.1 `+` (BinaryOp::Add)
 
 The normative Dynamic operand/outcome/lifecycle boundary is defined in
-[dynamic-operators.md](dynamic-operators.md). The Rust VM (`eval_binop` in
-`src/backend/mir_interpreter/helpers.rs`) is implementation evidence and must
-conform to that contract; it is not the semantic authority.
+[dynamic-operators.md](dynamic-operators.md). A backend or
+runtime implementation is evidence only. It must conform to that contract; it
+is not the semantic authority.
 
 - Numeric addition:
   - `Integer + Integer` → `Integer`
@@ -577,8 +577,8 @@ BoxRef and Future formatting uses the box's display operation; it does not
 invoke a source-level `toString` method. WeakBox display does not stringify or
 retain its target. A nullish BoxRef is rejected by the same TypeError rule.
 
-Dev-only note:
-- `NYASH_VM_TOLERATE_VOID=1` (or `--dev` paths) may tolerate `Void` in some arithmetic as a safety valve; do not rely on it for spec.
+Retired switch:
+- `NYASH_VM_TOLERATE_VOID=1` let the Rust VM accept `Void` in some arithmetic. It went away with that VM on 2026-12-09.
 
 #### Mixed Integer and Float arithmetic (decision 2026-12-15)
 
@@ -680,14 +680,14 @@ Precise rule for `Int == Float` (or `Float == Int`):
 
 ## 5. `is` / `as` and TypeOp
 
-Source patterns like `x.is("TypeName")` / `x.as("TypeName")` are lowered to MIR `TypeOp(Check/Cast)` (see `src/mir/builder/exprs.rs`).
+Source patterns like `x.is("TypeName")` / `x.as("TypeName")` are lowered to MIR `TypeOp(Check/Cast)` (see `src/mir/builder/method_call_handlers.rs`).
 
-Runtime behavior (Rust VM):
+Runtime behavior:
 - `TypeOp(Check, value, ty)` produces a `Bool`.
 - `TypeOp(Cast, value, ty)` returns the input value if it matches; otherwise `TypeError`.
 
 Backend note:
-- LLVM (llvmlite harness) must match this SSOT; if it differs, treat it as a bug.
+- Every backend must match this SSOT; if one differs, treat it as a bug.
 - Tracking: Phase 274 P2 (`docs/development/current/main/phases/phase-274/P2-INSTRUCTIONS.md`).
 
 ---
@@ -704,7 +704,7 @@ Important rule:
 
 If a semantic row is missing, define it in the owning language contract and
 then verify runtime/backend conformance. Do not infer language meaning from MIR
-facts or the VM implementation.
+facts or from a backend.
 
 ---
 

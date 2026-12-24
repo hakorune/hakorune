@@ -536,7 +536,7 @@ source → MIR の間で、program を断ってよい理由は、**この表に�
 | A43 | `control/exit-in-block-expression` | 式の位置の block の中の `return`・`break`・`continue` | S | `L/block-expressions-and-map-literals.md:83-84` |
 | A44 | `control/block-expression-no-tail` | 式の block が空、または文で終わる | S | `L/block-expressions-and-map-literals.md:37` |
 | A45 | `control/guard-let-else-fallthrough` | `guard let ... else { }` の else が普通に抜ける | S | `L/semantic-kernel.md:138-140`、`L/grammar-contract.md:55` |
-| A46 | `control/return-at-script-root` | Script の root の `return` | S | `L/function-exit-and-entry-result.md:227-228` |
+| A46 | `control/return-at-script-root` | Script の root の `return` | S | `L/function-exit-and-entry-result.md:229-230` |
 | A47 | `control/cleanup-body-exit` | `cleanup { }` の中の `return`・`break`・`continue`・`?`・`await`・Home を消費する呼び出し | S | `L/scope-exit-semantics.md:107-113` |
 | A48 | `control/fini-hook-restriction` | `fini { }` の中の `return`・`break`・`continue`・`?`・`await`、`me` の保存・capture・逃がし | S | `L/lifecycle.md:489-501`、`ADR3:160` |
 | A49 | `assign/range-index-readonly` | `loop i in a..b` の `i` へ代入する | S | `L/EBNF.md:1265` |

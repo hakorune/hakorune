@@ -230,8 +230,8 @@ loop_range_head := IDENT 'in' expr '..' expr
 local_stmt := 'local' IDENT local_type_opt local_tail
 local_type_opt := (':' TYPE_REF)?
 local_tail := '=' expr local_cleanup_opt
-           | (',' IDENT)+
-           | local_cleanup_opt
+           ; The initializer is required (types.md rule 6). `local x` and
+           ; `local a, b` are refused: `decl/local-initializer-required`.
 local_cleanup_opt := ('cleanup' block)?
 cleanup_stmt  := 'cleanup' block
            ; accepted target grammar; registry/parser rows remain pending.
@@ -270,7 +270,7 @@ compound_assign_op := '+=' | '-=' | '*=' | '/='
                   ; same Place. See semantic-kernel.md; no lvalue AST cloning.
 
 ; Semantic constraints:
-; - local declarations with '=' are single-binding only (`local x = expr`).
+; - a local declaration has one binding and an initializer (`local x = expr`).
 ; - `local ... fini` applies only to single-binding form (grammar-level).
 
 block     := '{' stmt* '}'
@@ -414,7 +414,7 @@ assignment_expr := IDENT '=' expr
 
 Notes
 - ASI: Newline is the primary statement separator. Do not insert a semicolon between a closed block and a following 'else'.
-- Semicolon (optional): When `NYASH_PARSER_ALLOW_SEMICOLON=1` is set, `;` is accepted as an additional statement separator (equivalent to newline). It is not allowed between `}` and a following `else`.
+- Semicolon (optional): `;` is accepted by default as an additional statement separator (equivalent to newline); `NYASH_PARSER_ALLOW_SEMICOLON=0` turns it off. It is not allowed between `}` and a following `else`.
 - Do-while, repeat, until, while, and for are not canonical surface forms.
   Use `loop cond { ... }`, `loop i in start..end { ... }`, or `loop { ... }`.
 - Short-circuit: '&&' and '||' must not evaluate the RHS when not needed.
@@ -964,8 +964,8 @@ stored         := IDENT ( '=' expr )?
                 | IDENT ':' TYPE ( '=' expr )?
                   ; stored field (read/write). `IDENT` alone is the simple
                   ; untyped stored field form. `IDENT ':' TYPE` carries
-                  ; declared-type metadata for tooling / typed-object planning;
-                  ; it is not a general runtime type check.
+                  ; the declared type, which is a contract on every write
+                  ; (types.md "Static contract checks").
                   ; `= expr` emits a construction prologue assignment before
                   ; the user `birth` body.
 
