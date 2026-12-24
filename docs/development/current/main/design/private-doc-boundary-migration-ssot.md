@@ -47,7 +47,7 @@ Updated: 2026-02-25
 ### Phase P1: Non-anchor Move (safe)
 
 - machine parse されない予定文書を先に private へ移す。
-- public 側には 3-10 行の pointer stub を残す。
+- public 側には、生きた文書か検査が呼ぶ物だけ、3-10 行の pointer stub を残す(呼ばれない stub 128 本は 2026-12-24 に削除)。
 - 1コミット=1文書群（同じ責務）で分割する。
 - 受け入れ:
   - `tools/checks/dev_gate.sh quick`

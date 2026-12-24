@@ -396,7 +396,8 @@ Rule:
   - `docs/development/current/main/design/archive/` for historical design
   - `docs/development/archive/phases/<phase>/` for new historical phase moves
   - `docs/development/current/main/phases/archive/` is transitional only
-- when physically moving a doc, keep a short stub at the old path with:
+- when a stable external entry point cannot move, keep a short stub at the old path with
+  (otherwise update the references in the same commit and leave no stub):
   - `Status: Historical`
   - `Moved to: ...`
   - optional pointer to the current owner
@@ -539,7 +540,7 @@ Rule:
 
 公開したくない計画本文・作業メモの正本を置くローカル領域。
 
-- public 側には同名 path の stub を残し、`Private Canonical Path` を明記する。
+- public 側の stub は、生きた文書か検査が呼ぶ物だけに残し、`Private Canonical Path` を明記する。
 - machine parse される anchor 文書（`CURRENT_TASK.md` など）は public 側に残す。
 - 境界SSOT: `docs/development/current/main/design/private-doc-boundary-migration-ssot.md`
 

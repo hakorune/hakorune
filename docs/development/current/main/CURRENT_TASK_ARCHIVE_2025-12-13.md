@@ -1,5 +1,8 @@
 # Current Task (ARCHIVE)
 
+> **2026-12-24 の整理:** どの生きた文書・コード・検査からも呼ばれない古い記録を、メンテナの決定で消した。
+> このページの一部のリンクは切れている。読む時は git の履歴から戻す: `git checkout 24d3a40d4f -- <path>`
+
 このファイルは「いま何に集中しているか」と「次にやり得る候補」だけを書く軽量ビューだよ。  
 詳細なログや過去フェーズの記録は `docs/development/current/main/` 以下の各 `phase-*.md` と  
 `docs/development/current/main/joinir-architecture-overview.md` を真実のソースとして扱うよ。
