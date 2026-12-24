@@ -226,6 +226,22 @@ impl PreparedBorrowedFormalIngressV1 {
             )))
     }
 
+    /// Every call of a callee whose formals can hold Text is one source
+    /// cohort, so a literal sibling keeps the same input at any position.
+    pub(in crate::mir::normal_callable_semantic_package) fn has_finite_text_source_cohort_v1(
+        &self,
+        source: &StaticIncomingSourceV1,
+    ) -> bool {
+        self.original_finite_forward_input_request_v1(source.callee_owner())
+            || source.parameters().iter().any(|formal| {
+                matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
+                    && self.source_value_sum_v1(formal.binding).is_some_and(|sum| {
+                        sum.alternatives().contains(
+                            &super::super::borrowed_formal_source::SourceValueAlternativeV1::Text)
+                    })
+            })
+    }
+
     /// Source projection uses the same original destination purpose as admission.
     pub(in crate::mir::normal_callable_semantic_package) fn has_finite_forward_source_call_v1(
         &self,
@@ -381,11 +397,7 @@ pub(super) fn selects_static_expression_source_v1(
         BorrowedCallActualValueV1::SelfRooted { root, .. } => prepared.source_value_sum_v1(root).is_some_and(|sum| sum.text_only()),
         _ => false,
     });
-    let finite_cohort = original.is_some_and(|source|
-        prepared.original_finite_forward_input_request_v1(source.callee_owner())
-            || source.parameters().iter().any(|formal|
-        matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) && prepared.source_value_sum_v1(formal.binding)
-            .is_some_and(|sum| sum.alternatives().contains(&super::super::borrowed_formal_source::SourceValueAlternativeV1::Text))));
+    let finite_cohort = original.is_some_and(|source| prepared.has_finite_text_source_cohort_v1(source));
     let sibling_source = finite_cohort
         && actuals.iter().all(|actual| {
             !matches!(actual.value, BorrowedCallActualValueV1::MethodCall(_))

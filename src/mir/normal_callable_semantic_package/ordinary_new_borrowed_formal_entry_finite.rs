@@ -175,18 +175,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 &super::super::borrowed_formal_source::SourceValueAlternativeV1::Text));
             // Original Text domains select the same finite source structure even
             // when a legacy Uses definition exists. Full uses and incoming still
-            // require their original proof; non-Text owners keep that selection.
+            // require their original proof; every other owner takes one answer,
+            // shared with the Static input cohort.
             if !finite_return && !text_requested && !owned_nominal
-                && (source.definitions.contains_key(&owner) || source.target_static.contains_key(&owner)) {
+                && !source.selects_original_expression_input_v1(
+                    owner, contract.mode == Mode::StaticBoxMethod, &sums) {
                 return Ok(None);
             }
-            // Preserve the existing Text refusal boundary. New scalar families
-            // select only a complete original cohort, never one convenient formal.
-            if !finite_return && !text_requested && !owned_nominal && ((contract.mode == Mode::StaticBoxMethod
-                && source.is_scalar_only_static_input_v1(owner)) || sums.is_empty() || !sums.iter().all(|sum| sum.finite_input())) { return Ok(None); }
-            let uses = source.original_formal_uses_v1(owner)?;
-            if !finite_return && !text_requested && !owned_nominal && !source.original_finite_forward_input_request_v1(owner)
-                && !uses.scalar_expression_use_requested_v1() { return Ok(None); }
             for (formal, sum) in borrowed.iter().zip(sums) {
                 if !sum.finite_input()
                     && !((nominal_sibling_structure || owned_nominal && formal.takes_declared_object_v1())
