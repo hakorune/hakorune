@@ -1,3 +1,7 @@
-local s1 = 'hello'
-local s2 = 'it\'s working'
-print(s2)
+static box Main {
+    main() {
+        local s1 = 'hello'
+        local s2 = 'it\'s working'
+        print(s2)
+    }
+}

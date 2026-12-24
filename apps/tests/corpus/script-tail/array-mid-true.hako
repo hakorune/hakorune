@@ -1,3 +1,7 @@
-local a = [1]
-true
-30
+static box Main {
+    main() {
+        local a = [1]
+        true
+        return 30
+    }
+}

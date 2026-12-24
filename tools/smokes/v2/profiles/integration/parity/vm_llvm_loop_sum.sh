@@ -8,14 +8,18 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_loop_sum() {
-  local code='local i, sum
-i = 1
-sum = 0
-while i <= 5 {
-  sum = sum + i
-  i = i + 1
-}
-print(sum)'
+  local code='static box Main {
+    main() {
+        local i, sum
+        i = 1
+        sum = 0
+        while i <= 5 {
+          sum = sum + i
+          i = i + 1
+        }
+        print(sum)
+    }
+}'
   check_parity -c "$code" "vm_llvm_loop_sum"
 }
 

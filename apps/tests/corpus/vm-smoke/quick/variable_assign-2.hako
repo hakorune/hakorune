@@ -1,4 +1,8 @@
 
-local name = null
-name = "Nyash"
-print(name)
+static box Main {
+    main() {
+        local name = null
+        name = "Nyash"
+        print(name)
+    }
+}

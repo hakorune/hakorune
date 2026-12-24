@@ -1,2 +1,5 @@
-print("UPPER:hello")
-
+static box Main {
+    main() {
+        print("UPPER:hello")
+    }
+}

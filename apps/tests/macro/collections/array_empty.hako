@@ -1,2 +1,5 @@
-print([])
-
+static box Main {
+    main() {
+        print([])
+    }
+}

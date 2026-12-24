@@ -1,3 +1,7 @@
-local a = [1]
-30
-local b = [2]
+static box Main {
+    main() {
+        local a = [1]
+        30
+        local b = [2]
+    }
+}

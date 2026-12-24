@@ -1,3 +1,7 @@
-local a = [1]
-a.push(2)
-30
+static box Main {
+    main() {
+        local a = [1]
+        a.push(2)
+        return 30
+    }
+}

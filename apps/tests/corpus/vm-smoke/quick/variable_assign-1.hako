@@ -1,4 +1,8 @@
 
-local x = null
-x = 42
-print(x)
+static box Main {
+    main() {
+        local x = null
+        x = 42
+        print(x)
+    }
+}
