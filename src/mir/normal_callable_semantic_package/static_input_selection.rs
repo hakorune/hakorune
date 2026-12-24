@@ -266,6 +266,7 @@ impl OrdinaryNewClaimLedgerV1 {
                             && source.lend_original_input_sums_v1(original.parameters())
                                 .is_some_and(|sums| source.selects_original_expression_input_v1(owner, true, &sums))
                         || text_source || signed_expression || exact_input_text
+                        || self.observes_borrowed_static_return_v1(source, original)
                         || original.is_zeroarg_i64_v1()
                         || original.parameters().iter().any(|formal| formal.takes_declared_object_v1())
                 }
