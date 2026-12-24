@@ -14,9 +14,9 @@ For source ownership and aliasing, see
 - Scope: Block‑scoped. The variable is visible from its declaration to the end of the lexical block.
 - Redeclaration: Writing `local name = ...` inside a nested block creates a new shadowing binding. Same-scope redeclaration (`local name` twice in one lexical scope) is a compile-time error. Writing `name = ...` without `local` updates the nearest existing binding in an enclosing scope.
 - Mutability: Locals are mutable unless a narrower verified capability says
-  otherwise. HomeV1 must separately decide whether reassignment of a
-  handle-bearing local is handle rebinding, Home replacement, or rejected;
-  runtime value kind may not decide it.
+  otherwise. Assigning to a local that holds a Box makes it name the new Box;
+  other names of the old Box do not change ([types.md](types.md),
+  [ADR-003](../../development/adr/adr-003-counted-box-default.md)).
 - Lifetime: The variable binding ends at block end (`}`). A non-owning alias may
   end earlier at its last use. Ownership and object finalization are defined
   separately in `ownership.md` and `lifecycle.md`.
