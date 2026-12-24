@@ -363,6 +363,8 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | 言語の文書の整理 | 言語の文書どうしの食い違いと、引数の決まり | 済: 引数への代入は、呼んだ側の変数を変えない([variables-and-scope.md](../../../../reference/language/variables-and-scope.md#parameters))。残る問い: `weak` の取り出しの失敗が `null` か `Option::None` か |
 | 文書の整理 2 | 入口とガイドの直しと、古い記録の削除(メンテナ OK 2026-12-24) | 済: `docs` 12,339 → 5,535 本。戻す時は `git checkout 24d3a40d4f -- <path>`。残した物: Active と書いた段階 16(1,580 本)、決定の言葉がある 1,274 本(読んで移してから)、手で流す検査が読む約 1,050 本。壊れている道具: `repository_artifact_lifecycle_inventory.py`(`AGENTS.md` が無い) |
 | AC 1 回目 | 配列の中の配列(`ff88f1954d`)。所有の枠の種類 4 | 済: `[[1]]`・`[[]]`・深さ 3・`a.push([2])`・`a.length()`・`a.get(0)` の読み捨て。子の End は 1 回ずつ(valgrind で漏れ 0)。混ざる配列・自分自身・要素の受け取り・`set` は `array-element/...` で断る。番号の表示は無くなった。残り(AC-2): 名前のある配列と定数でない子は前の道のままで、中の End が無い。本体 +874 行 |
+| FP-1 | 呼び出し 0 件の static method の仮引数を、宣言だけから借りた Dynamic と決める(`6f1f914f56`) | 済: 決める所 2 → 1(`declaration_only_entry_v1`)。拒否 → 成功は公開 JSON だけ、成功 → 拒否 0。本体 +62。注釈あり・instance・`Main` の無い file は前のまま。呼び手がある形は、実引数の種類がまだ本文の扱いを変えるので、FP-1b で揃える。引数の表 112 本のうち通る物は 22 |
+| 締め 55 | TR・FM・AC・FP-1 を束 54 の候補 `a379a01895` と比較(候補 `6f1f914f56`) | 済: 止まる差 0。成功 → 拒否は A13 と入れ子の配列の公開 JSON だけ。lib の赤 54 は同じ、dev gate 67/67、`--verify` の新しい違反 0。旧い Script の状態 250 → 228(全部が宣言だけの file)。static-v2 は 18 → 10: 宣言だけの file 6、`local x = null` の後に別の種類を入れる形 3、`StringBox` の `length()` 1 |
 | PR-2-6a-1 | reader が v3 の宣言の表・handle と string の型・`field_set` を読む(Astra `pr26` §1・§2) | 済(`f24f0fd300`): 版を読む所 2→1(`VersionV1`、v3 は種の権限なし)、宣言の表 `ObjectTable`、handle の綴りの解析を plugin と共有。`field_set` は受け手の箱・i64・借りた受け手・Fault 辺を照合。非空の検査は版の入口 1 か所(v3 統一に備える)。正例と負例 28 件。既存の文書・種・全部の段は差 0。writer は不変。本体 +388 |
 | PR-2-6b-1 | reader が v3 の `new_box`・`birth_call`・`home_release`・`reclaim_unpublished` を読み、閉じた箱の入口で既存の Home の走査に渡す(Astra `pr26` §3・§4) | 済(`a1e6cc6fb8`): 所有の walk 1→1、閉じた入口 1→1(配列と箱の 2 条件、`ClosedBoxRootV1`)、「閉じているか」の判断 2→1(`is_closed`)。初期の公開は空で、Birth の正常の辺だけが公開に進める。Fault の極性に箱の取得を足す。v3 の op を読む所は `box_operation.rs` 1 つ。z09 の正例、負例 17 件(監査で 3 件足して拒否を確認)。既存の文書・種・全部の段は差 0。writer は不変。本体 +244 |
 | PR-2-6a-2 | writer が箱の欄を書く公開の module を v3 で書き、保存バイトを source 無しで読み直す(Astra `pr26` §5、`pr26a2`) | 済(`3ccf28d4fd`): 選択 1→1(読み手 公開・内部・互換を渡す。旧 OBJ・selected EXE は内部)、版は `TransportV1::version`。宣言の表・v3 の綴りの持ち主 0→1。carrier は宣言と一致する暗黙の受け手だけ i64 を許し、照合した列を閉じた入口へ。整数は定数と裏付けのある引数だけ。v3 の関数 metadata は 3 キー、表せない契約は `contract-outside-profile`。報告用の箱 1 本が成功、5 本は拒否の名前だけ変化、他は差 0。本体 +440 |
@@ -578,7 +580,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | 順 | 回 | やる事 | 詳しく |
 |---|---|---|---|
 | 1 | FP | 仮引数を、宣言から 1 回だけ「借りた Dynamic」と決める(5〜6 回) | [FP](#残りの詳細) |
-| 2 | RV-2 | static-v2 を消す(FM と AC の 1 回目の後なら、FP の前でもよい) | [RV](#残りの詳細) |
+| 2 | RV-2 | static-v2 を消す。先に、残る 10 本を移す: `Main` の 4 本(`local x = null` の後の代入、`StringBox` の `length()`)と、宣言だけの file 6 本(RV-3 と同じ仕事) | [RV](#残りの詳細) |
 | 3 | RV-3・4 | 宣言だけの file を普通の Unit の終わりにして、旧い Script の状態と compat-process を消す | [RV](#残りの詳細) |
 | 4 | RV-5 | Resolve を通らない入口を閉じる | [RV](#残りの詳細) |
 | 5 | AC-2・RB | 代入の位置の配列に、作る場所と持ち主を与える: `a = ["q"]`、`a = null`、`a.set(0, [2])`、名前のある配列・定数でない子(`[b]`、`[[x]]`)を入れる形、`local c = a.get(0)`、`a.get(0).get(0)`(2〜3 回) | [残った形](#残りの詳細) |
