@@ -95,15 +95,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    entry_home_loans: &crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
     instance_constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
-    local_candidates: &BTreeMap<
-        u32,
-        Result<
-            Vec<super::super::super::candidate::OrdinaryNewCandidate>,
-            super::super::super::OrdinaryNewCoSealIssueV1,
-        >,
-    >,
     callable_result_classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
     calls: BTreeMap<OwnedExprSiteV1, &LexicalInstanceCallSourceTargetV1>,
     static_claims: Option<&crate::mir::normal_callable_semantic_package::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1>,

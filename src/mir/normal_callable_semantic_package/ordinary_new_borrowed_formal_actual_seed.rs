@@ -154,44 +154,6 @@ impl OriginalFormalActualSeedV1 {
     }
 }
 
-fn method_result_source_object_v1(
-    representation: Option<
-        crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1,
-    >,
-) -> FormalActualSeedV1 {
-    match representation {
-        Some(crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1::ExactNominalBox { box_name, nullable: false }) => {
-            FormalActualSeedV1::Class(box_name.into())
-        }
-        _ => FormalActualSeedV1::Conflict,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn source_object_projection_requires_an_exact_nominal_method_result() {
-        use crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1 as Representation;
-
-        assert!(matches!(
-            method_result_source_object_v1(Some(Representation::ExactNominalBox { nullable: false,
-                box_name: "TreeNode".into(),
-            })),
-            FormalActualSeedV1::Class(class) if class.as_ref() == "TreeNode"
-        ));
-        assert!(matches!(
-            method_result_source_object_v1(Some(Representation::ExactI64)),
-            FormalActualSeedV1::Conflict
-        ));
-        assert!(matches!(
-            method_result_source_object_v1(None),
-            FormalActualSeedV1::Conflict
-        ));
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 pub(super) fn classify_original_actual_seed_in_scope(
     input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
