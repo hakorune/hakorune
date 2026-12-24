@@ -20,6 +20,7 @@ exports::fault::checked_array::tests::checked_array_malformed_inputs_preserve_ou
 exports::fault::checked_array::tests::checked_array_payloads_keep_bool_f64_and_integer_distinct
 exports::fault::checked_array::tests::checked_array_release_retires_the_published_host_residence
 exports::fault::checked_array::tests::checked_array_seven_wire_tags_adopt_and_preserve_exact_rejections
+exports::fault::checked_array::tests::checked_counted_array_slots_end_each_moved_share_exactly_once
 exports::fault::checked_array::tests::checked_dynamic_array_append_preserves_value_kind_and_caller_end
 exports::fault::checked_array::tests::checked_owned_array_wire_commits_borrows_and_ends_outside_registry_lock
 exports::fault::checked_array::tests::checked_text_array_copies_concat_and_substring_before_ending_their_leases
