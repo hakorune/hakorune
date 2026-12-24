@@ -620,6 +620,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | VR-2b-2 | 局所の handle の別名。Resolve で持ち分と使う区間を扱う回で再開する(上の表の VR-2b-2) |
 | C-1 | `.hako` の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする |
 | DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の、利用者向けの早見表(docs だけ。中の決まりは [option.md](../../../../reference/language/option.md)) |
+| KL-1 | kernel の番号の表の読みの鍵を、二重に取る所を無くす。`string_classify.rs:124` の `with_array_store_str_source` が鍵を持ったまま配列へ書き、中でもう 1 回取る。別の thread の書きが間に入ると互いに待って止まる。thread が 1 本の program では起きない(kernel の test を並列で流して見つけた、2026-12-24) |
 | CI | PR の CI の赤を直す(Windows の C harness と macOS の build。2026-12-23 の PR でも赤) |
 
 #### 種の後
