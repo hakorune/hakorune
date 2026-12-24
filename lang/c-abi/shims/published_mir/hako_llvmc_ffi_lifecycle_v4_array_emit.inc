@@ -60,7 +60,8 @@ static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in,
           if (map && !nullable && lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1)) {
             needed = 1; break;
           }
-          if (lv4_owned_array_kind(op) && hako_physical_counted_map_target(op) == map &&
+          if (lv4_owned_array_kind(op) && hako_physical_counted_target(op) != HAKO_COUNTED_ARRAY &&
+              hako_physical_counted_map_target(op) == map &&
               (map || lv4_u(op, "object_id") == object) &&
               (unsigned)yyjson_get_bool(yyjson_obj_get(op, "nullable")) == nullable) {
             needed = 1; break;
@@ -84,6 +85,15 @@ static void lv4_owned_array_globals(FILE* f, const hako_lv4_input* in,
   }
 }
 
+/* Child Array slots: each slot owns one share of a counted Array box, whose
+ * layout {count, handle, End} is its identity. */
+static void lv4_nested_array_global(FILE* f, const hako_lv4_input* in) {
+  if (!in->counted_array) return;
+  fprintf(f, "@hako_array_owned_array_0 = private constant { i32, i32, i64, ptr } "
+      "{ i32 %u, i32 0, i64 %llu, ptr @hako_lifecycle_end_array }, align 8\n",
+      NYRT_ARRAY_OWNED_PROFILE_COUNTED_ARRAY_V1, (unsigned long long)24 << 32 | 8);
+}
+
 static void lv4_carrier_array_globals(FILE* f, const hako_lv4_input* in) {
   int needed = 0;
   for (size_t fi = 0; fi < in->index_count && !needed; fi++) {
@@ -105,14 +115,17 @@ static void lv4_carrier_array_globals(FILE* f, const hako_lv4_input* in) {
 /* The caller already emitted the common status/result prefix and owns the
  * sole Normal/Fault switch, including InvalidContract's unrecoverable edge. */
 static void lv4_owned_array_emit_call(FILE* f, yyjson_val* op,
-    uint32_t block, unsigned long long site) {
+    uint32_t block, unsigned long long site, const char* array_handle) {
   const char* kind = lv4_is(op, "kind", "array_owned_claim") ? "claim" :
       lv4_is(op, "kind", "array_owned_append") ? "append" :
       lv4_is(op, "kind", "array_owned_get") ? "get" : "end";
   unsigned nullable = yyjson_is_true(yyjson_obj_get(op, "nullable"));
-  fprintf(f, "@\"nyash.array.checked_owned_%s_v1\"(ptr %%frame, i64 %llu, i64 %%v%u, ptr @hako_array_owned_",
-      kind, site, lv4_u(op, "array"));
-  if (hako_physical_counted_map_target(op)) fprintf(f, "map_%u", nullable);
+  char array[64];
+  snprintf(array, sizeof(array), "%%v%u", lv4_u(op, "array"));
+  fprintf(f, "@\"nyash.array.checked_owned_%s_v1\"(ptr %%frame, i64 %llu, i64 %s, ptr @hako_array_owned_",
+      kind, site, array_handle ? array_handle : array);
+  if (array_handle) fprintf(f, "array_%u", nullable);
+  else if (hako_physical_counted_map_target(op)) fprintf(f, "map_%u", nullable);
   else fprintf(f, "%u_%u", lv4_u(op, "object_id"), nullable);
   if (lv4_is(op, "kind", "array_owned_append"))
     fprintf(f, ", i64 %%v%u", lv4_u(op, "value"));
@@ -136,6 +149,7 @@ static void lv4_array_primitive_emit_call(FILE* f, yyjson_val* op, uint32_t b,
       [LV4_ARRAY_END_EMPTY] = "@\"nyash.array.checked_empty_end_v1\"",
       [LV4_ARRAY_END_TEXT] = "@\"nyash.array.checked_text_end_v1\"",
       [LV4_ARRAY_END_MIXED] = "@hako_array_end_mixed",
+      [LV4_ARRAY_END_NESTED] = "@hako_array_end_nested",
     };
     fprintf(f, "@hako_direct_new_array(ptr %%frame, i64 %llu, ptr %%new%u, ptr %s)\n", site, b, end_symbols[end]);
   } else if (lv4_is(op, "kind", "array_new")) {

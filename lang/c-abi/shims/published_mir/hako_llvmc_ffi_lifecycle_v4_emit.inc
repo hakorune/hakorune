@@ -646,13 +646,15 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
           lv4_object_residence(in, lv4_u(op, "object_id"), lv4_u(op, "field_ordinal")) &&
           !lv4_emit_object_residence_outcome(f, in, fn, op, b)) return 0;
       char array_handle[64];
-      if (lv4_is(op, "kind", "array_append") || lv4_is(op, "kind", "array_indexed_write"))
+      if (lv4_is(op, "kind", "array_append") || lv4_is(op, "kind", "array_indexed_write") ||
+          (lv4_owned_array_kind(op) && hako_physical_counted_target(op) == HAKO_COUNTED_ARRAY))
         lv4_emit_array_handle(f, in, fi, lv4_u(op, "array"), b, yyjson_arr_size(rows), array_handle);
       fprintf(f, "  %%status%u = call i32 ", b);
       if (lv4_shared_kind(op)) {
         lv4_shared_emit_call(f, op, b, site);
       } else if (lv4_owned_array_kind(op)) {
-        lv4_owned_array_emit_call(f, op, b, site);
+        lv4_owned_array_emit_call(f, op, b, site,
+            hako_physical_counted_target(op) == HAKO_COUNTED_ARRAY ? array_handle : NULL);
       } else if (lv4_carrier_array_kind(op)) {
         lv4_carrier_array_emit_call(f, op, site);
       } else if (lv4_is(op, "kind", "script_arguments_new")) {
@@ -824,6 +826,7 @@ static int lv4_emit(FILE* f, const hako_lv4_input* in,
   lv4_map_declarations(f, in);
   lv4_map_storage_globals(f, in);
   lv4_owned_array_globals(f, in, abi);
+  lv4_nested_array_global(f, in);
   lv4_shared_globals(f, in);
   lv4_carrier_array_globals(f, in);
   lv4_object_layout_globals(f, in);

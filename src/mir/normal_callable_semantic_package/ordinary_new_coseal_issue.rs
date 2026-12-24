@@ -399,7 +399,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                             completed_static: Some(&completed_static),
                             ..named_array_result_sources
                         },
-                    )
+                    ).map_err(OrdinaryNewCoSealIssueV1::ArrayElement)?
                 } else {
                     (Vec::new(), false)
                 };

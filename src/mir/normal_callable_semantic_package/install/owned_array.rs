@@ -59,6 +59,9 @@ impl PreparedOwnedArrayConstructionV1 {
             ArrayConstructionAuthorityV1::Named(source) if source.owns_counted_maps_v1() => {
                 crate::mir::instruction::OwnedArraySlotDescriptorV1::counted_map(false)
             }
+            ArrayConstructionAuthorityV1::Named(source) if source.owns_counted_arrays_v1() => {
+                crate::mir::instruction::OwnedArraySlotDescriptorV1::counted_array(false)
+            }
             ArrayConstructionAuthorityV1::Named(_) => {
                 unreachable!("dynamic-profile Array has no object descriptor")
             }
@@ -70,7 +73,8 @@ impl PreparedOwnedArrayConstructionV1 {
         &self.relation
     }
     pub(crate) fn uses_owned_slots_v1(&self) -> bool {
-        self.typed_recipe().is_some() || self.named_holder_source().is_some_and(|source| source.owns_counted_maps_v1())
+        self.typed_recipe().is_some() || self.named_holder_source().is_some_and(|source|
+            source.owns_counted_maps_v1() || source.owns_counted_arrays_v1())
     }
     pub(in crate::mir::normal_callable_semantic_package) fn typed_recipe(
         &self,
@@ -115,6 +119,11 @@ impl PreparedOwnedArrayConstructionV1 {
 
     pub(crate) fn literal_static_text_v1(&self, index: usize) -> Option<&str> {
         self.named_holder_source().and_then(|holder| holder.literal_static_text_v1(index))
+    }
+
+    /// The child literals of an Array literal acquisition which owns them.
+    pub(crate) fn literal_child_elements_v1(&self) -> Option<Vec<crate::mir::resolved_semantics::ArrayLiteralElementV1>> {
+        self.named_holder_source().and_then(|holder| holder.literal_child_elements_v1())
     }
 
     pub(crate) fn for_holder_v1(
@@ -364,10 +373,17 @@ impl OwnedArrayAppendSourceLoanV1 {
             OwnedArrayAppendAuthorityV1::Observed { holder, .. } => holder.binding(),
         }
     }
+    /// The fresh child literal this Push moves into its slot.
+    pub(crate) fn child_literal_v1(&self) -> Option<&std::rc::Rc<crate::mir::resolved_semantics::ArrayLiteralV1>> {
+        self.observed_holder_v1()?.child_literal_v1(self.site.site())
+    }
+
     pub(crate) fn descriptor(
         &self,
     ) -> Option<crate::mir::instruction::OwnedArraySlotDescriptorV1> {
-        if self.counted_support_v1().is_some() {
+        if self.child_literal_v1().is_some() {
+            Some(crate::mir::instruction::OwnedArraySlotDescriptorV1::counted_array(false))
+        } else if self.counted_support_v1().is_some() {
             Some(crate::mir::instruction::OwnedArraySlotDescriptorV1::counted_map(false))
         } else {
             self.typed_recipe().map(|recipe| recipe.slot_descriptor_v1())
@@ -460,6 +476,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
                 || source.append_candidate(&call).as_ref() != Some(&candidate)
                 || source.write_row_v1(&call).and_then(|row| row.index()).is_some() != index_evaluation.is_some()
                 || !(source.owns_plain_values_v1() && value_evaluation.is_some()
+                    || source.owns_counted_arrays_v1() && source.child_literal_v1(call.site()).is_some()
                     || source.owns_counted_maps_v1() && matches!(&counted_support, Some(support)
                         if source.append_map_binding_v1(&call) == Some(support.binding())
                             && prior_homes.contains(support)))

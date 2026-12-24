@@ -1,0 +1,153 @@
+//! Arrays inside arrays: on every path of the lowered function, including each
+//! allocation and write Fault, every Array gets exactly one End. A share ends
+//! by its own release, or moves into a holder slot whose End owns it.
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use crate::mir::instruction::{
+    CountedBoxInvokeOperation as Counted, InvokeOperation, OwnedArrayInvokeOperation as Array,
+};
+use crate::mir::{
+    BasicBlockId, MirCompileResult, MirCompiler, MirFunction, MirInstruction as I,
+    NormalCompileRequestV1, ValueId,
+};
+
+fn compile(body: &str) -> Result<MirCompileResult, String> {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
+        &format!("static box Main {{ main() {{ {body} }} }}"),
+        Default::default(),
+    );
+    MirCompiler::with_options(false)
+        .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
+            source, Some("nested.hako"), HashMap::new()))
+        .map_err(|issue| format!("{issue:?}"))
+}
+
+#[derive(Default)]
+struct Seen {
+    allocations: usize,
+    moves: usize,
+}
+
+/// Walk every path from the entry, holding the set of unmoved shares.
+fn walk(function: &MirFunction) -> Result<Seen, String> {
+    let mut seen = Seen::default();
+    let copies: BTreeMap<ValueId, ValueId> = function.blocks.values()
+        .flat_map(|block| &block.instructions)
+        .filter_map(|row| match row { I::Copy { dst, src } => Some((*dst, *src)), _ => None })
+        .collect();
+    let root = |mut value: ValueId| { while let Some(next) = copies.get(&value) { value = *next; } value };
+    let arrays: BTreeSet<BasicBlockId> = function.blocks.iter().filter_map(|(id, block)| matches!(
+        block.terminator, Some(I::Invoke { operation: InvokeOperation::IntrinsicArrayNew { .. }, .. })
+    ).then_some(*id)).collect();
+    seen.allocations = arrays.len();
+    let mut pending = vec![(function.entry_block, BTreeSet::<ValueId>::new())];
+    let mut visited = BTreeSet::new();
+    while let Some((id, mut live)) = pending.pop() {
+        if !visited.insert((id, live.clone())) { continue; }
+        let block = &function.blocks[&id];
+        for row in &block.instructions {
+            if let I::InvokeNormalResult { invoke_block, dst } = row {
+                if arrays.contains(invoke_block) { live.insert(*dst); }
+            }
+        }
+        match block.terminator.as_ref().ok_or("no terminator")? {
+            I::Invoke { operation, normal_landing, fault_landing, .. } => {
+                let (mut normal, mut fault) = (live.clone(), live.clone());
+                match operation {
+                    InvokeOperation::CountedBox(Counted::Release { value, .. }) => {
+                        // A release consumes its share on both edges.
+                        let value = root(*value);
+                        if !live.contains(&value) { return Err(format!("double End of {value:?}")); }
+                        normal.remove(&value);
+                        fault.remove(&value);
+                    }
+                    InvokeOperation::OwnedArray(Array::Append { array, candidate, .. }) => {
+                        // Only Normal moves the child into its holder.
+                        let (array, child) = (root(*array), root(*candidate));
+                        if array == child || !live.contains(&array) || !normal.remove(&child) {
+                            return Err(format!("moved a share which is not held: {child:?}"));
+                        }
+                        seen.moves += 1;
+                    }
+                    _ => {}
+                }
+                pending.push((*normal_landing, normal));
+                pending.push((*fault_landing, fault));
+            }
+            I::Jump { target, .. } => pending.push((*target, live)),
+            I::Branch { then_bb, else_bb, .. } => {
+                pending.push((*then_bb, live.clone()));
+                pending.push((*else_bb, live));
+            }
+            I::Return { .. } | I::ReturnFault { .. } => {
+                if !live.is_empty() { return Err(format!("leak at {id:?}: {live:?}")); }
+            }
+            other => return Err(format!("unexpected terminator {other:?}")),
+        }
+    }
+    Ok(seen)
+}
+
+fn main_function(result: &MirCompileResult) -> &MirFunction {
+    result.module.functions.values().find(|function| function.signature.name == "main").expect("main")
+}
+
+#[test]
+fn every_child_array_gets_exactly_one_end_on_every_path() {
+    for (body, allocations, children) in [
+        ("local a = [[1]]", 2, 1),
+        ("local a = [[1], [2]] print(a.length())", 3, 2),
+        ("local a = [[]]", 2, 1),
+        (r#"local a = [[["x", "y"], [true]], [[1.5], [null]]]"#, 7, 6),
+        ("local a = [] a.push([2]) a.push([[3]])", 4, 3),
+        ("local a = [[1]] a.push([2]) a.get(0) print(a.length())", 3, 2),
+        ("local a = [[1]] local b = [[2]] b.push([[3]]) print(a.length() + b.length())", 6, 4),
+        (r#"local m = [1] local a = [["s"]] a.push([]) m.push(2)"#, 4, 2),
+    ] {
+        let result = compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+        let seen = walk(main_function(&result)).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+        assert_eq!(seen.allocations, allocations, "{body}");
+        assert!(seen.moves >= children, "{body}: {} moves", seen.moves);
+    }
+}
+
+#[test]
+fn the_walk_sees_a_missing_and_a_repeated_child_end() {
+    let result = compile("local a = [[1]]").expect("nested literal");
+    let function = main_function(&result);
+    let release = *function.blocks.iter().find(|(_, block)| matches!(block.terminator,
+        Some(I::Invoke { operation: InvokeOperation::CountedBox(Counted::Release { .. }), .. })
+    )).expect("release").0;
+    let mut missing = function.clone();
+    let Some(I::Invoke { normal_landing, .. }) = missing.blocks[&release].terminator.clone() else { unreachable!() };
+    missing.blocks.get_mut(&release).unwrap().terminator =
+        Some(I::Jump { target: normal_landing, edge_args: None });
+    assert!(walk(&missing).err().is_some_and(|issue| issue.starts_with("leak")));
+    let mut repeated = function.clone();
+    let mut again = repeated.blocks[&release].terminator.clone().unwrap();
+    let Some(I::Invoke { normal_landing, .. }) = repeated.blocks[&release].terminator.clone() else { unreachable!() };
+    if let I::Invoke { normal_landing: next, .. } = &mut again { *next = normal_landing; }
+    repeated.blocks.get_mut(&normal_landing).unwrap().terminator = Some(again);
+    assert!(walk(&repeated).err().is_some_and(|issue| issue.starts_with("double End")));
+}
+
+#[test]
+fn array_element_uses_of_a_later_round_are_refused_by_name() {
+    for (body, name) in [
+        ("local a = [1, [2]]", "mixed-kinds"),
+        ("local a = [[1]] a.push(2)", "mixed-kinds"),
+        ("local a = [1] a.push([2])", "mixed-kinds"),
+        ("local a = [[1]] a.push(a)", "self-append"),
+        ("local b = [1] local a = [b]", "named-array"),
+        ("local b = [1] local a = [[2]] a.push(b)", "named-array"),
+        ("local a = [[1]] local c = a.get(0)", "element-read-unbuilt"),
+        ("local a = [[1]] print(a.get(0))", "element-read-unbuilt"),
+        ("local a = [[1]] a.set(0, [2])", "indexed-write-unbuilt"),
+        ("local x = 1 local a = [[x]]", "child-element-not-constant"),
+        ("local a = [[1]] print(a)", "holder-use"),
+    ] {
+        let issue = compile(body).err().unwrap_or_else(|| panic!("accepted: {body}"));
+        assert!(issue.contains(&format!("[array-element/{name}]")), "{body}: {issue}");
+    }
+}

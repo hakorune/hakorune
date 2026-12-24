@@ -163,9 +163,26 @@ static int lv4_slot_borrow_readable(const hako_lv4_input* in,
           lv4_u(op, "object_id"), lv4_u(op, "field_ordinal"), 0, LV4_FIELD_BORROW_SLOT);
 }
 
+/* A counted Array keeps its share state; only the child's share moves. */
+static int lv4_counted_array_slot_step(hako_lv4_function_index* fn,
+    yyjson_val* op, int faulted, hako_lv4_state* state, hako_lv4_state* normal) {
+  hako_lv4_value* holder = lv4_index_value(fn, lv4_u(op, "array"));
+  if (faulted || !lv4_counted_class(holder, 0, 0, HAKO_COUNTED_ARRAY) ||
+      holder->array_end != LV4_ARRAY_END_NESTED || state[holder->origin] != LV4_LIVE) return 0;
+  if (lv4_is(op, "kind", "array_owned_claim")) return 1;
+  hako_lv4_value* child = lv4_index_value(fn, lv4_u(op, "value"));
+  if (!lv4_is(op, "kind", "array_owned_append") ||
+      !lv4_counted_class(child, 0, 0, HAKO_COUNTED_ARRAY) ||
+      child->origin == holder->origin || state[child->origin] != LV4_LIVE) return 0;
+  normal[child->origin] = 0;
+  return 1;
+}
+
 static int lv4_owned_array_step(const hako_lv4_input* in,
     hako_lv4_function_index* fn, yyjson_val* op, int faulted,
     hako_lv4_state* state, hako_lv4_state* normal, size_t bi) {
+  if (hako_physical_counted_target(op) == HAKO_COUNTED_ARRAY)
+    return lv4_counted_array_slot_step(fn, op, faulted, state, normal);
   hako_lv4_value* holder = lv4_owned_array_root(fn, lv4_u(op, "array"));
   yyjson_val* claim = holder ? lv4_owned_array_claim(fn, holder) : NULL;
   int map = hako_physical_counted_map_target(op);

@@ -239,7 +239,9 @@ pub(super) fn observe_append<E>(
         }
     }
     let value_ordinal = u32::from(index.is_some());
-    let value_evaluation = if source.owns_plain_values_v1() && unavailable.is_none() {
+    // A fresh child Array is its own construction; it has no value to evaluate.
+    let plain_value = source.owns_plain_values_v1() && source.child_literal_v1(call.site()).is_none();
+    let value_evaluation = if plain_value && unavailable.is_none() {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         let evaluation = match write.value_plan(input, value_ordinal) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
@@ -276,7 +278,7 @@ pub(super) fn observe_append<E>(
     } else {
         None
     };
-    if source.owns_plain_values_v1() && value_evaluation.is_none() {
+    if plain_value && value_evaluation.is_none() {
         unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(
             statement.site().clone(),
         ));

@@ -261,7 +261,7 @@ impl ports::SourceLoopScanSummaryV1 {
                         }
                         if counted_support.as_ref().map(|home| home.binding()) != source.append_map_binding_v1(call)
                             || counted_support.as_ref().is_some_and(|home| !prior_homes.contains(home))
-                            || value_evaluation.is_some() != source.owns_plain_values_v1()
+                            || value_evaluation.is_some() != (source.owns_plain_values_v1() && source.child_literal_v1(call.site()).is_none())
                             || value_evaluation.as_ref().is_some_and(|evaluation| {
                                 !matches!(evaluation.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                                     statement, call: checked, ordinal: 0,

@@ -594,6 +594,31 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         )
     }
 
+    fn emit_owned_array_literal_children(
+        &mut self,
+        builder: &mut crate::mir::MirBuilder,
+        site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+        array: crate::mir::ValueId,
+        children: &[crate::mir::resolved_semantics::ArrayLiteralElementV1],
+    ) -> Result<(), String> {
+        let mut state = self
+            .source_ledger.callable()
+            .expect("checked callable state")
+            .borrow_mut();
+        let owner = state.owner();
+        crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_literal_children(
+            builder,
+            owner,
+            &mut *state,
+            self.ordinary_new_claim_ledger
+                .as_ref()
+                .expect("checked ledger"),
+            site,
+            array,
+            children,
+        )
+    }
+
     fn emit_owned_array_literal_append(
         &mut self,
         builder: &mut crate::mir::MirBuilder,

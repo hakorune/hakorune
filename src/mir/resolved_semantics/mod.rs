@@ -37,6 +37,7 @@ pub(crate) use named_array_append_only_source::{
     NamedArrayAppendOnlySourceIssueV1, NamedArrayAppendOnlySourceV1,
     NamedArrayEmptyTransferSourceV1,
 };
+pub(crate) use named_array_append_only_source::{ArrayLiteralElementV1, ArrayLiteralV1};
 pub(in crate::mir) use named_array_append_only_source::named_array_call_write_kind_v1;
 #[cfg(test)]
 pub(crate) use named_array_append_only_source::NamedArrayHolderUseV1;

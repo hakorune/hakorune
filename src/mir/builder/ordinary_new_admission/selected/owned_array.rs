@@ -1,6 +1,6 @@
 //! Physical construction of the exact source-owned Array holder.
 use super::*;
-use crate::mir::instruction::OwnedArrayInvokeOperation as Array;
+use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
 use crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstructionV1;
 
 pub(in crate::mir::builder) fn emit_construction(
@@ -36,7 +36,13 @@ pub(in crate::mir::builder) fn emit_construction(
     )?
     .0
     .ok_or_else(|| freeze("owned-array-allocation-result"))?;
-    if !plain {
+    if let Some(descriptor) = descriptor.filter(|_| plain) {
+        // A counted holder of child Arrays ends by its share on every edge.
+        let release = release_first(array, &ledger.owned_array_construction_unwind(&site)?);
+        let claim_fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(release), &mut bindings)?;
+        let claim = InvokeOperation::OwnedArray(Array::Claim { array, descriptor });
+        super::invoke_operation::emit(builder, frame, claim, claim_fault, &mut bindings)?;
+    } else if !plain {
         // A failed Claim has no owned-slot state. Release only its acquired outer
         // storage, then unwind the original prior Homes in source-issued order.
         let claim_fault = builder.next_block_id();
@@ -119,6 +125,111 @@ pub(in crate::mir::builder) fn emit_literal_append(
     };
     super::invoke_operation::emit(builder, frame, operation, fault, &mut bindings)?;
     ledger.record_owned_array_construction(site, array, bindings)
+}
+
+/// The child literals of an Array literal acquisition: each is built as a fresh
+/// Array and its one share moves into the holder's next slot.
+pub(in crate::mir::builder) fn emit_literal_children(
+    builder: &mut MirBuilder,
+    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    frame_port: &mut impl RootExitFramePortV1,
+    ledger: &OrdinaryNewClaimLedgerV1,
+    site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+    array: ValueId,
+    children: &[crate::mir::resolved_semantics::ArrayLiteralElementV1],
+) -> Result<(), String> {
+    if owner != site.owner() {
+        return Err(freeze("owned-array-owner-drift"));
+    }
+    let release = release_first(array, &ledger.owned_array_construction_unwind(site)?);
+    let frame = frame_port.materialize(builder)?;
+    let mut bindings = Vec::new();
+    emit_elements(builder, frame, children, array, &release, &mut bindings)?;
+    ledger.record_owned_array_construction(site, array, bindings)
+}
+
+/// A fresh literal Array built where the builder stands. `outer` is owed while
+/// it does not exist; on Normal the caller holds its one share.
+fn emit_fresh_array(
+    builder: &mut MirBuilder,
+    frame: ValueId,
+    literal: &crate::mir::resolved_semantics::ArrayLiteralV1,
+    outer: &[HomeCleanupActionV1],
+    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<ValueId, String> {
+    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(outer.to_vec()), bindings)?;
+    let allocation = InvokeOperation::IntrinsicArrayNew { placement: crate::mir::instruction::MapPlacementV1::DirectCounted };
+    let array = super::invoke_operation::emit(builder, frame, allocation, fault, bindings)?
+        .0
+        .ok_or_else(|| freeze("array-child/allocation-result"))?;
+    builder.function_state.type_ctx.value_types.insert(array, MirType::Box("ArrayBox".into()));
+    let release = release_first(array, outer);
+    if literal.holds_arrays() {
+        let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(release.clone()), bindings)?;
+        let claim = InvokeOperation::OwnedArray(Array::Claim {
+            array, descriptor: OwnedArraySlotDescriptorV1::counted_array(false),
+        });
+        super::invoke_operation::emit(builder, frame, claim, fault, bindings)?;
+    }
+    emit_elements(builder, frame, literal.elements(), array, &release, bindings)?;
+    Ok(array)
+}
+
+/// Fill the fresh Array in source order; `release` ends it and what it holds.
+fn emit_elements(
+    builder: &mut MirBuilder,
+    frame: ValueId,
+    elements: &[crate::mir::resolved_semantics::ArrayLiteralElementV1],
+    array: ValueId,
+    release: &[HomeCleanupActionV1],
+    bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<(), String> {
+    use crate::mir::builder::emission::constant;
+    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+    use crate::mir::resolved_semantics::{ArrayLiteralElementV1 as Element, ResolvedLiteralSourceV1 as Literal};
+    for element in elements {
+        let (operation, unwind) = match element {
+            Element::Array(child) => {
+                let candidate = emit_fresh_array(builder, frame, child, release, bindings)?;
+                let descriptor = OwnedArraySlotDescriptorV1::counted_array(false);
+                (slot_append(array, candidate, descriptor), release_first(candidate, release))
+            }
+            Element::Constant(literal) => {
+                let value = match literal {
+                    Literal::Integer(value) => Value::Scalar(
+                        constant::emit_integer_recorded(builder, *value)?.into_recorded_value(bindings)),
+                    Literal::Float(bits) => Value::F64(
+                        constant::emit_float_recorded(builder, f64::from_bits(*bits))?.into_recorded_value(bindings)),
+                    Literal::Bool(value) => Value::Bool(
+                        constant::emit_bool_recorded(builder, *value)?.into_recorded_value(bindings)),
+                    Literal::Null => Value::Null(
+                        constant::emit_null_recorded(builder)?.into_recorded_value(bindings)),
+                    Literal::String(text) => Value::Text(StringInvokeOperand::StaticText { utf8: text.to_string() }),
+                    _ => return Err(freeze("array-child/constant-source")),
+                };
+                (InvokeOperation::ArrayElementWrite {
+                    site_id: builder.next_array_write_site_id(),
+                    kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
+                    producer: crate::mir::ArrayWriteProducerKind::Literal,
+                    receiver: array,
+                    index: None,
+                    value,
+                }, release.to_vec())
+            }
+        };
+        let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), bindings)?;
+        super::invoke_operation::emit(builder, frame, operation, fault, bindings)?;
+    }
+    Ok(())
+}
+
+/// The one constructor of a slot transfer.
+fn slot_append(array: ValueId, candidate: ValueId, descriptor: OwnedArraySlotDescriptorV1) -> InvokeOperation {
+    InvokeOperation::OwnedArray(Array::Append { array, candidate, descriptor })
+}
+
+fn release_first(array: ValueId, rest: &[HomeCleanupActionV1]) -> Vec<HomeCleanupActionV1> {
+    crate::mir::normal_callable_semantic_package::release_array_first_v1(array, rest)
 }
 
 /// Materialize the original read as part of its enclosing argument packet.
@@ -315,7 +426,8 @@ pub(in crate::mir::builder) fn emit_append(
             source.holder(),
         )
         .map_err(|issue| issue.to_string())?;
-    if (source.null_candidate() || source.counted_support_v1().is_some()) == candidate_row.is_some() {
+    let child = source.child_literal_v1().cloned();
+    if (source.null_candidate() || source.counted_support_v1().is_some() || child.is_some()) == candidate_row.is_some() {
         return Err(freeze("array-append/candidate-source-kind"));
     }
     let mut bindings = Vec::new();
@@ -342,6 +454,16 @@ pub(in crate::mir::builder) fn emit_append(
             CountedBoxTargetV1::Map, value, false,
         ));
         (Candidate::RetainedMap { read, copy, retain }, value, vec![release.into()])
+    } else if let Some(literal) = child {
+        let frame = state.borrow_fault_frame(builder)?;
+        bindings.push(fault_frame_binding(builder, state, frame)?);
+        let homes = ledger.owned_array_append_unwind_v1(&source)?;
+        let value = emit_fresh_array(builder, frame, &literal, &homes, &mut bindings)?;
+        let release = release_first(value, &[]);
+        let entry = bindings.iter().find(|(_, row)| matches!(row, MirInstruction::Invoke {
+            operation: InvokeOperation::IntrinsicArrayNew { .. }, ..
+        })).cloned().ok_or_else(|| freeze("array-child/allocation-missing"))?;
+        (Candidate::Fresh(entry), value, release)
     } else if source.null_candidate() {
         let block = builder
             .function_state
@@ -377,13 +499,10 @@ pub(in crate::mir::builder) fn emit_append(
         .collect();
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
     let mut append = Vec::new();
-    let operation = InvokeOperation::OwnedArray(Array::Append {
-        array,
-        descriptor: source
-            .descriptor()
-            .ok_or_else(|| freeze("array-append/typed-descriptor-missing"))?,
-        candidate: value,
-    });
+    let descriptor = source
+        .descriptor()
+        .ok_or_else(|| freeze("array-append/typed-descriptor-missing"))?;
+    let operation = slot_append(array, value, descriptor);
     let (result, projection) = super::invoke_operation::emit(
         builder,
         frame,
@@ -428,3 +547,7 @@ pub(in crate::mir::builder) fn emit_append(
     ledger.record_owned_array_append_bindings_v1(Rc::clone(&packet), bindings)?;
     Ok(packet)
 }
+
+#[cfg(test)]
+#[path = "owned_array_nested_tests.rs"]
+mod nested_tests;
