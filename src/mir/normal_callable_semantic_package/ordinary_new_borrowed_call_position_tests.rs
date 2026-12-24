@@ -55,7 +55,7 @@ fn a_truth_test_of_a_formal_reads_the_tagged_value_at_both_positions() {
     use crate::mir::compiler::{MirCompiler, NormalCompileRequestV1};
     use crate::mir::{instruction::InvokeOperation, MirInstruction};
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for body in [r#"print(Q.m("a"))"#, r#"local r = Q.m("a")"#, "print(Q.m(null))"] {
+    for body in [r#"print(Q.m("a"))"#, r#"local r = Q.m("a") print(r)"#, "print(Q.m(null))"] {
         let source = format!(
             "static box Q {{ m(x) {{ if x {{ return 1 }} return 2 }} }}
              static box Main {{ main() {{ {body} return 0 }} }}"
