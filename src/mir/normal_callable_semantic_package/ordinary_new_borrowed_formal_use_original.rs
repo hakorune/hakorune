@@ -28,6 +28,14 @@ struct OriginalFormalUseSourceV1
     dynamic_return_requested: bool,
 }
 impl OriginalFormalUseSourceV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn is_unannotated_static_method_v1(
+        &self,
+    ) -> bool {
+        self.mode == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod
+            && self.parameters.iter()
+                .all(|(_, _, kind)| *kind == CallableParameterContractKindV1::OpaqueHandle)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn issue(
         input: ResolvedOwnerLoweringInputV1<'_>,
         contract: &OwnedCallableParameterContractDeclarationV1,

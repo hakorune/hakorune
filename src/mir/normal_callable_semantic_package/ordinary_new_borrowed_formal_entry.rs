@@ -316,8 +316,13 @@ impl OrdinaryNewClaimLedgerV1 {
         let view = self
             .checked_entry_owner_view_v1(source, owner)?
             .ok_or_else(|| freeze("borrowed-entry/incoming-missing"))?;
-        if (view.tagged && view.incoming.is_empty() && source.dynamic_provider_owners.contains(&owner))
-            || view.mixed
+        if view.tagged && view.incoming.is_empty() {
+            let reject = || freeze("borrowed-entry/entry-owner");
+            let contract = self.original_parameter_contracts.unique_for_owner(owner, reject, reject)?;
+            return Ok(contract.mode
+                == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod);
+        }
+        if view.mixed
             || self.selected_instance_input_protocol_v1(source, owner)?.is_some()
             || self
                 .checked_guarded_instance_definition_v1(source, owner)?
