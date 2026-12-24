@@ -123,7 +123,6 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut callers = source.source_incoming.entry_rows_v1()
             .filter(|row| row.callee == owner).peekable();
         !source.uses_checked_forward_inputs_v1(owner)
-            && !self.static_expression_input_owner_v1(source, owner, false)
             && callers.peek().is_some()
             && callers.all(|row| {
                 self.borrowed_formal_actuals
@@ -228,15 +227,6 @@ impl OrdinaryNewClaimLedgerV1 {
         source: &PreparedBorrowedFormalIngressV1,
         owner: FunctionOwnerIdV1,
     ) -> bool {
-        self.static_expression_input_owner_v1(source, owner, true)
-    }
-
-    fn static_expression_input_owner_v1(
-        &self,
-        source: &PreparedBorrowedFormalIngressV1,
-        owner: FunctionOwnerIdV1,
-        allow_tagged: bool,
-    ) -> bool {
         let signed_expression = source.has_signed_static_expression_input_v1(owner);
         source.source_incoming.entry_rows_v1().filter(|row| row.callee == owner).any(|row| {
             let source_input = match &row.source {
@@ -259,12 +249,10 @@ impl OrdinaryNewClaimLedgerV1 {
                             });
                     // A call with no input and an I64 result also closes here once its
                     // original row exists; no separate zero-input protocol remains.
-                    (allow_tagged && (source.has_tagged_static_input_v1(owner, original.parameters())
-                        || self.uses_carrier_static_inputs_v1(source, owner)))
-                        // The general tagged lane keeps its own entry.
-                        || !source.has_tagged_static_input_v1(owner, original.parameters())
-                            && source.lend_original_input_sums_v1(original.parameters())
-                                .is_some_and(|sums| source.selects_original_expression_input_v1(owner, true, &sums))
+                    source.has_tagged_static_input_v1(owner, original.parameters())
+                        || self.uses_carrier_static_inputs_v1(source, owner)
+                        || source.lend_original_input_sums_v1(original.parameters())
+                            .is_some_and(|sums| source.selects_original_expression_input_v1(owner, true, &sums))
                         || text_source || signed_expression || exact_input_text
                         || self.observes_borrowed_static_return_v1(source, original)
                         || original.is_zeroarg_i64_v1()

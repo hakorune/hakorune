@@ -242,17 +242,6 @@ impl PreparedBorrowedFormalIngressV1 {
             })
     }
 
-    /// Source projection uses the same original destination purpose as admission.
-    pub(in crate::mir::normal_callable_semantic_package) fn has_finite_forward_source_call_v1(
-        &self,
-        site: &OwnedExprSiteV1,
-    ) -> Result<bool, String> {
-        Ok(
-            original_static_source_v1(self, site)?.is_some_and(|source| {
-                self.original_finite_forward_input_request_v1(source.callee_owner())
-            }),
-        )
-    }
 }
 
 /// The SAME original ordinary Text call source; classification only, never an
