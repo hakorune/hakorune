@@ -346,9 +346,14 @@ cd ../../tools/plugin-tester
 ### 3. Nyashで実行
 ```nyash
 // test_http.hako
-local http = new HttpClientBox()
-local response = http.get("https://api.example.com/data")
-print(response)
+static box Main {
+    main() {
+        local http = new HttpClientBox()
+        local response = http.get("https://api.example.com/data")
+        print(response)
+        return 0
+    }
+}
 ```
 
 ## 📚 参考資料

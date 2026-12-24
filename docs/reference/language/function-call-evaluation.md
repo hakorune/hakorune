@@ -370,4 +370,5 @@ after cleanup, the Script ends with `UnsupportedProcessResult(String)`. It may r
 compute and rebind locals, and use `if`. A Script whose tail is another
 expression, or which rebinds an Array local, keeps the older route and the
 Script column above. A `loop` in a Script, and a Script which holds a Map, are
-refused.
+refused. A Script in a file is itself to become an error
+([file rule](repl.md#file-mode-a-file-holds-declarations-only)).

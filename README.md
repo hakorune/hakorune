@@ -28,7 +28,7 @@ The source language stays small. Ownership, sharing, waiting, failure and low-le
   - integers, strings and their basic methods;
   - `if`, `loop` and printing;
   - local arrays;
-  - top-level script files without a `Main` box.
+  - top-level script files without a `Main` box (accepted for now, to be refused later; see [Run](#run)).
 - **What does not compile yet:** many constructs in the reference are still refused, including user boxes with fields, records, recursive methods and concurrency.
   - The compiler refuses them with a named diagnostic. It never guesses.
   - Each refusal is tracked in the development records.
@@ -107,13 +107,7 @@ static box Main {
 }
 ```
 
-A script file runs from top to bottom without a `Main` box:
-
-```hako
-local a = 40
-local b = 2
-print(a + b)                             // 42
-```
+A file holds declarations only, so a program's statements go inside `Main`. This [file rule](docs/reference/language/repl.md#file-mode-a-file-holds-declarations-only) is decided, but the compiler does not apply it yet: it still accepts statements at the top level of a file.
 
 Through the public MIR JSON:
 
