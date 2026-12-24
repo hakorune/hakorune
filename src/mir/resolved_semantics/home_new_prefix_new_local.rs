@@ -222,7 +222,11 @@ pub(super) fn observe_new_arguments_v1<E>(
                     reason: declined,
                 });
                 unavailable.get_or_insert_with(|| {
-                    HomePrefixUnavailableV1::ArgumentNotCovered(site.clone())
+                    if super::local_call_flow::reads_carrier_call_result_v1(input, site, calls) {
+                        HomePrefixUnavailableV1::DynamicResultUseUnsupported(site.clone())
+                    } else {
+                        HomePrefixUnavailableV1::ArgumentNotCovered(site.clone())
+                    }
                 });
             }
         }

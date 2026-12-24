@@ -53,9 +53,13 @@ pub(super) fn finish_terminal_v1<'a, E>(
     }
     let homes_row = match &*unavailable {
         Some(issue) => Err(issue.clone()),
-        None if !scalar_return => Err(HomePrefixUnavailableV1::ReturnValueNotCovered(
-            statement.site().clone(),
-        )),
+        None if !scalar_return => Err(
+            match input.source().child_expr_from_stmt(statement, crate::mir::resolved_semantics::ExprChildRoleV1::ReturnValue) {
+                Ok(value) if super::local_call_flow::reads_carrier_call_result_v1(input, value.site(), local_calls) =>
+                    HomePrefixUnavailableV1::DynamicResultUseUnsupported(value.site().clone()),
+                _ => HomePrefixUnavailableV1::ReturnValueNotCovered(statement.site().clone()),
+            },
+        ),
         None if selected_seen.iter().any(|site| !results.contains_key(site)) => {
             Err(HomePrefixUnavailableV1::SourceMismatch)
         }

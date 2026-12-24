@@ -6,6 +6,12 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 impl PreparedBorrowedFormalIngressV1 {
+    /// The declaration owes an entrance because its result borrows a formal.
+    /// The owner selection and the finite entry structure read this answer.
+    pub(in crate::mir::normal_callable_semantic_package) fn declares_borrowed_return_entry_v1(&self, owner: FunctionOwnerIdV1) -> bool {
+        self.original_formal_uses_v1(owner).is_ok_and(|uses| uses.plans_borrowed_return_v1())
+    }
+
     pub(super) fn uses_checked_forward_inputs_v1(&self, owner: FunctionOwnerIdV1) -> bool {
         self.checked_forward_input_counts.contains_key(&owner)
     }
@@ -249,7 +255,8 @@ impl OrdinaryNewClaimLedgerV1 {
                             });
                     // A call with no input and an I64 result also closes here once its
                     // original row exists; no separate zero-input protocol remains.
-                    source.has_tagged_static_input_v1(owner, original.parameters())
+                    source.declares_borrowed_return_entry_v1(owner)
+                        || source.has_tagged_static_input_v1(owner, original.parameters())
                         || self.uses_carrier_static_inputs_v1(source, owner)
                         || source.lend_original_input_sums_v1(original.parameters())
                             .is_some_and(|sums| source.selects_original_expression_input_v1(owner, true, &sums))

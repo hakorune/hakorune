@@ -49,7 +49,7 @@ fn forwarded_formals_do_not_prove_a_static_callee_result_abi() {
         assert!(
             issue
                 .to_string()
-                .contains("[freeze:contract][ordinary-new/static-packet/callee-result-unavailable]"),
+                .contains("[freeze:contract][ordinary-new/local-commit/root-exit-source-missing]"),
             "{issue}"
         );
     });

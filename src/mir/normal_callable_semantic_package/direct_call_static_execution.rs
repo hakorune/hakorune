@@ -114,7 +114,12 @@ fn seal_local(
     if row.static_source_v1().is_none() && !lifecycle::exact_formals(batch, parameters, row) { return Err(reject("formals-not-exact")); }
     for owner in [site.owner(), row.callee_owner_v1()] {
         let completion = ledger.completion_for_owner(owner).ok_or_else(|| reject("completion"))?;
-        if !lifecycle::completion_ready(completion) { return Err(reject("completion-not-ready")); }
+        if !lifecycle::completion_ready(completion) {
+            use crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1 as Issue;
+            let issue = completion.cleanup().root_flow().and_then(|flow| flow.first_exit_issue());
+            return Err(reject(if matches!(issue, Some(Issue::DynamicResultUseUnsupported(_))) {
+                "dynamic-result-use-unsupported" } else { "completion-not-ready" }));
+        }
     }
     if matches!(row.execution, DirectCallExecutionV1::Scalar) {
         row.execution = DirectCallExecutionV1::Lifecycle(row.result().ok_or_else(|| reject("result-source"))?);

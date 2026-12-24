@@ -159,7 +159,8 @@ impl OrdinaryNewClaimLedgerV1 {
             // Existing Uses/Object owners keep authority. A complete original
             // mixed cohort with no legacy draft can lend structural membership
             // for sibling reads; it never selects finite executable input work.
-            let finite_return = (dynamic_return || original_static_return)
+            let finite_return = (dynamic_return || original_static_return
+                || source.declares_borrowed_return_entry_v1(owner))
                 && sums.iter().all(|sum| sum.finite_input());
             let nominal = sums.iter().any(|sum| sum.object_class_v1().is_some());
             // Ownership is declared, while the same closed source SUM still proves

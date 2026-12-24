@@ -81,7 +81,7 @@ fn new_claim_prefix_covered(package: &super::VerifiedNormalCallableSemanticPacka
 fn qualified_static_call_claims_i64_literal_argument() {
     let package = issue(
         "box Page { birth() { } }
-        static box LayoutBox { class_id(size) { return size } }
+        static box LayoutBox { class_id(size: i64) { return size } }
         static box Main { main() {
             local class_id = LayoutBox.class_id(7)
             local page = new Page()
@@ -105,7 +105,7 @@ fn qualified_static_call_claims_scalar_parameter_argument() {
     // not a literal.
     let package = issue(
         "box Page { birth() { } }
-        static box LayoutBox { class_id(size) { return size } }
+        static box LayoutBox { class_id(size: i64) { return size } }
         static box Helpers {
             lookup(size: i64): i64 {
                 local class_id = LayoutBox.class_id(size)
@@ -153,7 +153,7 @@ fn qualified_static_call_claims_scalar_parameter_argument() {
 fn qualified_static_call_claim_resolves_import_alias() {
     let package = issue_with_import_rows(
         "box Page { birth() { } }
-        static box LayoutBox { class_id(size) { return size } }
+        static box LayoutBox { class_id(size: i64) { return size } }
         static box Main { main() {
             local class_id = LB.class_id(7)
             local page = new Page()
@@ -173,7 +173,7 @@ fn qualified_static_call_claim_resolves_import_alias() {
     // call whose only argument is the original expression.
     let package = issue(
         "box Page { birth() { } }
-        static box LayoutBox { class_id(size) { return size } }
+        static box LayoutBox { class_id(size: i64) { return size } }
         static box Main { main() {
             local nine = 9
             local page = new Page()
@@ -260,7 +260,7 @@ fn qualified_static_call_claim_rejects_non_i64_evidence_at_required_ordinal() {
     // i64 argument — a Bool literal there must refuse the claim.
     let package = issue(
         "box Page { birth() { } }
-        static box LayoutBox { class_id(size) { return size } }
+        static box LayoutBox { class_id(size: i64) { return size } }
         static box Main { main() {
             local class_id = LayoutBox.class_id(true)
             local page = new Page()
@@ -270,6 +270,27 @@ fn qualified_static_call_claim_rejects_non_i64_evidence_at_required_ordinal() {
     .expect("bool-argument package");
     assert!(local_calls(&package).is_empty());
     assert!(!new_claim_prefix_covered(&package));
+}
+
+#[test]
+fn unannotated_static_result_is_owned_dynamic_for_scalar_only_callers() {
+    // The declaration decides the result: a caller which passes only integers
+    // or Bools still receives the owned carrier.
+    for argument in ["7", "true"] {
+        let package = issue(&format!(
+            "static box LayoutBox {{ class_id(size) {{ return size }} }}
+            static box Main {{ main() {{
+                local class_id = LayoutBox.class_id({argument})
+                return 0
+            }} }}"
+        ))
+        .unwrap_or_else(|issue| panic!("{argument}: {issue:?}"));
+        let calls = local_calls(&package);
+        let [call] = calls.as_slice() else {
+            panic!("{argument}: one claim, got {calls:?}")
+        };
+        assert_eq!(call.result(), LocalCallResultClassV1::OwnedDynamic, "{argument}");
+    }
 }
 
 #[test]

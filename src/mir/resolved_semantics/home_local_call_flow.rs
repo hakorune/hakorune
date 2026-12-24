@@ -16,6 +16,21 @@ use super::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1};
 use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 
+/// Whether this source read names a local which received an owned dynamic result.
+pub(super) fn reads_carrier_call_result_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    site: &SourceExprSiteV1,
+    calls: &[LocalCallObservationV1],
+) -> bool {
+    use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
+    let function = input.core();
+    let Some(ResolvedLexicalRefV1::Local(binding)) = function.variable_ref(site) else { return false };
+    let Some(flow) = function.expression_source().value_flow() else { return false };
+    matches!(flow.read(site, binding).and_then(|value| flow.origin(value)),
+        Some(SourceValueOriginV1::Expression(origin)) if calls.iter().any(|call|
+            call.result().is_carrier() && call.site().site() == origin))
+}
+
 /// Package-issued membership proof for one qualified static-box call site.
 ///
 /// The issuer's sealed index is the sole authority: this row exists only for

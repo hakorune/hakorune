@@ -249,10 +249,10 @@ fn return_void_issues_the_unit_terminal_relation() {
 }
 
 /// `return <qualified call>` — the sealed method-call row proves a
-/// qualified receiver outside the lexical environment. A qualified static
-/// call whose result is returned directly issues the typed terminal I64
-/// `Call` relation; its target and argument sites stay in the package's
-/// existing affine Call row. (`return Main.main()` is refused instead.)
+/// qualified receiver outside the lexical environment. An unannotated callee
+/// which returns its argument gives an owned dynamic result, so the direct
+/// return issues the `OpaqueCall` relation; its target and argument sites stay
+/// in the package's existing affine Call row. (`return Main.main()` is refused.)
 #[test]
 fn qualified_call_return_issues_call_relation() {
     // `return Main.main()` (a call into the root) is refused by the package at the
@@ -275,12 +275,11 @@ fn qualified_call_return_issues_call_relation() {
         ))
         .expect("qualified-call return package");
         let contract = work_contract(&package);
-        // A qualified static call whose result is returned directly is the typed
-        // terminal I64 Call relation; its target and argument sites stay in the
-        // package's existing affine Call row.
-        let Some(TerminalRelationV1::Call(relation)) = contract.sole_terminal_relation()
+        // The dynamic result is not an I64 proof; the relation names only the
+        // original call site.
+        let Some(TerminalRelationV1::OpaqueCall(relation)) = contract.sole_terminal_relation()
         else {
-            panic!("{body} issues a Call relation, got {:?}", contract.sole_terminal_relation());
+            panic!("{body} issues an OpaqueCall relation, got {:?}", contract.sole_terminal_relation());
         };
         assert_eq!(relation.owner(), contract.owner());
         assert_eq!(
