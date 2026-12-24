@@ -10,6 +10,25 @@ impl PreparedBorrowedFormalIngressV1 {
         self.checked_forward_input_counts.contains_key(&owner)
     }
 
+    /// An entry without an earlier local draft reads its original ordered
+    /// inputs when finite formals have expression uses. Entry staging and the
+    /// input cohort share this answer, so no call position picks its own road.
+    pub(in crate::mir::normal_callable_semantic_package) fn selects_original_expression_input_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        is_static: bool,
+        sums: &[Rc<super::super::borrowed_formal_source::SourceValueSumV1>],
+    ) -> bool {
+        !self.definitions.contains_key(&owner)
+            && !self.target_static.contains_key(&owner)
+            && !(is_static && self.is_scalar_only_static_input_v1(owner))
+            && !sums.is_empty()
+            && sums.iter().all(|sum| sum.finite_input())
+            && (self.original_finite_forward_input_request_v1(owner)
+                || self.original_formal_uses_v1(owner)
+                    .is_ok_and(|uses| uses.scalar_expression_use_requested_v1()))
+    }
+
     pub(super) fn static_input_rows_v1(
         &self,
         owner: FunctionOwnerIdV1,
@@ -222,8 +241,6 @@ impl OrdinaryNewClaimLedgerV1 {
         source.source_incoming.entry_rows_v1().filter(|row| row.callee == owner).any(|row| {
             let source_input = match &row.source {
                 super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) => {
-                    let finite_forward =
-                        source.original_finite_forward_input_request_v1(owner);
                     let text_source = original.parameters().iter().any(|formal| {
                         formal.kind.is_exact_text_v1() || matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
                             && source
@@ -244,9 +261,11 @@ impl OrdinaryNewClaimLedgerV1 {
                     // original row exists; no separate zero-input protocol remains.
                     (allow_tagged && (source.has_tagged_static_input_v1(owner, original.parameters())
                         || self.uses_carrier_static_inputs_v1(source, owner)))
-                        || original.carries_owned_dynamic_result_v1()
-                        || finite_forward || text_source || signed_expression || exact_input_text
-                        || self.observes_borrowed_static_return_v1(source, original)
+                        // The general tagged lane keeps its own entry.
+                        || !source.has_tagged_static_input_v1(owner, original.parameters())
+                            && source.lend_original_input_sums_v1(original.parameters())
+                                .is_some_and(|sums| source.selects_original_expression_input_v1(owner, true, &sums))
+                        || text_source || signed_expression || exact_input_text
                         || original.is_zeroarg_i64_v1()
                         || original.parameters().iter().any(|formal| formal.takes_declared_object_v1())
                 }
@@ -384,3 +403,7 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(Box::new([]))
     }
 }
+
+#[cfg(test)]
+#[path = "ordinary_new_borrowed_call_position_tests.rs"]
+mod call_position_tests;
