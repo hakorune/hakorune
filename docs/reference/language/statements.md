@@ -78,7 +78,7 @@ if (x = next()) != null {
 ```
 
 Notes（locals）
-- `local x` は `local x = null`（= `Void`）の糖衣。初期化が不要でも binding を作る用途に使う。
+- `local x` だけの宣言は compile error（`decl/local-initializer-required`）。値がまだ無いときは `local x = null` と書く（決まりの持ち主: [types.md](types.md#static-contract-checks) の規則 6）。
 - `null`/`Void` に対するメソッド呼び出し・フィールドアクセスは **TypeError（fail-fast）**（SSOT: `docs/reference/language/types.md`）。
 
 Implementation notes (parser)

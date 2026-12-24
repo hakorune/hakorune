@@ -1,6 +1,6 @@
 # REPL Mode (Read–Eval–Print Loop) — Specification (SSOT)
 
-**Status**: Two parts. The file rule ([File Mode](#file-mode-a-file-holds-declarations-only)) is in force as language; the compiler does not apply it yet. The REPL is retired (CLI removed 2026-12-09) and reserved for a new one after self-hosting; its Phase 288.1 behavior is kept below as history.
+**Status**: Two parts. The file rule ([File Mode](#file-mode-a-file-holds-declarations-only)) is in force as language. The compiler already refuses functions outside a static box and state in a static box; it still accepts top-level statements until round FM. The REPL is retired (CLI removed 2026-12-09) and reserved for a new one after self-hosting; its Phase 288.1 behavior is kept below as history.
 
 ## Philosophy: Two Execution Contexts, One Language
 
@@ -78,12 +78,12 @@ static box Main {
   function as a method in a static box. Call it as `me.f(...)` inside that box
   and `Box.f(...)` outside it
   ([ADR-005](../../development/adr/adr-005-file-functions-live-in-static-boxes.md),
-  maintainer decision 2026-11-26). Implementation pending: the current parser
-  still accepts both forms until the ADR-005 rejection round (step 3).
+  maintainer decision 2026-11-26). The parser refuses both forms with
+  `decl/function-outside-box`.
 - **Rationale**: Prevents mutable globals; maintains "state lives in boxes" discipline
   - "Boxes" here means ordinary `box` instances. A static box only groups
     static methods by name and holds no state ([ADR-006](../../development/adr/adr-006-static-box-holds-only-static-methods.md), maintainer decision
-    2026-11-26; implementation pending until the ADR-006 rejection round).
+    2026-11-26). The parser refuses state in a static box with `decl/static-box-state`.
 
 ### REPL Mode (convenient) - Interactive Example
 
@@ -161,7 +161,7 @@ When evaluating `name` in REPL mode:
 
 ### 2.3 `local` is accepted but not required
 
-REPL accepts `local name = expr` / `local name` as explicit declarations.
+REPL accepts `local name = expr` as an explicit declaration. The initializer is required, as in a file.
 
 - Semantics: declare/update `name` in the session scope (same end result as implicit assignment).
 - Guidance: `local` remains useful for clarity, but REPL users are not forced to write it.
@@ -169,7 +169,7 @@ REPL accepts `local name = expr` / `local name` as explicit declarations.
 ### 2.4 Session functions (future feature)
 
 Decision: [ADR-005](../../development/adr/adr-005-file-functions-live-in-static-boxes.md)
-(maintainer decision 2026-11-26). Not built: the current REPL has no function
+(maintainer decision 2026-11-26). Not built: the retired REPL had no function
 definition that persists across inputs.
 
 ```nyash
@@ -223,6 +223,8 @@ REPL supports dot-commands (not part of the language grammar):
 Additional commands may be added for debugging (e.g., `.ast`, `.mir`), but they must remain REPL-only and default-off for CI.
 
 ## 5) Implementation Contract (Phase 288 SSOT)
+
+Historical: sections 5 and 9 describe the removed REPL. The REPL files they name no longer exist.
 
 ### 5.1 Architecture: Box-First Modularization
 
@@ -328,9 +330,9 @@ Recommended file-mode errors (the first two wait for round FM):
 - `Error: top-level statements are not allowed in file mode. Put code inside Main.main().`
 - `Error: 'local' is not allowed at top-level in file mode. Put it inside Main.main().`
 - `Error: 'function' is not allowed at top-level in file mode. Write it as a method in a static box; call it as me.f(...) inside the box or Box.f(...) outside it.`
-  The same diagnostic covers `static function`. The rejection name is proposed
-  as `decl/function-outside-box`; the ADR-005 rejection round (step 3) fixes
-  the name and the wording.
+  The same diagnostic covers `static function`. The name is
+  `decl/function-outside-box`. It is live; the current wording is "declare the
+  function as a method inside a static box".
 
 ## 8) Minimal Conformance Tests (spec lock)
 
@@ -344,7 +346,7 @@ Items 1-3 are not applied by the compiler until round FM.
 4. `box`, `static box`, and `using` declarations at top-level → OK
 5. Statements inside a static box method such as `Main.main()` → OK
 6. `function f() { ... }` or `static function f() { ... }` at top-level → error
-   (ADR-005; implementation pending until the rejection round)
+   (ADR-005; live as `decl/function-outside-box`)
 
 ### REPL mode
 
@@ -359,6 +361,8 @@ Items 1-3 are not applied by the compiler until round FM.
 ---
 
 ## 9) Phase 288 MVP Implementation Status
+
+Historical: this is the state on 2025-12-25, before the REPL was removed on 2026-12-09.
 
 ### Completed (Phase 288.1) - 2025-12-25
 
@@ -448,5 +452,5 @@ Hint: Variable not defined. Assign a value first.
 ---
 
 **Document Version**: Phase 288.1 (2025-12-25)
-**Implementation**: Complete (CLI + Session + Persistence + Auto-Display)
-**Next**: Further UX improvements (multiline input, syntax highlighting, etc.)
+**Implementation**: removed on 2026-12-09 (it had CLI, session, persistence and auto-display)
+**Next**: a new REPL after self-hosting

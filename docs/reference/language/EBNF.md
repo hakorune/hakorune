@@ -230,8 +230,8 @@ loop_range_head := IDENT 'in' expr '..' expr
 local_stmt := 'local' IDENT local_type_opt local_tail
 local_type_opt := (':' TYPE_REF)?
 local_tail := '=' expr local_cleanup_opt
-           | (',' IDENT)+
-           | local_cleanup_opt
+           ; The initializer is required (types.md rule 6). `local x` and
+           ; `local a, b` are refused: `decl/local-initializer-required`.
 local_cleanup_opt := ('cleanup' block)?
 cleanup_stmt  := 'cleanup' block
            ; accepted target grammar; registry/parser rows remain pending.
@@ -270,7 +270,7 @@ compound_assign_op := '+=' | '-=' | '*=' | '/='
                   ; same Place. See semantic-kernel.md; no lvalue AST cloning.
 
 ; Semantic constraints:
-; - local declarations with '=' are single-binding only (`local x = expr`).
+; - a local declaration has one binding and an initializer (`local x = expr`).
 ; - `local ... fini` applies only to single-binding form (grammar-level).
 
 block     := '{' stmt* '}'

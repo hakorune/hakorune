@@ -1,6 +1,9 @@
 # Stage-3 Local Keyword Troubleshooting Guide
 
-> Historical Stage 3 debugging notes. The Rust VM commands have been retired.
+> Historical Stage 3 debugging notes. The Rust VM was removed on 2026-12-09, so the
+> `--backend vm` commands below no longer run. `local x` without a value is refused
+> today (`decl/local-initializer-required`); write `local x = null` or give the value
+> ([types.md](../../reference/language/types.md#static-contract-checks), rule 6).
 
 ## Problem Description
 
@@ -128,8 +131,7 @@ tools/hakorune_emit_mir.sh input.hako output.json
 cat > /tmp/test.hako << 'EOF'
 static box Main {
     method main(args) {
-        local x
-        x = 42
+        local x = 42
         return 0
     }
 }

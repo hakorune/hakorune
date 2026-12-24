@@ -122,7 +122,7 @@ Scope:
 program item
 import / using
 box declaration
-function declaration
+static const table
 test declaration when present
 ```
 
@@ -176,8 +176,8 @@ ADR-006 records that form as a later extension; its exact rule is undecided.
 The proposal is to share this LANG-CFG-002 rule: check both branches as
 syntax, require a same-signature pair for a non-empty public surface, and
 register the selected method. It is not built: the current parser rejects a
-member-level `gate` inside a static box body ("expected method or field
-name"). Top-level `gate` items are unchanged.
+member-level `gate` inside a static box body (today reported as
+`decl/static-box-state`). Top-level `gate` items are unchanged.
 
 ### LANG-CFG-005: statement level
 

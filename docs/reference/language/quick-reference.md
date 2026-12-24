@@ -92,9 +92,9 @@ Expressions and Calls
     メンテナ決定 2026-11-26)。box の外の `function`・`static function` は
     compile error。呼び方は、箱の中で `me.f(x)`、外から `Box.f(x)`。
   - 名前は箱ごとに 1 つ。`f/1` と `f/2` は、1 つの箱に並べられない。
-  - 実装は ADR-005 の (3) の回。それまでの今の実装は、box の外の関数を
-    FreeStatic の exact `name/arity` identity で扱い、`f/1` と `f/2` を区別する。
-    この規則を Box method へ流用しない。
+  - 実装済み。box の外の `function`・`static function` は、parser が
+    `decl/function-outside-box` で拒否する。決まりの持ち主は
+    [repl.md の File Mode](repl.md#file-mode-a-file-holds-declarations-only)。
   - `CallableContract(query)` が無い通常の declared-instance call は、source
     declaration に基づく accepted `OpaqueObservable` effect contract を持つ。
     resolver facts issuer は着地済みだが、physical production issuer はまだ 0。
@@ -246,7 +246,7 @@ Errors (format)
 Dev/Prod toggles (indicative)
 - `NYASH_DEV=1` — developer defaults (diagnostics, tracing; behavior unchanged)
 - `NYASH_ENABLE_USING=1` — enable using resolver
-- `NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN=1` — allow `main` as top‑level entry
+- The entry is `static box Main { main() { ... } }`. A top-level `main()` is not an entry ([file rule](repl.md#file-mode-a-file-holds-declarations-only)); `NYASH_ENTRY_ALLOW_TOPLEVEL_MAIN` does not change this rule.
 
 Notes
 - Keep the language small. Prefer explicit conversions (`x.toInteger()`, `x.toString()`, `x.toBool()`) over implicit coercions. The one implicit step is the numeric promotion of an Integer operand to Float inside an operation that has a Float operand (types.md, decision 2026-12-15); nothing converts Bool or String to a number.
