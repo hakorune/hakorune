@@ -414,7 +414,7 @@ assignment_expr := IDENT '=' expr
 
 Notes
 - ASI: Newline is the primary statement separator. Do not insert a semicolon between a closed block and a following 'else'.
-- Semicolon (optional): When `NYASH_PARSER_ALLOW_SEMICOLON=1` is set, `;` is accepted as an additional statement separator (equivalent to newline). It is not allowed between `}` and a following `else`.
+- Semicolon (optional): `;` is accepted by default as an additional statement separator (equivalent to newline); `NYASH_PARSER_ALLOW_SEMICOLON=0` turns it off. It is not allowed between `}` and a following `else`.
 - Do-while, repeat, until, while, and for are not canonical surface forms.
   Use `loop cond { ... }`, `loop i in start..end { ... }`, or `loop { ... }`.
 - Short-circuit: '&&' and '||' must not evaluate the RHS when not needed.
@@ -964,8 +964,8 @@ stored         := IDENT ( '=' expr )?
                 | IDENT ':' TYPE ( '=' expr )?
                   ; stored field (read/write). `IDENT` alone is the simple
                   ; untyped stored field form. `IDENT ':' TYPE` carries
-                  ; declared-type metadata for tooling / typed-object planning;
-                  ; it is not a general runtime type check.
+                  ; the declared type, which is a contract on every write
+                  ; (types.md "Static contract checks").
                   ; `= expr` emits a construction prologue assignment before
                   ; the user `birth` body.
 

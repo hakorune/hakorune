@@ -1,6 +1,6 @@
 # Statement Separation and Semicolons
 
-Status: Adopted for Phase 15.3+; parser implementation is staged.
+Status: Current rules. Newline separation and optional `;` are live in the Rust parser; bare `return` is not live yet.
 
 Function, Script-result, and entry-result boundary semantics are owned by
 `docs/reference/language/function-exit-and-entry-result.md`.
@@ -107,7 +107,7 @@ Rules
 - Function/Script result boundaries therefore treat bare `x = expr` as Unit.
   Only the grouped assignment expression can supply an expression value, for
   example as an explicit return expression or a source-classified Script tail.
-- この拡張は syntax-3 パーサー surface のみで有効（Rust: `NYASH_FEATURES=stage3` / selfhost: `--syntax-3`、互換 alias `--stage3`、または `NYASH_NY_COMPILER_STAGE3=1`）。
+- この拡張は syntax-3 パーサー surface のみで有効（Rust: `NYASH_FEATURES=stage3` / selfhost: `--syntax-3`、互換 alias `--stage3`）。
 
 Examples
 ```nyash

@@ -1,6 +1,6 @@
 # Match Guards — Syntax and Lowering (MVP + Design Notes)
 
-Status: reference + design additions during feature‑pause (no implementation changes)
+Status: design notes. The guard chain, ranges and character classes on this page are not in EBNF.md, and the parser does not accept them. For guards that work today, see `guard` and `match` in [EBNF.md](EBNF.md).
 
 Scope
 - Guarded branches as a readable form of first-match selection.
@@ -29,9 +29,9 @@ Design additions (frozen; docs only)
   - `guard ch in Digit -> { ... }` expands to range checks.
 
 Errors & Rules (MVP)
-- Default `_` branch does not accept guards.
+- In a `match`, a guarded `_ if cond` arm is part of the language and covers only what it matches ([EBNF.md](EBNF.md), decision 2026-11-17). The parser still refuses it.
 - Type guard succeeds inside the then-branch; bindings (e.g., `StringBox(s)`) are introduced at branch head.
 - Short-circuit semantics follow standard branch evaluation (right side is evaluated only if needed).
 
 Notes
-- This page describes existing guard semantics and adds range/charclass as documentation-only sugar during the feature‑pause.
+- Range and charclass are documentation-only sugar. The standalone `a..b` expression has been retired.

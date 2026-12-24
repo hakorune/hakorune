@@ -71,8 +71,8 @@ The selected `hako.text.scan@1` AOT capability fixes the CodePoint/clamped
 profile for its two-role cohort (`substring/2` and `indexOf/1`). This is a
 capability contract projection, not a new global runtime toggle: the
 `CoreMethodContractBox` rows remain the result/effect authority, and the
-provider/export admission is a later step. It does not authorize Rust-VM
-parity or generic String compatibility fallback.
+provider/export admission is a later step. It does not authorize a second
+route or generic String compatibility fallback.
 
 ## `String` fields
 

@@ -51,7 +51,7 @@ These carriers are not ordinary language values:
 
 ```text
 UninitializedSlot:
-  a local binding slot before its first successful publication
+  withdrawn (2026-11-17): every local has an initializer; see "Uninitialized Locals"
 
 EmptyField:
   a declared strong untyped stored field before its first successful write;
@@ -86,7 +86,7 @@ pointer, or missing payload buffer.
 | unchanged error propagation | typed postfix `?` over `Result<T,E>` | Option propagation, catch, implicit conversion, Fault |
 | successful value result | `Result::Ok(T)` | `Unit`, `Result::Err` |
 | violated contract | `Fault` outcome | every ordinary value carrier |
-| uninitialized local | `UninitializedSlot` | every language value |
+| uninitialized local (withdrawn 2026-11-17) | none; a local always has an initializer | every language value |
 | never-written strong untyped field | `EmptyField` (read produces Fault) | language null, `UninitializedSlot`, every language value |
 | foreign null observation | `ForeignNull` | `Unit`, `Option::None`, `CompatNull` |
 | compatibility null | `CompatNull` | canonical `Unit`, `Option::None` |

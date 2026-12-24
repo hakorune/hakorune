@@ -1,6 +1,6 @@
 # Callable Contracts
 
-Status: accepted language target; typed parser carriage, parser→resolver source handoff I0, bounded declared Query behavior I0, declared Query/Home aggregate I0, general body-source authority I0, borrowed Query body-source projection I0, resolver-owned instance-method carrier I0, catalog-level body-owner binding I0, resolved body-shape issuer I0, bounded Query body-facts I0, bounded Query body-conformance evidence I0, bounded exact Query conformance catalog I0, general body-execution evidence D0, and the bounded resolver-only Call+Return effect/control I0 are landed; the declaration/signature I0 and Home ABI0 S0 prototypes were retired. The evidence aggregate and conformance catalog prove only exact `return me` structural safety plus Query Home no-transfer. The Call+Return I0 admits only exact root-direct `return me.invoke()` through a private borrowed receipt and has five focused tests. The current design stop is the focused `OWN-HOME-SOURCE-EVENT-D0`: `release root` direction is accepted, while exact `take`/`share` syntax and the parser source-event issuer are not sealed. Home-demand and Home-flow implementation remain `NoSafeSlice`. Unsupported/opaque/foreign shapes remain `NoSafeSlice` or `Rejected`. General conformance, resolver target, Recipe/CallSlot, and production remain `NoSafeSlice`; R6-S3B-C-S1 private parser target-index and C-I0 parser-private batch receipts closed; R6-S3B-D-D0/D-I0 bounded final-seal implementation closed; broad public AST postpass D0 accepted.
+Status: accepted language target. The Rust parser accepts and carries `@rune CallableContract(query)`; resolver targets, calls and execution do not use it yet. The detailed implementation status is [at the end of this page](#implementation-status-details).
 
 Decision: `LANGUAGE-TYPED-CALLABLE-PROFILE-D0` (2026-08-08).
 
@@ -701,6 +701,12 @@ retains the generated relation rows, while AST/name/ordinal reconstruction,
 resolver targets, Recipe/CallSlot, Builder/MIR, provider/runtime, fallback,
 and retry remain closed. Focused positive/negative tests, the D-I0 guard, and
 this reference update landed in the same implementation slice.
+
+## Implementation status details
+
+Moved unchanged from the status line at the top of this page.
+
+Status: accepted language target; typed parser carriage, parser→resolver source handoff I0, bounded declared Query behavior I0, declared Query/Home aggregate I0, general body-source authority I0, borrowed Query body-source projection I0, resolver-owned instance-method carrier I0, catalog-level body-owner binding I0, resolved body-shape issuer I0, bounded Query body-facts I0, bounded Query body-conformance evidence I0, bounded exact Query conformance catalog I0, general body-execution evidence D0, and the bounded resolver-only Call+Return effect/control I0 are landed; the declaration/signature I0 and Home ABI0 S0 prototypes were retired. The evidence aggregate and conformance catalog prove only exact `return me` structural safety plus Query Home no-transfer. The Call+Return I0 admits only exact root-direct `return me.invoke()` through a private borrowed receipt and has five focused tests. The current design stop is the focused `OWN-HOME-SOURCE-EVENT-D0`: `release root` direction is accepted, while exact `take`/`share` syntax and the parser source-event issuer are not sealed. Home-demand and Home-flow implementation remain `NoSafeSlice`. Unsupported/opaque/foreign shapes remain `NoSafeSlice` or `Rejected`. General conformance, resolver target, Recipe/CallSlot, and production remain `NoSafeSlice`; R6-S3B-C-S1 private parser target-index and C-I0 parser-private batch receipts closed; R6-S3B-D-D0/D-I0 bounded final-seal implementation closed; broad public AST postpass D0 accepted.
 
 ## Related references
 

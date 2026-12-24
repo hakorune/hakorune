@@ -103,8 +103,8 @@ This avoids potential ambiguity with `if {cond}{then}` patterns.
 
 Block expressions used in condition position (e.g. `if ({ ... }) { ... }`, `loop(({ ... })) { ... }`) execute their `prelude` statements before evaluating `tail_expr`, including under planner-required (strict/dev) compilation paths (Phase B4).
 
-v1 constraint: the prelude statement vocabulary is restricted (and enforced) by SSOT:
-- `src/mir/builder/control_flow/cleanup/policies/cond_prelude_vocab.rs`
+v1 constraint: the prelude statement vocabulary is restricted. The module that listed it was removed
+with the legacy loop planner, and no current page lists the accepted statements yet.
 
 The block-expression scope ends after its tail is evaluated. It does not
 extend into an enclosing `if` then/else body or a loop body. A future syntax
