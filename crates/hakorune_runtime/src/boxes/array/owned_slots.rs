@@ -2,7 +2,8 @@
 //! neither a numeric handle nor this descriptor establishes source ownership.
 use super::{ArrayBox, ArrayStorage};
 use crate::abi::fault_abi_v1::{
-    NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1,
+    NYRT_ARRAY_OWNED_PROFILE_COUNTED_ARRAY_V1, NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1,
+    NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1,
     NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1,
 };
 use std::thread::{self, ThreadId};
@@ -41,6 +42,12 @@ enum Phase {
     Live,
     Ending,
     Ended,
+}
+
+/// A counted slot consumes one share of a box, so equal addresses may repeat
+/// and the residence stays on the thread which claimed it.
+fn counted_profile(profile: u32) -> bool {
+    matches!(profile, NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1 | NYRT_ARRAY_OWNED_PROFILE_COUNTED_ARRAY_V1)
 }
 
 pub(super) struct ArrayOwnedObjectStorage {
@@ -154,10 +161,10 @@ impl ArrayBox {
     ) -> Result<(), ArrayOwnedSlotError> {
         if descriptor.identity == 0
             || descriptor.end_address == 0
-            || !matches!(descriptor.profile,
-                NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1
-                    | NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1
-                    | NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1)
+            || !(counted_profile(descriptor.profile)
+                || matches!(descriptor.profile,
+                    NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1
+                        | NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1))
             || descriptor.type_id <= 0
         {
             return Err(ArrayOwnedSlotError::InvalidContract);
@@ -173,7 +180,7 @@ impl ArrayBox {
         }
         state.storage = ArrayStorage::OwnedSlots(ArrayOwnedSlots::Object(ArrayOwnedObjectStorage {
             descriptor: Some(descriptor),
-            owner_thread: (descriptor.profile == NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1)
+            owner_thread: counted_profile(descriptor.profile)
                 .then(|| thread::current().id()),
             slots: Vec::new(),
             phase: Phase::Live,
@@ -197,7 +204,7 @@ impl ArrayBox {
         // separately verified share, so equal addresses may occur in multiple slots.
         let valid = if candidate == 0 {
             descriptor.nullable
-        } else if descriptor.profile == NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1 {
+        } else if counted_profile(descriptor.profile) {
             candidate > 0
         } else {
             candidate < 0 && !slots.slots.contains(&candidate)

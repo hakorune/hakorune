@@ -191,6 +191,42 @@ fn checked_owned_array_wire_commits_borrows_and_ends_outside_registry_lock() {
     assert!(handles::get(array.0 as u64).is_none());
 }
 
+/// Counted Array slots: each Append moves one share of a child box, the same
+/// box may fill several slots, and End returns every share exactly once.
+#[test]
+fn checked_counted_array_slots_end_each_moved_share_exactly_once() {
+    use std::sync::Mutex;
+    static ENDED: Mutex<Vec<i64>> = Mutex::new(Vec::new());
+    unsafe extern "C" fn child_end(_: *mut c_void, child: i64, _: u64) -> u32 {
+        ENDED.lock().unwrap().push(child);
+        0
+    }
+    let _guard = crate::test_support::handle_registry_test_lock();
+    let descriptor = super::owned::Descriptor {
+        profile: hakorune_runtime::abi::fault_abi_v1::NYRT_ARRAY_OWNED_PROFILE_COUNTED_ARRAY_V1,
+        nullable: 0,
+        type_id: super::owned::counted_array_type_id(),
+        end: Some(child_end),
+    };
+    let foreign = super::owned::Descriptor { type_id: 7, ..descriptor };
+    let mut frame = FaultFrame::new();
+    let array = OwnedArray::new(&mut frame);
+    let ptr = pointer(&mut frame);
+    unsafe {
+        assert_eq!(wire::owned_claim(ptr, 1, array.0, &foreign), 2);
+        assert_eq!(wire::owned_claim(ptr, 2, array.0, &descriptor), 0);
+        assert_eq!(wire::owned_append(ptr, 3, array.0, &descriptor, 0), 2);
+        for child in [11, 22, 11] {
+            assert_eq!(wire::owned_append(ptr, 4, array.0, &descriptor, child), 0);
+        }
+        assert!(ENDED.lock().unwrap().is_empty());
+        assert_eq!(wire::owned_end(ptr, 5, array.0, &descriptor), 0);
+        assert_eq!(wire::owned_end(ptr, 6, array.0, &descriptor), 2);
+    }
+    assert_eq!(*ENDED.lock().unwrap(), [11, 22, 11]);
+    assert!(handles::get(array.0 as u64).is_none());
+}
+
 fn pointer(frame: &mut FaultFrame) -> *mut c_void {
     (frame as *mut FaultFrame).cast()
 }
