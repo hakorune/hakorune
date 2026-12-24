@@ -156,6 +156,12 @@ impl OriginalFormalUseSourceV1 {
 
     /// The body's plan must be the one this declaration's entrance holds:
     /// the same object, so another owner's equal-looking plan is refused.
+    /// The declaration's plan returns a borrowed formal in an owned carrier.
+    /// Neither body uses nor caller actuals take part in this answer.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn plans_borrowed_return_v1(&self) -> bool {
+        self.planned_return.is_some()
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn corroborates_planned_return_v1(
         &self, owner: FunctionOwnerIdV1,
         body: Option<&crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,

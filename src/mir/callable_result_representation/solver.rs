@@ -176,7 +176,13 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
         for (key, declaration) in proof_declarations {
             let product = prove_function(declaration, targets, &rows_by_key, &source_value_classes)?;
             if let Some(super::normal_return::NormalResultV1::Carrier(plan)) = product.normal_abi {
-                normal_results.insert(key.clone(), plan);
+                // Only a call can bring a value to borrow. A declaration that no
+                // route names is checked from its own body, with no kind given.
+                if !plan.borrows_every_exit_v1()
+                    || targets.rows().any(|(_, row)| row.target() == key)
+                {
+                    normal_results.insert(key.clone(), plan);
+                }
             }
             if !product.normal_integer_branches.is_empty() {
                 normal_integer_branches.insert(key.clone(), product.normal_integer_branches);

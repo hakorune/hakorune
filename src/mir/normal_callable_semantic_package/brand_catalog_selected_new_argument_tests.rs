@@ -79,7 +79,7 @@ fn selected_new_arguments_reach_birth_in_issued_order() {
 fn selected_new_arguments_admit_inventoried_call_result_local() {
     use crate::mir::normal_callable_semantic_package::SelectedNewArgumentKindV1;
     let package = issue_with_brand_catalog(
-        "static box Sizes { size(v) { return v } } \
+        "static box Sizes { size(v: i64) { return v } } \
          box Page { birth(v) { } } \
          static box Main { build() { local h = Sizes.size(7)\nlocal p = new Page(h)\nreturn 0 } main() { return 0 } }",
     )
@@ -125,6 +125,24 @@ fn selected_new_arguments_admit_inventoried_call_result_local() {
 }
 
 #[test]
+fn selected_new_names_an_unannotated_static_result_argument() {
+    use crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1;
+    let package = issue_with_brand_catalog(
+        "static box Sizes { size(v) { return v } } \
+         box Page { birth(v) { } } \
+         static box Main { build() { local h = Sizes.size(7)\nlocal p = new Page(h)\nreturn 0 } main() { return 0 } }",
+    )
+    .expect("the refusal stays at the claim");
+    let claim_rows = package.ordinary_new_claim_ledger.pending_claims_for_test();
+    let claims: Vec<_> = claim_rows.values().collect();
+    assert_eq!(claims.len(), 1);
+    assert!(matches!(
+        claims[0].home_prefix(),
+        Err(HomePrefixUnavailableV1::DynamicResultUseUnsupported(_))
+    ));
+}
+
+#[test]
 fn selected_new_rejects_unbound_and_call_expression_arguments() {
     use crate::mir::resolved_semantics::home_new_prefix::SelectedNewArgumentUnavailableV1;
     for body in [
@@ -132,7 +150,7 @@ fn selected_new_rejects_unbound_and_call_expression_arguments() {
         "local p = new Page(Sizes.size(7))\nreturn 0",
     ] {
         let source = format!(
-            "static box Sizes {{ size(v) {{ return v }} }} \
+            "static box Sizes {{ size(v: i64) {{ return v }} }} \
              box Page {{ birth(v) {{ }} }} \
              static box Main {{ build() {{ {body} }} main() {{ return 0 }} }}"
         );

@@ -91,6 +91,9 @@ pub(crate) enum HomePrefixUnavailableV1 {
     TerminalNotCovered,
     MapCandidateNotCovered(SourceExprSiteV1),
     ReturnValueNotCovered(SourceStmtSiteV1),
+    /// An owned dynamic call result reaches a `new` argument or an exit which
+    /// cannot receive it. Passing the carrier there is not supported yet.
+    DynamicResultUseUnsupported(SourceExprSiteV1),
     /// The `If` branches fell through with disagreeing surviving Homes or
     /// local classes. Both branch states are retained for diagnostics; the
     /// joined path never substitutes a union or an empty list.

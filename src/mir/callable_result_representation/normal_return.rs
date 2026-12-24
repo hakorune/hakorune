@@ -20,6 +20,10 @@ impl NormalCarrierResultPlanV1 {
     pub(crate) fn at(&self, site: &SourceStmtSiteV1) -> Option<NormalReturnValueV1> {
         self.0.get(site).copied()
     }
+
+    pub(super) fn borrows_every_exit_v1(&self) -> bool {
+        self.0.values().all(|value| *value == NormalReturnValueV1::Borrowed)
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -35,11 +39,8 @@ pub(super) fn combine_exits_v1(
     if !exits.is_empty() && exits.iter().all(|(_, value)| *value == I64) {
         return Some(NormalResultV1::I64);
     }
-    // A carrier joins an original borrow with independently proven scalar values.
+    // A carrier holds an original borrow, alone or with proven scalar values.
     if !exits.iter().any(|(_, value)| *value == Borrowed)
-        || !exits
-            .iter()
-            .any(|(_, value)| matches!(value, I64 | Bool | Null))
         || exits.iter().any(|(_, value)| *value == Unknown)
     {
         return None;
