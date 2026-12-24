@@ -68,6 +68,16 @@ pub(crate) enum BorrowedCallActualRequestV1<'a> {
         binding: super::BindingRefV1,
         root: super::BindingRefV1,
     },
+    /// The whole Return value of an entry formal, as a current-value read.
+    ReturnEntryRead {
+        input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'a>,
+        plan: &'a std::rc::Rc<
+            crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+        >,
+        read: &'a super::SourceExprSiteV1,
+        binding: super::BindingRefV1,
+        root: super::BindingRefV1,
+    },
     /// Exact original untyped formal read; preserves its runtime tag and grants
     /// no concrete Dynamic alternative from source `Other`.
     DynamicEntryRead {

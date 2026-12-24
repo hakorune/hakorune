@@ -66,6 +66,13 @@ impl BorrowedFormalDomainV1 {
         read.requirement().formal() == (self.ordinal, self.binding)
             && self.original_sum().is_some_and(|sum| read.corroborates_finite_domain_v1(sum))
     }
+    /// A read carries no kinds of its own, so the acquisition proves them here
+    /// from the domain of exactly this ordinal.
+    pub(in crate::mir) fn corroborates_current_read_v1(&self, read: &crate::mir::normal_callable_semantic_package::DynamicEntryReadV1) -> bool {
+        read.requirement().formal() == (self.ordinal, self.binding)
+            && self.finite_alternatives_v1().is_some()
+            && read.corroborates_original_read_v1()
+    }
     #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_sum_v1(&self) -> &Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1> {
         self.original_sum().expect("source input domain")

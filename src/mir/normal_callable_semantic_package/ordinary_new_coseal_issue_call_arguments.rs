@@ -241,6 +241,25 @@ pub(super) fn borrowed_call_arguments_callback_v1(
             .map(|row| row.map(BorrowedCallArgumentsV1::FiniteEntryRead))
             .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
     }
+    if let BorrowedCallActualRequestV1::ReturnEntryRead {
+        input,
+        plan,
+        read,
+        binding,
+        root,
+    } = request
+    {
+        return source
+            .as_ref()
+            .map_err(Clone::clone)
+            .and_then(|source| {
+                super::super::lexical_instance_call::lend_return_entry_read_v1(
+                    input, source, contracts, site, plan, read, binding, root,
+                )
+            })
+            .map(|row| row.map(BorrowedCallArgumentsV1::DynamicEntryRead))
+            .map_err(|issue| borrowed_formal_ingress_issue(site, issue));
+    }
     if let BorrowedCallActualRequestV1::DynamicEntryRead {
         input,
         plan,
@@ -652,6 +671,7 @@ pub(super) fn borrowed_call_arguments_callback_v1(
         | BorrowedCallActualRequestV1::ArgumentTextEntryRead { .. }
         | BorrowedCallActualRequestV1::FieldArrayTextEntryRead { .. }
         | BorrowedCallActualRequestV1::FiniteEntryRead { .. }
+        | BorrowedCallActualRequestV1::ReturnEntryRead { .. }
         | BorrowedCallActualRequestV1::DynamicEntryRead { .. }
         | BorrowedCallActualRequestV1::ProspectiveComputedArgumentSource(..)
         | BorrowedCallActualRequestV1::ObserveQualifiedArguments(..)

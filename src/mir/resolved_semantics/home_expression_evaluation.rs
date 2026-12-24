@@ -149,9 +149,9 @@ impl CheckedExpressionEvaluationV1 {
     }
     pub(crate) fn materialized_dynamic_read_v1(
         &self,
-    ) -> Option<&crate::mir::normal_callable_semantic_package::FiniteEntryReadV1> {
+    ) -> Option<&crate::mir::normal_callable_semantic_package::DynamicEntryReadV1> {
         match self.references.get(&0)? {
-            CheckedExpressionReferenceV1::FiniteEntry { read, exclusion: None }
+            CheckedExpressionReferenceV1::DynamicEntry(read)
                 if read.materializes_return_v1() => Some(read),
             _ => None,
         }

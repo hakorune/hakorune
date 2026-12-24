@@ -19,7 +19,6 @@ pub(crate) struct FiniteEntryReadV1 {
     flow: std::sync::Arc<VerifiedSourceValueFlowV1>,
     value: SourceValueRefV1,
     null_compare: Option<OwnedExprSiteV1>,
-    materialized_return: bool,
     tagged_string_add: bool,
 }
 impl PartialEq for FiniteEntryReadV1 {
@@ -28,7 +27,6 @@ impl PartialEq for FiniteEntryReadV1 {
             && std::sync::Arc::ptr_eq(&self.flow, &other.flow)
             && self.value == other.value
             && self.null_compare == other.null_compare
-            && self.materialized_return == other.materialized_return
             && self.tagged_string_add == other.tagged_string_add
             && self.requirement == other.requirement
             && Rc::ptr_eq(
@@ -45,10 +43,6 @@ impl FiniteEntryReadV1 {
     pub(crate) fn null_compare_v1(&self) -> Option<&OwnedExprSiteV1> {
         self.null_compare.as_ref()
     }
-    pub(crate) fn materializes_return_v1(&self) -> bool {
-        self.materialized_return
-    }
-
     pub(crate) fn signed_only(&self) -> bool {
         self.sum.signed_only()
     }
@@ -73,9 +67,6 @@ impl FiniteEntryReadV1 {
             expression_class::ExpressionValueClassV1 as Class,
             expression_projection::ExpressionLeafClassV1 as Leaf,
         };
-        if self.materializes_return_v1() {
-            return exclusion.is_none().then_some(Leaf::Value(Class::Dynamic));
-        }
         // The raw guard observes only the tag. It proves no typed value or
         // non-null branch fact and cannot consume a null-exclusion loan.
         if self.null_compare.is_some() {
@@ -109,7 +100,6 @@ impl FiniteEntryReadV1 {
             expression_projection::ExpressionLeafClassV1 as Leaf,
         };
         self.tagged_string_add = self.null_compare.is_none()
-            && !self.materialized_return
             && self.sum.finite_input()
             && self.requirement.source_plan().string_add_rhs_v1(self.requirement.read()).is_some()
             && self.leaf_class(exclusion) != Some(Leaf::Value(Class::String));
@@ -150,15 +140,17 @@ impl FiniteEntryReadV1 {
     }
 }
 
-/// An unannotated formal stays dynamically tagged. This loan identifies only
-/// the original `OpaqueHandle` formal and an exact source read or lexical alias
-/// chain rooted there; it derives no class from `Other` or physical MIR type.
+/// The current value of one borrowed formal at one source read: declaration,
+/// ordinal, reaching definition and lifetime. It derives no class from `Other`
+/// or physical MIR type and says nothing about which kinds can arrive; a
+/// consumer that acquires the value proves that separately.
 #[derive(Debug, Clone)]
 pub(crate) struct DynamicEntryReadV1 {
     requirement: super::BorrowedFormalEntryReadRequirementV1,
     flow: std::sync::Arc<VerifiedSourceValueFlowV1>,
     value: SourceValueRefV1,
     integer_order: Option<crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>,
+    materialized_return: bool,
 }
 impl PartialEq for DynamicEntryReadV1 {
     fn eq(&self, other: &Self) -> bool {
@@ -170,10 +162,15 @@ impl PartialEq for DynamicEntryReadV1 {
             && std::sync::Arc::ptr_eq(&self.flow, &other.flow)
             && self.value == other.value
             && self.integer_order == other.integer_order
+            && self.materialized_return == other.materialized_return
     }
 }
 impl Eq for DynamicEntryReadV1 {}
 impl DynamicEntryReadV1 {
+    /// This read is the whole Return value, acquired into an owned carrier.
+    pub(crate) fn materializes_return_v1(&self) -> bool {
+        self.materialized_return
+    }
     pub(crate) fn integer_order(&self) -> Option<&crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1> {
         self.integer_order.as_ref()
     }
@@ -349,6 +346,76 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
         flow,
         value,
         integer_order: integer_order.cloned(),
+        materialized_return: false,
+    }))
+}
+
+// Keep every original finite alternative. The later consumer joins real
+// current/terminating-branch evidence; this source gate removes none.
+fn finite_formal_sum_v1(
+    prepared: &PreparedBorrowedFormalIngressV1,
+    contract: &OwnedCallableParameterContractDeclarationV1,
+    root: BindingRefV1,
+) -> Option<Rc<SourceValueSumV1>> {
+    prepared.lend_original_input_sums_v1(&contract.parameters)?;
+    prepared.lend_source_value_sum_v1(root).filter(|sum| sum.finite_input())
+}
+
+/// The current value a `return x` acquires. Only the reach gate below asks
+/// which kinds arrive; the read itself is the declaration's own evidence.
+pub(in crate::mir::normal_callable_semantic_package) fn lend_return_entry_read_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    prepared: &PreparedBorrowedFormalIngressV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    site: &OwnedExprSiteV1,
+    plan: &Rc<ExpressionSourcePlanV1>,
+    read: &SourceExprSiteV1,
+    binding: BindingRefV1,
+    root: BindingRefV1,
+) -> Result<Option<DynamicEntryReadV1>, String> {
+    let reject = || freeze("borrowed-text-entry/initializer-source-identity");
+    let ExpressionPlanRootV1::Statement {
+        statement,
+        role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue,
+        value: returned,
+    } = plan.root() else {
+        return Ok(None);
+    };
+    let demanded = returned == read
+        && (prepared.original_dynamic_return_request_v1(input.owner())
+            || input.planned_carrier_return_v1(statement)
+                == Some(crate::mir::callable_result_representation::NormalReturnValueV1::Borrowed));
+    if !demanded {
+        return Ok(None);
+    }
+    let Some((flow, value)) =
+        original_entry_read_origin_v1(input, site, plan, read, binding, root, reject)?
+    else {
+        return Ok(None);
+    };
+    let Some(contract) =
+        borrowed_entry_contract_v1(contracts, input.owner(), root, true).map_err(|()| reject())?
+    else {
+        return Ok(None);
+    };
+    if finite_formal_sum_v1(prepared, contract, root).is_none() {
+        return Ok(None);
+    }
+    let requirement =
+        super::super::super::borrowed_formal_entry::issue_text_entry_read_requirement_v1(
+            contracts,
+            plan,
+            read,
+            binding,
+            root,
+            prepared.original_formal_read_v1(input.owner(), read, binding, root)?,
+        )?;
+    Ok((requirement.node() == 0).then_some(DynamicEntryReadV1 {
+        requirement,
+        flow,
+        value,
+        integer_order: None,
+        materialized_return: true,
     }))
 }
 
@@ -375,20 +442,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
     else {
         return Ok(None);
     };
-    if prepared
-        .lend_original_input_sums_v1(&contract.parameters)
-        .is_none()
-    {
-        return Ok(None);
-    }
-    let Some(sum) = prepared.lend_source_value_sum_v1(root) else {
+    let Some(sum) = finite_formal_sum_v1(prepared, contract, root) else {
         return Ok(None);
     };
-    // Keep every original finite alternative. The later initializer joins
-    // real current/terminating-branch evidence; this source loan removes none.
-    if !sum.finite_input() {
-        return Ok(None);
-    }
     let requirement =
         super::super::super::borrowed_formal_entry::issue_text_entry_read_requirement_v1(
             contracts,
@@ -413,22 +469,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
     } else {
         None
     };
-    let materialized_return = requirement.node() == 0
-        && matches!(plan.root(), ExpressionPlanRootV1::Statement {
-            role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue,
-            value, ..
-        } if value == read)
-        && (prepared.original_dynamic_return_request_v1(input.owner())
-            || matches!(plan.root(), ExpressionPlanRootV1::Statement { statement, .. }
-                if input.planned_carrier_return_v1(statement)
-                    == Some(crate::mir::callable_result_representation::NormalReturnValueV1::Borrowed)));
     Ok(Some(FiniteEntryReadV1 {
         requirement,
         sum,
         flow,
         value,
         null_compare,
-        materialized_return,
         tagged_string_add: false,
     }))
 }

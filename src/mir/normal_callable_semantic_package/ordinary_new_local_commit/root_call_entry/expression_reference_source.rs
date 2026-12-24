@@ -448,7 +448,7 @@ pub(super) fn reference_operand(
             }
             let value = entry_value(original.requirement(), read, producer, context)?;
             let leaf = original.leaf_class(exclusion.as_deref());
-            if original.materializes_return_v1() || original.uses_tagged_string_add_operand_v1() { Ok(Operand::Dynamic(value)) }
+            if original.uses_tagged_string_add_operand_v1() { Ok(Operand::Dynamic(value)) }
             else if original.signed_only() { Ok(Operand::NormalInteger(value)) }
             else if leaf == Some(crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String)) { Ok(Operand::BorrowedText(value)) }
@@ -475,7 +475,7 @@ pub(super) fn prepare_entry(
         .validate_prepared_finite_entry_read_v1(required, function, read)?;
     if initializer.map_or(!domain.text_only(), |original| {
         !original.corroborates_finite_domain_v1(&domain)
-            || !(original.materializes_return_v1() || original.null_compare_v1().is_some()
+            || !(original.null_compare_v1().is_some()
                 || domain.text_only()
                 || domain.signed_only()
                 || domain.bool_only()

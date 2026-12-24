@@ -7,6 +7,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     static_claims: Option<&crate::mir::normal_callable_semantic_package::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1>,
     app_main_slot: Option<u32>,
+    app_main_key: Option<&crate::mir::builder::CanonicalSameModuleCallableKeyV1>,
     dynamic_slot: Option<u32>,
     entry_home_loans: &crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
     instance_constructors: &crate::mir::normal_callable_semantic_package::VerifiedInstanceConstructorSemanticBatchV1,
@@ -52,8 +53,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         }
         if !matches!(contract.mode, CallableParameterDeclarationModeV1::InstanceBoxMethod
             | CallableParameterDeclarationModeV1::StaticBoxMethod) { continue; }
+        // The body walk derives its plan with this same key.
+        let planned_return = static_claims.and_then(|claims| claims.lend_planned_return_v1(
+            selected, contract.batch_slot, app_main_slot == Some(contract.batch_slot), app_main_key));
         let original = batch.with_lowering_input(contract.batch_slot, |input|
-            OriginalFormalUseSourceV1::issue(input, contract))
+            OriginalFormalUseSourceV1::issue(input, contract, planned_return))
             .map_err(|_| freeze("borrowed-formal/batch-loan"))?
             .map_err(|error| format!("{}: {error:?}", freeze("borrowed-formal/source-identity")))?;
         originals.insert(contract.owner, Rc::clone(&original));

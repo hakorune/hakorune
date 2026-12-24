@@ -336,6 +336,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     .and_then(|key| static_call_claims.result_catalog().normal_result_abi(key));
                 let normal_integer_branches = static_caller_key.as_ref()
                     .and_then(|key| static_call_claims.result_catalog().normal_integer_branches_v1(key));
+                if borrowed_formal_source.as_ref().is_ok_and(|source|
+                    !source.corroborates_planned_return_v1(owner, normal_result))
+                {
+                    return Err(OrdinaryNewCoSealIssueV1::ResultKindConflict {
+                        issue: "[freeze:contract][borrowed-return/entrance-plan-drift]".to_owned(),
+                    });
+                }
                 let input = input.with_normal_result(normal_result, normal_integer_branches)
                     .with_counted_direct_object(counted_direct_object);
                 requests.require(

@@ -301,6 +301,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_formal_
         contracts,
         None,
         app_main_slot,
+        None,
         dynamic_slot,
         entry_home_loans,
         instance_constructors,

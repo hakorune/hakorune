@@ -102,6 +102,18 @@ impl CurrentOwnerStaticCallSourceV1 {
 pub(super) mod incoming_source;
 
 impl QualifiedStaticCallClaimIndexV1 {
+    /// The exit plan of one declaration, keyed as its own body walk keys it.
+    pub(in crate::mir::normal_callable_semantic_package) fn lend_planned_return_v1(
+        &self,
+        selected: &super::selected_mapping::VerifiedSelectedCallableBatchMapV1,
+        batch_slot: u32,
+        is_app_main: bool,
+        app_main_claim_key: Option<&CanonicalSameModuleCallableKeyV1>,
+    ) -> Option<std::rc::Rc<crate::mir::callable_result_representation::NormalCarrierResultPlanV1>> {
+        caller_key_for_function(selected, batch_slot, is_app_main, app_main_claim_key)
+            .and_then(|key| self.result_catalog.lend_normal_result_v1(&key))
+    }
+
     pub(in crate::mir::normal_callable_semantic_package) fn catalog_brand(
         &self,
     ) -> &crate::mir::builder::SameModuleCallableCatalogBrandV1 {

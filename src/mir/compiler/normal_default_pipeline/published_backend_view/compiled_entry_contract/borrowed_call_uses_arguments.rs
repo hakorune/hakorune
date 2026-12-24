@@ -253,7 +253,7 @@ impl BorrowedCallUses {
             let domain = entry.formal_domain_v1(ordinal, formal)?;
             if tracked.get(&tagged) != Some(&formal)
                 || !state.finite_input
-                || !domain.is_some_and(|domain| domain.corroborates_finite_read_v1(read))
+                || !domain.is_some_and(|domain| domain.corroborates_current_read_v1(read))
                 || state.carrier_materializations.insert(coordinate, instruction).is_some()
             {
                 return Err(fault("borrowed-use/carrier-materialization"));
