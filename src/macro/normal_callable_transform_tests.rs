@@ -72,7 +72,7 @@ fn enabled_macro_with_no_actual_test_tail_stays_source_backed() {
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
-            ("NYASH_TEST_RUN", Some("0")),
+            ("NYASH_TEST_RUN", Some("1")),
             ("NYASH_MACRO_PATHS", None),
         ],
         || {
@@ -93,7 +93,7 @@ fn source_backed_test_harness_tail_rejects_root_authority_loss() {
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
-            ("NYASH_TEST_RUN", Some("0")),
+            ("NYASH_TEST_RUN", Some("1")),
             ("NYASH_MACRO_PATHS", None),
         ],
         || {
@@ -110,12 +110,36 @@ fn source_backed_test_harness_tail_rejects_root_authority_loss() {
 }
 
 #[test]
+fn test_named_methods_stay_ordinary_unless_the_harness_is_on() {
+    for value in [None, Some("0")] {
+        hakorune_runtime::test_support::with_env_vars(
+            &[
+                ("NYASH_MACRO_DISABLE", Some("0")),
+                ("NYASH_MACRO_ENABLE", Some("1")),
+                ("NYASH_TEST_RUN", value),
+                ("NYASH_MACRO_PATHS", None),
+            ],
+            || {
+                let transformed = transform_normal_callable_program_v1(parse(
+                    "static box Helpers { test_zero() { return 0 } }",
+                ))
+                .expect("no harness, no transformation");
+                let NormalCallableTransformOutcomeV1::SourceBacked(source) = transformed else {
+                    panic!("an ordinary method keeps the source-backed owner")
+                };
+                source.discard_at_named_root_execution_terminal();
+            },
+        );
+    }
+}
+
+#[test]
 fn composite_ready_test_tail_rejects_compatibility_loss() {
     hakorune_runtime::test_support::with_env_vars(
         &[
             ("NYASH_MACRO_DISABLE", Some("0")),
             ("NYASH_MACRO_ENABLE", Some("1")),
-            ("NYASH_TEST_RUN", Some("0")),
+            ("NYASH_TEST_RUN", Some("1")),
             ("NYASH_MACRO_PATHS", None),
         ],
         || {

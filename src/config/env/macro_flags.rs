@@ -88,7 +88,7 @@ pub fn macro_box() -> bool {
 
 /// NYASH_TEST_RUN enable
 pub fn test_run() -> bool {
-    std::env::var("NYASH_TEST_RUN").ok().as_deref() != Some("1")
+    std::env::var("NYASH_TEST_RUN").ok().as_deref() == Some("1")
 }
 
 /// NYASH_TEST_FILTER pattern
