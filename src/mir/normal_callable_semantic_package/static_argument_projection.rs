@@ -145,52 +145,22 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
     } else {
         prepared.scalar_qualified_source_call_v1(site)?
     };
-    let has_source_fact = prepared
-        .static_arguments
-        .keys()
-        .any(|(call, _)| call == site);
-    let has_final_static = prepared.incoming.iter().any(|row| {
-        &row.call == site
-            && matches!(
-                row.source,
-                super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(ref original) if original.qualified_scalar_result_v1().is_some()
-            )
-    });
-    let has_expression_source = pending.get(site).is_some_and(|rows| matches!(rows,
-        Ok(rows) if matches!(&rows.phase, BorrowedCallActualEvidencePhaseV1::SourceStatic(identity)
-            if prepared.has_signed_static_expression_input_v1(identity.source.callee_owner())
-                || prepared.has_finite_text_source_cohort_v1(&identity.source)
-                || !identity.core_arguments.is_empty()
-                || rows.has_qualified_static_argument_source_v1()
-                || identity.candidates.iter().any(|actual| matches!(&actual.value, BorrowedCallActualValueV1::MethodCall(_) | BorrowedCallActualValueV1::String(_) | BorrowedCallActualValueV1::Binding(_))))));
     let retained = original_static_source_v1(prepared, site)?;
-    let has_finite_forward_source = prepared.has_finite_forward_source_call_v1(site)?;
-    let has_tagged_source = prepared.has_tagged_static_source_call_v1(site)?;
-    let has_current_owner_source =
-        current_owner && retained.is_some_and(|row| row.is_current_owner_i64_source_v1());
-    let has_static_terminal_source =
-        !current_owner && retained.is_some_and(|row| prepared.is_static_terminal_source_v1(row));
-    if !has_source_fact
-        && !has_tagged_source
-        && !has_final_static
-        && !has_finite_forward_source
-        && !has_static_terminal_source
-        && source_qualified.is_none()
-        && !has_expression_source
-        && !has_current_owner_source
-    {
+    // The issuer chose the call's input origin when it staged the row. Read
+    // that row; no shape of the call is judged again here.
+    let Some(rows) = pending.get(site) else {
         return Ok(None);
-    }
-    if !(has_current_owner_source
-        || !current_owner && retained.is_some_and(|row| row.qualified_scalar_result_v1().is_some()))
-    {
+    };
+    if !retained.is_some_and(|row| if current_owner {
+        row.is_current_owner_i64_source_v1()
+    } else {
+        row.qualified_scalar_result_v1().is_some()
+    }) {
         return Err(freeze("borrowed-static/source-route-identity"));
     }
-    let rows = pending
-        .get(site)
-        .ok_or_else(|| freeze("borrowed-static/source-unobserved"))?
-        .as_ref()
-        .map_err(Clone::clone)?;
+    let has_static_terminal_source =
+        !current_owner && retained.is_some_and(|row| prepared.is_static_terminal_source_v1(row));
+    let rows = rows.as_ref().map_err(Clone::clone)?;
     if matches!(rows.phase, BorrowedCallActualEvidencePhaseV1::Executable) {
         if current_owner {
             return Err(freeze(
@@ -212,16 +182,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn project_pending_static_s
             required_i64_arguments,
         )
         .map(|arguments| Some(arguments.into()));
-    }
-    if !has_source_fact
-        && !has_tagged_source
-        && !current_owner
-        && !has_static_terminal_source
-        && source_qualified.is_none()
-        && !has_expression_source
-        && !has_finite_forward_source
-    {
-        return Err(freeze("borrowed-static/source-fact-required"));
     }
     if let (Some(original), BorrowedCallActualEvidencePhaseV1::ExecutableStaticInput(finish)) =
         (retained, &rows.phase)
