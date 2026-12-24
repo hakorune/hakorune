@@ -30,6 +30,9 @@ impl OwnedArraySlotDescriptorV1 {
     pub(crate) fn counted_map(nullable: bool) -> Self {
         Self { target: CountedBoxTargetV1::Map, nullable }
     }
+    pub(crate) fn counted_array(nullable: bool) -> Self {
+        Self { target: CountedBoxTargetV1::Array, nullable }
+    }
     pub fn target(self) -> CountedBoxTargetV1 { self.target }
     pub fn nullable(self) -> bool { self.nullable }
 

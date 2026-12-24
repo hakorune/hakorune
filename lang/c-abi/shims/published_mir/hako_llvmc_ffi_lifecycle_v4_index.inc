@@ -5,6 +5,7 @@ typedef enum {
   LV4_ARRAY_END_EMPTY,
   LV4_ARRAY_END_TEXT,
   LV4_ARRAY_END_MIXED,
+  LV4_ARRAY_END_NESTED, /* every slot owns one share of a child Array */
 } lv4_array_end;
 
 typedef struct {

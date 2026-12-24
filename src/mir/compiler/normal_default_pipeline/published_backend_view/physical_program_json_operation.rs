@@ -58,7 +58,10 @@ pub(super) fn encode_invoke(
                 Op::Get { .. } => "array_owned_get",
                 Op::End { .. } => "array_owned_end",
             };
-            if descriptor.target() == crate::mir::instruction::CountedBoxTargetV1::Array {
+            // A counted Array's child slots have no borrowed read.
+            if descriptor.target() == crate::mir::instruction::CountedBoxTargetV1::Array
+                && matches!(operation, Op::Get { .. } | Op::End { .. })
+            {
                 return Err(fault("owned-array-candidate-descriptor-drift"));
             }
             let mut encoded = encode_slot_row(kind, "array", value(&operation.array()),

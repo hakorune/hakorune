@@ -191,6 +191,8 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 row.arrays.insert(array);
             }
         }
+        // A counted Array's child slots belong to the counted walk.
+        let invocations = invocations.filter(|(_, operation)| !counted_slot_array(operation));
         // Determine overlap before validating the owned lane's operations.
         let owned_origins: BTreeSet<_> = invocations.clone().filter_map(|(_, op)| {
             let InvokeOperation::OwnedArray(owned) = op else { return None; };
@@ -413,6 +415,11 @@ impl<'f, 'g> Inventory<'f, 'g> {
     }
 }
 
+fn counted_slot_array(operation: &InvokeOperation) -> bool {
+    matches!(operation, InvokeOperation::OwnedArray(operation)
+        if operation.descriptor().target() == CountedBoxTargetV1::Array)
+}
+
 /// Exact original Call coordinates are lent before the existing verifier
 /// consumes them. A cataloged callee or the new result tag is never authority.
 pub(super) fn check_source_uses(
@@ -495,7 +502,8 @@ fn check(
         row.uses(term, &state, faulted)?;
         let mut normal = state.clone();
         if let MirInstruction::Invoke { operation, .. } = term {
-            if let InvokeOperation::OwnedArray(operation) = operation {
+            if counted_slot_array(operation) {
+            } else if let InvokeOperation::OwnedArray(operation) = operation {
                 let array = row.origin(operation.array());
                 let descriptor = operation.descriptor();
                 if faulted && !matches!(operation, Op::End { .. }) {

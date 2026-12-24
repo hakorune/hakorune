@@ -112,13 +112,13 @@ impl ScriptSemanticSourceCoreV1<'_> {
         let shape = input.body_shape().ok_or_else(|| missing("body-shape"))?;
         let reads = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner())
             .ok_or_else(|| missing("source-proof"))?;
-        Ok(crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
+        crate::mir::resolved_semantics::NamedArrayAppendOnlySourceV1::issue_local_groups_v1(
             &reads, shape, ordinary, brands, &|_| true, &|_| None, &|_| None,
             crate::mir::resolved_semantics::CallableValueResultSourcesV1 {
                 builtin_map_shape: Some(shape),
                 ..Default::default()
             },
-        ))
+        )
     }
 
     /// The Home walk of the Script root, with no declaration context: a

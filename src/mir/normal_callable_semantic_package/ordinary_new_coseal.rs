@@ -167,6 +167,7 @@ pub(crate) use local_commit::{
 };
 pub(crate) use local_commit::{NewEmissionSelectionV1, NewEmissionUnavailableV1};
 pub(crate) use local_commit::BodyEndValueV1;
+pub(crate) use local_commit::release_array_first_v1;
 pub(crate) use local_commit::{HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
 #[path = "ordinary_new_local_commit.rs"]
 mod local_commit;
@@ -576,6 +577,8 @@ pub(crate) enum OrdinaryNewCoSealIssueV1 {
         site: OwnedExprSiteV1,
         issue: String,
     },
+    /// An Array element which is itself an Array, in a use not built.
+    ArrayElement(String),
     BatchLoan,
     SourceNavigation {
         site: OwnedExprSiteV1,

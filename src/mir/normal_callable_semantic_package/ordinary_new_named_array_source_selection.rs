@@ -85,11 +85,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn iss
     selected: &VerifiedSelectedCallableBatchMapV1,
     core_methods: Option<&crate::mir::normal_callable_semantic_package::core_method_source::SourceCoreMethodCallRowsV1>,
     results: crate::mir::resolved_semantics::CallableValueResultSourcesV1<'_, '_>,
-) -> (Vec<NamedArrayHolderSourceLoanV1>, bool) {
+) -> Result<(Vec<NamedArrayHolderSourceLoanV1>, bool), String> {
     let (Some(brands), Some(shape), Ok(ledger)) = (
         brands, input.body_shape(), input.forest().callable_source_ledger(input.owner()),
     ) else {
-        return (Vec::new(), false);
+        return Ok((Vec::new(), false));
     };
     // The original static argument is a mandatory loan, even when its Array
     // fails the optional proof of local ownership.
@@ -125,8 +125,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn iss
         },
         &|call| core_methods?.get(call).map(|row| row.contract()),
         results,
-    );
-    (counted, requires_borrow)
+    )?;
+    Ok((counted, requires_borrow))
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn completed_array_static_result_v1<'a>(

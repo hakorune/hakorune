@@ -601,6 +601,19 @@ pub(super) fn verify(
                     };
             }
             if let Some(MirInstruction::Invoke { operation, normal_landing, .. }) = &block.terminator {
+                if let Some((array, candidate)) = counted::counted_child_transfer(operation) {
+                    // Only Normal moves the child's one share; an Array never holds itself.
+                    if successor == *normal_landing {
+                        let child = (CountedBoxTargetV1::Array, ObjectStage::Published);
+                        if array == candidate || !before_phi.remove(&candidate)
+                            || edge_objects.remove(&candidate) != Some(child)
+                        {
+                            return Err(OwnershipSsaErrorV1::InvalidCountedSlot {
+                                block: block_id, value: candidate,
+                            });
+                        }
+                    }
+                }
                 if let Some((candidate, slot_nullable)) = counted::counted_slot_transfer(operation) {
                     if successor == *normal_landing {
                         let state = edge_objects.remove(&candidate);

@@ -1,7 +1,8 @@
 //! Physical source-issued object-slot descriptor. The published caller owns
 //! transfer authorization; identity validation here cannot invent that authority.
 use hakorune_runtime::abi::fault_abi_v1::{
-    NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1, NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1,
+    NYRT_ARRAY_OWNED_PROFILE_COUNTED_ARRAY_V1, NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1,
+    NYRT_ARRAY_OWNED_PROFILE_INDEXED_SAFE_MUTEX_V1,
     NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1,
     NYRT_FAULT_REASON_OWNED_STORAGE_ALLOCATION_FAILED_V1,
 };
@@ -42,6 +43,8 @@ unsafe fn descriptor(
         NYRT_ARRAY_OWNED_PROFILE_INDEXED_SINGLE_THREAD_V1 => Some(TypedObjectStoreBackend::SingleThreadExact),
         NYRT_ARRAY_OWNED_PROFILE_COUNTED_MAP_V1
             if value.type_id == counted_map_type_id() => None,
+        NYRT_ARRAY_OWNED_PROFILE_COUNTED_ARRAY_V1
+            if value.type_id == counted_array_type_id() => None,
         _ => return Err(Status::InvalidContract),
     };
     if let Some(backend) = profile {
@@ -70,6 +73,12 @@ pub(in crate::exports::fault) fn counted_map_type_id() -> i64 {
     // type identity, in a separate namespace from indexed object IDs.
     ((std::mem::size_of::<MapStorage>() as i64) << 32)
         | std::mem::align_of::<MapStorage>() as i64
+}
+
+pub(in crate::exports::fault) fn counted_array_type_id() -> i64 {
+    // A counted Array box is {count, handle, End}: its layout is the identity,
+    // in a separate namespace from indexed object IDs.
+    ((std::mem::size_of::<[usize; 3]>() as i64) << 32) | std::mem::align_of::<usize>() as i64
 }
 
 fn valid_child(indexed: Option<TypedObjectStoreBackend>, type_id: i64, value: i64) -> bool {

@@ -11,6 +11,8 @@ type Binding = (BasicBlockId, MirInstruction);
 #[derive(Debug)]
 pub(crate) enum OwnedArrayAppendCandidateV1 {
     Null(Binding),
+    /// A fresh child literal; this is its allocation Invoke.
+    Fresh(Binding),
     RetainedMap { read: ExactLexicalReadV1, copy: Binding, retain: Binding },
     Call(Rc<EmittedLexicalCallProjectionV1>),
     ValueExpression(
@@ -64,7 +66,8 @@ impl EmittedOwnedArrayAppendV1 {
     }
     pub(crate) fn candidate_entry_binding(&self) -> &Binding {
         match &self.candidate {
-            OwnedArrayAppendCandidateV1::Null(binding) => binding,
+            OwnedArrayAppendCandidateV1::Null(binding)
+            | OwnedArrayAppendCandidateV1::Fresh(binding) => binding,
             OwnedArrayAppendCandidateV1::RetainedMap { copy, .. } => copy,
             OwnedArrayAppendCandidateV1::Call(packet) => packet.invoke_binding(),
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
@@ -218,6 +221,15 @@ impl EmittedOwnedArrayAppendV1 {
 
     pub(crate) fn original_bindings_v1(&self) -> &[Binding] {
         &self.original
+    }
+
+    /// The LiteralAppends which fill a fresh child of this Push.
+    pub(in crate::mir) fn child_literal_appends_v1(&self) -> impl Iterator<Item = &Binding> {
+        let fresh = matches!(self.candidate, OwnedArrayAppendCandidateV1::Fresh(_));
+        self.original.iter().filter(move |(_, row)| fresh && matches!(row, MirInstruction::Invoke {
+            operation: InvokeOperation::ArrayElementWrite {
+                kind: crate::mir::ArrayElementWriteKind::LiteralAppend, .. }, ..
+        }))
     }
 
     pub(super) fn validate_recorded(
@@ -395,6 +407,24 @@ impl EmittedOwnedArrayAppendV1 {
         let homes = ledger.owned_array_append_unwind_v1(source)?;
         let cancellation = match &self.candidate {
             OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked value append"),
+            OwnedArrayAppendCandidateV1::Fresh(original) => {
+                use crate::mir::normal_callable_semantic_package::release_array_first_v1;
+                let entry = map(original)?;
+                let literal = source.child_literal_v1().ok_or_else(|| freeze("array-append/child-source"))?;
+                let inventory = match projection {
+                    Some(projection) => projection.bindings(&self.original)?,
+                    None => self.original.clone(),
+                };
+                super::super::owned_array::fresh_array::check_fresh(
+                    &inventory, *fault_frame, literal, candidate, &homes)?;
+                require_before(
+                    function,
+                    &entry,
+                    &invoke,
+                    allow_unreachable_source_order.then_some(self.original.as_slice()),
+                )?;
+                release_array_first_v1(candidate, &[])
+            }
             OwnedArrayAppendCandidateV1::Null(original) => {
                 let null = map(original)?;
                 if !source.null_candidate()
@@ -598,7 +628,8 @@ impl EmittedOwnedArrayAppendV1 {
         visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match &self.candidate {
-            OwnedArrayAppendCandidateV1::Null(_) | OwnedArrayAppendCandidateV1::RetainedMap { .. } => Ok(()),
+            OwnedArrayAppendCandidateV1::Null(_) | OwnedArrayAppendCandidateV1::Fresh(_)
+            | OwnedArrayAppendCandidateV1::RetainedMap { .. } => Ok(()),
             OwnedArrayAppendCandidateV1::ValueExpression(packet) => {
                 if let Some(index) = &self.index {
                     index.expression().visit_i64_origins_v1(visit)?;

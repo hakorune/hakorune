@@ -144,9 +144,12 @@ fn array_display_is_refused_by_name_instead_of_showing_a_number() {
         "local a = [1]  print(a.get(0))",
         "local a = [1]  local b = [a]  print(a.get(0))",
         "local a = [[1]]  local c = [7]  print(c.get(0))",
-        "local a = [1]  a.push([2])  print(a.get(0))",
     ] {
         compile_source(&format!("static box Main {{ main() {{ {body} }} }}"))
             .unwrap_or_else(|error| panic!("an Integer element displays: {body}: {error}"));
     }
+    // An Array of Integers takes no Array element.
+    let mixed = "static box Main { main() { local a = [1]  a.push([2])  print(a.get(0)) } }";
+    let error = compile_source(mixed).expect_err(mixed);
+    assert!(error.contains("[array-element/mixed-kinds]"), "{error}");
 }

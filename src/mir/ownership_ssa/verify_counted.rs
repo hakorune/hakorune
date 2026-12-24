@@ -48,6 +48,9 @@ pub(super) fn array_access_receiver(instruction: &MirInstruction) -> Option<Valu
                         | ArrayElementWriteValueV1::Null(_) | ArrayElementWriteValueV1::F64(_), .. },
             ..
         } => Some(*array),
+        // A counted Array claims and fills its child slots where it lives.
+        MirInstruction::Invoke { operation: InvokeOperation::OwnedArray(operation), .. }
+            if operation.descriptor().target() == CountedBoxTargetV1::Array => Some(operation.array()),
         _ => None,
     }
 }
@@ -75,6 +78,15 @@ pub(in crate::mir::ownership_ssa) fn borrowed_counted_map(operation: &InvokeOper
         Some(false)
     } else {
         None
+    }
+}
+
+/// The child Array a counted Array's Append moves into a slot.
+pub(super) fn counted_child_transfer(operation: &InvokeOperation) -> Option<(ValueId, ValueId)> {
+    match operation {
+        InvokeOperation::OwnedArray(OwnedArrayInvokeOperation::Append { array, descriptor, candidate })
+            if descriptor.target() == CountedBoxTargetV1::Array => Some((*array, *candidate)),
+        _ => None,
     }
 }
 

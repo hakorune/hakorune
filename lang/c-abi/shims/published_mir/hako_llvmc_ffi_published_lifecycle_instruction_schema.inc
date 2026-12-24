@@ -415,11 +415,15 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
     static const char* const map_get[] = {"kind", "array", "builtin_target", "nullable", "site", "index"};
     int push = !strcmp(kind, "array_owned_append"), read = !strcmp(kind, "array_owned_get");
     int map = hako_physical_counted_map_target(operation);
-    const char* const* keys = map ? (push ? map_append : read ? map_get : map_holder) :
+    /* A counted Array's child slots are claimed and appended, never read. */
+    int array = hako_physical_counted_target(operation) == HAKO_COUNTED_ARRAY;
+    int end = !strcmp(kind, "array_owned_end"), builtin = map || array;
+    const char* const* keys = builtin ? (push ? map_append : read ? map_get : map_holder) :
         (push ? append : read ? get : holder);
     if (native || !hako_physical_exact_keys(operation, keys, push || read ? 6 : 5) ||
         !hako_physical_u64(yyjson_obj_get(operation, "site"), NULL) ||
-        (!map && (!hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) ||
+        (array && (read || end || yyjson_is_true(yyjson_obj_get(operation, "nullable")))) ||
+        (!builtin && (!hako_physical_u32(yyjson_obj_get(operation, "object_id"), &object_id) ||
          !hako_physical_layout_has_object(layouts, object_id))) ||
         !yyjson_is_bool(yyjson_obj_get(operation, "nullable")) ||
         !hako_physical_u32(yyjson_obj_get(operation, "array"), &value) ||

@@ -14,7 +14,9 @@ use crate::mir::core_method_result_kind::lookup_core_method_result_row_v2;
 use crate::parser::ParserOrdinaryBoxSourceCoverageV1;
 use std::collections::BTreeSet;
 
+mod array_literal;
 mod local_groups;
+pub(crate) use array_literal::{ArrayElementRefusalV1, ArrayLiteralElementV1, ArrayLiteralV1};
 
 /// Read the manifest operation for a call whose Array receiver the caller proves.
 pub(in crate::mir) fn named_array_core_method_op_v1(
@@ -49,6 +51,7 @@ pub(crate) enum NamedArrayAppendOnlySourceIssueV1 {
     CandidateSource,
     ValueSourceMissing { push: super::OwnedExprSiteV1 },
     IndexSource,
+    Element(ArrayElementRefusalV1),
     HolderEscape {
         site: super::OwnedExprSiteV1,
         usage: NamedArrayHolderUseV1,
@@ -104,6 +107,8 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     kind: crate::mir::ArrayElementWriteKind,
     producer: crate::mir::ArrayWriteProducerKind,
     index: Option<SourceExprSiteV1>,
+    /// The element is a fresh Array literal, whose share moves into the slot.
+    child: Option<std::rc::Rc<ArrayLiteralV1>>,
 }
 impl NamedArrayAppendSourceV1 {
     /// One write of `candidate`; the caller sets the facts its proof showed.
@@ -114,7 +119,7 @@ impl NamedArrayAppendSourceV1 {
         Self {
             call, receiver, candidate, kind, producer, index: None, null_candidate: false,
             text_copy: false, static_text: None, has_text_marker: false, carrier_producer: None,
-            scalar: None, map_binding: None,
+            scalar: None, map_binding: None, child: None,
         }
     }
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -134,6 +139,9 @@ impl NamedArrayAppendSourceV1 {
     }
     pub(crate) fn index(&self) -> Option<&SourceExprSiteV1> {
         self.index.as_ref()
+    }
+    pub(crate) fn child(&self) -> Option<&std::rc::Rc<ArrayLiteralV1>> {
+        self.child.as_ref()
     }
 }
 
@@ -241,6 +249,11 @@ impl NamedArrayAppendOnlySourceV1 {
 
     pub(crate) fn is_counted_local_v1(&self) -> bool { self.counted_local }
 
+    /// Every write of this holder moves a child Array into a slot.
+    pub(crate) fn holds_arrays_v1(&self) -> bool {
+        self.appends.iter().any(|append| append.child.is_some())
+    }
+
     pub(crate) fn append_candidate_v1(&self, call: &SourceExprSiteV1) -> Option<&SourceExprSiteV1> {
         self.appends
             .iter()
@@ -292,10 +305,10 @@ impl NamedArrayAppendOnlySourceV1 {
             &SourceExprSiteV1,
         ) -> Option<&'row super::VerifiedResolverCoreMethodCallableContractV1>,
         result_sources: super::CallableValueResultSourcesV1<'_, '_>,
-    ) -> Vec<NamedArrayHolderSourceLoanV1> {
-        local_groups::closed_groups(ledger, body_shape, ordinary, brands, eligible)
-            .filter_map(|group| {
-                group.into_iter().map(|(construction, uses, shares)| {
+    ) -> Result<Vec<NamedArrayHolderSourceLoanV1>, String> {
+        let mut loans = Vec::new();
+        for group in local_groups::closed_groups(ledger, body_shape, ordinary, brands, eligible) {
+            let issued = group.iter().cloned().map(|(construction, uses, shares)| {
                     let source = Self::issue_for_construction_with_read_v1(
                         ledger, construction, ordinary, brands, None, Some(body_shape),
                         Some((&uses, &shares)), text_requirement, core_result, result_sources,
@@ -303,8 +316,17 @@ impl NamedArrayAppendOnlySourceV1 {
                     Ok(NamedArrayHolderSourceLoanV1::from_append_only(
                         source.construction.clone(), std::rc::Rc::new(source),
                     ))
-                }).collect::<Result<Vec<_>, NamedArrayAppendOnlySourceIssueV1>>().ok()
-            }).flatten().collect()
+                }).collect::<Result<Vec<_>, NamedArrayAppendOnlySourceIssueV1>>();
+            match issued {
+                Ok(issued) => loans.extend(issued),
+                // A group without Array elements keeps its own routes.
+                Err(issue) => if let Some(refusal) =
+                    array_literal::element_refusal(ledger, &group, &issue) {
+                    return Err(refusal);
+                },
+            }
+        }
+        Ok(loans)
     }
 
     /// Complete original uses for a named Array even when it has no Get.
@@ -436,6 +458,14 @@ impl NamedArrayAppendOnlySourceV1 {
                 return Err(foreign());
             }
             for element in elements {
+                if let Some(child) = ArrayLiteralV1::prove(ledger, element).map_err(E::Element)? {
+                    appends.push(NamedArrayAppendSourceV1 {
+                        child: Some(child),
+                        ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
+                            crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal)
+                    });
+                    continue;
+                }
                 let static_text: Option<Box<str>> = match ledger.literal_source(element) {
                     Some(super::ResolvedLiteralSourceV1::String(text)) => Some(text.as_ref().into()),
                     _ => None,
@@ -537,6 +567,19 @@ impl NamedArrayAppendOnlySourceV1 {
                     {
                         return Err(E::SourceOrder);
                     }
+                    // Only a local holder owns child Arrays.
+                    let child = match local_uses {
+                        Some(_) => ArrayLiteralV1::prove(ledger, argument.site()).map_err(E::Element)?,
+                        None => None,
+                    };
+                    if child.is_some() {
+                        appends.push(NamedArrayAppendSourceV1 {
+                            child,
+                            ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), argument.site().clone(),
+                                crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall)
+                        });
+                        continue;
+                    }
                     let has_text_marker = text_requirement(site).is_some_and(|proof| {
                         proof.owner() == construction.owner()
                             && proof.construction() == construction.construction()
@@ -597,6 +640,9 @@ impl NamedArrayAppendOnlySourceV1 {
                         .is_none_or(|statement| statement.node() != site.node())
                     {
                         return Err(E::UnsupportedUse);
+                    }
+                    if local_uses.is_some() && ledger.array_literal_source(value.site()).is_some() {
+                        return Err(E::Element(ArrayElementRefusalV1::IndexedWrite));
                     }
                     // The index is a proved integer. A Set value takes the
                     // same element classes as a Push; Insert stays I64.
@@ -769,6 +815,36 @@ impl NamedArrayAppendOnlySourceV1 {
                 NamedArrayHolderUseV1::Value
             };
             return Err(escape(site, usage));
+        }
+        // One slot class covers the holder: child Arrays, or plain values.
+        if appends.iter().any(|append| append.child.is_some()) {
+            let refused = if appends.iter().any(|append| append.child.is_none()) {
+                Some(ArrayElementRefusalV1::MixedKinds)
+            } else if appends.iter().any(|append| append.index.is_some()) {
+                Some(ArrayElementRefusalV1::IndexedWrite)
+            } else {
+                None
+            };
+            if let Some(refused) = refused {
+                return Err(E::Element(refused));
+            }
+            // A dropped read hands out no child, so nothing can observe or
+            // keep it. A displayed one keeps the display's own refusal.
+            let statements = || body_shape.into_iter().flat_map(|shape| shape.statements());
+            for read in &reads {
+                use crate::mir::resolved_semantics::BodyStatementShapeV1 as Statement;
+                let node = read.source.site().node();
+                if statements().any(|statement| matches!(statement,
+                    Statement::SequenceItem { site } if site.node() == node)) {
+                    continue;
+                }
+                return Err(if statements().any(|statement| matches!(statement,
+                    Statement::Print { site, .. } if node.segments().starts_with(site.node().segments()))) {
+                    E::UnsupportedUse
+                } else {
+                    E::Element(ArrayElementRefusalV1::ElementRead)
+                });
+            }
         }
         if required_read.is_some_and(|read| !reads.iter().any(|row| row.call() == read.site())) {
             return Err(E::UnsupportedUse);

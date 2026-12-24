@@ -324,6 +324,25 @@ impl NamedArrayHolderSourceLoanV1 {
         self.append_only.as_ref().is_some_and(|source| source.is_counted_local_v1())
     }
 
+    /// A counted local whose slots own child Arrays.
+    pub(crate) fn owns_counted_arrays_v1(&self) -> bool {
+        self.owns_plain_values_v1()
+            && self.append_only.as_ref().is_some_and(|source| source.holds_arrays_v1())
+    }
+
+    /// The fresh literal the write at `site` moves into its slot.
+    pub(crate) fn child_literal_v1(&self, site: &SourceExprSiteV1) -> Option<&Rc<super::ArrayLiteralV1>> {
+        self.append_only.as_ref()?.write_row_v1(site)?.child()
+    }
+
+    /// An Array literal acquisition whose elements are all child literals.
+    pub(crate) fn literal_child_elements_v1(&self) -> Option<Vec<super::ArrayLiteralElementV1>> {
+        self.construction.literal_elements()?.iter()
+            .map(|element| Some(super::ArrayLiteralElementV1::Array(Rc::clone(self.child_literal_v1(element)?))))
+            .collect::<Option<Vec<_>>>()
+            .filter(|elements| !elements.is_empty())
+    }
+
     /// The Array literal's element count when this holder's acquisition is a literal.
     pub(crate) fn literal_element_count_v1(&self) -> Option<usize> {
         self.construction.literal_elements().map(<[_]>::len)

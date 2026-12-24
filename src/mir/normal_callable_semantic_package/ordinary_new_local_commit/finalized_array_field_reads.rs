@@ -367,7 +367,13 @@ impl FinalizedRootSourceHandoffV1 {
             super::LocalCommitV1::OwnedArray(row) => Some((row.owner(), row.literal_append_originals())),
             _ => None,
         }).flat_map(|(owner, rows)| rows.into_iter().map(move |row| (owner, row))).collect();
-        for (owner, original) in originals {
+        let pushed = self.local_calls.iter().flat_map(|(owner, groups)| {
+            super::RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(groups).into_iter()
+                .filter_map(|group| group.owned_array_append().map(|packet|
+                    packet.child_literal_appends_v1().cloned().collect::<Vec<_>>()))
+                .flatten().map(move |row| (*owner, row))
+        });
+        for (owner, original) in originals.into_iter().chain(pushed) {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
                 if symbol != function.signature.name { return Ok(()); }
                 let finished = projection.required_binding(&original, || freeze("finished-literal-append/invoke-removed"))?;

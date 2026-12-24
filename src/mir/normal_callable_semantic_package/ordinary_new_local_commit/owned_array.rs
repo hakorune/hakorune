@@ -7,6 +7,10 @@ use crate::mir::normal_callable_semantic_package::{
 };
 use std::collections::BTreeMap;
 
+#[path = "owned_array_fresh.rs"]
+pub(in crate::mir::normal_callable_semantic_package) mod fresh_array;
+pub(crate) use fresh_array::release_array_first_v1;
+
 struct NamedArrayConstructionKind {
     accepts: fn(&NamedArrayHolderSourceLoanV1) -> bool,
     foreign: &'static str,
@@ -318,6 +322,11 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let mut allocation = None;
         let mut claim = None;
+        let holds_arrays = row.source.named_holder_source().is_some_and(|holder| holder.owns_counted_arrays_v1());
+        let own_allocation: std::collections::BTreeSet<_> = bindings.iter().filter_map(|(_, i)| match i {
+            MirInstruction::InvokeNormalResult { invoke_block, dst } if dst == array => Some(*invoke_block),
+            _ => None,
+        }).collect();
         for (block, instruction) in bindings {
             if !super::physical_boundary::check_binding(function, projection, *block, instruction)?
             {
@@ -329,7 +338,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     fault_frame,
                     normal_landing,
                     fault_landing,
-                } if *operation == row.source.allocation_operation_v1() => {
+                } if *operation == row.source.allocation_operation_v1() && own_allocation.contains(block) => {
                     if allocation
                         .replace((*block, *fault_frame, *normal_landing, *fault_landing))
                         .is_some()
@@ -362,7 +371,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         InvokeOperation::OwnedArray(Array::Claim { .. })
                         | InvokeOperation::DynamicCarrierArray(CarrierArray::Claim { .. }),
                     ..
-                } => {
+                } if !holds_arrays => {
                     return Err(freeze("owned-array-claim-drift"));
                 }
                 _ => {}
@@ -378,8 +387,14 @@ impl OrdinaryNewClaimLedgerV1 {
         check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
         // Each element of an Array literal is one LiteralAppend of its I64
         // Scalar or its static Text to this Array; its Fault edge ends the incomplete Array, then unwinds.
-        let appends = literal_appends(bindings);
-        match row.source.literal_element_count_v1() {
+        // Child literals are checked as trees, each slot by its own shape.
+        let children = row.source.literal_child_elements_v1();
+        let appends = if children.is_some() { Vec::new() } else { literal_appends(bindings) };
+        if let Some(children) = &children {
+            let release = fresh_array::release_array_first_v1(*array, &expected);
+            fresh_array::check_elements(bindings, frame, children, *array, &release)?;
+        }
+        match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
                 use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
                 let mut release = vec![HomeCleanupActionV1::from(InvokeOperation::CountedBox(
@@ -401,10 +416,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     check_fault_chain(bindings, fault, frame, None, &release)?;
                 }
             }
-            None if appends.is_empty() => {}
+            None if appends.is_empty() || children.is_some() => {}
             _ => return Err(freeze("owned-array-literal-append-drift")),
         }
-        if row.source.plain_value_source_v1().is_some() {
+        if row.source.plain_value_source_v1().is_some() && !row.source.uses_owned_slots_v1() {
             if claim.is_some() {
                 return Err(freeze("owned-array-claim-drift"));
             }
@@ -414,7 +429,11 @@ impl OrdinaryNewClaimLedgerV1 {
             if acquired != claim_origin || frame != claim_frame {
                 return Err(freeze("owned-array-normal-projection-drift"));
             }
-            check_fault_chain(bindings, claim_fault, frame, Some(*array), &expected)?;
+            if holds_arrays {
+                check_fault_chain(bindings, claim_fault, frame, None, &fresh_array::release_array_first_v1(*array, &expected))?;
+            } else {
+                check_fault_chain(bindings, claim_fault, frame, Some(*array), &expected)?;
+            }
         }
         Ok(())
     }

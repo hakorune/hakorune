@@ -182,6 +182,7 @@ pub(crate) use read_argument::{EmittedReadArgumentV1, ReadActualSourceLoanV1};
 
 #[path = "ordinary_new_local_commit/owned_array.rs"]
 mod owned_array;
+pub(crate) use owned_array::release_array_first_v1;
 pub(crate) use owned_array::EmittedOwnedArrayHolderV1;
 use owned_array::OwnedArrayLocalProgress;
 

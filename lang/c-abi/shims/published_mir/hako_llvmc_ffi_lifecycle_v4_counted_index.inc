@@ -104,10 +104,20 @@ static int lv4_array_scalar_element(yyjson_val* op, const hako_lv4_value* value)
 static int lv4_counted_array_ends(hako_lv4_function_index* fn) {
   for (size_t bi = 0; bi < fn->block_count; bi++) {
     yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
+    /* A child slot operation names its holder's End, through any share. */
+    if ((!lv4_is(op, "kind", "array_owned_claim") && !lv4_is(op, "kind", "array_owned_append")) ||
+        hako_physical_counted_target(op) != HAKO_COUNTED_ARRAY) continue;
+    hako_lv4_value* array = lv4_index_value(fn, lv4_u(op, "array"));
+    if (!lv4_counted_class(array, 0, 0, HAKO_COUNTED_ARRAY)) return 0;
+    array->array_end = LV4_ARRAY_END_NESTED;
+  }
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[bi].block), "operation");
     int indexed = lv4_is(op, "kind", "array_indexed_write");
     if (!indexed && !lv4_is(op, "kind", "array_append")) continue;
     hako_lv4_value* array = lv4_index_value(fn, lv4_u(op, "array"));
     if (!lv4_counted_class(array, 0, 0, HAKO_COUNTED_ARRAY)) continue;
+    if (array->array_end == LV4_ARRAY_END_NESTED) return 0;
     lv4_array_end end;
     if (hako_physical_array_text_write(op)) end = LV4_ARRAY_END_TEXT;
     else if (indexed || lv4_array_value_write(op))
