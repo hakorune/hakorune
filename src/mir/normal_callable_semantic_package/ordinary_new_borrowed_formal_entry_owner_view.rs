@@ -154,11 +154,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }));
         }
         if let Some(definition) = source.source_only_definitions.get(&owner) {
-            if source.dynamic_provider_owners.contains(&owner)
-                && source.source_incoming.project_declaration_v1(owner)
-                    .map_err(|issue| format!("{}: {issue:?}", freeze("borrowed-declaration/incoming")))?
-                    .is_empty()
-            {
+            if source.declaration_only_entry_v1(owner)? {
                 return Ok(Some(BorrowedEntryOwnerViewV1 {
                     definition, incoming: Box::new([]), tagged: true, mixed: false,
                 }));

@@ -194,6 +194,17 @@ impl BorrowedIncomingInventoryV1 {
         vetoes
     }
 
+    /// A registered owner with neither a call, a zero-call answer nor a global
+    /// refusal lost its census row.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn lost_source_census_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> bool {
+        self.source_owners.contains(&owner)
+            && !self.source_observations()
+                .any(|(label, row)| *label == Some(owner) || label.is_none() && row.is_err())
+    }
+
     /// Only the completed original scan may certify a declaration-only input.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
     fn has_completed_empty_source_v1(&self, owner: FunctionOwnerIdV1) -> bool {
@@ -489,3 +500,7 @@ impl BorrowedIncomingInventoryV1 {
             .map(Vec::into_boxed_slice)
     }
 }
+
+#[cfg(test)]
+#[path = "ordinary_new_borrowed_declaration_only_tests.rs"]
+mod declaration_only_tests;

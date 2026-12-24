@@ -43,6 +43,34 @@ impl PreparedBorrowedFormalIngressV1 {
 }
 
 impl PreparedBorrowedFormalIngressV1 {
+    /// Whether the declaration alone owns this entry's borrowed formals. Zero
+    /// calls is a census answer; a missing census row is refused, and a call
+    /// that exists is never replaced by this answer.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn declaration_only_entry_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<bool, String> {
+        if !self.source_only_definitions.contains_key(&owner) {
+            return Ok(false);
+        }
+        if self.dynamic_provider_owners.contains(&owner) {
+            return self.source_incoming.project_declaration_v1(owner)
+                .map(|rows| rows.is_empty())
+                .map_err(|issue| format!("{}: {issue:?}", freeze("borrowed-declaration/incoming")));
+        }
+        // A module without AppMain keeps no source image for physical entry
+        // checks, and generated instance methods issue no source terminals.
+        if self.app_main_owner.is_none() || !self.original_formal_uses_v1(owner)?.is_static_method_v1()
+            || self.source_incoming.has_original_call_to_v1(owner)
+        {
+            return Ok(false);
+        }
+        if self.source_incoming.lost_source_census_v1(owner) {
+            return Err(freeze("borrowed-declaration/incoming-census-missing"));
+        }
+        Ok(self.source_incoming.has_completed_empty_source_v1(owner))
+    }
+
     /// A prewalk obligation only: the executable input finisher must
     /// corroborate every original slot before this check grants an I64 read.
     pub(in crate::mir::normal_callable_semantic_package) fn requires_carrier_integer_check_v1(&self, formal: BindingRefV1) -> bool {
