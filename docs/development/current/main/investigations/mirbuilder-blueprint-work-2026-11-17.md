@@ -361,6 +361,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | FM・AC の承認 | メンテナ 2026-12-24: 動いている 38 本を `Main` に書き直して A13 `decl/top-level-statement` で断る。配列の中の配列を V4 に足す(所有の枠の種類の番号 4 を追加、2 回) | 整数と配列が混ざる配列と、自分自身を入れる配列は、名前付きで断る |
 | TR・FM | `test_` の逆の旗(TR `1893a4e772`)と、file を宣言だけにする A13(FM `cb0ce101a0`) | 済: `Main` のある入力 2,236 本で差 0。成功 → 拒否は書き直しの対象の 16 件だけ(EXE 5、公開 JSON 11)。`using` の名前の `-` も直した。`print(true)` が `1` になる誤りは、文の形ごと無くなった。REPL 用の下ろし方は RV-4 で消す(REPL は後で新しく作る) |
 | 言語の文書の整理 | 言語の文書どうしの食い違いと、引数の決まり | 済: 引数への代入は、呼んだ側の変数を変えない([variables-and-scope.md](../../../../reference/language/variables-and-scope.md#parameters))。残る問い: `weak` の取り出しの失敗が `null` か `Option::None` か |
+| 文書の整理 2 | 入口とガイドの直しと、古い記録の削除(メンテナ OK 2026-12-24) | 済: `docs` 12,339 → 5,535 本。戻す時は `git checkout 24d3a40d4f -- <path>`。残した物: Active と書いた段階 16(1,580 本)、決定の言葉がある 1,274 本(読んで移してから)、手で流す検査が読む約 1,050 本。壊れている道具: `repository_artifact_lifecycle_inventory.py`(`AGENTS.md` が無い) |
 | PR-2-6a-1 | reader が v3 の宣言の表・handle と string の型・`field_set` を読む(Astra `pr26` §1・§2) | 済(`f24f0fd300`): 版を読む所 2→1(`VersionV1`、v3 は種の権限なし)、宣言の表 `ObjectTable`、handle の綴りの解析を plugin と共有。`field_set` は受け手の箱・i64・借りた受け手・Fault 辺を照合。非空の検査は版の入口 1 か所(v3 統一に備える)。正例と負例 28 件。既存の文書・種・全部の段は差 0。writer は不変。本体 +388 |
 | PR-2-6b-1 | reader が v3 の `new_box`・`birth_call`・`home_release`・`reclaim_unpublished` を読み、閉じた箱の入口で既存の Home の走査に渡す(Astra `pr26` §3・§4) | 済(`a1e6cc6fb8`): 所有の walk 1→1、閉じた入口 1→1(配列と箱の 2 条件、`ClosedBoxRootV1`)、「閉じているか」の判断 2→1(`is_closed`)。初期の公開は空で、Birth の正常の辺だけが公開に進める。Fault の極性に箱の取得を足す。v3 の op を読む所は `box_operation.rs` 1 つ。z09 の正例、負例 17 件(監査で 3 件足して拒否を確認)。既存の文書・種・全部の段は差 0。writer は不変。本体 +244 |
 | PR-2-6a-2 | writer が箱の欄を書く公開の module を v3 で書き、保存バイトを source 無しで読み直す(Astra `pr26` §5、`pr26a2`) | 済(`3ccf28d4fd`): 選択 1→1(読み手 公開・内部・互換を渡す。旧 OBJ・selected EXE は内部)、版は `TransportV1::version`。宣言の表・v3 の綴りの持ち主 0→1。carrier は宣言と一致する暗黙の受け手だけ i64 を許し、照合した列を閉じた入口へ。整数は定数と裏付けのある引数だけ。v3 の関数 metadata は 3 キー、表せない契約は `contract-outside-profile`。報告用の箱 1 本が成功、5 本は拒否の名前だけ変化、他は差 0。本体 +440 |
@@ -714,7 +715,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 - source → MIR に関わる文書 140 本に、印を付けた: 32 本は `design/archive/` へ動かして元の場所に札を残した(code と tool から見られていない物だけ)。58 本は頭に「古い。新しい作業の根拠にしない」、35 本は「設計図が上書きした所がある」、4 本は「家族の見分けは、診断と最適化のため」、source の中の README 11 本は「今の code の記録。設計は設計図」。
 - **分類は、頭と見出しだけを読んで付けた物が多い。** 迷う物は動かさず、注意書きだけにした。間違って「古い」と書いた文書は、その 1 行を消せば戻る。
 - 触っていない物: allocator の文書(約 393 本)、`current/main/` の直下の中身の無い札(155 本)、`investigations/`(約 1,515 本)、`phases/`(約 5,426 本)。入口の道からは外してある。
-- 残っている食い違い: 動かした後に札を残すかどうかが、`DOCS_LAYOUT.md` の中で 2 通り書いてある(今回は、今までの実際のやり方に合わせて、札を残した)。
+- 札の決まり(2026-12-24): 動かす時は、参照を同じ commit で直し、札は残さない。外から指される入口だけに残す(`DOCS_LAYOUT.md`)。
 
 ## 分かっている赤(今回の作業と関係なく、前からある物)
 

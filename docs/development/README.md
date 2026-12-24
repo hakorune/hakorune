@@ -1,37 +1,16 @@
-# Nyash Development Documentation 🔧
+# 開発の文書
 
-開発者向けの進行中タスクと開発計画ドキュメントです。
+今の開発を知る時は、次の順に読みます。
 
-## 📂 ディレクトリ構造
+1. [CURRENT_STATE.toml](current/main/CURRENT_STATE.toml): 今の作業と、今のカードの場所
+2. [RULES.md](RULES.md): 開発のルール
+3. [設計図](current/main/design/mirbuilder-blueprint.md): source から MIR までの設計
 
-### current/
-- `CURRENT_TASK.md` - 現在進行中のタスク
-- アクティブな開発作業の詳細
-- 最新の実装状況
+| 場所 | 中身 |
+|---|---|
+| `current/main/` | 今の作業、設計、調査 |
+| [`adr/`](adr/) | 大きな決定の記録 |
+| `archive/`、`roadmap/` | 終わった段階の記録。今の作業の根拠にしない |
 
-### roadmap/
-- **phases/** - フェーズ別開発計画
-  - phase-8/ - AST→MIR変換
-  - phase-9/ - VM/JIT実装
-  - phase-10/ - AOT最適化
-- **native-plan/** - ネイティブビルド計画
-  - 実行バックエンド統合
-  - パフォーマンス目標
-
-### proposals/
-- RFC（Request for Comments）
-- 新機能提案
-- 設計ディスカッション
-
-## 🎯 重要な参照先
-- **開発ルール**: [`RULES.md`](RULES.md)
-- **進行状況**: [`current/main/CURRENT_STATE.toml`](current/main/CURRENT_STATE.toml) とそのactive card
-- **ドキュメントの置き場所**: [`current/main/DOCS_LAYOUT.md`](current/main/DOCS_LAYOUT.md)
-- **開発計画**: `roadmap/phases/`
-- **技術提案**: `proposals/`
-- **ドキュメントのステータス/入口ポリシー**: `doc-status-policy.md`
-- **JoinIR / Selfhost の入口**: `current/main/01-JoinIR-Selfhost-INDEX.md`
-
-## 📝 注意事項
-このディレクトリの内容は開発中であり、頻繁に変更されます。
-安定した仕様は`reference/`を参照してください。
+文書の置き場所は [DOCS_LAYOUT.md](current/main/DOCS_LAYOUT.md) が決めます。
+2026-12-24 に消した古い記録は、git の履歴にあります: `git checkout 24d3a40d4f -- <path>`
