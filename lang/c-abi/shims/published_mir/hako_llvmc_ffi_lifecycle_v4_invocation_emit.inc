@@ -37,7 +37,8 @@ static void lv4_invocation_declarations(FILE* f) {
       "declare i32 @\"nyash.dynamic.checked_end_v1\"(ptr, i64, i64)\n");
 }
 
-static void lv4_invocation_alloca(FILE* f, yyjson_val* op, uint32_t block) {
+static void lv4_invocation_alloca(FILE* f, yyjson_val* op, uint32_t block, int truth_formal) {
+  if (truth_formal) fprintf(f, "  %%dynout%u = alloca i64, align 8\n", block);
   if (lv4_is(op, "kind", "dynamic_invoke")) {
     size_t count = yyjson_arr_size(yyjson_obj_get(op, "arguments"));
     fprintf(f, "  %%dynrecv%u = alloca %%nyrt.dynamic.operand, align 8\n", block);
@@ -192,6 +193,33 @@ static int lv4_invocation_emit(FILE* f, const hako_lv4_input* in, yyjson_val* op
         "  br label %%%s\n",
         block, site, array, lv4_u(op, "index"), block,
         block, block, fault, block, normal);
+    return !ferror(f);
+  }
+  if (lv4_truth_reads_formal(&in->index[function], op)) {
+    /* The kernel owns the truth rule over a carrier. Copy the borrowed value
+     * into one, read it, and end it on both edges. */
+    uint32_t formal = lv4_u(op, "carrier");
+    fprintf(f,
+        "  %%dyncopy%u = call i32 @\"nyash.dynamic.checked_materialize_borrowed_v1\"(ptr %%frame, i64 %llu, i32 %%k%u, i64 %%v%u, ptr %%dynout%u)\n"
+        "  switch i32 %%dyncopy%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dyncopied%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndyncopied%u:\n"
+        "  %%dyncarrier%u = load i64, ptr %%dynout%u, align 8\n"
+        "  %%dynstatus%u = call i32 @\"nyash.dynamic.checked_truthy_v1\"(ptr %%frame, i64 %llu, i64 %%dyncarrier%u, ptr %%dynint%u)\n"
+        "  switch i32 %%dynstatus%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynread%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%dynrefused%u ]\ndynrefused%u:\n"
+        "  %%dyndrop%u = call i32 @\"nyash.dynamic.checked_end_v1\"(ptr %%frame, i64 %llu, i64 %%dyncarrier%u)\n"
+        "  switch i32 %%dyndrop%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%%s i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynread%u:\n"
+        "  %%dynend%u = call i32 @\"nyash.dynamic.checked_end_v1\"(ptr %%frame, i64 %llu, i64 %%dyncarrier%u)\n"
+        "  switch i32 %%dynend%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) ", label %%dynnormal%u i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\ndynnormal%u:\n"
+        "  br label %%%s\n",
+        block, site, formal, formal, block,
+        block, block, fault, block,
+        block, block,
+        block, site, block, block,
+        block, block, block, block,
+        block, site, block,
+        block, fault, fault, block,
+        block, site, block,
+        block, block, fault, block,
+        normal);
     return !ferror(f);
   }
   if (lv4_is(op, "kind", "dynamic_carrier_integer") || lv4_is(op, "kind", "dynamic_truthy")) {

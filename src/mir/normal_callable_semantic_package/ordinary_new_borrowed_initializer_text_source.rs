@@ -259,6 +259,10 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
         ExpressionPlanRootV1::IfCondition { statement, condition, .. } => {
             if !provider && !scalar_equality && integer_order.is_none()
                 && plan.string_add_rhs_v1(read).is_none()
+                && !plan.nodes().iter().position(|node| node.site() == read).is_some_and(|node|
+                    plan.boolean_context_node_v1(node) || plan.compares_with_proven_text_v1(node, |other|
+                        matches!(input.core().expression_source().literal(other),
+                            Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))))
             {
                 return Ok(None);
             }

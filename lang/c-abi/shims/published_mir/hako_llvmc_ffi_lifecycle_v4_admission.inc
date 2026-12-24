@@ -252,7 +252,8 @@ static int lv4_string_invoke_operands_live(hako_lv4_function_index* fn,
     int tagged = lv4_is(operand, "kind", "tagged_dynamic");
     int tagged_add = tagged && ((role == 1 && lv4_is(op, "kind", "string_add")) ||
         lv4_is(op, "kind", "dynamic_add"));
-    if (tagged_add) {
+    /* A Text comparison reads an original formal of any admitted input. */
+    if (tagged_add || (tagged && lv4_is(op, "kind", "string_compare"))) {
       yyjson_val* param = lv4_original_borrowed_formal_parameter(fn, lv4_u(operand, "value"));
       if (param && hako_physical_input_domain(param)) continue;
     }
@@ -292,6 +293,15 @@ static int lv4_materialization_operand(hako_lv4_function_index* fn, yyjson_val* 
 
 static int lv4_dynamic_invoke_operands_live(const hako_lv4_input* in,
     hako_lv4_function_index* fn, yyjson_val* op, const hako_lv4_state* state);
+
+/* A truth test may also read an original borrowed formal of the admitted
+ * input domain: it has a tag and payload, and no carrier yet. */
+static int lv4_truth_reads_formal(hako_lv4_function_index* fn, yyjson_val* op) {
+  if (!lv4_is(op, "kind", "dynamic_truthy")) return 0;
+  yyjson_val* origin = lv4_borrowed_formal_parameter(fn,
+      lv4_index_value(fn, lv4_u(op, "carrier")));
+  return origin && hako_physical_input_domain(origin);
+}
 
 #include "hako_llvmc_ffi_lifecycle_v4_indexed_flow.inc"
 

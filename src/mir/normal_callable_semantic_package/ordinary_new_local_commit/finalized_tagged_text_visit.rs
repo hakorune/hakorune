@@ -26,6 +26,8 @@ impl FinalizedRootSourceHandoffV1 {
                             Some(crate::mir::instruction::StringInvokeOperand::Dynamic(value)) => Some(*value),
                             _ => None,
                         },
+                    MirInstruction::Invoke { operation: InvokeOperation::DynamicTruthy { carrier }, .. } =>
+                        (side == 0).then_some(*carrier),
                     _ => None,
                 }.ok_or_else(|| freeze("bool-condition/finished-compare"))?;
                 let coordinate = super::super::finalized_source_projection::find_finished_producer(symbol, &finished, function)?;

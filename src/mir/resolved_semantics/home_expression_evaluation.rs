@@ -34,15 +34,11 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(in crate::mir::resolved_semantics) literal_carrier: bool,
 }
 impl CheckedExpressionEvaluationV1 {
-    pub(super) fn boolean_context_dynamic_nodes_v1(&self, logical: &[usize]) -> BTreeSet<usize> {
+    pub(super) fn boolean_context_dynamic_nodes_v1(&self) -> BTreeSet<usize> {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
-        let operands = logical.iter().filter_map(|node| self.source.nodes()[*node].binary())
-            .flat_map(|binary| [binary.lhs(), binary.rhs()])
-            .filter_map(|site| self.source.nodes().iter().position(|node| node.site() == site));
-        let negated = (0..self.source.nodes().len())
-            .filter_map(|node| self.source.not_operand_node_v1(node));
-        std::iter::once(0).chain(operands).chain(negated)
-            .filter(|node| self.class(*node) == Some(ExpressionLeafClassV1::Value(ExpressionValueClassV1::Dynamic)))
+        (0..self.source.nodes().len())
+            .filter(|node| self.source.boolean_context_node_v1(*node)
+                && self.class(*node) == Some(ExpressionLeafClassV1::Value(ExpressionValueClassV1::Dynamic)))
             .collect()
     }
     /// The retained source laws, not an emitted opcode, decide whether this

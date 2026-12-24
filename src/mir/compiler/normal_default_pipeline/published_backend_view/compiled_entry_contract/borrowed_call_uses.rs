@@ -543,6 +543,11 @@ impl FunctionUses {
                     &mut definitions.null_uses,
                 )?;
             }
+            // A truth test borrows the value; only its original read admits it.
+            MirInstruction::Invoke { operation: InvokeOperation::DynamicTruthy { carrier }, fault_frame, .. }
+                if !tracked.contains_key(fault_frame) && !views.views.contains_key(fault_frame)
+                    && self.read_operands.get(&(coordinate.0, coordinate.1, 0))
+                        == Some(&crate::mir::instruction::StringInvokeOperand::Dynamic(*carrier)) => {}
             MirInstruction::Compare { op: crate::mir::CompareOp::DynamicScalarEquality { .. }, lhs, rhs, .. } =>
                 self.verify_equality_operand_origins_v1(coordinate, [*lhs, *rhs], tracked, views)?,
             MirInstruction::Compare { lhs, rhs, .. } | MirInstruction::NullCompare { lhs, rhs, .. } => {
