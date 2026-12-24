@@ -244,12 +244,6 @@ impl<'a> CallableResultContractRefV1<'a> {
         self.completed_result.is_some_and(|result| result.class == Some(Class::OwnedDynamic))
     }
 
-    fn owned_carrier_exits_v1(&self) -> Option<callable_keys::CarrierExitsV1> {
-        (self.result.is_none() && self.completion.owner() == self.owner)
-            .then(|| owned_carrier_exits_v1(self.completion, self.terminal_relations))
-            .flatten()
-    }
-
     fn is_unannotated_result_v1(&self) -> bool {
         self.completion.function_exit_contract().declared_result() == &DeclaredFunctionResultContractV1::Unannotated
     }
@@ -533,7 +527,9 @@ impl VerifiedCallableResultContractBuilderV1 {
                 crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::NullableText(exits) => Some(exits),
                 _ => None,
             });
-        let carrier = contract.owned_carrier_exits_v1();
+        let carrier = (result.is_none() && completion.owner() == declaration.owner())
+            .then(|| owned_carrier_exits_v1(&completion, &terminal_relations))
+            .flatten();
         let class = match nullable_exits {
             Some(exits) => contract.corroborates_nullable_text_exits_v1(exits).then_some(Class::Dynamic),
             None => contract.issue_result_class_v1(
