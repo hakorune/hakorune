@@ -1,33 +1,35 @@
-# Hakorune User Guides 📚
+# Hakorune User Guides
 
-Hakoruneプログラミング言語の利用者向けガイドとチュートリアルです。
+読み物の入口です。仕様の正本は [`docs/reference/`](../reference/README.md) です。
 
-Quick Links
-- Docsの書き方（小さく・リンク駆動・3層）: contributing-docs.md
+## 今の頁
 
-## 🚀 はじめに
-- `getting-started.md` - Nyashを始めるためのクイックガイド
+はじめる:
+- [getting-started.md](getting-started.md): ビルドして、最初のプログラムを動かす
 
-## 📖 サブディレクトリ
+書く:
+- [style-guide.md](style-guide.md): `.hako` の書き方
+- [exception-handling.md](exception-handling.md): 失敗の扱い(決定済み。実装はまだ)
+- [box-design-checklist.md](box-design-checklist.md): Box を設計する時の確認表
+- [dev-local-alias.md](dev-local-alias.md): 開発用の `@name = expr`
+- [contributing-docs.md](contributing-docs.md): 文書の書き方
 
-### tutorials/
-- `hello-world.md` - 最初のNyashプログラム
-- `basic-boxes.md` - Box（クラス）の基礎
-- `delegation.md` - デリゲーションの使い方
-- `p2p-apps.md` - P2Pアプリケーション開発
+調べる:
+- [troubleshooting/](troubleshooting/README.md): 困った時
+- [macro-profiles.md](macro-profiles.md): `--macro-profile` の意味
+- [scope-hints.md](scope-hints.md)、[scopebox.md](scopebox.md): scope の補助情報
+- [perf/benchmarks.md](perf/benchmarks.md): MIR と EXE の計測
+- [comparison/hakorune-vs-others.md](comparison/hakorune-vs-others.md): ほかの言語との比較
 
-### examples/
-- 実践的なサンプルコード集
-- よくあるパターンの実装例
-- ベストプラクティス
+実験:
+- [wasm-guide/](wasm-guide/README.md): WebAssembly(保守していない実験)
 
-### wasm-guide/
-- experimental / monitor-only な WebAssembly ガイド
-- ブラウザープレイグラウンドの使い方
-- product main ではない browser demo / local validation lane
+## 履歴
 
-## 🎯 学習順序
-1. `getting-started.md` から始める
-2. `tutorials/` のチュートリアルを順番に
-3. `examples/` で実践的なコードを学ぶ
-4. 特定用途（WASM等）は各ガイドへ
+次の頁は当時の記録です。各頁の先頭に、今見る頁を書いてあります。
+
+- ビルド: [build/](build/README.md)、[cranelift_aot_egui_hello.md](cranelift_aot_egui_hello.md)、[exe-first-wsl.md](exe-first-wsl.md)
+- 開発: [development-practices.md](development-practices.md)、[dev-mode.md](dev-mode.md)、[selfhost-pilot.md](selfhost-pilot.md)、[testing-guide.md](testing-guide.md)、[testing-matrix.md](testing-matrix.md)、[phi-off-troubleshooting.md](phi-off-troubleshooting.md)
+- マクロ: [macro-system.md](macro-system.md)、[macro-box.md](macro-box.md)、[macro-box-nyash.md](macro-box-nyash.md)、[user-macros.md](user-macros.md)、[template-unification.md](template-unification.md)、[loopform.md](loopform.md)、[if-match-normalize.md](if-match-normalize.md)、[controlflow-builder.md](controlflow-builder.md)、[pattern-builder.md](pattern-builder.md)
+- 言語と Box: [language-guide.md](language-guide.md)、[language-core-and-sugar.md](language-core-and-sugar.md)、[core-principles.md](core-principles.md)、[box-patterns.md](box-patterns.md)、[operator-boxes.md](operator-boxes.md)、[source-extensions.md](source-extensions.md)、例外構文の互換メモ(`exceptions-` で始まる頁)、[c-abi-bridge-v0.md](c-abi-bridge-v0.md)、[p2p-guide.md](p2p-guide.md)
+- 例と教材: [examples/](examples/README.md)、[tutorials/](tutorials/)

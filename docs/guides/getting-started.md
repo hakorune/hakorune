@@ -1,21 +1,102 @@
 # Getting Started
 
-Status: Historical
-Scope: legacy getting-started path kept as a redirect stub.
+Status: Active
+Scope: build the compiler, then compile and run a first program.
 
-The old guide described an earlier `nyash-rust` layout and `nyash` binary
-commands. The active repository now uses Hakorune current-lane docs and staged
-artifacts, so this page must not be used as an execution or language reference.
+Read [Status](../../README.md#status) in the root README first. The compiler
+accepts only a small part of the language so far. The language reference also
+describes features that do not compile yet.
 
-Use these current entries instead:
+## 1. Build the compiler
 
-- `README.md` - repository-level build/run overview
-- `CURRENT_TASK.md` - current development lane pointer
-- `docs/reference/language/README.md` - current language reference entry
-- `docs/reference/language/quick-reference.md` - current syntax summary
-- `docs/reference/language/stage-profiles.md` - Stage0 / Stage1 usable surface
-- `lang/README.md` - current `.hako` / Stage1 artifact lane notes
+Follow [Build](../../README.md#build) in the root README. It puts the compiler,
+its tools and the runtime into `target/quick`. Linux x86-64 is the supported
+host.
 
-Historical tutorial content remains in git history. Rebuild user-facing
-getting-started material from the current references before making it active
-again.
+## 2. Compile and run
+
+Write `hello.hako`:
+
+```hako
+// hello.hako
+static box Main {
+    main() {
+        print("Hello, Hakorune!")
+        return 0
+    }
+}
+```
+
+Compile it to an executable, then run the executable:
+
+```bash
+target/quick/hakorune --backend mir --emit-exe hello hello.hako
+./hello
+# Hello, Hakorune!
+# Result: 0
+```
+
+- There is no direct run. `hakorune hello.hako` without `--emit-exe` stops with
+  an error.
+- `return 0` becomes the exit code. `return 3` prints `Result: 3` and exits
+  with 3.
+- Without a `hako.toml`, warnings on stderr say that plugins are disabled.
+  Programs that use no plugins can ignore them.
+
+## 3. Variables, loops and strings
+
+```hako
+static box Main {
+    main() {
+        local total = 0
+        local i = 1
+        loop(i <= 10) {
+            total = total + i
+            i = i + 1
+        }
+        print("sum = " + total)          // sum = 55
+
+        local s = "Hakorune"
+        print(s.length())                // 8
+        print(s.substring(0, 4))         // Hako
+        return 0
+    }
+}
+```
+
+## 4. Conditions and arrays
+
+```hako
+static box Main {
+    main() {
+        local n = 7
+        if n > 5 {
+            print("big")                 // big
+        } else {
+            print("small")
+        }
+
+        local a = [1, 2, 3]
+        a.push(4)
+        print(a.length())                // 4
+        print(a.get(0))                  // 1
+        return 0
+    }
+}
+```
+
+## Rules to know first
+
+- A file holds declarations only. Statements go inside `Main.main`
+  ([file rule](../reference/language/repl.md#file-mode-a-file-holds-declarations-only)).
+- There are no functions outside a box.
+- `local` needs an initial value. `local x` alone is refused with
+  `[decl/local-initializer-required]`.
+- The compiler refuses a program it cannot build yet and names the reason. For
+  example, user boxes with fields do not compile yet.
+
+## Next
+
+- [Quick reference](../reference/language/quick-reference.md): syntax summary
+- [Feature status](../reference/language/status-index.md): what is accepted and what runs
+- [Language reference](../reference/language/README.md)

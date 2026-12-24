@@ -9,6 +9,7 @@ canonical Hakorune / Nyash source surface.
 
 Use these current references instead:
 
+- [Getting Started](../getting-started.md)
 - `docs/reference/language/README.md`
 - `docs/reference/language/quick-reference.md`
 - `docs/reference/language/EBNF.md`

@@ -8,6 +8,7 @@ examples. It is no longer an active getting-started guide.
 
 Use these current entries instead:
 
+- [Getting Started](../getting-started.md)
 - `README.md`
 - `CURRENT_TASK.md`
 - `docs/reference/language/README.md`
