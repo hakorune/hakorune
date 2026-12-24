@@ -618,6 +618,7 @@ fn qualify_source_v1<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
     statement: Option<&crate::mir::compiler::located::LocatedStmtV1<'_>>,
 ) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, E> {
+    use crate::mir::resolved_value_profile::{expression_class::ExpressionValueClassV1, expression_projection::ExpressionLeafClassV1};
     use super::expression_plan::CheckedScalarReferenceV1 as Scalar;
     let Some(prepared) = super::expression_plan::prepare_expression_calls_v1(
         source,
@@ -736,6 +737,17 @@ fn qualify_source_v1<E>(
         let integer_order = locals.borrowed_integer_order_read(source, node.site(), root);
         let prefer_tagged =
             super::argument_expression::scalar_dynamic_demand_v1(input, locals, local_calls, node.site(), true);
+        let proven_text = |site: &SourceExprSiteV1| {
+            locals.static_text_reference(site).is_some() || locals.text_reference(site).is_some()
+                || matches!(input.core().expression_source().literal(site),
+                    Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))
+        };
+        // A truth test or a Text comparison reads the value itself: a finite
+        // entry answers it only as that class, others need their runtime tag.
+        let truth = source.boolean_context_node_v1(index);
+        let text_compare = source.compares_with_proven_text_v1(index, proven_text);
+        let required = if truth { Some(ExpressionValueClassV1::Bool) }
+            else { text_compare.then_some(ExpressionValueClassV1::String) };
         if !prefer_tagged {
             if let Some(BorrowedCallArgumentsV1::FiniteEntryRead(read)) = actuals(
                 &owned,
@@ -745,7 +757,10 @@ fn qualify_source_v1<E>(
             )? {
                 // The original signed entry already owns the checked Integer
                 // view. Other ordering operands retain their runtime tag check.
-                if (integer_order.is_none() || read.signed_only()) && read.leaf_class(None).is_some() {
+                if (integer_order.is_none() || read.signed_only())
+                    && read.leaf_class(None).is_some_and(|class|
+                        required.is_none_or(|required| class == ExpressionLeafClassV1::Value(required)))
+                {
                     initial_references.push((index, CheckedExpressionReferenceV1::FiniteEntry {
                         read, exclusion: None,
                     }));
@@ -753,13 +768,7 @@ fn qualify_source_v1<E>(
                 }
             }
         }
-        let proven_text = |site: &SourceExprSiteV1| {
-            locals.static_text_reference(site).is_some() || locals.text_reference(site).is_some()
-                || matches!(input.core().expression_source().literal(site),
-                    Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))
-        };
-        if prefer_tagged || integer_order.is_some()
-            || source.compares_with_proven_text_v1(index, proven_text)
+        if prefer_tagged || truth || integer_order.is_some() || text_compare
             || source.string_add_rhs_v1(node.site()).is_some_and(proven_text)
         {
             if let Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) = actuals(

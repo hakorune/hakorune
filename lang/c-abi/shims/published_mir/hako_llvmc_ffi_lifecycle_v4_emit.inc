@@ -132,7 +132,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       fprintf(f, "  %%plugin_out%u = alloca %%nyrt.plugin.value, align 8\n", lv4_u(block, "id"));
     lv4_map_alloca(f, op, lv4_u(block, "id"), session);
     lv4_string_alloca(f, op, lv4_u(block, "id"));
-    lv4_invocation_alloca(f, op, lv4_u(block, "id"));
+    lv4_invocation_alloca(f, op, lv4_u(block, "id"), lv4_truth_reads_formal(&in->index[fi], op));
     if (!lv4_dynamic_alloca(f, in, op, lv4_u(block, "id"), session)) return 0;
     for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
       yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");

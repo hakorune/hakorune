@@ -325,7 +325,8 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
       normal[bi] = LV4_DYNAMIC_CARRIER_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_carrier_integer") || lv4_is(op, "kind", "dynamic_truthy")) {
       hako_lv4_value* carrier = lv4_index_value(fn, lv4_u(op, "carrier"));
-      if (birth || faulted || state[bi] || !lv4_dynamic_carrier_live(fn, carrier, state)) return 0;
+      if (birth || faulted || state[bi] ||
+          (!lv4_dynamic_carrier_live(fn, carrier, state) && !lv4_truth_reads_formal(fn, op))) return 0;
       normal[bi] = LV4_LIVE;
     } else if (lv4_is(op, "kind", "dynamic_materialize_borrowed")) {
       if (birth || faulted || state[bi]) return 0;

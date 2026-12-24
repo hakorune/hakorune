@@ -49,3 +49,31 @@ fn a_value_position_call_closes_the_original_static_input() {
 fn a_literal_sibling_of_a_text_call_keeps_the_same_input_in_a_local() {
     package_of(r#"local a = Q.m(1) local b = Q.m("a")"#);
 }
+
+#[test]
+fn a_truth_test_of_a_formal_reads_the_tagged_value_at_both_positions() {
+    use crate::mir::compiler::{MirCompiler, NormalCompileRequestV1};
+    use crate::mir::{instruction::InvokeOperation, MirInstruction};
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    for body in [r#"print(Q.m("a"))"#, r#"local r = Q.m("a")"#, "print(Q.m(null))"] {
+        let source = format!(
+            "static box Q {{ m(x) {{ if x {{ return 1 }} return 2 }} }}
+             static box Main {{ main() {{ {body} return 0 }} }}"
+        );
+        let source = crate::mir::test_support::callable_source(
+            &source, crate::parser::ParserBuildConfig::default());
+        let request = NormalCompileRequestV1::for_mir_mode_callable_source(
+            source, None, Default::default());
+        let module = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+            MirCompiler::with_options(false).compile_normal(request)
+        })
+        .expect(body)
+        .module;
+        let tests = module.functions.values().flat_map(|function| function.blocks.values())
+            .filter(|block| matches!(&block.terminator, Some(MirInstruction::Invoke {
+                operation: InvokeOperation::DynamicTruthy { .. }, ..
+            })))
+            .count();
+        assert_eq!(tests, 1, "{body}");
+    }
+}

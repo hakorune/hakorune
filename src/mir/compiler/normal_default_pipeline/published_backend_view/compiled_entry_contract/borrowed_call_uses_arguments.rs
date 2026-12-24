@@ -390,6 +390,15 @@ impl FunctionUses {
                 }
                 continue;
             }
+            if let MirInstruction::Invoke { operation: InvokeOperation::DynamicTruthy { carrier }, .. } = instruction {
+                let key = (coordinate.0, coordinate.1, 0);
+                if let Some(expected) = self.read_operands.get(&key) {
+                    if expected != &Operand::Dynamic(*carrier) || !seen.insert(key) {
+                        return Err(fault("borrowed-use/truth-operand-correspondence"));
+                    }
+                }
+                continue;
+            }
             if let MirInstruction::Compare {
                 op: crate::mir::CompareOp::DynamicScalarEquality { .. }, lhs, rhs, ..
             } = instruction {

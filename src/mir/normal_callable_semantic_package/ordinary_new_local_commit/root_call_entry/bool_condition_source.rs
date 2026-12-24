@@ -786,6 +786,15 @@ impl OrdinaryNewClaimLedgerV1 {
                 } = &node.proof else { continue; };
                 packet.comparison_inputs_v1(node)?
                     .visit_tagged_read_operands_v1(context, function, projection, &mut visit)?;
+                // A truth test reads its one borrowed entry value as operand 0.
+                if frame.truth_node_v1(node.node) {
+                    if let Some(Reference::DynamicEntry(original)) = frame.references().get(&node.node) {
+                        let (invoke, _) = packet.text_comparison_producers_v1(
+                            node, input_values, receiver.as_ref(), bindings,
+                        )?;
+                        visit(invoke, 0, original.requirement().formal().1)?;
+                    }
+                }
                 let Some(operands) = frame.comparison_plan_v1(node.node).map_err(freeze)?
                     .and_then(|plan| plan.operands()) else { continue; };
                 for (side, operand) in operands.into_iter().enumerate() {

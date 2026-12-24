@@ -181,6 +181,17 @@ impl ExpressionSourcePlanV1 {
         self.nodes.iter().position(|node| node.site() == unary.operand())
     }
 
+    /// A Boolean context of a condition: its root, an operand of `and`/`or`,
+    /// or the operand of `not`. types.md gives each Dynamic value a truth there.
+    pub(crate) fn boolean_context_node_v1(&self, index: usize) -> bool {
+        use crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::{And, Or};
+        let Some(site) = self.nodes.get(index).map(|node| node.site()) else { return false; };
+        index == 0
+            || self.nodes.iter().filter_map(|node| node.binary()).any(|binary|
+                matches!(binary.operator(), And | Or) && (binary.lhs() == site || binary.rhs() == site))
+            || (0..self.nodes.len()).any(|node| self.not_operand_node_v1(node) == Some(index))
+    }
+
     pub(crate) fn nodes(&self) -> &[ExpressionSourceNodeV1] {
         &self.nodes
     }
