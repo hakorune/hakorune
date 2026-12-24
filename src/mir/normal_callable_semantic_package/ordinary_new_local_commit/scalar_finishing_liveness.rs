@@ -1,4 +1,5 @@
 //! Borrow existing required scalar producers for DCE, without source permission.
+use super::super::physical_boundary::{PhysicalBoundary, ProjectedBoundaryV1};
 use super::*;
 use crate::mir::passes::dce::RequiredLivenessRoots;
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,19 +14,17 @@ impl OrdinaryNewClaimLedgerV1 {
         match &*self.root_validation.borrow() {
             RootNewValidation::Unregistered => {}
             RootNewValidation::Checked(owner, boundary) => {
-                self.lend_scalar_roots(module, root_symbol, *owner, boundary, &mut roots)?;
-                if let Some(function) = module.functions.get(root_symbol) {
-                    let projection = boundary.project(function)?;
-                    for original in self.main_arguments_original_bindings_v1(*owner) {
-                        let mapped = if original.1.dst_value().is_some() {
-                            projection.relation_binding(function, &original)?
-                        } else {
-                            Some(projection.captured_effect_binding(function, &original)?)
-                        };
-                        if let Some((_, instruction)) = mapped {
-                            if let Some(dst) = instruction.dst_value() {
-                                roots.entry(root_symbol.to_owned()).or_default().insert(dst);
-                            }
+                let projected =
+                    self.lend_scalar_roots(module, root_symbol, *owner, boundary, &mut roots)?;
+                for original in self.main_arguments_original_bindings_v1(*owner) {
+                    let mapped = if original.1.dst_value().is_some() {
+                        projected.relation_binding(&original)?
+                    } else {
+                        Some(projected.captured_effect_binding(&original)?)
+                    };
+                    if let Some((_, instruction)) = mapped {
+                        if let Some(dst) = instruction.dst_value() {
+                            roots.entry(root_symbol.to_owned()).or_default().insert(dst);
                         }
                     }
                 }
@@ -41,14 +40,15 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(roots)
     }
 
-    fn lend_scalar_roots(
+    /// Returns the projection it lent from, for further rows of this function.
+    fn lend_scalar_roots<'a>(
         &self,
-        module: &crate::mir::MirModule,
+        module: &'a crate::mir::MirModule,
         symbol: &str,
         owner: FunctionOwnerIdV1,
-        boundary: &super::super::physical_boundary::PhysicalBoundary,
+        boundary: &'a PhysicalBoundary,
         roots: &mut RequiredLivenessRoots,
-    ) -> Result<(), String> {
+    ) -> Result<ProjectedBoundaryV1<'a>, String> {
         let function = module
             .functions
             .get(symbol)
@@ -62,7 +62,8 @@ impl OrdinaryNewClaimLedgerV1 {
         // The independent verifier still consumes the ordered comparison when
         // its Bool result has no source-level reader.
         self.append_borrowed_integer_checks(owner, &mut bindings);
-        let mut required = validated_roots(function, boundary, bindings)?;
+        let projected = boundary.projected(function)?;
+        let mut required = validated_roots(&projected, bindings)?;
         // This same source packet consumes its complete original prefix,
         // including auxiliary Const/Copy producers. Lend those exact values to
         // the existing DCE owner rather than inventing an omission permission.
@@ -106,7 +107,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let mut retain = |originals| {
-            required.extend(validated_roots_with_auxiliary(function, boundary, originals, true)?);
+            required.extend(validated_roots_with_auxiliary(&projected, originals, true)?);
             Ok::<(), String>(())
         };
         retain(expressions)?;
@@ -116,7 +117,7 @@ impl OrdinaryNewClaimLedgerV1 {
         retain(self.original_borrowed_field_write_guard_bindings_v1(owner)?)?;
         retain(self.original_borrowed_array_set_bindings_v1(owner)?)?;
         retain(self.original_checked_field_bindings_v1(owner)?)?;
-        retain(boundary.control_producer_bindings_v1(function)?)?;
+        retain(projected.control_producer_bindings_v1()?)?;
         let mut loop_dependencies = Vec::new();
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
@@ -124,25 +125,22 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         retain(loop_dependencies)?;
         roots.insert(symbol.to_owned(), required);
-        Ok(())
+        Ok(projected)
     }
 }
 
 fn validated_roots(
-    function: &MirFunction,
-    boundary: &super::super::physical_boundary::PhysicalBoundary,
+    projected: &ProjectedBoundaryV1<'_>,
     originals: Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BTreeSet<ValueId>, String> {
-    validated_roots_with_auxiliary(function, boundary, originals, false)
+    validated_roots_with_auxiliary(projected, originals, false)
 }
 
 fn validated_roots_with_auxiliary(
-    function: &MirFunction,
-    boundary: &super::super::physical_boundary::PhysicalBoundary,
+    projected: &ProjectedBoundaryV1<'_>,
     originals: Vec<(BasicBlockId, MirInstruction)>,
     include_auxiliary: bool,
 ) -> Result<BTreeSet<ValueId>, String> {
-    let projection = boundary.project(function)?;
     let mut bindings = BTreeMap::new();
     for original in originals {
         if !include_auxiliary
@@ -162,7 +160,7 @@ fn validated_roots_with_auxiliary(
             }
             continue;
         }
-        if projection.relation_binding(function, &original)?.as_ref() != Some(&original) {
+        if projected.relation_binding(&original)?.as_ref() != Some(&original) {
             return Err(format!(
                 "{} original={original:?}",
                 freeze("scalar-liveness/original-drift")
@@ -174,7 +172,7 @@ fn validated_roots_with_auxiliary(
     Ok(bindings
         .into_iter()
         .filter_map(|(dst, original)| {
-            (!boundary.permits_dead_source_elision_v1(&original)).then_some(dst)
+            (!projected.permits_dead_source_elision_v1(&original)).then_some(dst)
         })
         .collect())
 }
@@ -183,6 +181,25 @@ fn validated_roots_with_auxiliary(
 mod tests {
     use super::*;
     use crate::mir::{BinaryOp, ConstValue, MirType};
+
+    // Each changed function needs its own projection under the same capture.
+    fn validated_roots(
+        function: &MirFunction,
+        boundary: &PhysicalBoundary,
+        originals: Vec<(BasicBlockId, MirInstruction)>,
+    ) -> Result<BTreeSet<ValueId>, String> {
+        super::validated_roots(&boundary.projected(function)?, originals)
+    }
+
+    fn validated_roots_with_auxiliary(
+        function: &MirFunction,
+        boundary: &PhysicalBoundary,
+        originals: Vec<(BasicBlockId, MirInstruction)>,
+        include_auxiliary: bool,
+    ) -> Result<BTreeSet<ValueId>, String> {
+        let projected = boundary.projected(function)?;
+        super::validated_roots_with_auxiliary(&projected, originals, include_auxiliary)
+    }
 
     #[test]
     fn required_roots_reject_missing_foreign_or_conflicting_originals() {

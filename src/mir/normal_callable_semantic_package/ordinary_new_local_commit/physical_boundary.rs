@@ -19,7 +19,7 @@ mod phi_policy;
 mod control_scope;
 #[path = "physical_boundary_value_dependencies.rs"]
 mod value_dependencies;
-pub(super) use value_dependencies::original_value_dependencies_v1;
+pub(super) use value_dependencies::{original_value_dependencies_v1, ProjectedBoundaryV1};
 
 type Bindings = [(BasicBlockId, MirInstruction)];
 type Incoming = BTreeMap<
