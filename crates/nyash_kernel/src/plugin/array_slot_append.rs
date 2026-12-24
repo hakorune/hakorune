@@ -18,6 +18,9 @@ pub(super) fn array_slot_append_any(handle: i64, val_any: i64) -> i64 {
         return 0;
     }
     let mut string_lane_result = None;
+    // Read before the source lookup: a drop after it then only makes the alias
+    // revalidate its source handle.
+    let source_drop_epoch = handles::drop_epoch();
     with_array_store_str_source(val_any, |source_kind, source| {
         if !matches!(source_kind, StringHandleSourceKind::StringLike) {
             return;
@@ -27,7 +30,7 @@ pub(super) fn array_slot_append_any(handle: i64, val_any: i64) -> i64 {
                 Some(maybe_borrow_string_keep_with_epoch(
                     source_text.into_keep(),
                     val_any,
-                    handles::drop_epoch(),
+                    source_drop_epoch,
                 ))
             }
             ArrayStoreStrSource::OtherObject | ArrayStoreStrSource::Missing => None,

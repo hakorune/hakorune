@@ -83,9 +83,21 @@ pub(crate) fn with_array_store_str_source<R>(
     source_handle: i64,
     f: impl FnOnce(StringHandleSourceKind, ArrayStoreStrSource) -> R,
 ) -> R {
-    let mut f = Some(f);
-    let mut dispatch = |source_obj: Option<&Arc<dyn NyashBox>>| {
-        let (source_kind, source) = match classify_string_like_proof(source_obj) {
+    // Hot string-store paths favor one registry lookup over the latest-fresh
+    // TLS shortcut. The latest-fresh fast path stays available for other
+    // string corridors, but this route keeps the object lookup shape uniform.
+    crate::observe::record_store_array_str_lookup_registry_slot_read();
+    // The table lock covers only the classification and the Arc clone. `f`
+    // writes the destination array, which reads the table again; a nested read
+    // deadlocks as soon as another thread is waiting to write.
+    let (source_kind, source) = handles::with_handle(source_handle as u64, |source_obj| {
+        if source_obj.is_some() {
+            handles::perf_observe_object_with_handle_caller(
+                source_handle as u64,
+                handles::PerfObserveObjectWithHandleCaller::ArrayStoreStrSource,
+            );
+        }
+        match classify_string_like_proof(source_obj) {
             Some(proof) => {
                 let source_obj = source_obj.expect("string-like source object");
                 (
@@ -111,23 +123,7 @@ pub(crate) fn with_array_store_str_source<R>(
                 StringHandleSourceKind::Missing,
                 ArrayStoreStrSource::Missing,
             ),
-        };
-        let f = f
-            .take()
-            .expect("array store source callback should run once");
-        f(source_kind, source)
-    };
-    // Hot string-store paths favor one registry lookup over the latest-fresh
-    // TLS shortcut. The latest-fresh fast path stays available for other
-    // string corridors, but this route keeps the object lookup shape uniform.
-    crate::observe::record_store_array_str_lookup_registry_slot_read();
-    handles::with_handle(source_handle as u64, |source_obj| {
-        if source_obj.is_some() {
-            handles::perf_observe_object_with_handle_caller(
-                source_handle as u64,
-                handles::PerfObserveObjectWithHandleCaller::ArrayStoreStrSource,
-            );
         }
-        dispatch(source_obj)
-    })
+    });
+    f(source_kind, source)
 }
