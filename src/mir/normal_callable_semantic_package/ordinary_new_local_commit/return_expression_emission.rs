@@ -67,7 +67,7 @@ impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn carrier_materialization_v1(
         &self,
-    ) -> Option<(&crate::mir::normal_callable_semantic_package::FiniteEntryReadV1, &(BasicBlockId, MirInstruction))> {
+    ) -> Option<(&crate::mir::normal_callable_semantic_package::DynamicEntryReadV1, &(BasicBlockId, MirInstruction))> {
         Some((
             self.contract.source.materialized_dynamic_read_v1()?,
             &self.contract.dynamic_purpose.as_ref()?[0],

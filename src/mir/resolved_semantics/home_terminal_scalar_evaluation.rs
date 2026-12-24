@@ -149,10 +149,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
     let borrowed_materialization = if let Some((binding, root)) = borrowed_return {
         use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallActualRequestV1, BorrowedCallArgumentsV1};
-        match actuals(&purpose, BorrowedCallActualRequestV1::FiniteEntryRead {
+        match actuals(&purpose, BorrowedCallActualRequestV1::ReturnEntryRead {
             input, plan: &source, read: value.site(), binding, root,
         })? {
-            Some(BorrowedCallArgumentsV1::FiniteEntryRead(read)) if read.materializes_return_v1() => Some(read),
+            Some(BorrowedCallArgumentsV1::DynamicEntryRead(read)) => Some(read),
             _ => None,
         }
     } else { None };

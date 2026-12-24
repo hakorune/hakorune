@@ -30,7 +30,7 @@ mod initializer_source;
 pub(crate) use initializer_source::DynamicEntryReadV1;
 pub(crate) use initializer_source::FiniteEntryReadV1;
 pub(in crate::mir::normal_callable_semantic_package) use initializer_source::{
-    lend_dynamic_entry_read_v1, lend_finite_entry_read_v1,
+    lend_dynamic_entry_read_v1, lend_finite_entry_read_v1, lend_return_entry_read_v1,
 };
 
 #[derive(Debug, Clone)]

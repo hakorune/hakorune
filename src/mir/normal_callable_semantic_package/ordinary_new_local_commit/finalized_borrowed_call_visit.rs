@@ -285,7 +285,7 @@ impl FinalizedRootSourceHandoffV1 {
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
         mut visit: impl FnMut(
-            &crate::mir::normal_callable_semantic_package::FiniteEntryReadV1,
+            &crate::mir::normal_callable_semantic_package::DynamicEntryReadV1,
             (BasicBlockId, usize),
             MirInstruction,
         ) -> Result<(), String>,

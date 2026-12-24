@@ -167,7 +167,7 @@ fn entry_source_layout_v1(
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// Preserve the original tag/payload for an explicitly untyped formal.
+    /// Preserve the original tag/payload of one current borrowed value.
     /// This checks the whole borrowed-entry layout and source caller cohort,
     /// but deliberately asks for no finite source SUM.
     pub(in crate::mir) fn validate_prepared_dynamic_entry_read_v1(
@@ -177,7 +177,10 @@ impl OrdinaryNewClaimLedgerV1 {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
         let (_, declaration) = checked_entry_read_declaration_v1(self, requirement, DYNAMIC_ENTRY,
-            |row, _| row.kind == CallableParameterContractKindV1::OpaqueHandle)?;
+            // A Return read of a borrowed Text formal arrives here too; every
+            // other lender of this loan admits only an untyped formal.
+            |row, declaration| row.kind == CallableParameterContractKindV1::OpaqueHandle
+                || row.kind.is_exact_text_v1() && declaration.borrows_ordinary_input_v1(row))?;
         let carriers = function.metadata.physical_param_carriers.as_deref()
             .ok_or_else(|| freeze("borrowed-dynamic-entry/carriers-missing"))?;
         let (index, count, receivers, symbol) =
