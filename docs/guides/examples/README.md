@@ -1,5 +1,7 @@
 # Examples: Plugin BoxRef Return (v2.2)
 
+> Historical: the three `.hako` files here use old syntax (`init { ... }` in a static box) and do not compile. Current page: [Getting Started](../getting-started.md).
+
 - File: `plugin_boxref_return.hako`
 - Purpose: Demonstrates a plugin method returning a Box (BoxRef/Handle), and passing Box as an argument.
 

@@ -1,5 +1,7 @@
 # nyfmt Reversible Formatter – PoC Roadmap
 
+> Historical: a proposal that was not built. The sugar in its examples (`|>`, `?.`, `??`, `peek`) is not current syntax. Current page: [quick reference](../../reference/language/quick-reference.md).
+
 Status: Proposal (docs only)
 
 Goal: A reversible code formatter for Nyash that enables round‑trip transforms (format → parse → print → original) for ANCP/Phase 12.7 sugar while preserving developer intent.

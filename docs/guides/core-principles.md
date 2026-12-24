@@ -1,5 +1,7 @@
 # Nyash Core Principles — Minimal Syntax, Zero Runtime, Visual Flow
 
+> Historical: a design sketch. The `{ … } -> { … }` flow syntax is not in the current grammar. Current page: [quick reference](../reference/language/quick-reference.md).
+
 Status: design-only during the feature‑pause (no implementation changes)
 
 Core (one page summary)

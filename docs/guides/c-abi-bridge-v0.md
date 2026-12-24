@@ -1,5 +1,7 @@
 # C‑ABI Bridge v0 (Phase 20.38)
 
+> Historical: a bridge of the retired VM. The compiler does not read its environment variables. Current page: [ABI index](../reference/abi/ABI_INDEX.md).
+
 Purpose
 - Provide a minimal, guarded bridge from Hakorune VM to Rust extern providers without changing behavior.
 - Keep default OFF; use tags for observability, return empty string to keep rc=0.

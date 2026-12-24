@@ -1,6 +1,6 @@
 # User Macros (MacroBoxSpec) — Phase 2
 
-> The Rust VM commands in this guide are historical. Macro expansion can still be inspected with `--dump-expanded-ast-json`.
+> Historical: user macros do not compile to an executable today: the compiler stops with an error when a user macro is registered. The `--backend vm`, `--profile lite` and `--macro-top-level-allow` options below do not work. Current page: [macro-profiles.md](macro-profiles.md).
 
 Status: PoC complete; legacy PyVM sandbox route available as opt-in. This guide explains how to author and run user macros in Nyash, with Rust VM kept only as an explicit compat/proof route.
 

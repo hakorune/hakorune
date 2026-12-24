@@ -1,5 +1,7 @@
 # 🏗️ Nyash Build Guide - Complete Build Patterns
 
+> Historical: build notes from 2025, with old binary names and the retired Cranelift AOT. Current page: [Build](../../../README.md#build) in the root README.
+
 Everything you need to know about building Nyash for different platforms and configurations.
 
 ## 📚 Table of Contents
@@ -286,4 +288,4 @@ strip target/release/nyash
 - [Cross-Platform Development](cross-platform.md)
 - [Plugin Development Guide](../../reference/plugin-system/)
 - [AOT Compilation Details](aot-compilation.md)
-- [Performance Tuning](../../reference/performance/)
+- Performance Tuning

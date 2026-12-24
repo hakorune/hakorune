@@ -1,5 +1,7 @@
 # 🌍 Cross-Platform Development Guide
 
+> Historical: notes from 2025. Linux x86-64 is the documented host today. Current page: [Build](../../../README.md#build) in the root README.
+
 How to build and distribute Nyash applications across Windows, Linux, and macOS.
 
 ## 🎯 Philosophy: Write Once, Run Everywhere
@@ -309,4 +311,4 @@ box PlatformHelper {
 
 - [Plugin System Architecture](../../reference/plugin-system/)
 - [Build Configuration](README.md)
-- [Platform-Specific Notes](../../reference/platform-notes.md)
+- Platform-Specific Notes

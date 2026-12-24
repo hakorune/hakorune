@@ -1,5 +1,7 @@
 # Phase 20.39: String Scanner Fix - Single Quote & Complete Escape Sequences
 
+> Historical: a change report from 2025-11. Current page: [strings](../reference/language/strings.md).
+
 **Date**: 2025-11-04
 **Status**: ✅ IMPLEMENTED
 **Task**: Fix Hako string scanner to support single-quoted strings and complete escape sequences

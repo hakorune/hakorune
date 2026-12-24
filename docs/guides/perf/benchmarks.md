@@ -1,6 +1,8 @@
 # Benchmarking MIR Generation & AOT (Quickstart)
 
-This guide shows how to measure Hakorune's MIR emit (Stage‑B → MIR(JSON)) and AOT build (MIR(JSON) → obj/exe) without llvmlite. All commands are semantics‑preserving and keep defaults conservative (fail‑fast, O0).
+Status: Active. These scripts use `target/release` binaries.
+
+This guide shows how to measure Hakorune's MIR emit (source → MIR(JSON)) and AOT build (MIR(JSON) → obj/exe) without llvmlite. All commands are semantics‑preserving and keep defaults conservative (fail‑fast, O0).
 
 ## Prerequisites
 
@@ -19,7 +21,6 @@ This guide shows how to measure Hakorune's MIR emit (Stage‑B → MIR(JSON)) an
 - Useful env toggles:
   - `HAKO_USING_RESOLVER_FIRST=1` (resolver‑first)
   - `HAKO_SELFHOST_BUILDER_FIRST=1` (selfhost builder → provider fallback)
-  - `HAKO_MIR_BUILDER_BOX=hako.mir.builder|min` (builder selector)
   - `HAKO_SELFHOST_TRACE=1` (stderr trace)
 
 Example:
@@ -52,9 +53,9 @@ tools/perf/bench_ny_mir_builder.sh /path/to/out.json 3
 ## Typical Workflow
 
 1) Emit MIR(JSON)
-   - `tools/hakorune_emit_mir.sh apps/APP/main.hako out.json`
+   - `target/release/hakorune --backend mir --emit-mir-json out.json app.hako`
 2) Measure MIR emit time
-   - `HAKO_USING_RESOLVER_FIRST=1 tools/perf/bench_hakorune_emit_mir.sh apps/APP/main.hako 5`
+   - `HAKO_USING_RESOLVER_FIRST=1 tools/perf/bench_hakorune_emit_mir.sh app.hako 5`
 3) Measure AOT（obj/exe）
    - `NYASH_LLVM_BACKEND=crate tools/perf/bench_ny_mir_builder.sh out.json 3`
 4) Compare MIR outputs across toggles/branches

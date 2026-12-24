@@ -2,6 +2,9 @@
 
 ## 🎯 Quick Start
 
+正本の境界は TypeBox ABI v2 です: [nyash_abi_v2.md](../plugin-abi/nyash_abi_v2.md)、[ABI Index](../abi/ABI_INDEX.md)。
+この頁の「VM」は、退役した Rust VM の時代の説明です。
+
 **For new developers**: Start with [BID-FFI v1 実装仕様書](./bid-ffi-v1-actual-specification.md)
 
 ## 📚 Documentation Index
@@ -13,12 +16,12 @@
   - プラグイン開発者はここから始める
 
 - **[../architecture/dynamic-plugin-flow.md](../architecture/dynamic-plugin-flow.md)** - **動的プラグインシステムの全体フロー** 🆕
-  - MIR→VM→Registry→プラグインの動的解決フロー
+  - 旧 VM の経路の図。Registry と loader の説明だけを参考にする
   - コンパイル時決め打ちなし、実行時動的判定の仕組み
   - nyash.tomlによる透過的な切り替え
 
 - **[vm-plugin-integration.md](./vm-plugin-integration.md)** - **VM統合仕様書** 🆕
-  - VMバックエンドとプラグインシステムの統合
+  - 旧 VM との統合の記録
   - BoxRef型による統一アーキテクチャ
   - パフォーマンス最適化とエラーハンドリング
 
@@ -71,7 +74,7 @@ dangerousOp = { method_id = 10, returns_result = true }
 ### 1. **Read the Specification**
 ```bash
 # 主要仕様書を読む
-cat docs/説明書/reference/plugin-system/bid-ffi-v1-actual-specification.md
+cat docs/reference/plugin-system/bid-ffi-v1-actual-specification.md
 ```
 
 ### 2. **Study Working Example**
@@ -131,11 +134,11 @@ cargo build --release
 
 ### 5. **nyash_box.toml テンプレ & スモーク（v2）** 🆕
 - テンプレート: `docs/reference/plugin-system/nyash_box.toml.template`
-- スモーク実行（VM・動的プラグイン）:
+- スモーク実行:
 ```bash
 tools/smokes/v2/run.sh --profile plugins
 ```
-  - 代表ケース（Fixture/Counter/Math など）を自動検証。未配置の .so は SKIP で安全に進行
+  - 未配置の .so は SKIP で進む
   - 事前条件: `cargo build --release` 済み。必要に応じて `tools/smokes/v2/profiles/plugins/_ensure_fixture.sh` がフィクスチャを自動構築
 
 ### 6. **プラグイン優先（ビルトイン上書き）設定** 🆕
@@ -158,21 +161,12 @@ VM/compatibility routes already enforce the distinction.
 ## 🔧 For Hakorune Core Developers
 
 ### Implementation Files
-- **[plugin_loader_v2.rs](../../../../src/runtime/plugin_loader_v2.rs)** - プラグインローダー実装
-- **[nyash_toml_v2.rs](../../../../src/config/nyash_toml_v2.rs)** - 設定パーサー
-- **[tlv.rs](../../../../src/bid/tlv.rs)** - TLVエンコーダー/デコーダー
-
-### Next Steps
-- **Phase 3**: MIR ExternCall → plugin system 接続実装
-- **Future**: HTTP系ボックスのプラグイン化
+- **[plugin_loader_v2/](../../../crates/hakorune_runtime/src/runtime/plugin_loader_v2/)** - プラグインローダー実装
+- **[nyash_toml_v2.rs](../../../crates/hakorune_runtime/src/config/nyash_toml_v2.rs)** - 設定パーサー
+- **[nyash_tlv/](../../../crates/nyash_tlv/)** - TLVエンコーダー/デコーダー
 
 ## 📞 Support & Issues
 
 - **Working Examples**: `plugins/nyash-filebox-plugin/`
-- **Issues**: Report at [GitHub Issues](https://github.com/moe-charm/nyash/issues)
-- **Configuration**: `nyash.toml` in project root
-
----
-
-**Status**: Phase 2 Documentation Reorganization - Completed  
-**Last Updated**: 2025-08-20
+- **Issues**: Report at [GitHub Issues](https://github.com/hakorune/hakorune/issues)
+- **Configuration**: `hako.toml` in project root (`nyash.toml` is still read)

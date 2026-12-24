@@ -1,19 +1,14 @@
-# Nyash How‑To Guides
+# Hakorune How-To Guides
 
-Task‑oriented, copy‑paste friendly instructions for common goals.
+Short task pages: prerequisites, commands, check.
 
-Use when you already know what you want to do and just need the steps.
+- Build the compiler: [Build](../../README.md#build) in the root README
+- Compile and run a program: [Getting Started](../guides/getting-started.md)
+- Run the smoke tests: [smokes.md](smokes.md)
+- Developer tools: [tools entry](../tools/README.md)
 
-Suggested structure (add as needed):
-- Build & Run
-  - AOT build with LLVM
-  - Run with VM / LLVM / JIT
-  - Run legacy PyVM route (historical opt-in)
-- Tooling
-  - Enable verbose logs
-  - Run curated smokes / parity checks
-- Language
-  - Using and namespaces quick setup
-  - Array/Map literals gate toggles
+History:
+- [self-hosting.md](self-hosting.md): pointer to an archived page
 
-Contributions: keep each guide short (1–2 screens), start with prerequisites, end with verify step.
+Keep each guide short (1-2 screens). Start with prerequisites and end with a
+way to check the result.

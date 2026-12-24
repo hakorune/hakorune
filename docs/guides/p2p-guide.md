@@ -1,5 +1,7 @@
 # 📡 Nyash P2P通信システム - 完全ガイド
 
+> 履歴: ここで説明する P2P の Box と transport の実装は、もう repository に無い。今の頁: [Concurrency の仕様](../reference/concurrency/semantics.md)
+
 **目標**: NyaMeshP2Pライブラリ実現のための本格的P2P通信システム
 
 ## 🏗️ システム全体像
@@ -225,10 +227,5 @@ mesh.on("message", function(msg, from) {
 ```
 
 ---
-
-**📚 関連ドキュメント**  
-- **[DetailedP2PBoxSpec.md](DetailedP2PBoxSpec.md)** - ChatGPT大会議完全仕様（詳細版）
-- **[MessageBusDesign.md](MessageBusDesign.md)** - MessageBus詳細設計
-- **[CURRENT_TASK.md](../CURRENT_TASK.md)** - 現在の実装状況・優先順位
 
 📝 最終更新: 2025-08-12 | 🎓 設計協力: Gemini先生・ChatGPT先生 | 🎯 目標: **Everything is Box**哲学によるP2P通信革命

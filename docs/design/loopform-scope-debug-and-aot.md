@@ -1,5 +1,7 @@
 # Loop‑Form Scopes Debug & AOT — Design (PoC → Stabilize)
 
+> Historical: a design sketch for the old builder. Only the debug hub was built ([observe README](../../src/mir/builder/observe/README.md)). Current page: [MirBuilder blueprint](../development/current/main/design/mirbuilder-blueprint.md).
+
 Purpose
 - Make method resolution (rewrite) and SSA/PHI decisions observable per structured scope (Loop/Join), then derive AOT needs/provides from the same structure. Keep it dev‑only by default, zero‑cost when off.
 

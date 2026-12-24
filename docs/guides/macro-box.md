@@ -1,5 +1,7 @@
 # MacroBox — User Extensible Macro Units
 
+> Historical: user macros do not compile to an executable today: the compiler stops with an error when a user macro is registered. Current page: [macro-profiles.md](macro-profiles.md).
+
 Status: Stable for user macros via Nyash runner route（self‑hosting優先）。
 
 Goals

@@ -1,5 +1,7 @@
 Operator Boxes (MVP) — Stringify
 
+> Historical: operator hooks of the retired Rust VM. Current page: [types](../reference/language/types.md) for operator meaning.
+
 Overview
 - Goal: Extend “Everything is Box” to implicit operations by modeling them as explicit, observable Boxes.
 - Scope (MVP): Stringify operation used by print paths.

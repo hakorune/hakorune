@@ -28,8 +28,8 @@ The source language stays small. Ownership, sharing, waiting, failure and low-le
   - integers, strings and their basic methods;
   - `if`, `loop` and printing;
   - local arrays;
-  - top-level script files without a `Main` box (accepted for now, to be refused later; see [Run](#run)).
-- **What does not compile yet:** many constructs in the reference are still refused, including user boxes with fields, records, recursive methods and concurrency.
+  - simple user boxes with integer fields, `birth` and methods.
+- **What does not compile yet:** many constructs in the reference are still refused, including many shapes of user boxes, records, recursive methods and concurrency.
   - The compiler refuses them with a named diagnostic. It never guesses.
   - Each refusal is tracked in the development records.
 - **Next steps:**

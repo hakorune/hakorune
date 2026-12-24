@@ -49,8 +49,8 @@ provisional reference。v0 は `apps/lib/collections/ordered_map.hako`
 ## 🔗 関連ドキュメント
 
 - **[プラグインシステム](../plugin-system/)**: BID-FFIプラグインシステム完全仕様
-- **[言語仕様](../core-language/)**: デリゲーション構文、言語リファレンス
-- **[実行バックエンド](../execution-backend/)**: MIR、P2P通信仕様
+- **[言語仕様](../language/README.md)**: 今の言語リファレンス
+- **[実行バックエンド](../execution-backend/)**: 退役した VM と P2P の記録
 
 ## 🎨 設計原則
 
@@ -61,15 +61,10 @@ provisional reference。v0 は `apps/lib/collections/ordered_map.hako`
 
 ### メモリ安全性
 - Arc<Mutex>による統一管理
-- fini()による決定論的リソース解放
+- fini による決定論的リソース解放（今の契約は [lifecycle](../language/lifecycle.md)。`fini` は呼び出せない hook）
 - weak参照による循環参照回避
 
 ### プラグイン拡張性
 - BID-FFIによる外部ライブラリ統合
 - 型情報管理による安全な変換
 - HostVtableによるメモリ管理
-
----
-
-**最終更新**: 2025年8月19日 - boxes-system統合整理完了  
-**Phase 9.75g-0成果**: プラグインシステムとの完全統合

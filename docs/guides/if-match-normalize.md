@@ -1,5 +1,7 @@
 # If/Match 正規化ガイド（Control-Flow Normalize）
 
+> 履歴: ユーザーマクロを通した source は、今の compiler では実行ファイルにならない。`include` も使えない。今の頁: [macro-profiles.md](macro-profiles.md)
+
 目的
 - If と Match を“合流点が明確な制御フロー”へ正規化し、MIR/LLVM が一貫した PHI 生成を行えるようにする。
 - ルールをシンプルに保ち、LoopForm（キャリア）と相性良く動作させる。

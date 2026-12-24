@@ -1,11 +1,10 @@
 # Developer Tools Quick Entry
 
 Status: Active
-Scope: 開発中に使うツールの単一導線（hako_check / smokes / bug origin triage）
+Scope: 開発中に使うツールの単一導線（検査 / MIR の観測 / smokes / 計測）
 Related:
 - tools/mir_tools/README.md
 - docs/how-to/smokes.md
-- docs/tools/cli-options.md
 - docs/tools/check-scripts-index.md
 - docs/tools/script-index.md
 
@@ -15,7 +14,7 @@ Related:
 
 単一入口:
 
-- `docs/development/current/main/05-Restart-Quick-Resume.md`
+- [CURRENT_STATE.toml](../development/current/main/CURRENT_STATE.toml) とその `latest_card_path`
 
 最短コマンド:
 
@@ -46,28 +45,11 @@ CARGO_BUILD_JOBS=4 cargo test --profile quick --lib <filter>
 残存 `cargo`/`rustc` がないことを確認してから一つずつ行う。focused test の
 `0 passed` / `0 tests` は filter miss であり、成功証拠として記録しない。
 
-### 1. バグ起点の切り分け（archived internal engineering triage）
+### 1. バグ起点の切り分け（履歴）
 
-```bash
-bash tools/archive/legacy-selfhost/engineering/bug_origin_triage.sh <source.hako> --expect '<regex>' --expect-rc <n>
-```
-
-例:
-
-```bash
-bash tools/archive/legacy-selfhost/engineering/bug_origin_triage.sh apps/tests/phase29y_loop_if_assignment_carry_min.hako \
-  --expect '^FINAL=c$' --expect-rc 0 --timeout 10
-```
-
-判定の目安:
-- `rust-vm=pass` かつ `phase1-route=fail`: `.hako compiler / phase-1` 側
-- `phase1-route=pass` かつ `rust-vm=fail`: Rust lane 側
-- `vm-hako` に `[vm-hako/unimplemented]`: vm-hako 未実装ギャップ
-- 複数 route 同時 fail: frontend/core 契約（SSOT）側を優先調査
-
-補足:
-- `bug_origin_triage.sh` は archived internal engineering helper。
-- day-to-day runtime front door ではない。
+旧 `bug_origin_triage.sh` は VM の経路を比べる script で、VM と一緒に削除した。
+当時の読み方だけを残す: `phase1-route=fail` で Rust 側が通る時は `.hako` compiler 側、
+その逆は Rust 側、両方 fail は frontend / core 契約側を先に調べた。
 
 ## 2. MIR の観測
 
@@ -85,7 +67,6 @@ tools/smokes/v2/run.sh --profile quick
 integration:
 
 ```bash
-tools/smokes/v2/run.sh --profile integration
 tools/smokes/v2/run.sh --profile integration --suite presubmit
 tools/smokes/v2/run.sh --profile integration --suite collection-core
 ```
@@ -99,7 +80,7 @@ tools/smokes/v2/run.sh --profile integration --suite collection-core
 
 ## 4. CLI オプション確認
 
-CLI の現行オプションは `docs/tools/cli-options.md` を正本として参照。
+CLI の現行オプションは `hakorune --help` を見る。定義は `src/cli/args.rs`。
 
 ## 5. Module Registry Hygiene
 
@@ -124,9 +105,9 @@ SSOT:
 日常の入口（smoke/check/perf/dev/cache 含む）は `emit_mir_route.sh` を使う:
 
 ```bash
-tools/smokes/v2/lib/emit_mir_route.sh --route direct --timeout-secs 30 --out /tmp/out.mir.json --input apps/tests/fixture.hako
-tools/smokes/v2/lib/emit_mir_route.sh --route hako-mainline --timeout-secs 30 --out /tmp/out.mir.json --input apps/tests/fixture.hako
-tools/smokes/v2/lib/emit_mir_route.sh --route hako-helper --timeout-secs 30 --out /tmp/out.mir.json --input apps/tests/fixture.hako
+tools/smokes/v2/lib/emit_mir_route.sh --route direct --timeout-secs 30 --out /tmp/out.mir.json --input program.hako
+tools/smokes/v2/lib/emit_mir_route.sh --route hako-mainline --timeout-secs 30 --out /tmp/out.mir.json --input program.hako
+tools/smokes/v2/lib/emit_mir_route.sh --route hako-helper --timeout-secs 30 --out /tmp/out.mir.json --input program.hako
 ```
 
 route の意味:
@@ -173,14 +154,11 @@ leaf proof / micro / meso の入口:
 ```bash
 bash tools/perf/run_kilo_leaf_proof_ladder.sh 1 3
 bash tools/perf/run_kilo_micro_machine_ladder.sh 1 3
-bash tools/perf/run_kilo_string_split_pack.sh 1 3
 bash tools/perf/run_kilo_meso_machine_ladder.sh 1 3
 ```
 
 補足:
 - `micro` は leaf 密度を見る
-- `run_kilo_string_split_pack.sh` は current substring/len split wave 専用の thin wrapper
-- mixed accept gate -> substring-only split -> len-only split -> whole strict の順で回す
 - pure Rust reference compare は `tools/perf/bench_rust_vs_hako_stat.sh kilo_micro_substring_views_only 1 3`
 - C-like Rust reference compare は `tools/perf/bench_rust_vs_hako_stat.sh kilo_micro_substring_views_only 1 3 clike`
 - `meso` は `len -> array_set -> loopcarry` で `micro` と `kilo_kernel_small_hk` の gap を分離して読む
@@ -279,6 +257,6 @@ fallback トグルを1回で確認する短絡入口。
 ## 推奨デバッグ順
 
 1. 失敗 fixture を1つに固定
-2. 必要なら archived `bug_origin_triage.sh` で lane 分類
-3. lane に応じて `hako_check` か Rust 側の最小ゲートを回す
+2. `--dump-mir` と `--verify` で MIR を見る
+3. 関係する検査とテストを回す
 4. 修正後に `tools/smokes/v2/run.sh --profile quick` で再確認

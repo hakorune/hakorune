@@ -1,5 +1,7 @@
 # 🔄 wasmtime互換性マトリクス
 
+> 履歴: 2025 年の wasmtime の版の比較。今の版は `Cargo.toml` が正しい。今の頁: [wasm-guide](../README.md)
+
 ## 📅 最終更新: 2025-08-15
 
 ## 🎯 **現在の状況**

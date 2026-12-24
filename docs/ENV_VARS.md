@@ -1,8 +1,10 @@
-ENV Variables Index (Core, Builder, Smokes)
+# Development Toggles (compiler, builder scripts, smokes)
 
-Purpose: quick reference for toggles used frequently during development and in smokes. Defaults aim to be safe and fail‑fast.
+The owner of environment variables is [`docs/reference/environment-variables.md`](reference/environment-variables.md).
+This page lists extra toggles used by development scripts. Most of them are not
+in the owner page. You need none of them to compile and run a program.
 
-Runtime/VM
+Runtime
 - NYASH_FAIL_FAST=0
   - Global relaxation switch; when set to 0/false, paired legacy guards may allow otherwise fail‑fast paths.
   - Use only for diagnosis; keep OFF in CI.
@@ -12,13 +14,7 @@ Runtime/VM
   - Smokes expect single‑line JSON on stdout for Program(JSON) and MIR(JSON) producers.
 
 - NYASH_ENABLE_USING=1, HAKO_ENABLE_USING=1
-  - Enable using/alias resolution in dev/VM runs. Smokes set both for symmetry.
-
-Extern/Providers
-- Arity suffix normalization
-  - The VM accepts extern names with arity suffixes and normalizes them before dispatch:
-    - Examples: `env.get/1` → `env.get`, `hostbridge.extern_invoke/3` → `hostbridge.extern_invoke`.
-  - Implemented in `src/backend/mir_interpreter/handlers/calls/externs.rs` and `handlers/externals.rs`.
+  - Enable using/alias resolution. It is on by default. `HAKO_ENABLE_USING` is an old alias.
 
 Plugins / Autoload
 - NYASH_USING_DYLIB_AUTOLOAD=1
@@ -28,7 +24,7 @@ Plugins / Autoload
 
 Parser/Stage‑B
 - HAKO_PARSER_STAGE3=1, NYASH_PARSER_STAGE3=1
-  - Accept Stage‑3 syntax (Break/Continue/Try/Catch, etc.). Enabled in smokes for Stage‑B runs.
+  - Old aliases for the syntax-3 gate. It is on by default, so you do not need them.
 
 - HAKO_STAGEB_FUNC_SCAN=1
   - Dev-only: inject a `defs` array into Program(JSON) with scanned method definitions for `box Main`.
@@ -54,7 +50,7 @@ Selfhost builders and wrappers
   - Prefer the Hako MirBuilder path first; wrappers fall back to Rust CLI builder on failure to keep runs green.
 
 - NYASH_LLVM_USE_HARNESS=1
-  - Enable LLVM harness mode (ny‑llvmc crate backend). Used by builder scripts for EXE/OBJ emission.
+  - Select the old llvmlite harness. The normal EXE route does not use it.
 
 Smokes
 - SMOKES_DEFAULT_TIMEOUT
@@ -66,7 +62,7 @@ Smokes
 
 Notes
 - Keep default behavior unchanged for users. Use these toggles in development and CI wrappers only.
-- Avoid enabling legacy paths except for targeted diagnosis. The unified call system is the default in both builder and VM.
+- Avoid enabling legacy paths except for targeted diagnosis. The unified call system is the default.
 
 Using/Resolver
 - HAKO_USING_RESOLVER_FIRST=1
@@ -77,8 +73,6 @@ Using/Resolver
 Builder/Emit (Selfhost)
 - HAKO_SELFHOST_BUILDER_FIRST=1
   - Prefer Hako MirBuilder path first; delegates to provider/legacy on failure. Used by `tools/smokes/v2/lib/emit_mir_route.sh --route hako-helper` and bench scripts.
-- HAKO_MIR_BUILDER_BOX=hako.mir.builder|min
-  - Choose selfhost builder box (full or minimal runner).
 - HAKO_SELFHOST_TRACE=1
   - Print additional traces during MIR emit bench/wrappers.
 
@@ -89,11 +83,7 @@ Builder/Emit (Selfhost)
 - HAKO_MIR_BUILDER_JSONFRAG_NORMALIZE=1, HAKO_MIR_BUILDER_JSONFRAG_PURIFY=1（dev‑only）
   - JsonFrag の整形/純化ユーティリティ。比較/可視化の安定化が目的で、意味論や性能を変える“最適化”ではない。
 
-Provider path (delegate)
-- HAKO_MIR_NORMALIZE_PROVIDER=1
-  - Provider（Rust）出力の MIR(JSON) に対して、Hako の JsonFrag 正規化パスを適用する（hako-helper route 内部）。
-  - 互換維持のため既定はOFF。Box 系で ret ブロックに副作用命令が残るようなケースの暫定純化に利用できる。
-
+LLVM / MIR
 - NYASH_LLVM_FAST_INT=1
   - Opt-in toggle for integer hot paths in LLVM MIR/IR. When `1`, `binop` や `compare` は同一ブロックの `vmap` 定義を最優先し、resolver/PHI を経由しない i64 経路を選びます。ループや分岐で i64 が綺麗に残るときだけ ON にして、CI 等では unset のまま。
  
@@ -119,7 +109,7 @@ Provider path (delegate)
   - AotPrep の正規化パス（.hako）を有効化して、`array_get/array_set`（および一部の `map_get/map_set`）を `boxcall get/set` に書き換える（CFG 不変、best-effort）。CollectionsHot の前処理として有効。既定 OFF。
 
 - NYASH_VERIFY_RET_PURITY=1
-  - Ret ブロック純化の Fail-Fast トグル。Return の直前に `Const`・`Copy`・`Phi`・`Nop` 以外があると MIR/VM 実行が失敗するようにする開発ガード。既定 OFF。
+  - Ret ブロック純化の Fail-Fast トグル。Return の直前に `Const`・`Copy`・`Phi`・`Nop` 以外があると検証が失敗するようにする開発ガード。既定 OFF。
 
 - tools/perf/dump_mir.sh
   - MIR(JSON) を provider-first → jsonfrag フォールバックで吐く小さな wrapper。`--mode provider` で通常 builder 主導、`--mode jsonfrag` で最小化ループを強制。内部でブロックごとの op カウンターを出力するので、branch/map/kilo などのホットパスをすばやく可視化できるよ。

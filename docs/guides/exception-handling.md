@@ -4,6 +4,7 @@ Status: Accepted C′ target guide; production activation 0.
 
 Normative owners:
 
+- [ADR-004](../development/adr/adr-004-failure-surface-catch-and-cleanup.md): decides the trailing `catch` / `cleanup` forms
 - `docs/development/current/main/design/language-result-propagation-and-exit-transaction-ssot.md`
 - `docs/reference/language/failure-outcome-relations.md`
 - `docs/reference/language/scope-exit-semantics.md`
@@ -18,8 +19,9 @@ always-run lexical action = standalone cleanup { ... }
 terminal contract failure = Fault
 ```
 
-Canonical v1 has no source `try`, `throw`, `catch`, or
-`RecoverableFailure`. `Option<T>` represents absence and does not support `?`
+The language has no source `try`, `throw` or `RecoverableFailure`. The trailing
+`catch` and `cleanup` forms stay reserved as forms over `Result` (ADR-004). They
+are not built yet, and neither is `?`. `Option<T>` represents absence and does not support `?`
 in v1.
 
 ## Propagate an unchanged error

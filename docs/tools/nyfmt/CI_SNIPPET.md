@@ -1,5 +1,7 @@
 # Optional CI Snippet (nyfmt PoC)
 
+> Historical: belongs to the unbuilt nyfmt proposal; its script does not exist. Current page: [tools entry](../README.md).
+
 This is a documentation‑only snippet showing how to wire a non‑blocking nyfmt PoC check in CI. Do not enable until the PoC exists.
 
 ```yaml

@@ -1,5 +1,7 @@
 # ✅ IMPLEMENTATION COMPLETE: String Scanner Fix
 
+> Historical: a change report from 2025-11. Current page: [strings](../reference/language/strings.md).
+
 **Date**: 2025-11-04
 **Phase**: 20.39
 **Status**: READY FOR TESTING

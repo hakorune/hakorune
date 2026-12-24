@@ -1,5 +1,7 @@
 # 🔍 Hakorune WASM実行におけるRust依存性分析
 
+> 履歴: 2025 年の分析。今の頁: [wasm-guide](README.md)
+
 ## 📅 最終更新: 2025-08-15
 
 ## 🎯 概要
@@ -179,15 +181,13 @@ graph LR
 ## 🔗 関連ドキュメント
 
 ### **技術仕様**
-- [FFI/ABI仕様](../reference/box-design/ffi-abi-specification.md)
-- [実行バックエンド](../execution-backends.md)
+- [FFI/ABI仕様](../../reference/plugin-system/ffi-abi-specification.md)
 
-### **実装計画**  
-- [Phase 9.77詳細](../../予定/native-plan/issues/phase_9_77_wasm_emergency.md)
-- [Copilot Issues](../../予定/native-plan/copilot_issues.txt)
+### **実装計画**
+- [Phase 9.77詳細](../../archive/phases/phase-9/phase_9_77_wasm_emergency.md)
 
 ### **問題分析**
-- [WASM現在の問題](../../予定/wasm/current_issues.md)
+- [WASM現在の問題](planning/current_issues.md)
 
 ---
 

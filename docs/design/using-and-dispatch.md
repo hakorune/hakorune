@@ -1,5 +1,7 @@
 # Using Resolution and Runtime Dispatch — Design Overview (SSOT + AST, Phase‑15)
 
+> Historical: a design from the Rust VM period. Current page: [using](../reference/language/using.md).
+
 Purpose
 - Make name/module resolution deterministic at build time while keeping runtime dispatch only for plugin/extern paths.
 - Preserve the language surface (`obj.method()`) and guarantee it executes in prod without runtime fallbacks.

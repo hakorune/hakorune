@@ -1,9 +1,8 @@
 # Stage-3 Local Keyword Troubleshooting Guide
 
-> Historical Stage 3 debugging notes. The Rust VM was removed on 2026-12-09, so the
-> `--backend vm` commands below no longer run. `local x` without a value is refused
-> today (`decl/local-initializer-required`); write `local x = null` or give the value
-> ([types.md](../../reference/language/types.md#static-contract-checks), rule 6).
+> Historical: `local` needs no environment variable today, and the Rust VM commands below were removed on 2026-12-09.
+> `local x` without a value is refused (`decl/local-initializer-required`); write `local x = null` or give the value
+> ([types.md](../../reference/language/types.md#static-contract-checks), rule 6). Current page: [Getting Started](../getting-started.md).
 
 ## Problem Description
 

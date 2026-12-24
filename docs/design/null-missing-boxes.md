@@ -1,5 +1,7 @@
 # NullBox / MissingBox — Design and Rollout (Observe → Adopt)
 
+> Historical: a Rust VM experiment. No code reads its environment variables. Current page: [types](../reference/language/types.md).
+
 Status: proposal accepted for dev-only observation; defaults unchanged
 
 ## Goals
