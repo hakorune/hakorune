@@ -159,11 +159,11 @@ cfg_item  := 'gate' build_predicate '{' program_item* '}' ('else' cfg_else)?
 cfg_else  := cfg_item | '{' program_item* '}'
 program_item := static_const_table_decl | brand_decl | type_alias_decl | record_decl | enum_decl | box_decl | static_box_decl | stmt
 
-; ADR-005 (2026-11-26): file-mode `program` and `program_item` admit no
-; `function_decl`. A file function is a method of a static box
-; (`static_method_decl` in "Static box declaration" below), called as
-; `me.f(x)` inside that box and `Box.f(x)` outside it. The parser rejects
-; function declarations in file statements, gates, and method bodies.
+; ADR-005 (2026-11-26): file-mode `program` and `program_item` admit no `function_decl`.
+; A file function is a `static_method_decl` ("Static box declaration" below), called as `me.f(x)`
+; inside that box and `Box.f(x)` outside it. The parser rejects function declarations in file statements, gates, and method bodies.
+; File rule (2026-12-24): `stmt` leaves file-mode `program` and `program_item`. Owner: repl.md "File Mode".
+; The compiler does not apply this yet, so both productions above still list `stmt`.
 
 ; Build conditional predicates are not ordinary runtime expressions.
 ; LANG-CFG-001 owns parser transport and prune-before-resolution semantics.

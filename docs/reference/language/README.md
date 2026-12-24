@@ -91,8 +91,9 @@ Variables and scope
   `catch`/`cleanup` stay as forms over `Result`, not built yet
   ([ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md)).
   Parser-live status remains owned by EBNF/grammar rows.
-- See: [repl.md](repl.md) — REPL mode semantics (file mode vs REPL binding rules).
-  Current interactive implementation work is parked by
+- See: [repl.md, File Mode](repl.md#file-mode-a-file-holds-declarations-only) — the file rule: a
+  file holds declarations only. The rest of that page describes the retired
+  REPL, reserved until after self-hosting. Earlier implementation records:
   [vm-active-lane-retirement-ssot.md](../../development/current/main/design/vm-active-lane-retirement-ssot.md) and
   [repl-mir-interpreter-interactive-session-ssot.md](../../development/current/main/design/repl-mir-interpreter-interactive-session-ssot.md).
 

@@ -186,22 +186,27 @@ wasmtime ./target/wasm32-wasi/release/nyash.wasm test/cross_platform.hako
 
 ```nyash
 // test/cross_platform.hako
-print("Platform Test Starting...")
+static box Main {
+    main() {
+        print("Platform Test Starting...")
 
-// Test basic plugins
-local arr = new ArrayBox()
-arr.push("Cross")
-arr.push("Platform")
-arr.push("Success!")
-print("Array test: " + arr.get(0) + "-" + arr.get(1) + " " + arr.get(2))
+        // Test basic plugins
+        local arr = new ArrayBox()
+        arr.push("Cross")
+        arr.push("Platform")
+        arr.push("Success!")
+        print("Array test: " + arr.get(0) + "-" + arr.get(1) + " " + arr.get(2))
 
-// Test file operations (platform-specific paths)
-local file = new FileBox()
-if file {
-    print("FileBox available on this platform")
+        // Test file operations (platform-specific paths)
+        local file = new FileBox()
+        if file {
+            print("FileBox available on this platform")
+        }
+
+        print("✅ All tests passed!")
+        return 0
+    }
 }
-
-print("✅ All tests passed!")
 ```
 
 ## 🚀 CI/CD for Cross-Platform

@@ -1,6 +1,6 @@
 # REPL Mode (Read–Eval–Print Loop) — Specification (SSOT)
 
-**Status**: Historical (CLI retired 2026-12-09). The original Phase 288.1 session behavior is preserved below.
+**Status**: Two parts. The file rule ([File Mode](#file-mode-a-file-holds-declarations-only)) is in force as language; the compiler does not apply it yet. The REPL is retired (CLI removed 2026-12-09) and reserved for a new one after self-hosting; its Phase 288.1 behavior is kept below as history.
 
 ## Philosophy: Two Execution Contexts, One Language
 
@@ -34,19 +34,19 @@ This document defines Nyash REPL mode semantics. The primary design goal is:
 
 - **Top-level**: Code that is not inside a function/method body.
 - **File mode**: Normal execution of a `.hako`/Nyash file via the runner.
-- **REPL mode**: Interactive execution session (future CLI: `--repl`).
+- **REPL mode**: Interactive execution session, reserved for later. **Script**, the form that runs statements without a `Main` box, is reserved with it.
 - **Global variable (in this project)**: A mutable binding created at file top-level (e.g., `x = 1` or `local x = 1` at top-level).
 
 ## 1) File Mode vs REPL Mode (high-level contract)
 
-### Starting REPL Mode
+### Starting REPL Mode (historical; both flags are retired)
 
 ```bash
 hakorune --repl   # Full flag
 hakorune -i       # Short alias (interactive)
 ```
 
-### File Mode (strict) - Code Example
+### File Mode: a file holds declarations only
 
 ```nyash
 // File: program.hako
@@ -67,12 +67,12 @@ static box Main {
 }
 ```
 
-**File Mode Rules**:
-- Top-level allows **declarations only** (`box`, `static box`, `using`)
-- Top-level **statements are rejected** (Fail-Fast):
+**File Mode Rules** (this section is the one owner of the file rule; maintainer decision 2026-12-24; the compiler does not apply the statement rule yet and still accepts such files until FM, the round that adds the refusal):
+- Top-level allows **declarations only** (`box`, `static box`, `record`, `enum`, `brand`, `type`, `using`, `import`, `static const` tables, and a `gate` that selects among these). A file with declarations only, such as a library, is valid; running it completes with Unit, exit status 0
+- Top-level **statements are an error**, also inside a top-level `gate`. A program's statements go in `static box Main { main() { ... } }`:
   - Assignment (`x = 1`)
   - `local` declarations (`local x = 1`)
-  - Expression statements (`f()`), `print(...)`, control flow, etc.
+  - Expression statements (`f()`), `print(...)`, control flow (`if`, `loop`), etc.
 - Top-level **functions are rejected**: `function f(...) { ... }` and
   `static function f(...) { ... }` are compile errors that say to write the
   function as a method in a static box. Call it as `me.f(...)` inside that box
@@ -126,10 +126,9 @@ Error: Undefined variable 'x'
 
 Implementation-order note:
 
-- Interactive REPL feature work is currently parked until the VM /
-  `MirInterpreter` execution owner has moved from Rust to `.hako`, or a future
-  current-state card explicitly reopens a smaller reference-only slice.
-- Current owner for the task order and stop line:
+- The REPL is to be built after self-hosting (maintainer decision 2026-12-24).
+  The lists below record the retired implementation.
+- Earlier task order and stop line:
   `docs/development/current/main/design/repl-mir-interpreter-interactive-session-ssot.md`.
 
 Implemented in Phase 288 MVP:
@@ -324,10 +323,10 @@ SSOT policy:
 
 ## 7) Error Messages (Fail-Fast wording)
 
-Recommended file-mode errors:
+Recommended file-mode errors (the first two wait for round FM):
 
-- `Error: top-level statements are not allowed in file mode. Put code inside Main.main() or run with --repl.`
-- `Error: 'local' is not allowed at top-level in file mode. Use Main.main() or REPL mode.`
+- `Error: top-level statements are not allowed in file mode. Put code inside Main.main().`
+- `Error: 'local' is not allowed at top-level in file mode. Put it inside Main.main().`
 - `Error: 'function' is not allowed at top-level in file mode. Write it as a method in a static box; call it as me.f(...) inside the box or Box.f(...) outside it.`
   The same diagnostic covers `static function`. The rejection name is proposed
   as `decl/function-outside-box`; the ADR-005 rejection round (step 3) fixes
@@ -336,6 +335,8 @@ Recommended file-mode errors:
 ## 8) Minimal Conformance Tests (spec lock)
 
 ### File mode
+
+Items 1-3 are not applied by the compiler until round FM.
 
 1. `x = 1` at top-level → error (top-level statements not allowed)
 2. `local x = 1` at top-level → error (local not allowed at top-level)

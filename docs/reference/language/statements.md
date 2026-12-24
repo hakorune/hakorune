@@ -5,6 +5,10 @@ Status: Adopted for Phase 15.3+; parser implementation is staged.
 Function, Script-result, and entry-result boundary semantics are owned by
 `docs/reference/language/function-exit-and-entry-result.md`.
 
+Statements belong inside a function body, not at the top level of a file: see
+the [file rule](repl.md#file-mode-a-file-holds-declarations-only). The examples below are
+fragments of a body.
+
 Policy
 - Newline as primary statement separator.
 - Semicolons are optional and only needed when multiple statements appear on one physical line.
