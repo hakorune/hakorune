@@ -364,11 +364,7 @@ show the same text as any other Float. A Float is pushed, set and assigned into
 an Array with its own kind, and `if a.get(i)` of a Float element is false only
 for `0.0` and `-0.0`.
 
-A Script takes the same lifecycle route as `Main.main` when it has no tail value,
-or a tail that is a proven Integer or String. A String tail is evaluated and,
-after cleanup, the Script ends with `UnsupportedProcessResult(String)`. It may read, write and alias its Arrays,
-compute and rebind locals, and use `if`. A Script whose tail is another
-expression, or which rebinds an Array local, keeps the older route and the
-Script column above. A `loop` in a Script, and a Script which holds a Map, are
-refused. A Script in a file is itself to become an error
-([file rule](repl.md#file-mode-a-file-holds-declarations-only)).
+A Script in a file is an error, `decl/top-level-statement`
+([file rule](repl.md#file-mode-a-file-holds-declarations-only)). The Script
+column above records what the compiler did before that; it is not a rule for the
+future REPL.

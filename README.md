@@ -107,7 +107,7 @@ static box Main {
 }
 ```
 
-A file holds declarations only, so a program's statements go inside `Main`. This [file rule](docs/reference/language/repl.md#file-mode-a-file-holds-declarations-only) is decided, but the compiler does not apply it yet: it still accepts statements at the top level of a file.
+A file holds declarations only, so a program's statements go inside `Main`. This [file rule](docs/reference/language/repl.md#file-mode-a-file-holds-declarations-only) is enforced: anything else is a compile error (`decl/top-level-statement`).
 
 Through the public MIR JSON:
 

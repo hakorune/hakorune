@@ -181,7 +181,7 @@ statement.
 
 ## Script Result
 
-Script is reserved for the future REPL; a file holds declarations only ([file rule](repl.md#file-mode-a-file-holds-declarations-only)). Until round FM the current compiler still accepts a Script in a file.
+Script is reserved for the future REPL; a file holds declarations only ([file rule](repl.md#file-mode-a-file-holds-declarations-only)). The compiler refuses a Script in a file with `decl/top-level-statement`.
 Script is an evaluation context, not an ordinary callable body. Its target source contract is:
 
 ```text

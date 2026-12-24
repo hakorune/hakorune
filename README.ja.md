@@ -107,7 +107,7 @@ static box Main {
 }
 ```
 
-ファイルに書けるのは宣言だけなので、プログラムの文は `Main` の中に書きます。この[ファイルの決まり](docs/reference/language/repl.md#file-mode-a-file-holds-declarations-only)は決定済みですが、コンパイラはまだ適用していません。今は、ファイルの一番外側に書いた文も通ります。
+ファイルに書けるのは宣言だけなので、プログラムの文は `Main` の中に書きます。この[ファイルの決まり](docs/reference/language/repl.md#file-mode-a-file-holds-declarations-only)を破ると compile error（`decl/top-level-statement`）です。
 
 公開 MIR JSON を通す場合：
 

@@ -1,6 +1,6 @@
 # REPL Mode (Read–Eval–Print Loop) — Specification (SSOT)
 
-**Status**: Two parts. The file rule ([File Mode](#file-mode-a-file-holds-declarations-only)) is in force as language. The compiler already refuses functions outside a static box and state in a static box; it still accepts top-level statements until round FM. The REPL is retired (CLI removed 2026-12-09) and reserved for a new one after self-hosting; its Phase 288.1 behavior is kept below as history.
+**Status**: Two parts. The file rule ([File Mode](#file-mode-a-file-holds-declarations-only)) is in force as language. The compiler refuses functions outside a static box, state in a static box, and top-level statements. The REPL is retired (CLI removed 2026-12-09) and reserved for a new one after self-hosting; its Phase 288.1 behavior is kept below as history.
 
 ## Philosophy: Two Execution Contexts, One Language
 
@@ -67,7 +67,7 @@ static box Main {
 }
 ```
 
-**File Mode Rules** (this section is the one owner of the file rule; maintainer decision 2026-12-24; the compiler does not apply the statement rule yet and still accepts such files until FM, the round that adds the refusal):
+**File Mode Rules** (this section is the one owner of the file rule; maintainer decision 2026-12-24; the compiler refuses a statement with `decl/top-level-statement`):
 - Top-level allows **declarations only** (`box`, `static box`, `record`, `enum`, `brand`, `type`, `using`, `import`, `static const` tables, and a `gate` that selects among these). A file with declarations only, such as a library, is valid; running it completes with Unit, exit status 0
 - Top-level **statements are an error**, also inside a top-level `gate`. A program's statements go in `static box Main { main() { ... } }`:
   - Assignment (`x = 1`)
@@ -325,7 +325,7 @@ SSOT policy:
 
 ## 7) Error Messages (Fail-Fast wording)
 
-Recommended file-mode errors (the first two wait for round FM):
+Recommended file-mode errors (the first two are live as one error, `decl/top-level-statement`, which names the item and its kind):
 
 - `Error: top-level statements are not allowed in file mode. Put code inside Main.main().`
 - `Error: 'local' is not allowed at top-level in file mode. Put it inside Main.main().`
@@ -338,7 +338,7 @@ Recommended file-mode errors (the first two wait for round FM):
 
 ### File mode
 
-Items 1-3 are not applied by the compiler until round FM.
+Items 1-3 are live (`decl/top-level-statement`).
 
 1. `x = 1` at top-level → error (top-level statements not allowed)
 2. `local x = 1` at top-level → error (local not allowed at top-level)
