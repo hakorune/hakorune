@@ -1,5 +1,7 @@
 # Template → Macro Unification (Breaking Change)
 
+> Historical: user macros do not compile to an executable today: the compiler stops with an error when a user macro is registered. The `--expand` option below is gone. Current page: [macro-profiles.md](macro-profiles.md).
+
 Status: Active. Templates are now specified and executed via the Macro Engine. There is no separate “template pipeline”. This simplifies expansion order, diagnostics and tooling. The `--expand` flow shows both macro and template (pattern/unquote) transformations.
 
 What changed

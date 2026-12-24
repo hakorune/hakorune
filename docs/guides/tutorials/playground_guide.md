@@ -1,5 +1,7 @@
 # Hakorune Playground Guide（ブラウザデモ活用ガイド）
 
+> 履歴: 2025 年の playground の記録。`init`、`pack()`、`obj.fini()` の例は今の構文ではない。今の頁: [wasm-guide](../wasm-guide/README.md)
+
 最終更新: 2025-08-13
 
 Status: historical playground implementation demo. The examples below use

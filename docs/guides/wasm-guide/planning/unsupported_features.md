@@ -1,5 +1,7 @@
 # WASM Backend Unsupported Inventory
 
+> Historical: a snapshot of 2026-02-26; several source paths have moved. Current page: [wasm-guide](../README.md).
+
 ## Last Updated
 - 2026-02-26
 

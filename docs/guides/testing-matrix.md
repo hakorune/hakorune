@@ -1,5 +1,7 @@
 # Testing Matrix — Mapping Specs to Tests
 
+> Historical: most tests named here are gone. The `match_*` and `type_basic_min` goldens remain under `tools/test/golden/macro/`. Current page: [Smokes](../how-to/smokes.md).
+
 Purpose
 - Map invariants/constraints to the concrete tests (smokes/goldens/unit) that verify them.
 

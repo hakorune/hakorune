@@ -1,6 +1,6 @@
 # Cranelift AOT で Egui Hello を実行する手順（Windows）
 
-Status: Historical. Cranelift AOT was retired in BF-1. See [the current LLVM build instructions](../../README.md).
+> 履歴: Cranelift AOT は退役した。今の頁: [ルート README の Build](../../README.md#build)
 
 本ガイドは、Cranelift AOT 経路で Egui の hello サンプル（プラグイン版）をネイティブ EXE として実行する最短手順です。
 

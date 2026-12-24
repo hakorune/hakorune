@@ -1,5 +1,7 @@
 # 🚀 AOT (Ahead-of-Time) Compilation Guide
 
+> Historical: Cranelift AOT is retired. Current page: [Build](../../../README.md#build) and [Run](../../../README.md#run) in the root README.
+
 Transform your Nyash programs into standalone native executables!
 
 ## 📌 What is AOT?
@@ -278,4 +280,4 @@ static box Main {
 
 - [Build Overview](README.md)
 - [JIT Architecture](../../reference/jit/)
-- [Performance Guide](../../reference/performance/)
+- Performance Guide

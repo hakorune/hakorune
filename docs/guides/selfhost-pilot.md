@@ -1,6 +1,6 @@
 Self‑Hosting Pilot — Quick Guide (Phase‑15)
 
-> Historical bootstrap record. The `rust-vm` and `vm-hako` CLI routes have been retired.
+> Historical: an early self-hosting record. The `rust-vm` and `vm-hako` routes are retired. Current page: [selfhost bootstrap route](../development/current/main/design/selfhost-bootstrap-route-ssot.md).
 
 Overview
 - Goal: keep backend roles explicit while the selfhost mainline uses direct/core routes:

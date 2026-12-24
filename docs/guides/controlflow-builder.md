@@ -1,5 +1,7 @@
 # ControlFlowBuilder — If/Match 正規化ビルダー（コンパイル時メタ）
 
+> 履歴: ユーザーマクロを通した source は、今の compiler では実行ファイルにならない。`include` も使えない。今の頁: [macro-profiles.md](macro-profiles.md)
+
 目的
 - If/Match の正規化（join 変数導入・scrutinee 一回評価・ガード合成・単一 PHI 群）を安全に一貫化するためのビルダー。
 - 生成物は AST JSON v0 の文字列（マクロ内で使用）。実行時コストはゼロ。

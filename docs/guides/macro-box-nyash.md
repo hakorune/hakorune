@@ -1,5 +1,7 @@
 # MacroBox in Nyash (Design Draft)
 
+> Historical: a design draft. User macros do not compile to an executable today: the compiler stops with an error when a user macro is registered. Current page: [ADR-006](../development/adr/adr-006-static-box-holds-only-static-methods.md) for how a macro is written.
+
 Status: Design draft (Phase 16+). This document specifies the Nyash-side API for user-extensible macros that execute during compilation (pre-MIR). Rust prototype exists; this spec focuses on the Nyash interface and constraints.
 
 Philosophy

@@ -1,5 +1,7 @@
 # Codex Android/Termux セットアップガイド
 
+> 履歴: 2025-09 時点の外部の道具の設定メモ。この言語の道具ではない。今の頁: [道具の入口](README.md)
+
 Date: 2025-09-03
 Version: Codex 0.29.0+
 

@@ -1,5 +1,7 @@
 # VM Stats Cookbook
 
+> Historical: the Rust VM, `--vm-stats` and the statistics script are gone. Current page: [benchmarks](../guides/perf/benchmarks.md).
+
 Collect VM instruction stats (JSON) to guide optimization and instruction set diet.
 
 ## Prerequisites

@@ -1,6 +1,6 @@
 # Macro System (Phase 16) — Quickstart
 
-> The Rust VM execution example is historical. Use `--dump-expanded-ast-json` to inspect macro expansion.
+> Historical: user macros do not compile to an executable today: the compiler stops with an error when a user macro is registered. The `--expand` option and the VM commands below are gone; `--dump-expanded-ast-json` still exists. Current page: [macro-profiles.md](macro-profiles.md).
 
 Status: MVP available behind environment gates (default OFF). This page describes how to enable and use the initial features (derive, test runner, expansion dump) and the developer‑facing Pattern/Quote API preview.
 

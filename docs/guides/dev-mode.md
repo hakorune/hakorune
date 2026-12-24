@@ -1,5 +1,7 @@
 Dev Mode and Defaults (Plan)
 
+> Historical: a plan for direct runs (`hakorune script.hako`), which no longer exist. Current page: [Getting Started](getting-started.md).
+
 Overview
 - Goal: make Hakorune simple to run like other languages. Defaults should be obvious; experiments should be opt‑in.
 - Two modes:

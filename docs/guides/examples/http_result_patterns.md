@@ -1,5 +1,7 @@
 # HTTP Result Patterns (VM×Plugins)
 
+> 履歴: VM と統計コマンドは退役した。今の頁: [Net plugin](../../reference/plugin-system/net-plugin.md)
+
 目的: Netプラグイン（HTTP）の戻り値モデルをVM視点で明確化します。E2Eの実行方法と、典型ケースでのResultの形をまとめます。
 
 ## 実行方法（代表）

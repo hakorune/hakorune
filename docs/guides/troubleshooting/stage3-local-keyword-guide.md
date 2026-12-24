@@ -1,6 +1,6 @@
 # Stage-3 Local Keyword Troubleshooting Guide
 
-> Historical Stage 3 debugging notes. The Rust VM commands have been retired.
+> Historical: `local` needs no environment variable today. The VM commands below are retired. Current page: [Getting Started](../getting-started.md).
 
 ## Problem Description
 

@@ -1,5 +1,7 @@
 # Instance Dispatch & Birth Invariants (Phase 15)
 
+> Historical: a design for the retired Rust VM and an old builder. Current page: [lifecycle](../reference/language/lifecycle.md).
+
 Status: Adopt (Go). Scope: VM/Builder/Smokes. Date: 2025-09-27.
 
 ## Goals

@@ -1,5 +1,7 @@
 ## PHI-off Troubleshooting
 
+> Historical: notes for the old PHI-off mode and the llvmlite harness. Current page: [PHI policy](../reference/mir/phi_policy.md).
+
 Scope: MIR PHI-off (edge-copy) policy with LLVM harness PHI synthesis.
 
 > Phase‑15 では PHI-on が既定だよ。このガイドは `NYASH_MIR_NO_PHI=1` を明示してレガシー edge-copy モードを再現しているときだけ参照してね。

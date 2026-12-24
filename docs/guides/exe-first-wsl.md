@@ -1,6 +1,6 @@
 # EXE‑First Quickstart (WSL/Ubuntu)
 
-> The VM-based bootstrap example is historical. Use the EXE-first commands for current verification.
+> Historical: an earlier bootstrap of the parser executable, with retired VM and `ny_mir_builder` commands. Current page: [Build](../../README.md#build) in the root README.
 
 This guide prioritizes building and running the Nyash parser as a native executable on WSL (Ubuntu). It uses the `ny-llvmc` mainline route and the NyRT static runtime.
 

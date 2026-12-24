@@ -1,5 +1,7 @@
 Source Extensions Policy — .hako を正規、.nyash を互換（Phase 20.47）
 
+> 履歴: `.hako` を正規の拡張子とする決まりは今も同じ。VM の経路と実行例は、もう使えない。今の頁: [using](../reference/language/using.md)
+
 Intent
 - 言語の正規 surface は `.hako`。
 - `.nyash` は historical/compat fallback としてのみ残す。

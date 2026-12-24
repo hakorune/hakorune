@@ -1,5 +1,7 @@
 # Box Patterns (dev guide; docs-only)
 
+> Historical: design notes for Boxes that were not built. Their `fini()` rules are not current. Current page: [Box design checklist](box-design-checklist.md) and [lifecycle](../reference/language/lifecycle.md).
+
 Status: design notes to standardize reusable Box idioms. No runtime/spec change during the feature‑pause.
 
 ## OwnershipBox / LeaseBox

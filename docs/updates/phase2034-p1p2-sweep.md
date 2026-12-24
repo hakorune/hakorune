@@ -1,5 +1,7 @@
 # Phase 20.34 — P1/P2 Sweep (JsonFrag/PatternUtil, loop_form using)
 
+> Historical: a change report from 2025-11. Current page: [CURRENT_STATE.toml](../development/current/main/CURRENT_STATE.toml).
+
 Status: Completed (2025-11-03)
 
 Scope

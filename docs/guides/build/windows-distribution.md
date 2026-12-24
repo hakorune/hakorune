@@ -1,5 +1,7 @@
 # 🪟 Windows Distribution Guide
 
+> Historical: notes from 2025. Linux x86-64 is the documented host today. Current page: [Build](../../../README.md#build) in the root README.
+
 Step-by-step guide to creating Windows distributions of Nyash applications.
 
 ## 📋 Prerequisites

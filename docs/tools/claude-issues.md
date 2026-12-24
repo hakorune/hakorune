@@ -1,5 +1,7 @@
 # Claude実行環境の既知のバグ
 
+> 履歴: 古い版の道具の不具合のメモ。今の頁: [開発ルール](../development/RULES.md)
+
 ## 🐛 Bash Glob展開バグ（Issue #5811）
 
 **問題：** Claude Code v1.0.61-1.0.81でglob展開がパイプと一緒に使うと動作しない

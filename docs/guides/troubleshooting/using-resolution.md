@@ -1,5 +1,7 @@
 # Using 解決トラブルシューティング
 
+> 履歴: 2025 年の記録。VM のログ、methodization の切り替え、直接実行のコマンドは、もう使えない。module が見つからない時の `NYASH_DEBUG_USING=1` と `Did you mean` の提案は今も使える。今の頁: [using](../../reference/language/using.md)
+
 **作成日**: 2025-11-22
 **対象**: Phase 21.7++ NamingBox SSOT 統一化後のトラブルシューティング
 
@@ -243,10 +245,9 @@ Global("Calculator.add/2")
 
 ## 関連ドキュメント
 
-- **Phase 21.7 README**: [docs/private/roadmap2/phases/phase-21.7-normalization/README.md](../roadmap/phases/phase-21.7-normalization/README.md)
-- **Phase 21.7++ チェックリスト**: [docs/development/current/main/phase-21.7-naming-ssot-checklist.md](../current/main/phase-21.7-naming-ssot-checklist.md)
-- **NamingBox 実装**: [src/mir/naming.rs](../../src/mir/naming.rs)
-- **StaticMethodId テスト**: [src/tests/namingbox_static_method_id.rs](../../src/tests/namingbox_static_method_id.rs)
+- **Phase 21.7++ チェックリスト**: [phase-21.7-naming-ssot-checklist.md](../../development/current/main/phase-21.7-naming-ssot-checklist.md)
+- **NamingBox 実装**: [src/mir/naming.rs](../../../src/mir/naming.rs)
+- **StaticMethodId テスト**: [src/tests/namingbox_static_method_id.rs](../../../src/tests/namingbox_static_method_id.rs)
 
 ---
 

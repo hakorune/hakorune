@@ -1,5 +1,7 @@
 # PatternBuilder — パターン条件ビルダー（コンパイル時メタ）
 
+> 履歴: ユーザーマクロを通した source は、今の compiler では実行ファイルにならない。`include` も使えない。今の頁: [macro-profiles.md](macro-profiles.md)
+
 目的
 - Match/If で用いるパターン条件を安全に構築するビルダー。
 - 生成物は AST JSON v0 の条件式文字列（BinaryOp/TypeOp 等）で、ControlFlowBuilder に渡して If 連鎖へ合成する。
