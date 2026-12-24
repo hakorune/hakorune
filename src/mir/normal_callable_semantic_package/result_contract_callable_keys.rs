@@ -33,26 +33,52 @@ fn complete_exits_v1(
         })
 }
 
-pub(in crate::mir::normal_callable_semantic_package) fn owns_dynamic_carrier_result_v1(
+/// What every exit of an owned Dynamic carrier result proves. The two facts
+/// are separate authorities: handing a call's carrier on is not a value range.
+#[derive(Debug, Clone, Copy)]
+pub(in crate::mir::normal_callable_semantic_package) struct CarrierExitsV1 {
+    /// Each exit hands on a call's carrier through its exact source loan.
+    pub(super) forwards: bool,
+    /// Each exit acquires a value within Text, I64, Bool or null.
+    pub(super) finite: bool,
+}
+
+/// The one walk of a carrier result's exits. `None`: not an owned carrier.
+pub(in crate::mir::normal_callable_semantic_package) fn owned_carrier_exits_v1(
     completion: &VerifiedFunctionCompletionV1,
     relations: &BTreeMap<SourceStmtSiteV1, TerminalRelationV1>,
-) -> bool {
+) -> Option<CarrierExitsV1> {
+    use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1;
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
-    completion.function_exit_contract().declared_result() == &DeclaredFunctionResultContractV1::Unannotated
-        && complete_value_exits_v1(completion, relations, |value| {
-            let TerminalReturnedSourceV1::DynamicExpression { source, .. } = value.returned() else {
-                return false;
-            };
-            use crate::mir::callable_result_representation::NormalReturnValueV1 as Normal;
-            let class = match source.scalar_carrier_return_v1() {
-                Some(Normal::I64) => ExpressionValueClassV1::I64,
-                Some(Normal::Bool) => ExpressionValueClassV1::Bool,
-                Some(Normal::Null) => ExpressionValueClassV1::Null,
-                Some(_) => return false,
-                None => ExpressionValueClassV1::Dynamic,
-            };
-            expression_return_source_v1(value, source, class)
-        })
+    if completion.function_exit_contract().declared_result() != &DeclaredFunctionResultContractV1::Unannotated {
+        return None;
+    }
+    let mut exits = CarrierExitsV1 { forwards: true, finite: true };
+    complete_value_exits_v1(completion, relations, |value| {
+        let TerminalReturnedSourceV1::DynamicExpression { source, .. } = value.returned() else {
+            return false;
+        };
+        use crate::mir::callable_result_representation::NormalReturnValueV1 as Normal;
+        let class = match source.scalar_carrier_return_v1() {
+            Some(Normal::I64) => ExpressionValueClassV1::I64,
+            Some(Normal::Bool) => ExpressionValueClassV1::Bool,
+            Some(Normal::Null) => ExpressionValueClassV1::Null,
+            Some(_) => return false,
+            None => ExpressionValueClassV1::Dynamic,
+        };
+        exits.forwards &= class == ExpressionValueClassV1::Dynamic
+            && source.calls().iter().any(|call| {
+                call.site().owner() == value.owner()
+                    && call.site().site() == value.value_site()
+                    && (matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
+                        if loan.is_completed_static_carrier_v1())
+                        || (call.dynamic_invocation_source_v1().is_some()
+                            && call.dynamic_invocation_result_lifecycle_v1().is_some()))
+            });
+        exits.finite &= source.materializes_dynamic_root_v1();
+        expression_return_source_v1(value, source, class)
+    })
+    .then_some(exits)
 }
 
 pub(in crate::mir::normal_callable_semantic_package) fn return_site_class(
@@ -88,6 +114,7 @@ impl CallableResultContractRefV1<'_> {
         scalar_results: Option<&BorrowedResultCohortV1>,
         source: Option<(&OrdinaryNewResultClassClaimsV1, &CanonicalSameModuleCallableKeyV1)>,
         body: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
+        carrier: Option<CarrierExitsV1>,
     ) -> Option<Class> {
         if self.result.is_none()
             && scalar_results.and_then(|results| results.original_return_source_v1(&self.owner).ok().flatten())
@@ -101,7 +128,7 @@ impl CallableResultContractRefV1<'_> {
         if self.proves_nullable_text_result_v1() {
             return Some(Class::Dynamic);
         }
-        if self.proves_owned_dynamic_result_v1() {
+        if carrier.is_some() {
             return Some(Class::OwnedDynamic);
         }
         let mut result = None;
