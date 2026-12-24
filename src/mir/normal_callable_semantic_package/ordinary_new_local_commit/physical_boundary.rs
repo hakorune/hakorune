@@ -138,6 +138,18 @@ impl PhysicalBoundary {
         let mut removable_copies = BTreeSet::new();
         let ids: BTreeSet<_> = bindings.iter().map(|(id, _)| *id).collect();
         let mut nodes = BTreeMap::new();
+        let all_edges: Vec<(BasicBlockId, BasicBlockId, Option<EdgeArgs>)> = function
+            .blocks
+            .values()
+            .flat_map(|block| {
+                block
+                    .out_edges()
+                    .into_iter()
+                    .map(|edge| (block.id, edge.target, edge.args))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let incoming_edge_sources = phi_policy::incoming_edge_sources(&all_edges);
         for id in &ids {
             let block = function
                 .blocks
@@ -152,7 +164,7 @@ impl PhysicalBoundary {
             // block that contraction could still reach) keeps the
             // fail-closed rejection.
             phi_policy::validate_recorded_phi(
-                function,
+                &incoming_edge_sources,
                 *id,
                 block,
                 source_phi_roles,
@@ -276,17 +288,7 @@ impl PhysicalBoundary {
             nodes,
             walk_graph,
             incoming: incoming(function, &ids),
-            all_edges: function
-                .blocks
-                .values()
-                .flat_map(|block| {
-                    block
-                        .out_edges()
-                        .into_iter()
-                        .map(|edge| (block.id, edge.target, edge.args))
-                        .collect::<Vec<_>>()
-                })
-                .collect(),
+            all_edges,
             recorded_dsts: recorded,
             single_definitions: definitions
                 .iter()
