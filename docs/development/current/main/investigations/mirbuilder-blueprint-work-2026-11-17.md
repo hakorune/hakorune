@@ -610,6 +610,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | VR-2b-2 | 局所の handle の別名。Resolve で持ち分と使う区間を扱う回で再開する(上の表の VR-2b-2) |
 | C-1 | `.hako` の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする |
 | DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の、利用者向けの早見表(docs だけ。中の決まりは [option.md](../../../../reference/language/option.md)) |
+| 文書の食い違い | 言語の文書どうしの食い違いを直す。[詳しく](#残りの詳細) |
 | CI | PR の CI の赤を直す(Windows の C harness と macOS の build。2026-12-23 の PR でも赤) |
 
 #### 種の後
@@ -663,7 +664,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | 印 | 決定と条件 |
 |---|---|
 | RV | 順と決定は、上の表の「旧い道を消す順番(RV)」、残りの実測は「P5f」。未対応の機能は、名前付きの拒否でよい。物理 dump だけ成功する入力も守る。FileBox を使う物は、PX-2 の後でもよい。公開フラグの削除・改名はメンテナが決める |
-| FM | 決定は、上の表の「file の top-level の文(FM)」。断るのは Resolve の 1 か所。[Script の結果の仕様](../../../../reference/language/function-exit-and-entry-result.md)も、同じ回で直す |
+| FM | 決定は、上の表の「file の top-level の文(FM)」。決まりの持ち主は [repl.md の File Mode](../../../../reference/language/repl.md#file-mode-a-file-holds-declarations-only)。拒否の名前は設計図 23 節の A13 `decl/top-level-statement`(`print`・`if`・`loop` も当てはまると書き足す)。断るのは上流の 1 か所。「まだ適用していない」と書いた文書も、同じ回で直す |
+| 文書の食い違い | 2026-12-24 に見つけた物: `repl.md` が ADR-005・006 の拒否を「予定」と書く。`LANGUAGE_REFERENCE_2025.md` と `quick-reference.md` が top-level の `main()` を認める(ADR-005 は拒否)。`statements.md`・`EBNF.md`・`stage3-local-keyword-guide.md`・`repl.md` 2.3 が、初期値の無い `local` を認める。`playground_guide.md` などに、断られる古い書き方。設計図 A46 の行番号が 2 行ずれ |
 | 残った形 | 配列の付け替えは P4-1、loop の中は FX-2 と DT、静的な条件は FC、綴りは PJ-1・P5c-2・P5d の「残り」が元。綴りが要るのは、小数の定数と表示、配列の要素の表示、文字の足し算の結果を local が持つ行。表示の穴の一覧は[仕様の表](../../../../reference/language/function-call-evaluation.md#how-an-array-or-a-map-displays) |
 | プレビュー | 今の制限を書く。確かめた例だけを使う言語の案内を 1 本作る。reference の `Status:` の段落を、読める 1〜2 文に直す |
 | RN-3 | 局所の束縛 → 呼び出しと引数 → 分岐と loop の終了順、の順に分ける。振る舞いの差は 0。先に、重なる包み(実引数の準備 3 種、compare と mul の 2 群)がどこまで残るかを確かめる。MC-1 の残りの 117 もここで下げる |
