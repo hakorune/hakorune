@@ -368,6 +368,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | FP-1b | 呼び出しの位置を揃える: `print(Q.m(1))`・条件・`+` の中(`d15e3bbfeb`) | 済: 有限の入力の入口を選ぶ所 2 → 1(`selects_original_expression_input_v1`)、入力の列の条件 10 → 9。失う成功 0。引数の表 112 本は `print` の中 22 → 31、`local r =` 31 → 34。本体 +28。残り: 文の `Q.m(1)`、入れ子、`return Q.m(1)`、小数。整数の上書き(消すと EXE を 15 本失う)は、`return x` と整数の演算の回(FP-3)で外す |
 | FP-2 | 型を書かない仮引数を条件で読む: `if x`、早い `return`、続けて比べる形(`6c73e9ece9`) | 済: 実行時の種類で決める。0・`""`・false は偽、null は Fault 302。`x == "a"` は種類が違えば false。条件の位置を答える所は 1 つ。失う成功 0、EXE の拒否 → 成功 5。引数の表 36・35(112 本中)。本体 +83。残り: 整数だけの呼び手(上書き、FP-3)、`local r =` の `if x`、`a == b`(両方が動的。kernel の操作が無い)、`not`・`and`、引数に直接書く連結 |
 | OR-1 | 返す値の証拠を 1 か所にまとめ、呼び手が同じ証拠を読む(`586d7a2c96`) | 済: 出口を調べる走査 2 → 1、`print` だけの可否の判断を消して文の値の可否と 1 か所に。`box Q { m(x) { return x } }` の結果を local・別名・直接の `print` で表示(整数・Bool・null・文字)。失う成功 0、EXE の拒否 → 成功 5。引数の表は 36・35 のまま。条件 9 のまま、`ordinary_new_borrowed*` +11、本体 +59。残り: static box の `return x` は入口の壁(OR-2・3)の後、`r == s` は拒否のまま |
+| KL-1 | kernel の番号の表の鍵を、二重に取る所を無くす(`758776a8cd`) | 済: 鍵は分類と Arc の写しの間だけ持ち、放してから書く。直した所 4(`with_array_store_str_source`、`with_array_box_direct`、`with_array_box_ready`、`owned_string_from_handle`)。kernel の test を並列で 1000 回流して停止 0(前は 12 回で 2 回)。1000 回中 11 回は、解放した番号を確かめる test 同士のぶつかりで赤(正式の 1 本ずつは緑)。push の loop の時間は同じ |
 | PR-2-6a-1 | reader が v3 の宣言の表・handle と string の型・`field_set` を読む(Astra `pr26` §1・§2) | 済(`f24f0fd300`): 版を読む所 2→1(`VersionV1`、v3 は種の権限なし)、宣言の表 `ObjectTable`、handle の綴りの解析を plugin と共有。`field_set` は受け手の箱・i64・借りた受け手・Fault 辺を照合。非空の検査は版の入口 1 か所(v3 統一に備える)。正例と負例 28 件。既存の文書・種・全部の段は差 0。writer は不変。本体 +388 |
 | PR-2-6b-1 | reader が v3 の `new_box`・`birth_call`・`home_release`・`reclaim_unpublished` を読み、閉じた箱の入口で既存の Home の走査に渡す(Astra `pr26` §3・§4) | 済(`a1e6cc6fb8`): 所有の walk 1→1、閉じた入口 1→1(配列と箱の 2 条件、`ClosedBoxRootV1`)、「閉じているか」の判断 2→1(`is_closed`)。初期の公開は空で、Birth の正常の辺だけが公開に進める。Fault の極性に箱の取得を足す。v3 の op を読む所は `box_operation.rs` 1 つ。z09 の正例、負例 17 件(監査で 3 件足して拒否を確認)。既存の文書・種・全部の段は差 0。writer は不変。本体 +244 |
 | PR-2-6a-2 | writer が箱の欄を書く公開の module を v3 で書き、保存バイトを source 無しで読み直す(Astra `pr26` §5、`pr26a2`) | 済(`3ccf28d4fd`): 選択 1→1(読み手 公開・内部・互換を渡す。旧 OBJ・selected EXE は内部)、版は `TransportV1::version`。宣言の表・v3 の綴りの持ち主 0→1。carrier は宣言と一致する暗黙の受け手だけ i64 を許し、照合した列を閉じた入口へ。整数は定数と裏付けのある引数だけ。v3 の関数 metadata は 3 キー、表せない契約は `contract-outside-profile`。報告用の箱 1 本が成功、5 本は拒否の名前だけ変化、他は差 0。本体 +440 |
@@ -621,7 +622,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | VR-2b-2 | 局所の handle の別名。Resolve で持ち分と使う区間を扱う回で再開する(上の表の VR-2b-2) |
 | C-1 | `.hako` の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする |
 | DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の、利用者向けの早見表(docs だけ。中の決まりは [option.md](../../../../reference/language/option.md)) |
-| KL-1 | kernel の番号の表の読みの鍵を、二重に取る所を無くす。`string_classify.rs:124` の `with_array_store_str_source` が鍵を持ったまま配列へ書き、中でもう 1 回取る。別の thread の書きが間に入ると互いに待って止まる。thread が 1 本の program では起きない(kernel の test を並列で流して見つけた、2026-12-24) |
+| KL-2 | 番号を解放する時、`retire_slot_now`(`host_handles/call_lifetime.rs`)が書きの鍵を持ったまま Box を drop する。drop が表に戻る型があると、thread が 1 本でも止まる。表から外して鍵を放した後に drop する(KL-1 で見つけた。再現はまだ無い) |
 | CI | PR の CI の赤を直す(Windows の C harness と macOS の build。2026-12-23 の PR でも赤) |
 
 #### 種の後
