@@ -471,7 +471,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         || walk_triggers::has_explicit_copy_source_v1(input)
                         || walk_triggers::requires_scalar_operation_walk_v1(input)
                         || borrowed_formal_source.as_ref().is_ok_and(|source| source.requires_expression_walk_v1(input, batch, parameter_contracts, is_app_main)
-                            || source.original_dynamic_return_request_v1(owner)));
+                            || source.declares_borrowed_return_entry_v1(owner)));
                 let nullable_text = static_caller_key.as_ref().is_some_and(|key|
                     matches!(static_call_claims.result_for_key(key),
                         Some(crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::NullableText(_))));

@@ -8,6 +8,8 @@ pub(crate) enum NormalReturnValueV1 {
     I64,
     Bool,
     Null,
+    /// A Text literal written at the `return` itself.
+    TextLiteral,
     Borrowed,
     #[default]
     Unknown,
@@ -21,7 +23,7 @@ impl NormalCarrierResultPlanV1 {
         self.0.get(site).copied()
     }
 
-    pub(super) fn borrows_every_exit_v1(&self) -> bool {
+    pub(crate) fn borrows_every_exit_v1(&self) -> bool {
         self.0.values().all(|value| *value == NormalReturnValueV1::Borrowed)
     }
 }

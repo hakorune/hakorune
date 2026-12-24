@@ -173,6 +173,15 @@ impl<'targets, 'catalog> VerifiedSameModuleCallableResultCatalogV1<'targets, 'ca
         let mut normal_results = BTreeMap::new();
         let mut normal_integer_branches = BTreeMap::new();
         let mut call_rows_by_site = CallableResultCallRowsV1::new();
+        // Instance methods take their exit plan from the same proof. Their
+        // calls name no static target, so every carrier plan is kept.
+        for (key, declaration) in all_declarations.iter().copied().filter(|(key, _)|
+            key.namespace() == hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod) {
+            let product = prove_function(declaration, targets, &rows_by_key, &source_value_classes)?;
+            if let Some(super::normal_return::NormalResultV1::Carrier(plan)) = product.normal_abi {
+                normal_results.insert(key.clone(), plan);
+            }
+        }
         for (key, declaration) in proof_declarations {
             let product = prove_function(declaration, targets, &rows_by_key, &source_value_classes)?;
             if let Some(super::normal_return::NormalResultV1::Carrier(plan)) = product.normal_abi {

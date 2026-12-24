@@ -194,7 +194,8 @@ impl CalleeResultKindCatalogV1 {
     }
 
     fn source_kind(&self, key: &Key) -> Option<ResultSourceEvidenceV1> {
-        match self.normal_result_abi(key) {
+        // Callers classify only Static results from the plan.
+        match self.normal_result_abi(key).filter(|_| self.static_rows.contains_key(key)) {
             Some(_) => Some(ResultSourceEvidenceV1::scalar(Class::OwnedDynamic)),
             None => self.legacy_claim_kind(key),
         }

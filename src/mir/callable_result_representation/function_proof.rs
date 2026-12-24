@@ -24,6 +24,7 @@ struct ReturnProofV1 {
     site: SourceStmtSiteV1,
     proof: ExpressionProofV1,
     explicit_null: bool,
+    direct_text: bool,
 }
 use super::{
     CallableResultCatalogErrorV1, CallableResultUnavailableReasonV1,
@@ -150,7 +151,9 @@ pub(super) fn prove_function<'targets, 'catalog>(
     {
         let exits = returns
             .iter()
-            .map(|row| (row.site.clone(), row.proof.normal_kind()))
+            .map(|row| (row.site.clone(), if row.direct_text {
+                super::NormalReturnValueV1::TextLiteral
+            } else { row.proof.normal_kind() }))
             .collect::<Vec<_>>();
         super::normal_return::combine_exits_v1(&exits)
     } else {
@@ -341,6 +344,10 @@ fn analyze_statements(
                     value.as_ref(),
                     ASTNode::Literal { value: crate::ast::LiteralValue::Null, .. }
                 ),
+                direct_text: matches!(
+                    value.as_ref(),
+                    ASTNode::Literal { value: crate::ast::LiteralValue::String(_), .. }
+                ),
                 proof: context.prove_expression(
                     value,
                     &expr_child_path(statement, path, ExprChildRoleV1::ReturnValue),
@@ -350,6 +357,7 @@ fn analyze_statements(
                 returns.push(ReturnProofV1 {
                     site: path.stmt(),
                     explicit_null: false,
+                    direct_text: false,
                     proof: I64ExpressionFactV1::Unknown(
                         CallableResultUnavailableReasonV1::NoValueReturn,
                     )
