@@ -410,7 +410,7 @@ pub(super) fn draft_borrowed_formal_source_product_with_origins_v1(
     static_operands: Option<&StaticOperandContextV1<'_>>,
     source_uses: Option<&BorrowedFormalSourceUseContextV1<'_>>,
 ) -> Result<BorrowedFormalSourceProductV1, BorrowedFormalUseDraftErrorV1> {
-    let original = OriginalFormalUseSourceV1::issue(input, contract)?;
+    let original = OriginalFormalUseSourceV1::issue(input, contract, None)?;
     classify_original_formal_uses_v1(input, contract, constructors, receiver, static_operands, source_uses, original)
 }
 

@@ -189,6 +189,7 @@ fn array_actual_retains_original_shared_loan_and_refuses_executable_upgrade() {
                 None,
                 main.map(|row| row.batch_slot()),
                 None,
+                None,
                 &entry,
                 constructors,
                 &BTreeSet::new(),

@@ -26,6 +26,9 @@ struct OriginalFormalUseSourceV1
     captures: Box<[(OwnedExprSiteV1, BindingRefV1, bool)]>,
     scalar_expression_use_requested: bool,
     dynamic_return_requested: bool,
+    /// The declaration's exit plan, lent before the body walk. Holding it
+    /// requests no acquisition; the walk reads the same plan.
+    planned_return: Option<Rc<crate::mir::callable_result_representation::NormalCarrierResultPlanV1>>,
 }
 impl OriginalFormalUseSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn is_unannotated_static_method_v1(
@@ -39,6 +42,7 @@ impl OriginalFormalUseSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn issue(
         input: ResolvedOwnerLoweringInputV1<'_>,
         contract: &OwnedCallableParameterContractDeclarationV1,
+        planned_return: Option<Rc<crate::mir::callable_result_representation::NormalCarrierResultPlanV1>>,
     ) -> Result<Rc<Self>, BorrowedFormalUseDraftErrorV1> {
         let function = input.core();
         if input.owner() != contract.owner
@@ -129,6 +133,7 @@ impl OriginalFormalUseSourceV1 {
             captures: captures.into_boxed_slice(),
             scalar_expression_use_requested: false,
             dynamic_return_requested: false,
+            planned_return,
         };
         original.scalar_expression_use_requested = original.observe_scalar_expression_use_v1(input)?;
         // Use the existing completed-result transport of ordinary instance calls.
@@ -147,6 +152,18 @@ impl OriginalFormalUseSourceV1 {
             let node = plan.nodes().first()?;
             self.tagged_entry_at_v1(node.site()).map(|(_, root)| root)
         })
+    }
+
+    /// The body's plan must be the one this declaration's entrance holds:
+    /// the same object, so another owner's equal-looking plan is refused.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn corroborates_planned_return_v1(
+        &self, owner: FunctionOwnerIdV1,
+        body: Option<&crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
+    ) -> bool {
+        self.owner == owner && match (self.planned_return.as_deref(), body) {
+            (Some(entrance), Some(body)) => std::ptr::eq(entrance, body),
+            (entrance, body) => entrance.is_none() && body.is_none(),
+        }
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn dynamic_return_requested_v1(&self) -> bool {

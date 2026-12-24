@@ -29,6 +29,16 @@ impl PreparedBorrowedFormalIngressV1 {
             .get(&owner)
             .ok_or_else(|| freeze("borrowed-use/original-owner-missing"))
     }
+    /// A declaration with no retained entrance source has nothing to compare.
+    pub(in crate::mir::normal_callable_semantic_package) fn corroborates_planned_return_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        body: Option<&crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
+    ) -> bool {
+        self.original_formal_seeds.original_uses.as_ref()
+            .and_then(|originals| originals.get(&owner))
+            .is_none_or(|original| original.corroborates_planned_return_v1(owner, body))
+    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_formal_read_v1(
         &self,
         owner: FunctionOwnerIdV1,

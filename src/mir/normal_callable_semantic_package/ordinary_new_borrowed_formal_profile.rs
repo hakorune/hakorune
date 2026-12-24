@@ -161,6 +161,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
         contracts,
         Some(static_call_claims),
         app_main_slot,
+        app_main.map(|main| main.catalog_key()),
         dynamic_slot,
         entry_home_loans,
         constructors,

@@ -150,7 +150,8 @@ pub(super) struct CalleeResultKindCatalogV1 {
     // Own the original rows rather than maintaining a second static index.
     static_rows: BTreeMap<Key, StaticEvidence>,
     static_value_classes: BTreeMap<Key, crate::mir::callable_result_representation::CallableSourceValueClassV1>,
-    normal_results: BTreeMap<Key, NormalCarrierResultPlanV1>,
+    // One plan per declaration, lent to the entrance and to the body.
+    normal_results: BTreeMap<Key, Rc<NormalCarrierResultPlanV1>>,
     normal_integer_branches: BTreeMap<Key, NormalIntegerBranchesV1>,
     resolved: OnceCell<BTreeMap<Key, ResultRowV1>>,
     map_literal_exits: RefCell<BTreeMap<FunctionOwnerIdV1, bool>>,
@@ -165,7 +166,7 @@ impl CalleeResultKindCatalogV1 {
         Self {
             static_rows,
             static_value_classes,
-            normal_results,
+            normal_results: normal_results.into_iter().map(|(key, plan)| (key, Rc::new(plan))).collect(),
             normal_integer_branches,
             resolved: OnceCell::new(),
             map_literal_exits: RefCell::new(BTreeMap::new()),
@@ -180,7 +181,12 @@ impl CalleeResultKindCatalogV1 {
     }
 
     pub(super) fn normal_result_abi(&self, key: &Key) -> Option<&NormalCarrierResultPlanV1> {
-        self.normal_results.get(key)
+        self.normal_results.get(key).map(Rc::as_ref)
+    }
+
+    /// The same plan `normal_result_abi` borrows, for a holder that outlives it.
+    pub(super) fn lend_normal_result_v1(&self, key: &Key) -> Option<Rc<NormalCarrierResultPlanV1>> {
+        self.normal_results.get(key).map(Rc::clone)
     }
 
     pub(super) fn normal_integer_branches_v1(&self, key: &Key) -> Option<&NormalIntegerBranchesV1> {
