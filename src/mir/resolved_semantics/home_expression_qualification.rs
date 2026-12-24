@@ -6,7 +6,8 @@ use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1, expression_projection::ExpressionLeafClassV1,
 };
 
-/// Existing statement values admit Text, Integer, or a comparison Bool.
+/// Existing statement values admit Text, Integer, or a comparison Bool;
+/// `print` admits any finite display candidate.
 /// This is destination eligibility, not a second expression qualification.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_value_v1(
     evaluation: &CheckedExpressionEvaluationV1,
@@ -17,6 +18,17 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_valu
         expression_plan::ExpressionPlanRootV1,
         expression_root::StatementExpressionRoleV1,
     };
+    let printed = matches!(
+        evaluation.source().root(),
+        ExpressionPlanRootV1::Statement { role: StatementExpressionRoleV1::PrintValue, .. }
+    );
+    // Print also borrows a result whose every value candidate has a display.
+    // The producer of the candidates is not asked.
+    if printed && super::references::evaluation_result_finite_v1(
+        evaluation, super::references::FiniteSourcesV1::WithOrdinaryCall)
+    {
+        return true;
+    }
     if evaluation.root_class() == Leaf::Value(Class::Dynamic) {
         return matches!(
             evaluation.source().root(),
@@ -26,10 +38,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_valu
             }
         );
     }
-    let printed = matches!(
-        evaluation.source().root(),
-        ExpressionPlanRootV1::Statement { role: StatementExpressionRoleV1::PrintValue, .. }
-    );
     matches!(
         evaluation.root_class(),
         Leaf::Value(Class::String | Class::I64)

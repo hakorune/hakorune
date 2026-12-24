@@ -51,7 +51,8 @@ pub(super) fn qualify_comparison_operation_v1(
     let (lhs, rhs) = (class(binary.lhs()), class(binary.rhs()));
     let finite = |site| source.nodes().iter().position(|node| node.site() == site)
         .filter(|node| cores.get(node).map_or(true, |core| core.matches_plan(source, *node)))
-        .is_some_and(|node| super::references::node_result_finite_v1(node, cores, operations, references));
+        .is_some_and(|node| super::references::node_result_finite_v1(
+            node, cores, operations, references, super::references::FiniteSourcesV1::CoreAndOperator));
     let envelope = if lhs == Some(DynamicOperatorValueClassV1::Dynamic)
         && rhs == Some(DynamicOperatorValueClassV1::Dynamic)
     {

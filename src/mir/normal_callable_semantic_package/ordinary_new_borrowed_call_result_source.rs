@@ -188,10 +188,15 @@ impl Eq for OrdinaryResultOriginV1 {}
 pub(crate) struct OrdinaryResultSourceLoanV1 {
     source: OrdinaryResultOriginV1,
     result: LocalCallResultClassV1,
+    /// The completed callee proves the value within Text, I64, Bool or null.
+    finite: bool,
 }
 impl OrdinaryResultSourceLoanV1 {
     pub(crate) fn result(&self) -> LocalCallResultClassV1 {
         self.result
+    }
+    pub(crate) fn result_finite_v1(&self) -> bool {
+        self.finite
     }
     /// This static carrier retains the original result and a completion loan.
     pub(in crate::mir) fn is_completed_static_carrier_v1(&self) -> bool {
@@ -373,6 +378,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_ordinary_result_a
         project_pending_instance_arguments_by_phase_v1(source, pending, contracts, &target, None)?;
     Ok(Some(BorrowedCallArgumentsV1::SourceResult {
         loan: LocalCallResultSourceV1::Ordinary(OrdinaryResultSourceLoanV1 {
+            finite: completion.result_finite_v1(),
             source: OrdinaryResultOriginV1::Instance {
                 source: target,
                 completion,
@@ -468,6 +474,10 @@ fn source_static_result_arguments_v1(
         }
         return Ok(None);
     };
+    // Each carrier branch above corroborated this same completed row.
+    let finite = result.is_carrier()
+        && completed.and_then(|rows| rows.row(original.target_batch_slot()))
+            .is_some_and(|row| row.result_finite_v1());
     let original = Rc::clone(original);
     let reject = || freeze("borrowed-static/core-source-identity");
     let contract = contracts.unique_for_owner(original.callee_owner(), reject, reject,
@@ -533,6 +543,7 @@ fn source_static_result_arguments_v1(
                     OrdinaryResultSourceLoanV1 {
                         source: OrdinaryResultOriginV1::Static(original),
                         result,
+                        finite,
                     },
                 ),
             arguments,

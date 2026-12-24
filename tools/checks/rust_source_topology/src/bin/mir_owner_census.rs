@@ -658,7 +658,7 @@ impl Census<'_> {
             "requires_rhs_domain" => {
                 self.hit("source_binary_rhs_domain_owners", sig.ident.span());
             }
-            "has_completed_static_carrier_return_v1" | "has_qualified_carrier_return_v1" => {
+            "has_completed_static_carrier_return_v1" | "has_qualified_carrier_return_v1" | "owned_carrier_exits_v1" => {
                 self.hit("qualified_carrier_return_owners", sig.ident.span());
             }
             "corroborates_actual_read_v1" => self.hit("returned_field_actual_identity_owners", sig.ident.span()),

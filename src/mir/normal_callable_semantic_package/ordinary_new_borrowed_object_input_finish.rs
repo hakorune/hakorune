@@ -47,9 +47,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let owns_carrier = self.completion_source_for_owner_v1(owner)
             .zip(self.terminal_relation_index.get(&owner))
             .is_some_and(|(completion, returns)| {
-                crate::mir::normal_callable_semantic_package::result_contract::owns_dynamic_carrier_result_v1(
+                crate::mir::normal_callable_semantic_package::result_contract::owned_carrier_exits_v1(
                     completion, returns,
-                )
+                ).is_some()
             });
         let mut source_result_request = owns_carrier || source
             .original_returned_field_participant_request_v1(owner)?

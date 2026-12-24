@@ -77,3 +77,23 @@ fn a_truth_test_of_a_formal_reads_the_tagged_value_at_both_positions() {
         assert_eq!(tests, 1, "{body}");
     }
 }
+
+#[test]
+fn print_reads_a_finite_method_result_through_the_local_and_its_alias() {
+    use crate::mir::compiler::{MirCompiler, NormalCompileRequestV1};
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    for (value, body) in [("1", "print(r)"), ("null", "print(r)"), ("\"a\"", "local y = r print(y)")] {
+        let source = format!(
+            "box Q {{ m(x) {{ return x }} }}
+             static box Main {{ main() {{ local q = new Q() local r = q.m({value}) {body} return 0 }} }}"
+        );
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
+            &source, crate::parser::ParserBuildConfig::default());
+        let request = NormalCompileRequestV1::for_mir_mode_callable_source(
+            source, None, Default::default());
+        hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+            MirCompiler::with_options(false).compile_normal(request)
+        })
+        .expect(body);
+    }
+}

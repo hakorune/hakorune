@@ -27,6 +27,15 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     FloatLocal(DirectLocalReadV1),
 }
 
+/// Which producers a consumer's own contract accepts as a finite source. The
+/// Dynamic equality contract keeps Core and operator sources; display also
+/// reads the value range a completed ordinary call proves.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FiniteSourcesV1 {
+    CoreAndOperator,
+    WithOrdinaryCall,
+}
+
 /// Whether an expression node's value comes from a result with a finite set of
 /// candidates: its own Core, its own checked operator (`+` yields Integer or
 /// Text, `-` Integer), or the source behind the local it reads.
@@ -38,32 +47,46 @@ pub(super) fn node_result_finite_v1(
     >,
     operations: &[std::rc::Rc<super::operator_loan::CheckedExpressionOperationLoanV1>],
     references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
+    sources: FiniteSourcesV1,
 ) -> bool {
     use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1 as Normal;
     match cores.get(&node) {
         Some(core) => core.result_finite_v1(),
         None => operations.iter().any(|loan| loan.node() == node
                 && loan.normal_result_v1() == Some(Normal::SelfContainedNonAliasingDynamicCarrier))
-            || references.get(&node).is_some_and(|read| read.original_result_finite_v1()),
+            || references.get(&node).is_some_and(|read| read.original_result_finite_v1(sources)),
     }
 }
 
-fn evaluation_result_finite_v1(evaluation: &super::evaluation::CheckedExpressionEvaluationV1) -> bool {
+/// The same answer for a whole evaluation, including an ordinary call at its root.
+pub(super) fn evaluation_result_finite_v1(
+    evaluation: &super::evaluation::CheckedExpressionEvaluationV1,
+    sources: FiniteSourcesV1,
+) -> bool {
+    use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1;
     evaluation.is_literal_carrier_v1()
-        || node_result_finite_v1(0, evaluation.cores(), evaluation.operations(), evaluation.references())
+        || node_result_finite_v1(0, evaluation.cores(), evaluation.operations(), evaluation.references(), sources)
+        || sources == FiniteSourcesV1::WithOrdinaryCall && evaluation.calls().iter().any(|call| {
+            call.site().owner() == evaluation.source().owner()
+                && call.site().site() == evaluation.source().nodes()[0].site()
+                && matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
+                    if loan.result_finite_v1())
+        })
 }
 
 fn producer_result_finite_v1(
     producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1,
+    sources: FiniteSourcesV1,
 ) -> bool {
     use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
     match producer {
-        Producer::Initializer(frame) => evaluation_result_finite_v1(frame.evaluation()),
+        Producer::Initializer(frame) => evaluation_result_finite_v1(frame.evaluation(), sources),
         Producer::BindingRebind(frame) if frame.is_lexical_dynamic_rebind_v1() =>
-            evaluation_result_finite_v1(frame.evaluation()),
+            evaluation_result_finite_v1(frame.evaluation(), sources),
         // An acquired arm is a source literal.
         Producer::BranchNormal(source) => source.incoming().iter()
-            .all(|(_, _, input)| input.carrier().is_none_or(producer_result_finite_v1)),
+            .all(|(_, _, input)| input.carrier()
+                .is_none_or(|carrier| producer_result_finite_v1(carrier, sources))),
         _ => false,
     }
 }
@@ -93,12 +116,12 @@ impl CheckedExpressionReferenceV1 {
     }
     /// Follow a local carrier to the evaluation that produced its value. An
     /// alias has no Core of its own and asks the read it was made from.
-    fn original_result_finite_v1(&self) -> bool {
+    fn original_result_finite_v1(&self, sources: FiniteSourcesV1) -> bool {
         match self {
-            Self::DynamicInvocationResult(frame) => evaluation_result_finite_v1(frame.evaluation()),
+            Self::DynamicInvocationResult(frame) => evaluation_result_finite_v1(frame.evaluation(), sources),
             // A straight-line rebinding holds what its right-hand side made,
             // and an If join holds what either arm brought.
-            Self::LoopDynamic(read) => producer_result_finite_v1(read.producer()),
+            Self::LoopDynamic(read) => producer_result_finite_v1(read.producer(), sources),
             _ => false,
         }
     }

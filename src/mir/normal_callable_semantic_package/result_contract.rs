@@ -54,7 +54,8 @@ pub(crate) struct VerifiedCallableResultContractCohortV1 {
 #[derive(Debug, Clone, Copy)]
 struct CompletedResultV1 {
     class: Option<Class>,
-    returns_qualified_carrier: bool,
+    /// Present only for an `OwnedDynamic` class.
+    carrier: Option<callable_keys::CarrierExitsV1>,
 }
 
 #[derive(Debug)]
@@ -243,11 +244,6 @@ impl<'a> CallableResultContractRefV1<'a> {
         self.completed_result.is_some_and(|result| result.class == Some(Class::OwnedDynamic))
     }
 
-    fn proves_owned_dynamic_result_v1(&self) -> bool {
-        self.result.is_none() && self.completion.owner() == self.owner
-            && owns_dynamic_carrier_result_v1(self.completion, self.terminal_relations)
-    }
-
     fn is_unannotated_result_v1(&self) -> bool {
         self.completion.function_exit_contract().declared_result() == &DeclaredFunctionResultContractV1::Unannotated
     }
@@ -259,29 +255,6 @@ impl<'a> CallableResultContractRefV1<'a> {
             Class::Text | Class::Dynamic => completed_lifecycle_representation_v1(class),
             _ => None,
         }
-    }
-
-    fn has_qualified_carrier_return_v1(&self) -> bool {
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            LocalCallResultSourceV1, TerminalReturnedSourceV1,
-        };
-        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
-
-        self.is_unannotated_result_v1() && self.complete_value_exits_v1(|value| {
-            let TerminalReturnedSourceV1::DynamicExpression { source, .. } = value.returned()
-            else {
-                return false;
-            };
-            expression_return_source_v1(value, source, ExpressionValueClassV1::Dynamic)
-                && source.calls().iter().any(|call| {
-                    call.site().owner() == value.owner()
-                        && call.site().site() == value.value_site()
-                        && (matches!(call.result_source(), Some(LocalCallResultSourceV1::Ordinary(loan))
-                            if loan.is_completed_static_carrier_v1())
-                            || (call.dynamic_invocation_source_v1().is_some()
-                                && call.dynamic_invocation_result_lifecycle_v1().is_some()))
-                })
-        })
     }
 
     /// The original Static target and this exact completed declaration agree.
@@ -296,7 +269,7 @@ impl<'a> CallableResultContractRefV1<'a> {
             (Source::NullableText(exits), Class::Dynamic) => self.corroborates_nullable_text_exits_v1(exits),
             (Source::ExactString | Source::Unavailable(_), Class::Text)
             | (Source::Unavailable(_), Class::Dynamic) => true,
-            (Source::Unavailable(_), Class::OwnedDynamic) => result.returns_qualified_carrier,
+            (Source::Unavailable(_), Class::OwnedDynamic) => result.carrier.is_some_and(|exits| exits.forwards),
             _ => false,
         };
         agrees.then_some(())?;
@@ -408,6 +381,9 @@ impl CompletedCallResultSourceV1 {
             terminal_relations: &self.terminals,
         }.completed_static_lifecycle_class_v1(selected, source).is_some()
     }
+    pub(super) fn result_finite_v1(&self) -> bool {
+        self.completed_result.carrier.is_some_and(|exits| exits.finite)
+    }
     pub(super) fn static_lifecycle_representation_v1(&self)
         -> Option<crate::mir::callable_result_representation::VerifiedCallableResultRepresentationV1> {
         completed_lifecycle_representation_v1(self.completed_result.class?)
@@ -452,6 +428,11 @@ impl VerifiedCallableResultContractRowV1 {
         completed_lifecycle_representation_v1(class)?;
         let result = self.result_source_loan_v1();
         result.corroborates_instance_result(selected, source, class).then_some((result, class))
+    }
+
+    /// Callers corroborate identity first; this answers only the value range.
+    pub(super) fn result_finite_v1(&self) -> bool {
+        self.completed_result.carrier.is_some_and(|exits| exits.finite)
     }
 
     pub(super) fn completed_static_lifecycle_class_v1(
@@ -546,16 +527,18 @@ impl VerifiedCallableResultContractBuilderV1 {
                 crate::mir::callable_result_representation::VerifiedCallableResultDispositionV1::NullableText(exits) => Some(exits),
                 _ => None,
             });
+        let carrier = (result.is_none() && completion.owner() == declaration.owner())
+            .then(|| owned_carrier_exits_v1(&completion, &terminal_relations))
+            .flatten();
         let class = match nullable_exits {
             Some(exits) => contract.corroborates_nullable_text_exits_v1(exits).then_some(Class::Dynamic),
             None => contract.issue_result_class_v1(
-                scalar_results, object_origins.map(|facts| (facts, key)), declaration.body_shape(),
+                scalar_results, object_origins.map(|facts| (facts, key)), declaration.body_shape(), carrier,
             ),
         };
         let completed_result = CompletedResultV1 {
             class,
-            returns_qualified_carrier: class == Some(Class::OwnedDynamic)
-                && contract.has_qualified_carrier_return_v1(),
+            carrier: carrier.filter(|_| class == Some(Class::OwnedDynamic)),
         };
         self.rows.push(VerifiedCallableResultContractRowV1 {
             batch_slot,
@@ -756,7 +739,7 @@ mod named_array;
 
 #[path = "result_contract_callable_keys.rs"]
 pub(super) mod callable_keys;
-pub(super) use callable_keys::owns_dynamic_carrier_result_v1;
+pub(super) use callable_keys::owned_carrier_exits_v1;
 
 impl super::VerifiedNormalCallableSemanticPackageV1 {
     pub(in crate::mir) fn original_nullable_text_exits_v1(
