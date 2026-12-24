@@ -1,18 +1,19 @@
 # Contributing Docs — Small, Linked, 3‑Layer
 
-Status: Stable  |  Updated: 2025‑09‑21  |  Scope: Docs structure/policy
+Status: Active  |  Scope: how to write a page. Where a page goes is ruled by
+[DOCS_LAYOUT](../development/current/main/DOCS_LAYOUT.md).
 
 TL;DR
 - Keep docs small. Use 3 layers: Overview → Reference → Details.
 - No duplication: overview links to the single canonical reference.
-- Every page shows Status/Updated/Scope and has a short summary.
+- Every page shows Status/Scope and has a short summary.
 
 Layers
 - Overview (design one‑pager)
   - What/Why/How in bullets, ≤1 page; links to Reference/Details/Guides.
 - Reference (docs/reference/)
   - Canonical spec: invariants, API, acceptance rules. Precise and stable.
-- Details (docs/design/ or docs/development/…)
+- Details (docs/development/…)
   - Background, alternatives, rationale. Optional; link from overview only.
 
 Authoring Rules
@@ -21,7 +22,7 @@ Authoring Rules
 - Cross‑links go under “See also” (≤3 items, relative paths).
 
 One‑pager Template
-- Title / Status / Updated / Scope
+- Title / Status / Scope
 - TL;DR (3–5 lines)
 - What (spec bullets)
 - How (integration points, ownership boundaries)
@@ -29,5 +30,4 @@ One‑pager Template
 - Notes (constraints / future work)
 
 Examples
-- Using→Loader overview: docs/development/design/legacy/using-loader-integration.md
-- Mini‑VM roadmap: docs/private/roadmap2/phases/phase-17-loopform-selfhost/MINI_VM_ROADMAP.md
+- Reference page: [using](../reference/language/using.md)

@@ -14,8 +14,6 @@ Scope: `tools/` 配下の頻用導線。履歴・実験スクリプトは原則�
   - 軽量スモーク（core）
 - `tools/selfhost/run.sh --gate --planner-required 1`  
   - セルフホスト最小ゲート
-- `tools/perf/run_kilo_hk_bench.sh strict 1 3`  
-  - hk hotpath 計測
 
 ## 2. Build 導線（canonical）
 
