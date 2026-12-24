@@ -58,9 +58,10 @@ impl PreparedBorrowedFormalIngressV1 {
                 .map(|rows| rows.is_empty())
                 .map_err(|issue| format!("{}: {issue:?}", freeze("borrowed-declaration/incoming")));
         }
-        // A module without AppMain keeps no source image for physical entry
-        // checks, and generated instance methods issue no source terminals.
-        if self.app_main_owner.is_none() || !self.original_formal_uses_v1(owner)?.is_static_method_v1()
+        // Annotated formals keep their own contract. A module without AppMain
+        // keeps no source image for physical entry checks, and generated
+        // instance methods issue no source terminals.
+        if self.app_main_owner.is_none() || !self.original_formal_uses_v1(owner)?.is_unannotated_static_method_v1()
             || self.source_incoming.has_original_call_to_v1(owner)
         {
             return Ok(false);

@@ -26,6 +26,7 @@ fn only_an_uncalled_static_method_of_an_app_owns_its_entry_by_declaration() {
         format!("static box Q {{ m(x) {{ local y = x if 1 == 2 {{ local r = Q.m(y) }} return 2 }} }} {main}"),
         format!("box Q {{ {read} }} {main}"),
         format!("static box Q {{ {read} }}"),
+        format!("box P {{ v }} static box Q {{ m(x: P) {{ return 2 }} }} {main}"),
     ] {
         assert!(!declaration_only(&text).0, "{text}");
     }
