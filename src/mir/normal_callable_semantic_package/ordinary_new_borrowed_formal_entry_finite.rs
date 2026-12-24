@@ -93,7 +93,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter(|row| row.mode == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod) {
             if let Some(structure) = self.finite_entry_for_owner_v1(owner)? {
                 if !std::ptr::eq(source, structure.source) { return Err(freeze("borrowed-entry/foreign-source-loan")); }
-                return Ok(self.checked_input_use_source_v1(contract)?.is_some());
+                return Ok(self.checked_input_use_noting_missing_read_v1(contract, &mut |_, _| {})?.is_some());
             }
         }
         Ok(super::super::owner_view::checked_original_instance_parameter_frame_v1(

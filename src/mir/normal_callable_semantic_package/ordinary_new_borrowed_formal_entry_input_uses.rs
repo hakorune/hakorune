@@ -5,14 +5,26 @@ impl OrdinaryNewClaimLedgerV1 {
     /// Source-use closure shared by the original Static and Instance input owners. Every original
     /// read is accounted for by a qualified purpose or an exact entry alias;
     /// physical entry/use correspondence remains a separate final obligation.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked_input_use_source_v1(
-        &self, contract: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1,
-    ) -> Result<Option<Rc<super::super::super::borrowed_formal_uses::OriginalFormalUseSourceV1>>, String> {
-        self.checked_input_use_noting_missing_read_v1(contract, &mut |_, _| {})
-    }
-
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn checked_input_use_noting_missing_read_v1(
         &self,
+        contract: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1,
+        note_missing_read: &mut impl FnMut(BindingRefV1, &SourceExprSiteV1),
+    ) -> Result<Option<Rc<super::super::super::borrowed_formal_uses::OriginalFormalUseSourceV1>>, String> {
+        let parameters: Vec<_> = contract.parameters.iter().map(|row|
+            (row.ordinal, row.binding, row.kind.clone())).collect();
+        let Some(structure) = self.borrowed_entry_structure_for_contract(contract.owner, &parameters)? else {
+            if crate::config::env::builder_debug_enabled() {
+                eprintln!("[entry-input-use] owner={:?} pending at structure", contract.owner);
+            }
+            return Ok(None);
+        };
+        self.checked_structure_input_use_v1(&structure, contract, note_missing_read)
+    }
+
+    /// The closure itself, over a structure the caller already selected.
+    pub(super) fn checked_structure_input_use_v1(
+        &self,
+        structure: &BorrowedEntryStructureV1<'_>,
         contract: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1,
         note_missing_read: &mut impl FnMut(BindingRefV1, &SourceExprSiteV1),
     ) -> Result<Option<Rc<super::super::super::borrowed_formal_uses::OriginalFormalUseSourceV1>>, String> {
@@ -27,9 +39,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Ok($pending);
             }};
         }
-        let parameters: Vec<_> = contract.parameters.iter().map(|row|
-            (row.ordinal, row.binding, row.kind.clone())).collect();
-        let Some(structure) = self.borrowed_entry_structure_for_contract(contract.owner, &parameters)? else { input_use_pending!("structure") };
         let uses = structure.source.original_formal_uses_v1(contract.owner)?;
         if !uses.matches_contract(contract) || uses.roots().keys().copied().collect::<BTreeSet<_>>()
             != structure.formals.iter().map(|(_, formal)| *formal).collect() {
