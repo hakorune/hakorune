@@ -142,14 +142,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 (self.checked_entry_domains_v1(structure.source, structure.owner, view, &incoming)?,
                     view.incoming.clone(), incoming)
             }
-            EntryStructureEvidenceV1::OriginalInputs { uses, domains, tagged, .. } => {
+            EntryStructureEvidenceV1::OriginalInputs { domains, tagged, .. } => {
                 let catalog = self.original_parameter_contracts.as_ref();
                 let contract = catalog.for_owner(structure.owner).next()
                     .ok_or_else(|| freeze("borrowed-entry/entry-owner"))?;
-                let complete = self.checked_input_use_source_v1(contract)?
-                    .ok_or_else(|| format!("{}: owner={:?}",
-                        freeze("borrowed-entry/source-use-completion-pending"), structure.owner))?;
-                if !Rc::ptr_eq(uses, &complete) { return Err(freeze("static-input/original-use-identity")); }
+                if self.checked_structure_input_use_v1(&structure, contract, &mut |_, _| {})?.is_none() {
+                    return Err(format!("{}: owner={:?}",
+                        freeze("borrowed-entry/source-use-completion-pending"), structure.owner));
+                }
                 let mut actuals = Vec::new();
                 let incoming: Box<[_]> = structure.source.source_incoming.entry_rows_v1()
                     .filter(|row| row.callee == structure.owner).collect();

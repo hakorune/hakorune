@@ -79,7 +79,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // Mixed/Field stay SourceInstance; only the full input verifier can
         // close every incoming/Completion/signature and permit reconstruction.
         if Self::original_finite_instance_input_request_v1(source, catalog, contract.owner)? {
-            if self.checked_input_use_source_v1(contract)?.is_some() {
+            if self.checked_input_use_noting_missing_read_v1(contract, &mut |_, _| {})?.is_some() {
                 return Ok(true);
             }
             return self.source_signed_i64_parameter_frame_v1(source, contract);

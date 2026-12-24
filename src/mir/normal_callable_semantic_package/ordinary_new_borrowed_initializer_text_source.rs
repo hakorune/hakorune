@@ -216,118 +216,17 @@ fn borrowed_entry_contract_v1<'a>(
         .then_some(contract))
 }
 
-pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_v1(
+/// The original declaration-rooted read both entry lenders share: `plan` is
+/// the SAME original expression at this site and the read traces to `root`.
+fn original_entry_read_origin_v1(
     input: ResolvedOwnerLoweringInputV1<'_>,
-    prepared: &PreparedBorrowedFormalIngressV1,
-    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
     site: &OwnedExprSiteV1,
     plan: &Rc<ExpressionSourcePlanV1>,
     read: &SourceExprSiteV1,
     binding: BindingRefV1,
     root: BindingRefV1,
-    integer_order: Option<&crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>,
-) -> Result<Option<DynamicEntryReadV1>, String> {
-    let reject = || freeze("borrowed-formal-entry/dynamic-source-identity");
-    use crate::mir::resolved_semantics::borrowed_integer_comparison::{
-        dynamic_scalar_comparison_demand_v1, scalar_comparison_class_v1,
-    };
-    if integer_order.is_some_and(|proof| !proof.matches_order_read(plan, read, root)) {
-        return Err(reject());
-    }
-    let provider = prepared.dynamic_provider_owners.contains(&input.owner());
-    let scalar_equality = !provider && dynamic_scalar_comparison_demand_v1(input, read, true, |other| {
-        scalar_comparison_class_v1(input, other)
-    });
-    let original_root = match plan.root() {
-        ExpressionPlanRootV1::LocalInitializer { initializer, .. } => {
-            initializer.initializer_site() == Some(site.site())
-                && input
-                    .core()
-                    .expression_source()
-                    .initializers()
-                    .filter(|row| *row == initializer)
-                    .count()
-                    == 1
-        }
-        ExpressionPlanRootV1::CallArgument { call, ordinal, .. } => {
-            let original = crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(
-                input, call, *ordinal,
-            )
-            .map_err(|_| reject())?;
-            call.site() == site.site() && original.as_ref() == plan.as_ref()
-        }
-        ExpressionPlanRootV1::IfCondition { statement, condition, .. } => {
-            if !provider && !scalar_equality && integer_order.is_none()
-                && plan.string_add_rhs_v1(read).is_none()
-                && !plan.nodes().iter().position(|node| node.site() == read).is_some_and(|node|
-                    plan.boolean_context_node_v1(node) || plan.compares_with_proven_text_v1(node, |other|
-                        matches!(input.core().expression_source().literal(other),
-                            Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))))
-            {
-                return Ok(None);
-            }
-            let original = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
-                input, statement).map_err(|_| reject())?;
-            condition == site.site() && original.as_ref() == plan.as_ref()
-        }
-        _ => false,
-    };
-    if input.owner() != plan.owner()
-        || site.owner() != input.owner()
-        || !original_root
-        || root.owner() != input.owner()
-        || binding.owner() != input.owner()
-    {
-        return Err(reject());
-    }
-    let Some((flow, value, _)) = input
-        .core()
-        .entry_read_origin(read, binding)
-        .map_err(|()| reject())?
-        .filter(|(_, _, origin)| *origin == root)
-    else {
-        return Ok(None);
-    };
-    let Some(contract) =
-        borrowed_entry_contract_v1(contracts, input.owner(), root, false).map_err(|()| reject())?
-    else {
-        return Ok(None);
-    };
-    // An instance body can retain its source reads and exits before it has a
-    // caller. Static entry and an executable argument need either an original
-    // ingress observation or a declaration that owns the entry with no call
-    // (or an independently selected Dynamic provider).
-    let requires_ingress = plan.root().call_argument().is_some()
-        || contract.mode == CallableParameterDeclarationModeV1::StaticBoxMethod;
-    if requires_ingress && !provider && !prepared.source_incoming.has_original_call_to_v1(input.owner())
-        && !prepared.declaration_only_entry_v1(input.owner())?
-    {
-        return Ok(None);
-    }
-    let original = prepared.original_formal_read_v1(input.owner(), read, binding, root)?;
-    let requirement =
-        super::super::super::borrowed_formal_entry::issue_formal_entry_read_requirement_v1(
-            contracts, plan, read, binding, root, original,
-        )?;
-    Ok(Some(DynamicEntryReadV1 {
-        requirement,
-        flow,
-        value,
-        integer_order: integer_order.cloned(),
-    }))
-}
-
-pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v1(
-    input: ResolvedOwnerLoweringInputV1<'_>,
-    prepared: &PreparedBorrowedFormalIngressV1,
-    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
-    site: &OwnedExprSiteV1,
-    plan: &Rc<ExpressionSourcePlanV1>,
-    read: &SourceExprSiteV1,
-    binding: BindingRefV1,
-    root: BindingRefV1,
-) -> Result<Option<FiniteEntryReadV1>, String> {
-    let reject = || freeze("borrowed-text-entry/initializer-source-identity");
+    reject: impl Fn() -> String + Copy,
+) -> Result<Option<(std::sync::Arc<VerifiedSourceValueFlowV1>, SourceValueRefV1)>, String> {
     let original_root = match plan.root() {
         ExpressionPlanRootV1::LocalInitializer { initializer, .. } =>
             initializer.initializer_site() == Some(site.site())
@@ -374,11 +273,98 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
     {
         return Err(reject());
     }
-    let Some((flow, value, _)) = input
+    Ok(input
         .core()
         .entry_read_origin(read, binding)
         .map_err(|()| reject())?
         .filter(|(_, _, origin)| *origin == root)
+        .map(|(flow, value, _)| (flow, value)))
+}
+
+pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    prepared: &PreparedBorrowedFormalIngressV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    site: &OwnedExprSiteV1,
+    plan: &Rc<ExpressionSourcePlanV1>,
+    read: &SourceExprSiteV1,
+    binding: BindingRefV1,
+    root: BindingRefV1,
+    integer_order: Option<&crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>,
+) -> Result<Option<DynamicEntryReadV1>, String> {
+    let reject = || freeze("borrowed-formal-entry/dynamic-source-identity");
+    use crate::mir::resolved_semantics::borrowed_integer_comparison::{
+        dynamic_scalar_comparison_demand_v1, scalar_comparison_class_v1,
+    };
+    if integer_order.is_some_and(|proof| !proof.matches_order_read(plan, read, root)) {
+        return Err(reject());
+    }
+    let provider = prepared.dynamic_provider_owners.contains(&input.owner());
+    let scalar_equality = !provider && dynamic_scalar_comparison_demand_v1(input, read, true, |other| {
+        scalar_comparison_class_v1(input, other)
+    });
+    match plan.root() {
+        ExpressionPlanRootV1::LocalInitializer { .. } | ExpressionPlanRootV1::CallArgument { .. } => {}
+        ExpressionPlanRootV1::IfCondition { .. } => {
+            if !provider && !scalar_equality && integer_order.is_none()
+                && plan.string_add_rhs_v1(read).is_none()
+                && !plan.nodes().iter().position(|node| node.site() == read).is_some_and(|node|
+                    plan.boolean_context_node_v1(node) || plan.compares_with_proven_text_v1(node, |other|
+                        matches!(input.core().expression_source().literal(other),
+                            Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_)))))
+            {
+                return Ok(None);
+            }
+        }
+        _ => return Err(reject()),
+    }
+    let Some((flow, value)) =
+        original_entry_read_origin_v1(input, site, plan, read, binding, root, reject)?
+    else {
+        return Ok(None);
+    };
+    let Some(contract) =
+        borrowed_entry_contract_v1(contracts, input.owner(), root, false).map_err(|()| reject())?
+    else {
+        return Ok(None);
+    };
+    // An instance body can retain its source reads and exits before it has a
+    // caller. Static entry and an executable argument need either an original
+    // ingress observation or a declaration that owns the entry with no call
+    // (or an independently selected Dynamic provider).
+    let requires_ingress = plan.root().call_argument().is_some()
+        || contract.mode == CallableParameterDeclarationModeV1::StaticBoxMethod;
+    if requires_ingress && !provider && !prepared.source_incoming.has_original_call_to_v1(input.owner())
+        && !prepared.declaration_only_entry_v1(input.owner())?
+    {
+        return Ok(None);
+    }
+    let original = prepared.original_formal_read_v1(input.owner(), read, binding, root)?;
+    let requirement =
+        super::super::super::borrowed_formal_entry::issue_formal_entry_read_requirement_v1(
+            contracts, plan, read, binding, root, original,
+        )?;
+    Ok(Some(DynamicEntryReadV1 {
+        requirement,
+        flow,
+        value,
+        integer_order: integer_order.cloned(),
+    }))
+}
+
+pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    prepared: &PreparedBorrowedFormalIngressV1,
+    contracts: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+    site: &OwnedExprSiteV1,
+    plan: &Rc<ExpressionSourcePlanV1>,
+    read: &SourceExprSiteV1,
+    binding: BindingRefV1,
+    root: BindingRefV1,
+) -> Result<Option<FiniteEntryReadV1>, String> {
+    let reject = || freeze("borrowed-text-entry/initializer-source-identity");
+    let Some((flow, value)) =
+        original_entry_read_origin_v1(input, site, plan, read, binding, root, reject)?
     else {
         return Ok(None);
     };

@@ -77,6 +77,95 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     issue_entry_read_v1(contracts, plan, read, binding, root, original, true)
 }
 
+const DYNAMIC_ENTRY: &str = "borrowed-dynamic-entry";
+const TEXT_ENTRY: &str = "borrowed-text-entry";
+
+/// The installed function frame both entry reads stand on: symbol, lane count,
+/// receiver row and parameters that no instruction redefines.
+fn entry_frame_matches_v1(
+    function: &crate::mir::MirFunction,
+    carriers: &[hakorune_mir_ir::PhysicalCallableLaneCarrierV1],
+    symbol: Option<&str>,
+    count: usize,
+    receivers: usize,
+) -> bool {
+    use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
+    !(symbol.is_some_and(|symbol| function.signature.name != symbol) || function.params.len() != count
+        || function.signature.params.len() != count || carriers.len() != count
+        || receivers == 1 && function.metadata.declared_param_decls.len() != count
+        || function.metadata.declared_param_decls.iter().enumerate().any(|(index, row)|
+            row.implicit_receiver != (receivers == 1 && index == 0))
+        || receivers == 1 && carriers.first() != Some(&Carrier::ExistingCallableI64)
+        || function.params.iter().copied().collect::<BTreeSet<_>>().len() != count
+        || function.blocks.values().flat_map(|block| block.all_instructions()).any(|row|
+            row.dst_value().is_some_and(|dst| function.params.contains(&dst))))
+}
+
+/// Every forwarded Copy of an entry value is the one definition of its result.
+fn check_forwarded_copies_v1<'a>(
+    function: &'a crate::mir::MirFunction,
+    copies: &'a [(crate::mir::BasicBlockId, crate::mir::MirInstruction)],
+    stage: &str,
+) -> Result<(), String> {
+    for (block, instruction) in copies {
+        let dst = instruction.dst_value().ok_or_else(|| freeze(&format!("{stage}/copy-dst")))?;
+        let mut definitions = function.blocks.iter().flat_map(|(block, body)|
+            body.all_instructions().map(move |row| (*block, row))).filter(|(_, row)| row.dst_value() == Some(dst));
+        if definitions.next() != Some((*block, instruction)) || definitions.next().is_some() {
+            return Err(freeze(&format!("{stage}/physical-copy")));
+        }
+    }
+    Ok(())
+}
+
+/// The requirement still names its declaration, original read and plan
+/// node. `admits` is the parameter kind the requesting view accepts.
+fn checked_entry_read_declaration_v1<'a>(
+    ledger: &'a OrdinaryNewClaimLedgerV1,
+    requirement: &BorrowedFormalEntryReadRequirementV1,
+    stage: &str,
+    admits: impl Fn(
+        &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1,
+        &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1,
+    ) -> bool,
+) -> Result<(&'a PreparedBorrowedFormalIngressV1,
+    &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1), String> {
+    let owner = requirement.source_plan.owner();
+    let source = ledger.require_borrowed_formal_ingress_v1(|| freeze(&format!("{stage}/source-missing")))?;
+    let declaration = ledger.original_parameter_contracts.as_ref().unique_for_owner(
+        owner,
+        || freeze(&format!("{stage}/declaration-missing")),
+        || freeze(&format!("{stage}/original-read-identity")),
+    )?;
+    if requirement.batch_slot != declaration.batch_slot
+        || requirement.mode != declaration.mode || !requirement.original.matches_contract(declaration)
+        || source.original_formal_read_v1(owner, &requirement.read, requirement.binding, requirement.formal)? != requirement.original
+        || declaration.parameters.get(requirement.ordinal as usize).is_none_or(|row|
+            row.ordinal != requirement.ordinal || row.binding != requirement.formal || row.kind != requirement.kind
+                || !admits(row, declaration))
+        || requirement.source_plan.nodes().get(requirement.node).is_none_or(|node|
+            node.site() != &requirement.read || !matches!(node.source(), ExpressionNodeSourceV1::Reference(
+                crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == requirement.binding)) {
+        return Err(freeze(&format!("{stage}/original-read-identity")));
+    }
+    Ok((source, declaration))
+}
+
+/// (formal lane, total lanes, receiver lanes, symbol) of one entry formal.
+fn entry_source_layout_v1(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    declaration: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractDeclarationV1,
+    ordinal: u32,
+    formal: BindingRefV1,
+) -> Result<(usize, usize, usize, Option<String>), String> {
+    use crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1 as Mode;
+    match declaration.mode {
+        Mode::StaticBoxMethod => Ok((ordinal as usize, declaration.parameters.len(), 0, None)),
+        Mode::InstanceBoxMethod => ledger.original_entry_layout_v1(formal, formal, |kind| kind.is_ordinary_borrowed_handle())
+            .map(|(index, count, receivers, symbol)| (index, count, receivers, Some(symbol))),
+    }
+}
+
 impl OrdinaryNewClaimLedgerV1 {
     /// Preserve the original tag/payload for an explicitly untyped formal.
     /// This checks the whole borrowed-entry layout and source caller cohort,
@@ -87,44 +176,14 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
-        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-dynamic-entry/source-missing"))?;
-        let catalog = self.original_parameter_contracts.as_ref();
-        let declaration = catalog.unique_for_owner(
-            owner,
-            || freeze("borrowed-dynamic-entry/declaration-missing"),
-            || freeze("borrowed-dynamic-entry/original-read-identity"),
-        )?;
-        if requirement.batch_slot != declaration.batch_slot
-            || requirement.mode != declaration.mode || !requirement.original.matches_contract(declaration)
-            || source.original_formal_read_v1(owner, &requirement.read, requirement.binding, requirement.formal)? != requirement.original
-            || declaration.parameters.get(requirement.ordinal as usize).is_none_or(|row|
-                row.ordinal != requirement.ordinal || row.binding != requirement.formal || row.kind != requirement.kind)
-            || requirement.kind != CallableParameterContractKindV1::OpaqueHandle
-            || requirement.source_plan.nodes().get(requirement.node).is_none_or(|node|
-                node.site() != &requirement.read || !matches!(node.source(), ExpressionNodeSourceV1::Reference(
-                    crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == requirement.binding)) {
-            return Err(freeze("borrowed-dynamic-entry/original-read-identity"));
-        }
+        let (_, declaration) = checked_entry_read_declaration_v1(self, requirement, DYNAMIC_ENTRY,
+            |row, _| row.kind == CallableParameterContractKindV1::OpaqueHandle)?;
         let carriers = function.metadata.physical_param_carriers.as_deref()
             .ok_or_else(|| freeze("borrowed-dynamic-entry/carriers-missing"))?;
-        let source_layout = |ordinal: u32, formal: BindingRefV1| match declaration.mode {
-            crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod =>
-                Ok((ordinal as usize, declaration.parameters.len(), 0, None)),
-            crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod =>
-                self.original_entry_layout_v1(formal, formal, |kind| kind.is_ordinary_borrowed_handle())
-                    .map(|(index, count, receivers, symbol)| (index, count, receivers, Some(symbol))),
-        };
-        let (index, count, receivers, symbol) = source_layout(requirement.ordinal, requirement.formal)?;
-        if symbol.as_ref().is_some_and(|symbol| &function.signature.name != symbol) || function.params.len() != count
-            || function.signature.params.len() != count || carriers.len() != count
-            || receivers == 1 && function.metadata.declared_param_decls.len() != count
-            || function.metadata.declared_param_decls.iter().enumerate().any(|(index, row)|
-                row.implicit_receiver != (receivers == 1 && index == 0))
-            || receivers == 1 && carriers.first() != Some(&Carrier::ExistingCallableI64)
-            || carriers.get(index) != Some(&Carrier::BorrowedTaggedValue)
-            || function.params.iter().copied().collect::<BTreeSet<_>>().len() != count
-            || function.blocks.values().flat_map(|block| block.all_instructions()).any(|row|
-                row.dst_value().is_some_and(|dst| function.params.contains(&dst))) {
+        let (index, count, receivers, symbol) =
+            entry_source_layout_v1(self, declaration, requirement.ordinal, requirement.formal)?;
+        if !entry_frame_matches_v1(function, carriers, symbol.as_deref(), count, receivers)
+            || carriers.get(index) != Some(&Carrier::BorrowedTaggedValue) {
             return Err(freeze("borrowed-dynamic-entry/physical-formal"));
         }
         let entry_value = *function.params.get(index).ok_or_else(|| freeze("borrowed-dynamic-entry/formal-value-missing"))?;
@@ -133,14 +192,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if value != entry_value && copies.last().and_then(|(_, instruction)| instruction.dst_value()) != Some(value) {
             return Err(freeze("borrowed-dynamic-entry/read-value"));
         }
-        for (block, instruction) in copies {
-            let dst = instruction.dst_value().ok_or_else(|| freeze("borrowed-dynamic-entry/copy-dst"))?;
-            let mut definitions = function.blocks.iter().flat_map(|(block, body)|
-                body.all_instructions().map(move |row| (*block, row))).filter(|(_, row)| row.dst_value() == Some(dst));
-            if definitions.next() != Some((*block, instruction)) || definitions.next().is_some() {
-                return Err(freeze("borrowed-dynamic-entry/physical-copy"));
-            }
-        }
+        check_forwarded_copies_v1(function, &copies, DYNAMIC_ENTRY)?;
         Ok((entry_value, value))
     }
 
@@ -165,26 +217,9 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId, Rc<super::super::borrowed_formal_source::SourceValueSumV1>), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
-        let source = self.require_borrowed_formal_ingress_v1(|| freeze("borrowed-text-entry/source-missing"))?;
-        let catalog = self.original_parameter_contracts.as_ref();
-        let declaration = catalog.unique_for_owner(
-            owner,
-            || freeze("borrowed-text-entry/declaration-missing"),
-            || freeze("borrowed-text-entry/original-read-identity"),
-        )?;
-        if requirement.batch_slot != declaration.batch_slot
-            || requirement.mode != declaration.mode
-            || !requirement.original.matches_contract(declaration)
-            || source.original_formal_read_v1(owner, &requirement.read, requirement.binding, requirement.formal)? != requirement.original
-            || declaration.parameters.get(requirement.ordinal as usize).is_none_or(|row|
-                row.ordinal != requirement.ordinal || row.binding != requirement.formal || row.kind != requirement.kind
-                    || !(row.kind == CallableParameterContractKindV1::OpaqueHandle
-                        || row.kind.is_exact_text_v1() && declaration.borrows_ordinary_input_v1(row)))
-            || requirement.source_plan.nodes().get(requirement.node).is_none_or(|node|
-                node.site() != &requirement.read || !matches!(node.source(), ExpressionNodeSourceV1::Reference(
-                    crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == requirement.binding)) {
-            return Err(freeze("borrowed-text-entry/original-read-identity"));
-        }
+        let (source, declaration) = checked_entry_read_declaration_v1(self, requirement, TEXT_ENTRY,
+            |row, declaration| row.kind == CallableParameterContractKindV1::OpaqueHandle
+                || row.kind.is_exact_text_v1() && declaration.borrows_ordinary_input_v1(row))?;
         let parameters: Vec<_> = declaration.parameters.iter().map(|row|
             (row.ordinal, row.binding, row.kind.clone())).collect();
         let structure = self.borrowed_entry_structure_for_contract(owner, &parameters)?
@@ -209,17 +244,11 @@ impl OrdinaryNewClaimLedgerV1 {
         // Static's existing source-only analysis law has no executable
         // signature requirement. Actual String reads separately demand the
         // canonical layout; this loan still issues no operand permission.
-        let source_layout = |ordinal: u32, formal: BindingRefV1| match declaration.mode {
-            crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::StaticBoxMethod =>
-                Ok((ordinal as usize, declaration.parameters.len(), 0, None)),
-            crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod =>
-                self.original_entry_layout_v1(formal, formal, |kind| kind.is_ordinary_borrowed_handle())
-                    .map(|(index, count, receivers, symbol)| (index, count, receivers, Some(symbol))),
-        };
-        let (index, count, receivers, symbol) = source_layout(requirement.ordinal, requirement.formal)?;
+        let (index, count, receivers, symbol) =
+            entry_source_layout_v1(self, declaration, requirement.ordinal, requirement.formal)?;
         let mut borrowed_lanes = BTreeSet::new();
         for (ordinal, formal, value) in entries.iter() {
-            let (lane, lanes, receiver_count, name) = source_layout(*ordinal, *formal)?;
+            let (lane, lanes, receiver_count, name) = entry_source_layout_v1(self, declaration, *ordinal, *formal)?;
             if declaration.parameters.get(*ordinal as usize).is_none_or(|row|
                 row.ordinal != *ordinal || row.binding != *formal || !declaration.borrows_ordinary_input_v1(row))
                 || lanes != count || receiver_count != receivers || name != symbol
@@ -230,29 +259,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("borrowed-text-entry/physical-formal"));
             }
         }
-        if symbol.as_ref().is_some_and(|symbol| &function.signature.name != symbol) || function.params.len() != count
-            || function.signature.params.len() != count || carriers.len() != count
+        if !entry_frame_matches_v1(function, carriers, symbol.as_deref(), count, receivers)
             || function.params.get(index) != Some(&entry_value)
-            || receivers == 1 && function.metadata.declared_param_decls.len() != count
-            || function.metadata.declared_param_decls.iter().enumerate().any(|(index, row)|
-                row.implicit_receiver != (receivers == 1 && index == 0))
-            || receivers == 1 && carriers.first() != Some(&Carrier::ExistingCallableI64)
             || carriers.iter().enumerate().filter_map(|(index, carrier)|
-                (*carrier == Carrier::BorrowedTaggedValue).then_some(index)).collect::<BTreeSet<_>>() != borrowed_lanes
-            || function.params.iter().copied().collect::<BTreeSet<_>>().len() != count
-            || function.blocks.values().flat_map(|block| block.all_instructions()).any(|row|
-                row.dst_value().is_some_and(|dst| function.params.contains(&dst))) {
+                (*carrier == Carrier::BorrowedTaggedValue).then_some(index)).collect::<BTreeSet<_>>() != borrowed_lanes {
             return Err(freeze("borrowed-text-entry/physical-formal"));
         }
         let value = read.value_for(owner, requirement.read.node(), requirement.binding).map_err(|error| error.to_string())?;
-        for (block, instruction) in read.loan_forwarded_copies(requirement.formal, entry_value)? {
-            let dst = instruction.dst_value().ok_or_else(|| freeze("borrowed-text-entry/copy-dst"))?;
-            let mut definitions = function.blocks.iter().flat_map(|(block, body)|
-                body.all_instructions().map(move |row| (*block, row))).filter(|(_, row)| row.dst_value() == Some(dst));
-            if definitions.next() != Some((*block, instruction)) || definitions.next().is_some() {
-                return Err(freeze("borrowed-text-entry/physical-copy"));
-            }
-        }
+        check_forwarded_copies_v1(function, &read.loan_forwarded_copies(requirement.formal, entry_value)?, TEXT_ENTRY)?;
         Ok((entry_value, value, domain))
     }
 
