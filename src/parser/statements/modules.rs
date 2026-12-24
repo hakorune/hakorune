@@ -54,6 +54,22 @@ impl NyashParser {
         })
     }
 
+    /// A module name segment may hold `-` (`hakorune-vm`): read the whole
+    /// segment, so that the rest is not taken for a subtraction.
+    fn parse_using_name_tail(&mut self, mut segment: String) -> String {
+        while let TokenType::MINUS = self.current_token().token_type {
+            self.advance();
+            let TokenType::IDENTIFIER(next) = &self.current_token().token_type else {
+                segment.push('-');
+                break;
+            };
+            segment.push('-');
+            segment.push_str(next);
+            self.advance();
+        }
+        segment
+    }
+
     /// Parse using statement
     /// Accepts forms:
     ///  - using "module.path" (as Alias)?
@@ -70,15 +86,17 @@ impl NyashParser {
                 v
             }
             TokenType::IDENTIFIER(first) => {
-                let mut parts = vec![first.clone()];
+                let first = first.clone();
                 self.advance();
+                let mut parts = vec![self.parse_using_name_tail(first)];
                 while let TokenType::DOT = self.current_token().token_type {
                     // consume '.' and the following IDENTIFIER-like segment
                     self.advance();
                     match &self.current_token().token_type {
                         TokenType::IDENTIFIER(seg) => {
-                            parts.push(seg.clone());
+                            let seg = seg.clone();
                             self.advance();
+                            parts.push(self.parse_using_name_tail(seg));
                         }
                         // Allow `box` as a namespace segment (e.g. lang.compiler.parser.box)
                         // even though it is a keyword at the statement level.

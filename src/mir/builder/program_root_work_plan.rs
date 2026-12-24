@@ -45,20 +45,10 @@ pub(super) enum ScriptTailV1 {
 impl ScriptTailV1 {
     /// A Script's result is its last statement which is not a declaration.
     pub(super) fn of_source(statements: &[ASTNode]) -> Self {
-        let tail = statements.iter().enumerate().rfind(|(_, statement)| {
-            !matches!(
-                statement,
-                ASTNode::BoxDeclaration { .. }
-                    | ASTNode::FunctionDeclaration { .. }
-                    | ASTNode::EnumDeclaration { .. }
-                    | ASTNode::BrandDeclaration { .. }
-                    | ASTNode::TypeAliasDeclaration { .. }
-                    | ASTNode::StaticConstTable { .. }
-                    | ASTNode::GlobalVar { .. }
-                    | ASTNode::UsingStatement { .. }
-                    | ASTNode::ImportStatement { .. }
-            )
-        });
+        let tail = statements
+            .iter()
+            .enumerate()
+            .rfind(|(_, statement)| !statement.is_file_declaration());
         match tail {
             Some((index, statement))
                 if statement.is_expression()

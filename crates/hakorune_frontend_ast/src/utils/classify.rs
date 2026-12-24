@@ -1,6 +1,23 @@
 use crate::ASTNode;
 
 impl ASTNode {
+    /// True for what a file may hold at its top level. Anything else is a
+    /// statement, which belongs in `static box Main { main() }`.
+    pub fn is_file_declaration(&self) -> bool {
+        matches!(
+            self,
+            ASTNode::BoxDeclaration { .. }
+                | ASTNode::FunctionDeclaration { .. }
+                | ASTNode::EnumDeclaration { .. }
+                | ASTNode::BrandDeclaration { .. }
+                | ASTNode::TypeAliasDeclaration { .. }
+                | ASTNode::StaticConstTable { .. }
+                | ASTNode::GlobalVar { .. }
+                | ASTNode::UsingStatement { .. }
+                | ASTNode::ImportStatement { .. }
+        )
+    }
+
     /// True for AST nodes that can appear as expression values.
     pub fn is_expression(&self) -> bool {
         matches!(

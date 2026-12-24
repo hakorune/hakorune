@@ -55976,11 +55976,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "10"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_continue_vm.hako",
@@ -55988,11 +55986,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "12"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_nested_vm.hako",
@@ -56000,11 +55996,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "6"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/compare_loop_sum_vm.hako",
@@ -56012,11 +56006,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "10"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/if_else_phi.hako",
@@ -56024,11 +56016,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "B"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/if_without_else_phi.hako",
@@ -56036,11 +56026,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "before"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/var_merge_delta.hako",
@@ -56048,11 +56036,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "2"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/break_continue.hako",
@@ -56060,11 +56046,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "16"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/map_basic_get_set_vm.hako",
@@ -56124,7 +56108,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/variable_assign-1.hako",
-      "sha256": "67a51d43f55ac4fdbc8e9e3918a93e5a865f6502c5ff844b2659bd0b93f80a15",
+      "sha256": "bd7b87a0406e14c36558d73e070045f81e494ccbedb4734e6edb912f87132bc8",
       "groups": [
         "A"
       ],
@@ -56136,7 +56120,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/variable_assign-2.hako",
-      "sha256": "ed090c87acd8836bca40c339636ef0fa3f683c7ae5dcc8cd41cfda9cbfddfdda",
+      "sha256": "5d92c80f1b32b28ec1d26bc88c34ed1cea2dae75be2381af36acbecc83658e77",
       "groups": [
         "A"
       ],
@@ -56148,7 +56132,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/variable_assign-3.hako",
-      "sha256": "ea85ebdaec496e09a044f0fccd1cc333717651daff209c2c8442f68e2d9aaf49",
+      "sha256": "70a488ab2c5005a7923099763a1163ac2a6716c10a50caebf26693f066aeb9fc",
       "groups": [
         "A"
       ],
@@ -56164,11 +56148,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "10"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-2.hako",
@@ -56176,11 +56158,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "10"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-3.hako",
@@ -56188,11 +56168,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "12"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/loop_statement-4.hako",
@@ -56200,11 +56178,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "6"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/comparisons_extended-1.hako",
@@ -56212,11 +56188,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "OK"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/comparisons_extended-2.hako",
@@ -56224,11 +56198,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "OK"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/self_param_jump_vm.hako",
@@ -56660,11 +56632,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "1"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/index-operator-2.hako",
@@ -56672,11 +56642,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "9"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/index-operator-3.hako",
@@ -56930,11 +56898,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "program_stdout": "5"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/quick/filebox-read/main.hako",
@@ -56953,7 +56919,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/core/phase2039/parser_single_quote_canary.hako",
-      "sha256": "2586b4f3303bc7b416fd162930db7fa5c475309cc56736e0cb92a29e3e85e19c",
+      "sha256": "0216ae580081fa867faa80d7166d36107d7016074fe7c710d3e232183fd774b1",
       "groups": [
         "A"
       ],
@@ -58375,7 +58341,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-arithmetic.hako",
-      "expected_refusal": "control/return-at-script-root",
+      "expected_refusal": "decl/top-level-statement",
       "sha256": "3eb53a067662a566084c9e16a16496bde02d86d64b06545fe7c2bb17c6d4afb6",
       "groups": [
         "A"
@@ -58385,7 +58351,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-unary.hako",
-      "expected_refusal": "control/return-at-script-root",
+      "expected_refusal": "decl/top-level-statement",
       "sha256": "4551444e94c88e494ac0e2526e9e589fd3ab9f94d75b7d01c45a88132d3a45df",
       "groups": [
         "A"
@@ -58395,7 +58361,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-logical-and.hako",
-      "expected_refusal": "control/return-at-script-root",
+      "expected_refusal": "decl/top-level-statement",
       "sha256": "0ee6276892b913bd70ddbe8230e610c5a2b8d49e8b7f34c61ee7f2b1dd728b31",
       "groups": [
         "A"
@@ -58405,7 +58371,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-array-push-size.hako",
-      "expected_refusal": "control/return-at-script-root",
+      "expected_refusal": "decl/top-level-statement",
       "sha256": "0e2bfb93cf063aac627bb768725fa575e1c51f4357e5a11f04502e803113462c",
       "groups": [
         "A"
@@ -58415,7 +58381,7 @@
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-string-length.hako",
-      "expected_refusal": "control/return-at-script-root",
+      "expected_refusal": "decl/top-level-statement",
       "sha256": "0b358ffea41a6958b971dd2e60011f004de55fb224613165a5200c45e1f16d96",
       "groups": [
         "A"
@@ -58429,15 +58395,13 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "future",
-      "expected": {
-        "exit": 3
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/parser-bridge-array-literal.hako",
-      "expected_refusal": "control/return-at-script-root",
+      "expected_refusal": "decl/top-level-statement",
       "sha256": "548f0a682a9d21536d6c3d4d19efa243c750732d0af463123443b21dfb7599e3",
       "groups": [
         "A"
@@ -58595,11 +58559,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "future",
-      "expected": {
-        "exit": 0
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/vm-smoke/selfhost/phi-strict-method.hako",
@@ -58607,11 +58569,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "future",
-      "expected": {
-        "exit": 0
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/typed-call-source/declared-result.hako",
@@ -59045,7 +59005,7 @@
     },
     {
       "path": "apps/tests/corpus/script-tail/array-mid-true.hako",
-      "sha256": "daa110c536b861706c48a3f201253796eda30d03a81740be90146bd4123626c5",
+      "sha256": "91e286a9f481a8b662c9301172f8f69d16678918d7a7b14dbc4a22df9116d1eb",
       "groups": [
         "A"
       ],
@@ -59058,7 +59018,7 @@
     },
     {
       "path": "apps/tests/corpus/script-tail/array-mid-float.hako",
-      "sha256": "d32627d1b48174f15b279e9dab7ae1c0e598ebf4455d63b91bffe9d830d5332c",
+      "sha256": "b15370d6270caa16678e0acd594b656ed09533390d1de6ef255809917f3f4768",
       "groups": [
         "A"
       ],
@@ -59075,16 +59035,13 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "exit": 30,
-        "stdout": "Result: 30\n"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/script-tail/array-mid-string.hako",
-      "sha256": "f465112db6fb7a82a6fbe8934c831af52ef5b924e18d0ab397fa6cbb4d037f62",
+      "sha256": "04d0ef7acfc891e1daf83240b540883b304e72d9dda971c6329f988a212ed1fe",
       "groups": [
         "A"
       ],
@@ -59097,7 +59054,7 @@
     },
     {
       "path": "apps/tests/corpus/script-tail/array-push-tail.hako",
-      "sha256": "cf1f7f9466a70aa53750068992d8526b635fbf0c68e5952623ae898b911fbeb2",
+      "sha256": "370e41e808de1a9b20e7f06c60b7ac5330b99f2df3259e48115e1350ed3b5ac3",
       "groups": [
         "A"
       ],
@@ -59110,7 +59067,7 @@
     },
     {
       "path": "apps/tests/corpus/script-tail/array-last-local.hako",
-      "sha256": "4ebe560cdf1c14dfae353b2e298ad2b7d16a23bbc8970d8ad53415d489e09652",
+      "sha256": "d999ab802823fff987d4a6766dc4552951d0a2e172ee8f5ba67442c89c46777e",
       "groups": [
         "A"
       ],
@@ -59127,12 +59084,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "exit": 70,
-        "stdout": "Result: 70\n"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/script-tail/array-tail-float.hako",
@@ -59140,12 +59094,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "expected": {
-        "exit": 70,
-        "stdout": "Result: 70\n"
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/script-tail/array-tail-null.hako",
@@ -59153,16 +59104,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "observed_cli": {
-        "compile": {
-          "exit": 0
-        },
-        "run": {
-          "exit": 0
-        }
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/script-tail/array-tail-string.hako",
@@ -59170,16 +59114,9 @@
       "groups": [
         "A"
       ],
-      "coverage_exe": true,
+      "coverage_exe": false,
       "cadence": "every",
-      "observed_cli": {
-        "compile": {
-          "exit": 0
-        },
-        "run": {
-          "exit": 2
-        }
-      }
+      "expected_refusal": "decl/top-level-statement"
     },
     {
       "path": "apps/tests/corpus/app-main-end/string-array.hako",

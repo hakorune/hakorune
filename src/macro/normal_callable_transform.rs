@@ -145,6 +145,15 @@ fn expand_compatibility_with_policy(ast: ASTNode, policy: super::NormalMacroPoli
     let (expanded, _) = super::engine::MacroEngine::with_default_policy(policy).expand(&ast);
     match super::test_harness::issue_test_harness_transform_v1(&expanded) {
         super::test_harness::TestHarnessTransformDispositionV1::Unchanged => expanded,
+        // A file with `static box Main` runs Main alone: calls appended after
+        // it never ran, and would now be refused as the user's statements.
+        super::test_harness::TestHarnessTransformDispositionV1::GeneratedTail(_)
+            if has_static_main(&expanded) => expanded,
         super::test_harness::TestHarnessTransformDispositionV1::GeneratedTail(ast) => ast,
     }
+}
+
+fn has_static_main(program: &ASTNode) -> bool {
+    matches!(program, ASTNode::Program { statements, .. } if statements.iter().any(|statement|
+        matches!(statement, ASTNode::BoxDeclaration { name, is_static: true, .. } if name == "Main")))
 }

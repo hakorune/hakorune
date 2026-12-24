@@ -252,9 +252,15 @@ impl ModuleBuilderInvocationSessionV1 {
             }
         };
 
-        if let Err(error) =
-            declaration_facts.reject_static_box_construction(source_ast, self.config().using_import_boxes())
-        {
+        let top_level = if self.config().repl_mode() {
+            Ok(())
+        } else {
+            crate::mir::builder::program_declaration_facts::reject_top_level_statement(source_ast)
+        };
+        if let Err(error) = top_level.and_then(|()| {
+            declaration_facts
+                .reject_static_box_construction(source_ast, self.config().using_import_boxes())
+        }) {
             return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                 session: self,
                 _source: compatibility_source,

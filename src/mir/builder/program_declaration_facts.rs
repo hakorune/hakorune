@@ -177,6 +177,28 @@ impl PreparedNormalProgramDeclarationFactsV1 {
     }
 }
 
+/// A13: a file holds declarations only. The line is shown when the statement
+/// carries one; some statements have no position of their own.
+pub(super) fn reject_top_level_statement(root: &ASTNode) -> Result<(), String> {
+    let ASTNode::Program { statements, .. } = root else {
+        return Ok(());
+    };
+    let Some((index, statement)) = statements
+        .iter()
+        .enumerate()
+        .find(|(_, statement)| !statement.is_file_declaration())
+    else {
+        return Ok(());
+    };
+    let line = statement.span().line;
+    let at = if line > 1 { format!(", line {line}") } else { String::new() };
+    Err(format!(
+        "[decl/top-level-statement] top-level item {}{at} is a {} statement: a file holds declarations only; move it into `static box Main {{ main() {{ ... }} }}`",
+        index + 1,
+        statement.node_type(),
+    ))
+}
+
 fn reject_static_box_construction(
     node: &ASTNode,
     static_names: &BTreeSet<&str>,
