@@ -781,4 +781,3 @@ mod instance_value_tests;
 
 #[path = "normal_default_root_catalog_script_cover_tests.rs"]
 mod script_cover;
-
