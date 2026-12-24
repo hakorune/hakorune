@@ -355,6 +355,7 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | NH・A29 | `null` の local に `new` を入れる形を帳簿の道で受け(`bfdb1625fd`、本体 +7/−1)、初期値の無い `local` を Resolve の 1 か所で断る(`a379a01895`、本体 +13/−3) | 済: 初期値なしで動いた形は `= null` でも同じ出力。自分の確かめ 3,299 本: 前からの 3,261 本は差 0。残り: Resolve を通らない互換の道(`record`・`interface box` のある file)は、まだ断らない。その道が無くなる時に閉じる |
 | P5f | 宣言だけの Script(本体が空)を帳簿の root へ | 止めた(コードの差 0): method の本体が全部検査され、今通る library が断られる(公開 JSON 18、EXE は確かめた 6)。実測の残り: 旧い Script の状態 250 本(宣言だけ約 223)、static-v2 18 本、Resolve を通らない互換の入口 325 本(EXE は 0、公開 JSON は 7) |
 | 旧い道を消す順番(RV) | 決定(2026-12-24、設計相談の後): RV-1 static-v2 の 18 本と番号の表示を V4 か拒否へ → RV-2 static-v2 を消す → RV-3 method の検証を root の種類から切り離し、空の本体を普通の Unit の終わりへ → RV-4 旧い Script の状態と compat-process を消す → RV-5 Resolve を通らない入口を閉じる(未対応の機能は名前付きの拒否。全機能の実装は種の条件にしない) | 正しい成功を失う変更と、公開の CLI・ABI の削除は、main に入れる前に利用者に見せる |
+| file の top-level の文(FM) | 決定(2026-12-24、メンテナ): file に書けるのは宣言だけ。文は `static box Main { main() {...} }` の中に書く。main の無い形は、selfhost の後の REPL のために取っておく。順: 当たる入力を数える → 一覧をメンテナに見せる → その入力を Main で書き直す → 上流の 1 か所で断る → Script 専用の下ろし方を消す | RV-1 の後、RV-2 の前にやる(文のある Script が static-v2 を選ぶ間は、static-v2 を消せない)。RV-4 は小さくなる: 文のある残りの Script は、移さずに断る |
 | PR-2-6a-1 | reader が v3 の宣言の表・handle と string の型・`field_set` を読む(Astra `pr26` §1・§2) | 済(`f24f0fd300`): 版を読む所 2→1(`VersionV1`、v3 は種の権限なし)、宣言の表 `ObjectTable`、handle の綴りの解析を plugin と共有。`field_set` は受け手の箱・i64・借りた受け手・Fault 辺を照合。非空の検査は版の入口 1 か所(v3 統一に備える)。正例と負例 28 件。既存の文書・種・全部の段は差 0。writer は不変。本体 +388 |
 | PR-2-6b-1 | reader が v3 の `new_box`・`birth_call`・`home_release`・`reclaim_unpublished` を読み、閉じた箱の入口で既存の Home の走査に渡す(Astra `pr26` §3・§4) | 済(`a1e6cc6fb8`): 所有の walk 1→1、閉じた入口 1→1(配列と箱の 2 条件、`ClosedBoxRootV1`)、「閉じているか」の判断 2→1(`is_closed`)。初期の公開は空で、Birth の正常の辺だけが公開に進める。Fault の極性に箱の取得を足す。v3 の op を読む所は `box_operation.rs` 1 つ。z09 の正例、負例 17 件(監査で 3 件足して拒否を確認)。既存の文書・種・全部の段は差 0。writer は不変。本体 +244 |
 | PR-2-6a-2 | writer が箱の欄を書く公開の module を v3 で書き、保存バイトを source 無しで読み直す(Astra `pr26` §5、`pr26a2`) | 済(`3ccf28d4fd`): 選択 1→1(読み手 公開・内部・互換を渡す。旧 OBJ・selected EXE は内部)、版は `TransportV1::version`。宣言の表・v3 の綴りの持ち主 0→1。carrier は宣言と一致する暗黙の受け手だけ i64 を許し、照合した列を閉じた入口へ。整数は定数と裏付けのある引数だけ。v3 の関数 metadata は 3 キー、表せない契約は `contract-outside-profile`。報告用の箱 1 本が成功、5 本は拒否の名前だけ変化、他は差 0。本体 +440 |
@@ -561,65 +562,130 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 - 道案内: `design/mirbuilder-route-guide.md`。
 - 確かめ方: 編集中は、変えた所を通る入力だけ。main に入れる前に 1 度、全入力の比較・全 lib・固定 suite。**到達の地図の取り直しは、毎回はしない**(道をまとめて消した回か、数回に 1 度)。
 
-### これからの予定(2026-12-10 に整理。済の行は上のカードの行へ)
+### これからの予定(2026-12-24 に整理。済の行は上の表へ)
 
-回のゴールは「持ち主を減らす(N → 1)」と「振る舞いを決まりどおりに」。拒否が先へ進んだかは目安(ユーザー 2026-12-10「ハードコードだらけ」の振り返り)。crate 化は、まとめ直しの回の中で進める(メンテナの決定 2026-12-06)。
+上から順にやる。MirBuilder の整理が終わるまで、あと 24〜35 回の見込み(2026-12-24)。回のゴールは「持ち主を減らす(N → 1)」と「振る舞いを決まりどおりに」で、拒否が先へ進んだかは目安。crate 化は、まとめ直しの回の中で進める([設計図 27 節](../design/mirbuilder-blueprint.md))。
 
-| # | やる事 | 状態 |
+#### 次にやる
+
+| 順 | 回 | やる事 | 詳しく |
+|---|---|---|---|
+| 1 | 締め 54 | 実行中。P5e・li・NH・A29 を、束 53 の候補 `fb2d67d827` と比べる | 上の表の各行 |
+| 2 | RV-1 | static-v2 に残る 18 本と、番号の表示を、V4 か拒否へ移す | [RV](#残りの詳細) |
+| 3 | FM | file に書けるのを宣言だけにする。当たる入力を数え、見せて、Main で書き直し、断り、Script 専用の下ろし方を消す | [FM](#残りの詳細) |
+| 4 | RV-2 | static-v2 を消す | [RV](#残りの詳細) |
+| 5 | RV-3 | method の検証を root の種類から切り離し、空の本体を普通の Unit の終わりにする | [RV](#残りの詳細) |
+| 6 | RV-4 | 旧い Script の状態と compat-process を消す(文のある Script は、FM で断り済み) | [RV](#残りの詳細) |
+| 7 | RV-5 | Resolve を通らない入口を閉じる | [RV](#残りの詳細) |
+| 8 | 残った形 1 | App Main の配列の付け替え(`a = ["q"]`) | [残った形](#残りの詳細) |
+| 9 | 残った形 2 | loop の中の比較・`set`・`if` と、入れ子の loop | [残った形](#残りの詳細) |
+| 10 | 残った形 3 | 小数・文字列・null・配列の静的な条件に、正しい値を出す | [残った形](#残りの詳細) |
+| 11 | 残った形 4 | 公開 JSON に足りない綴り(名前は先にメンテナへ) | [残った形](#残りの詳細) |
+
+#### 種の前
+
+上の後に、この順でやる。
+
+| 順 | やる事 | 詳しく |
 |---|---|---|
-| AB-1〜5 | 配列の境界(Astra 2026-12-14、A〜F はユーザー承認済み 2026-12-14、G・H は本物の Dynamic Add が出た時だけ): Array を counted Box の種類にして、局所の共有代入 → 返す → 貸して書く → `:626` の B Text → 実物の helper の連鎖と 4 入口、の順に 1 回ずつ EXE で確かめる | AB-1 済、AB-2/3 は RN-1 で結果と引数の権限を絞った後 |
-| PR-1 | 出力の選び方がコンパイルを変えないようにする(Astra 2026-12-14 `writer-transcribes`): 1a 単独の dump も完成 MIR の証明を表示まで借りる(EXE と一緒なら通るのに単独では落ちる 168 件)。1b `HAKO_STAGE1_MODE=emit-mir` を `simplify_cfg/flow.rs:19,324`・`concat_corridor_collect.rs:4,148` から外す。1c `AllSource`/`ClosedAppExecutable` を出力の選択から分けて、コンパイルの条件にする | 1b・1c 済(1b は PR-1b-0 の文字列の誤削除の直しの後)。1a は PR-2-2 で 169→12(残りは条件の違い)。次は PR-2 |
-| XR-3 | EXE の道を、配置後の MIR 全体を既存の契約で説明できるかで選ぶ(Astra `rn-3c` §1、`xr-3` §1–§4)。互換の道は `null == 0` を真にする誤り(公開 JSON で `compare` に合流) | 1 回目は commit 0 で止めた(投影の失敗が文字列だけで「未移行」と「破損」を分けられない)。XR-3a 済(s06 は Bool の直値の producer 待ち)。XR-3b・3c 済。XR-3d は commit 0(互換 125 本は全部 strict Verify と handoff が通る。Div/Sub は条件の算術の一覧 4 か所と (a) の枠に阻まれる)。BO-1・XR-3e 済。順: 全体を説明できる範囲だけ移す |
-| XR-4 | 全体を説明できる範囲だけ V4 に移す(Astra `xr-4`)。順: 4b XR-3a の退行(`local x = 5 - 1` の後の `x == null` が PX-2 では 2、今は拒否)と s06 → 4a 互換の出口を統合(差 0)→ 4c BO-1 の判定を Resolve の関数単位に → 4d 空の片付けの座標 → 4e 全体の Fit を測る → 4f 選択を有効化 → 4g (a) の枠 → 4h 初期化の子の算術 → RN の準備・切替・退役 | 済(4a〜4g、4h は 4g で完了。Astra `rn-next` §1)。DV-1・FL-1 も済。次は RN の系列 |
-| RN | 局所の初期化の受け口を 1 つに(Astra `rn-next` §2・§5) | 済(RN-1〜4)。続く正規化(Astra `nr`)も済(NR-7〜10、どれも差 0、本体合計 −78)。次は VR-2 → PR-1b → PR-2 |
-| RT-1 | `--emit-exe-nyrt` を省いた時は配布物の既定の runtime を使う(ユーザーの決定 2026-12-16、Astra `rn-next` §4) | 未着手。明示が先、無ければ配布物が target ごとに固定した既定、それも無ければ「明示が要る」。runner が 1 回解決し、物理 dump と EXE で同じ target・ABI・kernel を照合。壊れた指定からの探し直し・作業場所への依存・Fit の中の環境の読みはしない。入れたら 4g0 の省略時専用の compat の準備を外す。PR-2 の後(第 8 回) |
-| SR-1 | Script の root の `return` を仕様どおり断る(ユーザーの決定 2026-12-16、A46 `control/return-at-script-root`) | 未着手。成功→拒否は承認済み: parser-bridge-arithmetic(7)・unary(2)・logical-and(Bool の Fault)・array-literal・string-length の 5 本。末尾の式への読み替えはしない。独立した仕様の適用として、compat の退役の前に入れる |
-| FL-2 | 整数と小数の算術の規則を実装(Astra `fl-1`) | 未着手。順番(メンテナ 2026-12-21): static-v2 の退役と RN-3 の入口の併合の後(小数の入口を別に作らないため)。ユーザーの決定(2026-12-15、書き味を優先): 整数どうしは今のまま(`7 / 2 = 3`、`-7 % 2 = -1`)。片方が小数なら `+ - * / %` は小数で計算。小数の 0.0 割りは IEEE(無限大・NaN)、`%` は fmod 型。`整数 < 小数` も丸めずに正確に比べる。型の規則の持ち主は `dynamic_operator_contract/issuer.rs` の 1 つ、Resolve が演算ごとに 1 回使う。小数の定数・変換・算術・比較を EXE まで一緒に通して FL-1 の拒否を外す。順は後で決める |
-| VR-2 | 確かめた所有違反を、共通の最終 Verify の失敗にする(メンテナ 2026-12-15 A: `--verify` は非ゼロ、調査用の本文は失敗と明示して表示を残す。未確認は今の表示のまま) | VR-2a・VR-2L・VR-2b-1・VR-2b-3 済、VR-2b-2 は保留。その後 PR-1b |
-| B0 | 移植の前に、payload の無い既知の enum と網羅の match を普通の式として通す(Astra `sl1`、ユーザー承認 2026-12-17) | 未着手。Rust の掃除の後、SP-0 で最初の利用者(種類で分ける本体)を選んでから。Rust 3〜5 回の見込み、種に新しい命令は足さない(番号の比較と分岐へ)。`R/enum_match_demand.rs` に成功形を足さず、置き換えた旧判定は同じ回で外す。payload 付きと `Result`・`?` はセルフホストの後のまま |
-| PR-2 | 最後の意味のある変換の後の不変の MIR と証明を、全部の出力で共有する(`compiler/mod.rs:224–244`)。公開できるかの判定は、文書を作る直前の 1 か所(`portable_string::supports`・`validate_source`・各 emitter に散った判定を寄せる)。writer は、受け取った物を全部書く。種への昇格は、保存したバイトを reader が独立に検証できた時だけ | 0〜6・7a・U1 済(PR-1a は 169→12)。次の順(退役と crate 化)は調べ CO-S と Astra で決める。順(Astra `pr2` §2): 6a・6b 箱の定義と作成を一般の公開へ → 7 種の昇格は保存したバイトの独立の検証の後 |
-| PR-3 | EXE は「完成 MIR → 物理化」の 1 本。compat・static-v2 を退役し、旧い consumer・専用 writer の入口・専用の変換と試験を一緒に消す。公開フラグの削除・改名はユーザー判断 | PR-2 の後。今の残り(Astra `rn-next` §4): 旧 EXE の成功 51 本のうち 48 本を V4 へ、3 本は SR-1 で拒否。順: Bool Not(c09)→ 旧値の解放(旧 RC 3)→ Script の Unit と表示(retained-root 38+3)→ IntrinsicArray → 残る提供者(FileBox 5 は PX-2 の後でもよい)。物理 dump だけの成功 64 本も守る |
-| RN-1〜3 | `ordinary_new` の家族の再編(ユーザー 2026-12-14「セルフホストの前に Rust を綺麗に」、Codex の調査 `reorg-timing-survey`): RN-1 台帳の貸し出しを 3 つの権限(Resolve の確定値・Lower の発行表・Seal/Verify 後の公開事実)に絞る(PR-2 と同時期、PR-3 の読者の移行と並べる)→ RN-2 重なる包みを減らす(実引数の準備 3 種と compare/mul の 2 群を含む)→ RN-3 Resolve と Lower を経路ごとに分ける(局所束縛 → 呼び出しと引数 → branch/loop の終了順)。どれも振る舞いの差 0 | PR-2 から |
-| ST-18〜20 | 本線 `using_collector_box.hako:62–129`(Astra 2026-12-14、公開名なし): `:62/:98` 分岐の両腕で逆の取得順(1 つの Bool Φ で腕ごとの順を選ぶ、正本は Resolve `HomesV1`)→ 同じ規則を loop と `out` で → `:81–89` `idx >= 0` の検査済み I64 を `idx+1` に。最後に `Body(6)` → `:129` を再観測 | ST-18/19 は RN-1 の後(Home・End の境が決まってから)、ST-20 は既存 guard に閉じるなら独立 |
-| ST-21 | Dynamic `String.lastIndexOf/1`(必要になった時だけ): Dynamic の String provider に探索を 1 組足し、今の exit 70 の実行が変わる | ユーザーの承認が要る |
-| ST-13 | 壁 C(本線にもある `clean_env_value(env.get(...))`): 解決済みの EnvGet の結果を元 site から引数へ貸す。`Unknown` の救済はしない。本線の先頭に出た時に繰り上げ | 後 |
-| CLI-1 | `.hako` の CLI の欠損 env: `stage1_cli_env.hako:134` などの clean の先頭で null を空にする(`"" + null` の TypeError は言語の決まりのまま) | 後(独立) |
-| PT-1 | 種の EXE を移せる形に: 速い道の `llc -O3 -mcpu=native` を、決まった target にする(種を別の機械で動かすため)。変える target はユーザーに見せる | 予定(種の前) |
-| W-4b | Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。実入口の先頭になった時に、N・MR の切れ目で | 後 |
-| W-5b | 関数が返す配列の要素の証明(`func_scanner.hako:626`)。MR-2 の後 | 後 |
-| SEC-1 | 種の読み手を固める(Astra 2026-12-10、安全の 2 段目の種の前の分): 手元で作った種の JSON も外の入力として扱う。種の起動側が既存の reader に「plugin 不可」を渡し、plugin の宣言は設定を読む前に拒否。公開 MIR JSON の読み込みの byte と検証の仕事量に上限。保存した JSON だけから別プロセスで EXE。公開 JSON の reader の短い fuzz(sonnet、別の checkout、1 worker・10 分)。新しい CLI・環境変数が要るならユーザーへ | 予定(種の前) |
-| PM-2〜 | Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(整数・比較・Bool・分岐・呼び出し・文字列の length や substring → Array・Map・Box・入出力) | 予定 |
-| W-rel | 分かっている次の壁: `release_source.hako:12` の、`else` で `break` する loop | Stage1 が来たら |
-| C-1 | .hako の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする | 予定 |
-| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) | 後(Stage1 の公開 MIR が出せてから) |
-| PX-2 | plugin の引数・結果を広げる(ユーザーの決定 2026-12-10: 種は plugin 無し、広げるのは種の後)。順: 文字列を貸す(ptr+len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と `FileBox.read` の型の食い違いも直す | 種の後 |
-| PX-3 | plugin の呼び出しを薄くする(Astra と web の相談 2026-12-10): ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、全宣言の照合を prepare に集める(kernel の中だけ)③ 型付きの C の入口を `.so` で(新しい ABI、名前はユーザーの決定)④ 条件を証明できる Box だけ全体ロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま | 種の後 |
-| PX-4 | plugin の ABI を 1 本にする(ユーザーの方向 2026-12-10): 型付きの C の入口だけにし、名前は `hako_<提供元>_<Box>_v<版>_<method>`(ユーザーが承認)。header と包みは型付きの宣言から作る。作る → 使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と古い呼び出し口を消す | 種の後 |
-| DX-1 | 利用者向けのエラー表示(外部 AI の評価 2026-12-12、ユーザー OK): 内部の拒否名・Fault reason はそのまま残し、別の層で「どの行の、どの引数が、何の型を要るのに何を渡したか」を見せる。新しい公開の出力の形になるので、作る前に形をユーザーに確かめる | Stage1 の壁の後 |
-| F4-ex | ADR-004 を作る時の最初の確かめ(同上): BoxTorrent mini の確保失敗(`apps/boxtorrent-mini/main.hako:74` が `""` を返し、:220 の `store.put` の結果を確かめない。9 個目の chunk で復元が失敗)。途中まで登録した物の片付け、成功時に呼び手へ渡す事、cleanup 中の Fault でも元の失敗を保つ事を、Result・`?`・cleanup だけで書けるか | ADR-004 の時 |
-| DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の利用者向けの早見表(同上)。中の決まりは `docs/reference/language/option.md` と `hako-option-null-no-match-policy-ssot.md` にある。docs だけ | 予定 |
-| DY-1 | 違う型を入れ直している変数の数え(同上): selfhost のコードで、無注釈の変数のうち本当に別の型を入れ直す物、Dynamic でないと書きにくい処理、Dynamic のためのコンパイラの複雑さを分けて数える。数えだけ | Stage1 の後 |
-| RC-1 | record を正規の道(公開 MIR → 閉じた EXE)で通す。意味はユーザー決定 2026-12-12(ADR-003): 欄は不変の値だけ、数 → Bool・enum・入れ子 → `String` の順、box の `==` は同じ物か・record の `==` は中身、box の `copy` は外側だけ。最初の 3 歩: 宣言だけの record で `equals`・`toString` が作られて公開 JSON → EXE が止まる所を直す、`survey-record/p/r1_local.hako` の構築・`with`・読み、`r10_eq.hako` の等値 | Stage1 の壁の後 |
+| 1 | 技術プレビュー(先にメンテナへ) | [プレビュー](#残りの詳細) |
+| 2 | 消すだけの回 | 設計図 14 節 |
+| 3 | RN-3: Resolve と Lower を経路ごとに分ける(先に設計相談) | [RN-3](#残りの詳細) |
+| 4 | 整数の算術: 既定を検査つきにする(切り替えと名前はメンテナへ) | [整数](#残りの詳細) |
+| 5 | module の依存の輪をほどく | 設計図 27 節 |
+| 6 | 同じ入力から、同じバイトの出力を作る(公開 JSON のバイトを変える前にメンテナへ) | [再現](#残りの詳細) |
+| 7 | 小さい WASM(WAT)の出力を `.hako` で作る | [WASM の順](../design/wasm-hako-only-output-roadmap-ssot.md) |
+| 8 | SEC-1: 種の読み手を固める | [SEC-1](#残りの詳細) |
+| 9 | 種: Stage1 → Stage2 → Stage3 の公開 MIR のバイト一致 | [種](#残りの詳細) |
 
-selfhost の後(順は、その時に決める):
+種の前にやるが、上のどこに入れるかは決まっていない物:
 
-- 失敗の書き方(ADR-004、ユーザー決定 2026-11-16): 型付きの `Result` と `?` → 単独の `cleanup` を含む出口の手順 → 後ろに付ける `catch`・`cleanup`(初版は式と `Result` を返す method だけ、意図した破棄は `match` の両腕で、新しい語 0。Astra 2026-12-10 の勧め)→ Stage1 の失敗の値(`return null` 258・`.status()` 32・`[freeze:contract]` 64)を呼び出しごとに移す。古い例外の家族の残り(MIR の `Catch`・`Throw` など)は、範囲をメンテナに見せてから消す。
-- 安全の 3 段目: parser の fuzz、C の shim の test に ASan・UBSan、kernel の中の配置・lease・outcome に Miri。整数・配列・`unsafe` の決まりは決まっている(投票し直さない)。
-- 種: Stage1 → Stage2 → Stage3 の公開 MIR のバイト一致、`.json.zst` の Release、manifest、Rust の frontend を印で固める(印の公開はその都度ユーザーの OK)。
-- .hako のコンパイラに、名前の番号(symbol)の表を入れる。
-- plugin を広げる: Text → FileBox → Map・Array の plugin → python の parser。
-- バイナリの形(deterministic CBOR)は、本物の種で大きさ・読む時間・メモリが問題になった時だけ。
-- `tools/hako_check` を .hako で作り直す。.hako を読む Python の道具も .hako へ。
-- .hako の parser が EXE で動いたら、Rust と .hako の parser の文法の比べ(Language v1 FULL gate の .hako の側)を、EXE で比べる形に戻す(DZ-8a2 で VM の段を外した)。
-- Mac・Windows は、使いたくなった時に、その OS で「公開 MIR → EXE」の道を通す。
+| 印 | やる事 |
+|---|---|
+| Stage1 の壁 | Stage1 の入口 4 本を EXE まで通す(AB-2〜5、ST-13・18〜21、W-4b・5b、W-rel、CLI-1、PM-2)。[詳しく](#残りの詳細) |
+| FL-2 | 整数と小数の算術の規則を実装する。static-v2 の退役と RN-3 の後。[詳しく](#残りの詳細) |
+| B0 | payload の無い既知の enum と、網羅の match を通す。`.hako` への移植の前。[詳しく](#残りの詳細) |
+| PR-2-U の残り | 公開 MIR JSON を v3 の 1 つにし、形式の選択を消す。[詳しく](#残りの詳細) |
+| PT-1 | 種の EXE を別の機械で動かせるように、`llc` の `-mcpu=native` を決まった target にする |
+| VR-2b-2 | 局所の handle の別名。Resolve で持ち分と使う区間を扱う回で再開する(上の表の VR-2b-2) |
+| C-1 | `.hako` の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする |
+| DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の、利用者向けの早見表(docs だけ。中の決まりは [option.md](../../../../reference/language/option.md)) |
+| CI | PR の CI の赤を直す(Windows の C harness と macOS の build。2026-12-23 の PR でも赤) |
 
-その他の残り:
+#### 種の後
 
-- dependabot の PR 8 本(sonnet が 1 本ずつ build・test、2026-12-10)。
-- PR の CI の赤(Windows の C harness の `dlsym`、macOS の build)の原因。
-- 作業ツリー 131 個(変更の残る物 52)と branch 85 本(main に入った物 56)の片付け(2026-12-10、ユーザー OK)。
-- `_coerce_text_compat` の 70 個の複製を、std へ寄せる(使い手が出てきた時)。
-- weak の upgrade で、失効・解放後の不在(`failure-outcome-relations.md:220-226`)は言語の決まりだが、製品の道に実装の証拠が無い(DZ-8a3 で VM の証拠を外した site `runtime_backend.weak.weak_upgrade.dead_freed_absence`)。weak の Option を活性にする回で結ぶ。
+順は、その時に決める。
+
+| 印 | やる事 |
+|---|---|
+| REPL | `.hako` で REPL を作る。main の無い形は、ここで使う(FM の決定) |
+| 表示 | 配列と Map の内容の表示([仕様](../../../../reference/language/function-call-evaluation.md#how-an-array-or-a-map-displays)) |
+| ADR-004 | 失敗の書き方(`Result`・`?`・`cleanup`・`catch`)。[詳しく](#残りの詳細) |
+| 安全の 3 段目 | parser の fuzz、C の shim の test に ASan・UBSan、kernel の配置・lease・outcome に Miri |
+| PX-2〜4 | plugin を広げる・薄くする・ABI を 1 本にする。[詳しく](#残りの詳細) |
+| RC-1 | record を公開 MIR から閉じた EXE まで通す(Stage1 の壁の後)。[詳しく](#残りの詳細) |
+| DX-1 | 利用者向けのエラー表示(Stage1 の壁の後)。[詳しく](#残りの詳細) |
+| 軽い検証 | 今ある `@rune CallableContract(query)` の設計をつなぐ。証明の仕組みは、それまで範囲の外 |
+| ME-1 | 段ごとのメモリの山と、同じ文字列の複製を測る(名前の番号化の効き目の見積もり) |
+| 名前の番号 | `.hako` のコンパイラに、名前の番号(symbol)の表を入れる |
+| DY-1 | selfhost の無注釈の変数で、本当に別の型を入れ直す物を数える(数えだけ)。[詳しく](#残りの詳細) |
+| 残りの WASM | 文字列・配列・canvas・binary の出力 |
+| `.hako` の道具 | `tools/hako_check` を作り直し、`.hako` を読む Python の道具も移す |
+| 文法の比べ | Rust と `.hako` の parser の文法の比べを、EXE で比べる形に戻す(DZ-8a2 で VM の段を外した) |
+| CBOR | バイナリの形は、本物の種で大きさ・読む時間・メモリが問題になった時だけ |
+| Mac・Windows | 使いたくなった時に、その OS で「公開 MIR → EXE」の道を通す |
+| 文字列の写し | `.hako` に残る `_coerce_text_compat` の写しを std へ寄せる(使い手が出た時。TC-2 では診断が変わるので外した) |
+| weak | weak の Option を活性にする回で、失効・解放後の不在の証拠を結ぶ。[詳しく](#残りの詳細) |
+
+#### メンテナに聞く事
+
+| いつ | 聞く事 |
+|---|---|
+| RV の各回 | 正しい成功を失う入力の一覧と、公開の CLI・ABI(旧い C ABI の 4 引数版など)の削除 |
+| FM | 当たる入力の一覧(書き直して断る前に) |
+| 残った形 4 | 公開 JSON に足す綴りの名前 |
+| 技術プレビュー | 出してよいか |
+| 整数の算術 | 数えた後に、既定を切り替えるか。Fault の番号と、折り返しの演算の名前 |
+| 再現 | 公開 JSON のバイトを変えてよいか |
+| SEC-1 | 新しい CLI・環境変数が要る時 |
+| PT-1 | 変える target |
+| ST-21 | Dynamic の `String.lastIndexOf/1` を足すか(必要になった時だけ。今の exit 70 の実行が変わる) |
+| 種 | 印の公開(その都度) |
+| 種の後: 表示 | 深さと大きさの上限と、専用の Fault |
+| 種の後: ADR-004 | 古い例外の家族(MIR の `Catch`・`Throw` など)を消す範囲 |
+| 種の後: DX-1 | エラー表示の形 |
+| 種の後: PX-3 | 型付きの C の入口の新しい ABI と、その名前 |
+
+#### 残りの詳細
+
+上の行に入らない決定と条件だけを書く。
+
+| 印 | 決定と条件 |
+|---|---|
+| RV | 順と決定は、上の表の「旧い道を消す順番(RV)」、残りの実測は「P5f」。未対応の機能は、名前付きの拒否でよい。物理 dump だけ成功する入力も守る。FileBox を使う物は、PX-2 の後でもよい。公開フラグの削除・改名はメンテナが決める |
+| FM | 決定は、上の表の「file の top-level の文(FM)」。断るのは Resolve の 1 か所。[Script の結果の仕様](../../../../reference/language/function-exit-and-entry-result.md)も、同じ回で直す |
+| 残った形 | 配列の付け替えは P4-1、loop の中は FX-2 と DT、静的な条件は FC、綴りは PJ-1・P5c-2・P5d の「残り」が元。綴りが要るのは、小数の定数と表示、配列の要素の表示、文字の足し算の結果を local が持つ行。表示の穴の一覧は[仕様の表](../../../../reference/language/function-call-evaluation.md#how-an-array-or-a-map-displays) |
+| プレビュー | 今の制限を書く。確かめた例だけを使う言語の案内を 1 本作る。reference の `Status:` の段落を、読める 1〜2 文に直す |
+| RN-3 | 局所の束縛 → 呼び出しと引数 → 分岐と loop の終了順、の順に分ける。振る舞いの差は 0。先に、重なる包み(実引数の準備 3 種、compare と mul の 2 群)がどこまで残るかを確かめる。MC-1 の残りの 117 もここで下げる |
+| 整数 | 方向は決定済み(2026-12-22): どの build でも、範囲外と 0 の割り算は Fault。`MIN / -1` は範囲外、`MIN % -1` は 0。正と証明できない除数は、compile の拒否から実行時の検査に変える。複合代入は、Normal の時だけ書き戻す。折り返しは、明示の標準の box で書く。先に、折り返しに頼る入力と費用を数えてから、切り替えを決める |
+| 再現 | kernel の archive を、build ごとに同じバイトにする。公開 JSON の `source_file` を相対 path にする。「自分で作り直してバイトが一致」を、種と selfhost の合格の線にする |
+| SEC-1 | 手元で作った種の JSON も、外の入力として扱う。種の起動側が今ある reader に「plugin 不可」を渡し、plugin の宣言は、設定を読む前に拒否。読み込みの byte と検証の仕事量に上限。保存した JSON だけから、別プロセスで EXE。reader の短い fuzz(別の checkout、1 worker・10 分) |
+| 種 | plugin なし。`.json.zst` の Release と manifest を作り、Rust の frontend を印で固める |
+| Stage1 の壁: 配列 | AB-2〜5 は、返す → 貸して書く → `func_scanner.hako:626` の Text → 実物の helper と 4 入口、の順に 1 回ずつ EXE で確かめる。A〜F は承認済み、G・H は本物の Dynamic Add が出た時だけ。W-5b(配列を返す関数の要素の証明)も `:626` |
+| Stage1 の壁: `using_collector_box.hako` | ST-18: 分岐の両腕で逆の取得順(`:62`・`:98`)を、1 つの Bool の Phi で選ぶ(正本は Resolve の `HomesV1`)→ ST-19: 同じ規則を loop と `out` で → ST-20: `:81–89` の `idx + 1`。最後に `:129` を見直す。待っていた RN-1 は閉じた |
+| Stage1 の壁: ほか | ST-13: 解決済みの `env.get` の結果を引数へ貸す(`Unknown` の救済はしない)。CLI-1: 欠けた env の null を、`stage1_cli_env.hako` の clean の先頭で空にする。W-4b: Dynamic Add の実引数(`i2s(pos + 1)`)。W-4a の一時 carrier の借用を使う。W-rel: `release_source.hako:12` の、`else` で `break` する loop。どれも、先頭に来た時にやる |
+| Stage1 の壁: 公開 MIR | PM-2: Stage1 が使う操作を、公開 MIR に 1 組ずつ足す(残りは Map・入出力など) |
+| FL-2 | 整数どうしは今のまま(`7 / 2 = 3`、`-7 % 2 = -1`)。片方が小数なら `+ - * / %` は小数。0.0 割りは IEEE、`%` は fmod 型。整数と小数の大小は丸めずに比べる。型の規則の持ち主は `dynamic_operator_contract/issuer.rs` の 1 つ。定数・変換・算術・比較を EXE まで一緒に通して、FL-1 の拒否を外す |
+| B0 | 承認済み(2026-12-17)。最初の利用者(種類で分ける本体)を選んでから、3〜5 回の見込み。番号の比較と分岐へ下ろし、種に新しい命令は足さない。`enum_match_demand.rs` に成功形を足さず、置き換えた旧判定は同じ回で外す。payload 付きは種の後 |
+| PR-2-U の残り | 決定は、上の表の「PR-2-U」と「SEED-V3」。plugin の root と内部の読み手は、まだ v2。Generic の往復は 237/312(PR-2-U6)。v2 の読みと、保存した 45 本は残す |
+| ADR-004 | 順: 型付きの `Result` と `?` → 単独の `cleanup` → 後ろに付ける `catch`・`cleanup`(初版は、式と `Result` を返す method だけ。新しい語は 0)→ Stage1 の失敗の値(`return null`・`.status()`・`[freeze:contract]`)を、呼び出しごとに移す。最初の確かめは BoxTorrent mini の確保の失敗(`""` を返し、`store.put` の結果を見ない): 途中の登録の片付け、成功時の引き渡し、cleanup 中の Fault でも元の失敗を保つ事を書けるか |
+| PX-2 | 引数と結果を広げる: 文字列を貸す(ptr と len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と、`FileBox.read` の型の食い違いも直す。広げる相手は、Text → FileBox → Map・Array → python の parser |
+| PX-3 | ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、宣言の照合を prepare に集める ③ 型付きの C の入口を `.so` で ④ 条件を証明できる Box だけ、全体のロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま |
+| PX-4 | 型付きの C の入口だけにする。名前は `hako_<提供元>_<Box>_v<版>_<method>`(承認済み)。header と包みは、型付きの宣言から作る。使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と、古い呼び出し口を消す |
+| RC-1 | 意味は [ADR-003](../../../adr/adr-003-counted-box-default.md)。欄は、数 → Bool・enum・入れ子 → `String` の順。最初の 3 歩: 宣言だけの record で `equals`・`toString` が作られて止まる所を直す → 構築・`with`・読み → 等値 |
+| DX-1 | 内部の拒否名と Fault reason は残す。別の層で「どの行の、どの引数が、何の型を要るのに、何を渡したか」を見せる |
+| DY-1 | Dynamic でないと書きにくい処理と、Dynamic のためのコンパイラの複雑さも、分けて数える |
+| weak | 不在は言語の決まり([failure-outcome-relations.md](../../../../reference/language/failure-outcome-relations.md))だが、製品の道に実装の証拠が無い。DZ-8a3 で外した site は `runtime_backend.weak.weak_upgrade.dead_freed_absence` |
 
 ### 文書
 
@@ -628,7 +694,7 @@ selfhost の後(順は、その時に決める):
 | D-1 | 「古い」と注意書きを付けたのに `Status:` が SSOT / Active のままの 32 本を、Historical にする | 済み |
 | D-2 | 入口(`DOCS_LAYOUT.md`、設計の README、`15-Workstream-Map.md`、`RULES.md` の 0〜3 節)を、今の進路に合わせて短くする。古い文書を「現役」と紹介している行を消す | 次 |
 | D-3 | 中身の無い札 155 本、`design/archive/` 46 本、元の場所の札 40 本を消す(入口の link と台帳を、同じ commit で直す) | D-2 の後 |
-| D-4 | `phases/`(5,426 本)と `design/fixtures/`(1,512 本)。`tools/checks` の script 約 2,000 本が path を見ているので、script と同じ塊で消す | 後 |
+| D-4 | `phases/`(5,426 本)と `design/fixtures/`(GR-1b などで 1,512 → 7 本)。`tools/checks` の約 500 file が `phases/` の path を見ているので、script と同じ塊で消す | 後 |
 
 
 ## 撤去した新しい builder から、分かった事
@@ -648,7 +714,7 @@ selfhost の後(順は、その時に決める):
 
 ## 分かっている赤(今回の作業と関係なく、前からある物)
 
-- `tools/checks` の検査のうち、自分が実行できるかを最初に確かめる物は、この checkout では全部落ちる(script が実行の印なしで登録されていて、`core.fileMode=false`)。設計の文書の path を見ている検査 333 本のうち、281 本がこれで赤。**検査をまとめて走らせても、文書を動かした事の確認にはならない。** 直す時は、別の回で。
+- `tools/checks` の検査のうち、自分が実行できるかを最初に確かめる物は、この checkout では全部落ちる(script が実行の印なしで登録されていて、`core.fileMode=false`)。設計の文書の path を見ている検査 333 本のうち、281 本がこれで赤。**検査をまとめて走らせても、文書を動かした事の確認にはならない。** 直す時は、別の回で。(本数は 2026-11-17 の数え。その後 G-1・GR-1・GR-1b で guard を 2,300 本あまり消し、本数は測り直していない。)
 - 設計の台帳は `mode = "warning"`、台帳に無い文書が 77 本。
 
 ## lib の test(メンテナ決定 2026-11-17。設計図の決定 7)
@@ -674,4 +740,6 @@ selfhost の後(順は、その時に決める):
 
 ## まだ決めていない事
 
-- **型の注釈の無い source の扱い。** selfhost の source(`lang/src`)は、仮引数の 95%、戻り値の 87%、`local` の 99.5% に、型の注釈が無い(2026-11-17 に数えた)。**決まった(メンテナ 2026-11-17。設計図の決定 12〜17):注釈が無い = Dynamic。** 仕様は `docs/reference/language/types.md` の "Static contract checks"。受ける範囲を広げる回(Dynamic を通す)は、掃除の後に、別の回でやる。その時に、selfhost の source の、初期値の無い `local`(21 か所、5 file)を `= null` に直す。成果は、拒否が消えた数ではなく、正しい MIR・EXE まで行った入力の数で数える。
+承認待ちは、上の「[メンテナに聞く事](#メンテナに聞く事)」にまとめた。ここに書いていた事は、決まった:
+
+- **型の注釈の無い source の扱い**(メンテナ 2026-11-17。設計図の決定 12〜17): 注釈が無い = Dynamic。仕様は `docs/reference/language/types.md` の "Static contract checks"。selfhost の source(`lang/src`)は、仮引数の 95%、戻り値の 87%、`local` の 99.5% に注釈が無かった(2026-11-17 の数え)。初期値の無い `local` は `= null` に直し(li)、今は断る(A29。Resolve を通らない互換の道だけは、RV-5 で閉じる)。受ける範囲を広げた成果は、拒否が消えた数ではなく、正しい MIR・EXE まで行った入力の数で数える。
