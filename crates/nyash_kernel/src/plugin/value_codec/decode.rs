@@ -206,12 +206,11 @@ pub(crate) fn owned_string_from_handle(handle: i64) -> Option<String> {
     if let Some(text) = handles::with_str_handle(handle as u64, str::to_owned) {
         return Some(text);
     }
-    handles::with_handle_caller(
+    // `to_string_box` runs outside the table lock; a Box may reach the table.
+    let obj = handles::with_handle_caller(
         handle as u64,
         handles::PerfObserveObjectWithHandleCaller::Generic,
-        |obj| {
-            let obj = obj?;
-            Some(obj.to_string_box().value)
-        },
-    )
+        |obj| obj.cloned(),
+    )?;
+    Some(obj.to_string_box().value)
 }

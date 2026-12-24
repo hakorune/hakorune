@@ -88,16 +88,17 @@ pub(crate) fn with_array_box<R>(handle: i64, f: impl FnOnce(&ArrayBox) -> R) -> 
     with_array_box_at_epoch(handle, handles::drop_epoch(), f)
 }
 
+// Both lookups hold the table lock only for the Arc clone: `f` may read or
+// write the table again.
 #[inline(always)]
 #[allow(dead_code)]
 pub(crate) fn with_array_box_direct<R>(handle: i64, f: impl FnOnce(&ArrayBox) -> R) -> Option<R> {
     if handle <= 0 {
         return None;
     }
-    handles::with_handle(handle as u64, |obj| {
-        let arr = obj?.as_any().downcast_ref::<ArrayBox>()?;
-        Some(f(arr))
-    })
+    let obj = handles::with_handle(handle as u64, |obj| obj.cloned())?;
+    let arr = obj.as_any().downcast_ref::<ArrayBox>()?;
+    Some(f(arr))
 }
 
 #[inline(always)]
@@ -105,11 +106,9 @@ pub(crate) fn with_array_box_ready<R>(handle: i64, f: impl FnOnce(&ArrayBox) -> 
     if handle <= 0 {
         return None;
     }
-    handles::with_handle_ready(handle as u64, |obj| {
-        let arr = obj?.as_any().downcast_ref::<ArrayBox>()?;
-        Some(f(arr))
-    })
-    .flatten()
+    let obj = handles::with_handle_ready(handle as u64, |obj| obj.cloned()).flatten()?;
+    let arr = obj.as_any().downcast_ref::<ArrayBox>()?;
+    Some(f(arr))
 }
 
 #[inline(always)]
