@@ -1,5 +1,9 @@
-if (1 < 2) {
-  print(10)
-} else {
-  print(20)
+static box Main {
+    main() {
+        if (1 < 2) {
+          print(10)
+        } else {
+          print(20)
+        }
+    }
 }

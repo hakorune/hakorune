@@ -1,8 +1,11 @@
-local d = 2
-local r = match d {
-  1 if (1 < 2) => 10
-  2 if (2 < 3) => 20
-  _ => 30
+static box Main {
+    main() {
+        local d = 2
+        local r = match d {
+          1 if (1 < 2) => 10
+          2 if (2 < 3) => 20
+          _ => 30
+        }
+        print(r)
+    }
 }
-print(r)
-

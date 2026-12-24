@@ -9,10 +9,6 @@ use crate::mir::resolved_semantics::{
     ScriptRootSemanticDispositionV1, ScriptSyntaxViewV1, SourcePathSegmentV1, SourcePathV1,
     VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };
-use crate::mir::{MirCompiler, NormalCompileRequestV1};
-use crate::parser::NyashParser;
-
-use crate::mir::test_support::assert_script_source_parity as assert_selected_parity;
 
 fn resolved_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
     VerifiedScriptRootDemandEntryV1::new(
@@ -54,57 +50,6 @@ fn scopebox_with_disabled_control_stays_deferred() {
             .expect("ScopeBox resolve"),
         ResolveScriptOutcomeV1::Deferred(_),
     ));
-}
-
-#[test]
-fn scopebox_local_does_not_leak_outside_its_lexical_body() {
-    let program = ASTNode::Program {
-        statements: vec![
-            ASTNode::ScopeBox {
-                body: vec![ASTNode::Local {
-                    variables: vec!["x".to_owned()],
-                    initial_values: vec![Some(Box::new(ASTNode::Literal {
-                        value: LiteralValue::Integer(1),
-                        span: Span::unknown(),
-                    }))],
-                    declared_type_names: vec![None],
-                    span: Span::unknown(),
-                }],
-                span: Span::unknown(),
-            },
-            ASTNode::Print {
-                expression: Box::new(ASTNode::Variable {
-                    name: "x".to_owned(),
-                    span: Span::unknown(),
-                }),
-                span: Span::unknown(),
-            },
-        ],
-        span: Span::unknown(),
-    };
-    let mut legacy = MirCompiler::with_options(false);
-    let legacy_error = legacy
-        .compile_with_source(program.clone(), Some("script-scopebox-leak.hako"))
-        .expect_err("ScopeBox local cannot leak");
-    let normal_error = MirCompiler::with_options(false)
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                program,
-                Some("script-scopebox-leak.hako"),
-                std::collections::HashMap::new(),
-            )
-            .expect("normal request"),
-        )
-        .expect_err("ScopeBox local must defer to the existing diagnostic");
-    assert_eq!(normal_error, legacy_error);
-}
-
-#[test]
-fn lexical_nowait_matches_legacy_and_records_future_binding() {
-    assert_selected_parity(
-        "nowait pending = 41 + 1\nawait pending",
-        "script-nowait-lexical.hako",
-    );
 }
 
 #[test]
@@ -187,86 +132,4 @@ fn script_transport_keeps_explicit_root_and_program_item_receipts() {
             SourcePathSegmentV1::ProgramBody(2),
         ]
     );
-}
-
-#[test]
-fn fastmem_weak_child_remains_deferred_before_name_resolution() {
-    let mut compiler = MirCompiler::with_options(false);
-    let weak_missing = ASTNode::UnaryOp {
-        operator: crate::ast::UnaryOperator::Weak,
-        operand: Box::new(ASTNode::Variable {
-            name: "missing".to_owned(),
-            span: Span::unknown(),
-        }),
-        span: Span::unknown(),
-    };
-    let program = ASTNode::Program {
-        statements: vec![ASTNode::FastMemRegion {
-            contract: "PageMapV0".to_owned(),
-            body: vec![weak_missing],
-            span: Span::unknown(),
-        }],
-        span: Span::unknown(),
-    };
-    let error = compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                program,
-                Some("script-fastmem-weak.hako"),
-                std::collections::HashMap::new(),
-            )
-            .unwrap(),
-        )
-        .expect_err("Weak FastMem child must use the existing lower route");
-    assert!(error.contains("Undefined variable: missing"), "{error}");
-}
-
-#[test]
-fn selected_and_or_failure_discards_candidate_and_reuses_compiler() {
-    let mut compiler = MirCompiler::with_options(false);
-    let error = compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string("local x = true\nprint(x and missing)").unwrap(),
-                Some("script-failure.hako"),
-                std::collections::HashMap::new(),
-            )
-            .unwrap(),
-        )
-        .expect_err("undefined name must reject");
-    assert!(error.contains("Undefined variable: missing"), "{error}");
-    compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string("print(1)").unwrap(),
-                Some("script-reuse.hako"),
-                std::collections::HashMap::new(),
-            )
-            .unwrap(),
-        )
-        .expect("fresh request succeeds");
-}
-
-#[test]
-fn script_static_const_u16_completion_matches_legacy_metadata() {
-    assert_selected_parity(
-        "static const TABLE: u16[] = [1, 2, 3]\nprint(1)",
-        "script-static.hako",
-    );
-}
-
-#[test]
-fn weak_unary_remains_deferred() {
-    let mut compiler = MirCompiler::with_options(false);
-    let error = compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string("weak missing").unwrap(),
-                Some("script-weak.hako"),
-                std::collections::HashMap::new(),
-            )
-            .unwrap(),
-        )
-        .expect_err("weak stays on existing lower route");
-    assert!(error.contains("Undefined variable: missing"), "{error}");
 }

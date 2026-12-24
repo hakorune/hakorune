@@ -1,5 +1,8 @@
-local arr = []
-foreach(arr, "x", fn() {
-  print(x)
-})
-
+static box Main {
+    main() {
+        local arr = []
+        foreach(arr, "x", fn() {
+          print(x)
+        })
+    }
+}

@@ -1,2 +1,6 @@
 // Comparison test
-print(42 == 42)
+static box Main {
+    main() {
+        print(42 == 42)
+    }
+}

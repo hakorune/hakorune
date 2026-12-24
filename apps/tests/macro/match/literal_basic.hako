@@ -1,7 +1,11 @@
-local d = 2
-local r = match d {
-  1 => 10
-  2 => 20
-  _ => 30
+static box Main {
+    main() {
+        local d = 2
+        local r = match d {
+          1 => 10
+          2 => 20
+          _ => 30
+        }
+        print(r)
+    }
 }
-print(r)

@@ -459,6 +459,7 @@ pub fn from_matches(matches: &ArgMatches) -> CliConfig {
     }
 
     if matches.get_flag("run-tests") {
+        std::env::set_var("NYASH_TEST_RUN", "1");
         if let Some(filter) = matches.get_one::<String>("test-filter") {
             std::env::set_var("NYASH_TEST_FILTER", filter);
         }

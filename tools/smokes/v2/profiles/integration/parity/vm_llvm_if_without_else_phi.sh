@@ -8,12 +8,16 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_if_without_else_phi() {
-  local code='local v
-v = "before"
-if 0 {
-  v = "then"
-}
-print(v)'
+  local code='static box Main {
+    main() {
+        local v
+        v = "before"
+        if 0 {
+          v = "then"
+        }
+        print(v)
+    }
+}'
   check_parity -c "$code" "vm_llvm_if_without_else_phi"
 }
 

@@ -1,2 +1,5 @@
-print("hello")
-
+static box Main {
+    main() {
+        print("hello")
+    }
+}

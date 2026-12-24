@@ -8,7 +8,11 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_unary_not() {
-  local code='print(not false)'
+  local code='static box Main {
+    main() {
+        print(not false)
+    }
+}'
   check_parity -c "$code" "vm_llvm_unary_not"
 }
 

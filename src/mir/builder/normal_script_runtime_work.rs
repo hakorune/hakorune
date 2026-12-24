@@ -99,7 +99,7 @@ mod tests {
     use super::super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
     use super::*;
     use crate::ast::{DeclarationAttrs, Span};
-    use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
+    use crate::mir::{MirCompiler, NormalCompileRequestV1};
     use crate::parser::NyashParser;
 
     fn plain_box(name: &str, is_static: bool) -> ASTNode {
@@ -127,65 +127,6 @@ mod tests {
             attrs: DeclarationAttrs::default(),
             span: Span::unknown(),
         }
-    }
-
-    use crate::mir::test_support::ast::integer;
-
-    #[test]
-    fn selected_script_executes_three_located_direct_expression_bodies() {
-        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-        let statements = vec![
-            ASTNode::BlockExpr {
-                prelude_stmts: vec![ASTNode::If {
-                    condition: Box::new(integer(1)),
-                    then_body: vec![integer(2)],
-                    else_body: Some(vec![integer(3)]),
-                    span: Span::unknown(),
-                }],
-                tail_expr: Box::new(integer(4)),
-                span: Span::unknown(),
-            },
-            ASTNode::TaskScope {
-                body: vec![ASTNode::FastMemRegion {
-                    contract: "PageMapV0".to_owned(),
-                    body: vec![integer(5)],
-                    span: Span::unknown(),
-                }],
-                source_keyword: "co".to_owned(),
-                span: Span::unknown(),
-            },
-            ASTNode::ScopeBox {
-                body: vec![ASTNode::BlockExpr {
-                    prelude_stmts: vec![integer(6)],
-                    tail_expr: Box::new(integer(7)),
-                    span: Span::unknown(),
-                }],
-                span: Span::unknown(),
-            },
-        ];
-        let program = ASTNode::Program {
-            statements,
-            span: Span::unknown(),
-        };
-        let mut legacy = MirCompiler::with_options(false);
-        let legacy = legacy
-            .compile_with_source(program.clone(), Some("structured-script.hako"))
-            .expect("legacy structured Script");
-        let mut normal = MirCompiler::with_options(false);
-        let normal = normal
-            .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(
-                    program,
-                    Some("structured-script.hako"),
-                    HashMap::new(),
-                )
-                .expect("normal request"),
-            )
-            .expect("selected normal structured Script");
-        assert_eq!(
-            MirPrinter::new().print_module(&normal.module),
-            MirPrinter::new().print_module(&legacy.module)
-        );
     }
 
     #[test]
@@ -236,20 +177,19 @@ box Page {
   answer() { return 7 }
 }
 static box Helpers { value() { return 8 } }
-print(1)
 "#,
                 "script-box-parity.hako",
                 "[freeze:contract][raw-compat/runtime-box-fate-retired/instance]",
             ),
             (
                 "selected_generic_script_box_keeps_full_legacy_callable_parity",
-                "box Page<T> { birth() { return 6 } answer() { return 7 } } print(1)",
+                "box Page<T> { birth() { return 6 } answer() { return 7 } }",
                 "nonplain-script-box-parity.hako",
                 "[freeze:contract][raw-compat/runtime-box-fate-retired/instance]",
             ),
             (
                 "selected_generic_static_script_box_keeps_legacy_callable_parity",
-                "static box Helpers<T> { value() { return 8 } } print(1)",
+                "static box Helpers<T> { value() { return 8 } }",
                 "generic-static-script-box.hako",
                 "[freeze:contract][raw-compat/runtime-box-fate-retired/static]",
             ),
@@ -277,7 +217,7 @@ print(1)
     #[test]
     fn selected_sync_script_box_keeps_the_runtime_rejection_and_reuses_compiler() {
         let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-        let source = "sync box Sync { } print(1)";
+        let source = "sync box Sync { }";
         let legacy_ast = NyashParser::parse_from_string(source).expect("legacy sync Script source");
         let normal_ast = NyashParser::parse_from_string(source).expect("normal sync Script source");
         let mut legacy_compiler = MirCompiler::with_options(false);
@@ -303,7 +243,8 @@ print(1)
         normal_compiler
             .compile_normal(
                 NormalCompileRequestV1::for_mir_mode(
-                    NyashParser::parse_from_string("print(1)").expect("fresh Script source"),
+                    NyashParser::parse_from_string("static box Main { main() { print(1) } }")
+                        .expect("fresh source"),
                     Some("sync-script-reuse.hako"),
                     HashMap::new(),
                 )
@@ -316,11 +257,11 @@ print(1)
     fn selected_script_catalog_failure_discards_candidate_and_reuses_compiler() {
         let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
         let failing = NyashParser::parse_from_string(
-            "static box Helpers { value() { return missing } } print(1)",
+            "static box Helpers { value() { return missing } }",
         )
         .expect("failing Script source");
         let corrected =
-            NyashParser::parse_from_string("static box Helpers { value() { return 1 } } print(1)")
+            NyashParser::parse_from_string("static box Helpers { value() { return 1 } }")
                 .expect("corrected Script source");
         let mut compiler = MirCompiler::with_options(false);
         let error = compiler

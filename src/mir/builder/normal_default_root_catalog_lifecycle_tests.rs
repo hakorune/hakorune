@@ -35,7 +35,10 @@ fn artifact_validation_rejects_uncovered_sibling_and_empty_birth() {
         MirType, ValueId,
     };
     for (empty_birth, exact_read) in [(false, false), (true, false), (false, true)] {
-        let source = callable_source("print(42)", ParserBuildConfig::default());
+        let source = callable_source(
+            "static box Main { main() { print(42) } }",
+            ParserBuildConfig::default(),
+        );
         let completed = session()
             .complete_normal_default_program_root_catalog_lifecycle(
                 source,
@@ -221,10 +224,10 @@ fn artifact_validation_rejects_terminal_add_operand_drift() {
 }
 
 #[test]
-fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
+fn verified_expansion_disposition_reaches_declaration_only_and_app_root_lowering() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     for (source, expected_app_mode) in [
-        ("42", false),
+        ("", false),
         ("static box Main { main() { return 0 } }", true),
     ] {
         let source = NyashParser::parse_from_string(source).expect("route source");
@@ -249,9 +252,9 @@ fn verified_expansion_disposition_reaches_script_and_app_root_lowering() {
 #[test]
 fn source_backed_print_producer_publishes_typed_builtin_row() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    // A Float tail keeps the Script route and its typed builtin row.
+    // REPL keeps statements; a Float tail keeps its typed builtin row.
     let print_source = callable_source("print(42)\n1.5", ParserBuildConfig::default());
-    let completed = session()
+    let completed = session_for_mode(true)
         .complete_normal_default_program_root_catalog_lifecycle(
             print_source,
             CallableMainMaterializationPolicyV1::Omitted,
@@ -299,7 +302,7 @@ fn source_backed_print_producer_publishes_typed_builtin_row() {
 
     for (source, expected) in [
         (
-            "print(1)",
+            "",
             crate::mir::builder::AdmittedNormalRootExecutionModeV1::ProgramRuntime,
         ),
         (
@@ -343,15 +346,18 @@ fn assert_source_backed_root_catalog_symbol(text: &str, symbol: &str, expectatio
 }
 
 #[test]
-fn source_backed_covered_script_print_is_a_lifecycle_output() {
+fn source_backed_main_print_is_a_lifecycle_output() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
-            callable_source("print(42)", ParserBuildConfig::default()),
+            callable_source(
+                "static box Main { main() { print(42) } }",
+                ParserBuildConfig::default(),
+            ),
             CallableMainMaterializationPolicyV1::Omitted,
             NormalRuntimeInputSnapshotV1::empty(),
         )
-        .expect("covered Script print must lower");
+        .expect("print must lower");
     let (_, module, _) = completed.into_parts();
     let blocks = module.functions.values().flat_map(|function| function.blocks.values());
     let outputs = blocks

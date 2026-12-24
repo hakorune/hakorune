@@ -79,16 +79,7 @@ fn test_basic_mir_compilation() {
     let mut compiler = MirCompiler::new();
 
     // Create a simple literal AST node
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::Print {
-            expression: Box::new(ASTNode::Literal {
-                value: LiteralValue::Integer(42),
-                span: crate::ast::Span::unknown(),
-            }),
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
+    let ast = main_program("print(42)");
 
     let result = compiler.compile(ast);
     assert!(

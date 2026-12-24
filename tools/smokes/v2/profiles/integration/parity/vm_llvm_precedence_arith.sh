@@ -8,7 +8,12 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_precedence_arith() {
-  local code='print(1 + 2 * 3)\nprint((1 + 2) * 3)'
+  local code='static box Main {
+    main() {
+        print(1 + 2 * 3)
+        print((1 + 2) * 3)
+    }
+}'
   check_parity -c "$code" "vm_llvm_precedence_arith"
 }
 

@@ -1,2 +1,6 @@
 // String concatenation test
-print("Hello" + "World")
+static box Main {
+    main() {
+        print("Hello" + "World")
+    }
+}

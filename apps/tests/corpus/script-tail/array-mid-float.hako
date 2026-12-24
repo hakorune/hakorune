@@ -1,3 +1,7 @@
-local a = [1]
-1.5
-30
+static box Main {
+    main() {
+        local a = [1]
+        1.5
+        return 30
+    }
+}

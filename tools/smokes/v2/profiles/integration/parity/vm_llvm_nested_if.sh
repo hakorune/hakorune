@@ -8,17 +8,21 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_nested_if() {
-  local code='local a, b
-a = 10
-b = 20
-if a < b {
-  if a == 10 {
-    print("correct")
-  } else {
-    print("wrong")
-  }
-} else {
-  print("error")
+  local code='static box Main {
+    main() {
+        local a, b
+        a = 10
+        b = 20
+        if a < b {
+          if a == 10 {
+            print("correct")
+          } else {
+            print("wrong")
+          }
+        } else {
+          print("error")
+        }
+    }
 }'
   check_parity -c "$code" "vm_llvm_nested_if"
 }

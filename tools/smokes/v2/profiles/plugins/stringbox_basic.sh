@@ -19,9 +19,13 @@ ensure_fixture_plugin || true
 # テスト実装
 test_stringbox_new() {
     local script='
-local s
-s = new StringBox("Hello")
-print(s)
+static box Main {
+    main() {
+        local s
+        s = new StringBox("Hello")
+        print(s)
+    }
+}
 '
     local output
     output=$(run_smoke_exe -c "$script" 2>&1)
@@ -35,9 +39,13 @@ print(s)
 
 test_stringbox_length() {
     local script='
-local s
-s = new StringBox("Nyash")
-print(s.length())
+static box Main {
+    main() {
+        local s
+        s = new StringBox("Nyash")
+        print(s.length())
+    }
+}
 '
     local output
     output=$(run_smoke_exe -c "$script" 2>&1)
@@ -57,7 +65,11 @@ print(s.length())
 test_stringbox_concat() {
     # Phase 15.5: VM does not yet route StringBox.concat via plugin; use literal concat to validate concat semantics.
     local script='
-print("Hello" + " World")
+static box Main {
+    main() {
+        print("Hello" + " World")
+    }
+}
 '
     local output
     output=$(run_smoke_exe -c "$script" 2>&1)

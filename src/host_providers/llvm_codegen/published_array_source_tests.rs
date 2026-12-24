@@ -128,7 +128,8 @@ fn intrinsic_array_untyped_source_exe_and_linked_object() {
 #[test]
 fn intrinsic_and_named_source_construction_stay_distinct() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    let source = "local literal = []\nlocal named = new ArrayBox()\nreturn 30";
+    let source =
+        "static box Main { main() { local literal = []\nlocal named = new ArrayBox()\nreturn 30 } }";
     let ast = crate::parser::NyashParser::parse_from_string(source).unwrap();
     let request = NormalCompileRequestV1::for_mir_mode(ast, None, Default::default()).unwrap();
     let result = MirCompiler::with_options(false)
@@ -147,46 +148,6 @@ fn intrinsic_and_named_source_construction_stay_distinct() {
         .collect();
     assert!(targets.contains(&&ConstructionTarget::IntrinsicArray));
     assert!(targets.contains(&&ConstructionTarget::Named("ArrayBox".into())));
-}
-
-// Dependency evidence only: this source cannot yet reach the typed-array helper
-// or backend capability. The construction series retains that open obligation.
-#[test]
-fn unsupported_typed_array_and_loop_sources_keep_their_pre_effect_stop() {
-    use crate::runner::modes::common_util::normal_callable::{
-        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
-    };
-    for (source, kind) in [
-        ("local a: Array<String> = []", "Local"),
-        ("local a: PackedArray<i64> = []", "Local"),
-        ("local a: Array<i64> = null", "Local"),
-        ("local a = []\nlocal b: Array<i64> = a", "Local"),
-        (
-            "local i = 0\nloop(i < 2) { local a = [10, 20] i = i + 1 }",
-            "Loop",
-        ),
-    ] {
-        let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
-            materialize_normal_callable_program_v1(
-                source,
-                crate::parser::ParserBuildConfig::default(),
-            )
-            .unwrap()
-        else {
-            panic!("source identity required")
-        };
-        let request =
-            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
-        let error = MirCompiler::with_options(false)
-            .compile_normal(request)
-            .unwrap_err();
-        assert!(
-            error.contains("[mir/script-pre-effect/source]")
-                && error.contains("UnsupportedStatement")
-                && error.contains(kind),
-            "{error}"
-        );
-    }
 }
 
 #[test]
@@ -224,63 +185,4 @@ fn instance_declaration_only_retains_unit_completion() {
         .collect();
     assert!(root.blocks.values().flat_map(|b| b.terminator.iter()).any(|i|
         matches!(i, MirInstruction::Return { value: Some(value) } if unit_values.contains(value))));
-}
-
-#[test]
-fn typed_array_source_lifecycle_keeps_its_first_refusal_without_a_root_return() {
-    use crate::runner::modes::common_util::normal_callable::{
-        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
-    };
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for (text, expected) in [
-        (
-            "local n = 30\nlocal a: Array<i64> = [10]\nlocal alias = a\nlocal b: Array<u8> = [20]",
-            "[freeze:contract][script-array/source-lifecycle-root-terminal-unissued]",
-        ),
-        ("local a: Array<i64> = []", "[freeze:contract][script-array/source-lifecycle-root-terminal-unissued]"),
-        ("local s = \"x\"\nlocal a: Array<i64> = []", "[script-array/source-lifecycle-unavailable] caller-prefix-capability"),
-        ("local a: Array<i64> = [[10]]", "[script-array/source-lifecycle-unavailable] child-capability"),
-        ("local a: Array<i64> = [\"x\"]", "[script-array/source-lifecycle-unavailable] child-capability"),
-    ] {
-        let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
-            materialize_normal_callable_program_v1(text, Default::default()).unwrap()
-        else { panic!("source-backed required") };
-        let error = MirCompiler::with_options(false)
-            .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()))
-            .map(|_| ())
-            .expect_err(text);
-        assert!(error.contains(expected), "{text}: {error}");
-    }
-}
-
-#[test]
-fn typed_array_script_root_return_is_refused_in_resolve() {
-    use crate::runner::modes::common_util::normal_callable::{
-        materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
-    };
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    for text in [
-        "local a: Array<i64> = []\nreturn 30",
-        "local a: Array<i64> = []\nreturn",
-        "local a: Array<i64> = []\nlocal s = \"x\"\nreturn 30",
-        "local a: Array<i64> = []\nreturn true",
-        "local a: Array<i64> = [10, 20]\nlocal alias = a\nlocal b: Array<u8> = []\nreturn 30",
-    ] {
-        for optimize in [false, true] {
-            let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
-                materialize_normal_callable_program_v1(text, Default::default()).unwrap()
-            else {
-                panic!("source-backed")
-            };
-            let error = MirCompiler::with_options(optimize)
-                .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
-                    source,
-                    None,
-                    Default::default(),
-                ))
-                .map(|_| ())
-                .expect_err(text);
-            assert!(error.contains("[control/return-at-script-root]"), "{text}: {error}");
-        }
-    }
 }

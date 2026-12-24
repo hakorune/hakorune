@@ -94,6 +94,3 @@ pub(super) fn lower_direct_static_const_runtime_completion_v1(
     builder.metadata_ctx.set_current_span(statement.span());
     emit_void(builder)
 }
-
-#[cfg(test)]
-mod tests;

@@ -32,7 +32,7 @@ fn normal_preparation_preserves_local_with_and_without_prelude() {
                 if imported {
                     source.push_str(&format!("using \"{}\"\n", prelude.display()));
                 }
-                source.push_str("local a: Array<i8> = [7]\nlocal b = 9\n30\n");
+                source.push_str("static box Main { main() { local a: Array<i8> = [7]\nlocal b = 9\nreturn 30 } }\n");
                 let filename = directory.path().join("main.hako");
                 let prepared = prepare_normal_source_with_imports(
                     &runner,
@@ -88,30 +88,11 @@ fn normal_preparation_preserves_local_with_and_without_prelude() {
                 assert!(!prepared.code.contains("static box StringifyOperator"));
                 assert!(!prepared.code.contains("static box CompareOperator"));
                 assert!(!prepared.code.contains("static box AddOperator"));
-                let NormalCallableMaterializationOutcomeV1::SourceBacked(product) =
+                assert!(matches!(
                     materialize_normal_callable_program_v1(&prepared.code, Default::default())
-                        .unwrap()
-                else {
-                    panic!("source-backed");
-                };
-                if imported {
-                    let result = crate::mir::MirCompiler::with_options(true)
-                        .compile_normal_with_published(
-                            crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(
-                                product,
-                                None,
-                                prepared.imports,
-                            ),
-                            |_, _| -> Result<(), String> {
-                                panic!("explicit static prefix remains stopped")
-                            },
-                        );
-                    assert!(result
-                        .err()
-                        .unwrap()
-                        .to_string()
-                        .contains("caller-prefix-capability"));
-                }
+                        .unwrap(),
+                    NormalCallableMaterializationOutcomeV1::SourceBacked(_)
+                ));
                 let legacy =
                     prepare_source_with_imports(&runner, filename.to_str().unwrap(), &source)
                         .unwrap();

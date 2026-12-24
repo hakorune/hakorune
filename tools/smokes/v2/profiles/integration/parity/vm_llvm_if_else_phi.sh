@@ -8,16 +8,20 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_if_else_phi() {
-  local code='local score, x
-score = 75
-if score >= 80 {
-  x = "A"
-} else if score >= 60 {
-  x = "B"
-} else {
-  x = "C"
-}
-print(x)'
+  local code='static box Main {
+    main() {
+        local score, x
+        score = 75
+        if score >= 80 {
+          x = "A"
+        } else if score >= 60 {
+          x = "B"
+        } else {
+          x = "C"
+        }
+        print(x)
+    }
+}'
   check_parity -c "$code" "vm_llvm_if_else_phi"
 }
 

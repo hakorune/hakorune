@@ -12,8 +12,10 @@ mod tests {
     #[test]
     fn outbox_lowers_as_explicit_contract_binding() {
         let code = r#"
-        outbox payload
-        payload
+        static box Main { main() {
+            outbox payload
+            return payload
+        } }
         "#;
         let result = compile_result(code);
         assert!(

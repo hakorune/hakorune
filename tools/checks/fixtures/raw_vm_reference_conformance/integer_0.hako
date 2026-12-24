@@ -1,1 +1,5 @@
-0
+static box Main {
+    main() {
+        return 0
+    }
+}

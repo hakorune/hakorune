@@ -18,8 +18,8 @@ use super::normal_script_source_continuation::VerifiedScriptSourceContinuationV1
 use crate::mir::compiler::source_projection::VerifiedSourceProjectionV1;
 #[cfg(test)]
 use crate::mir::resolved_semantics::{
-    BindingRefV1, EnumVariantAdmissionV1, SemanticOwnerForestDraftV1,
-    SourceExprSiteV1, SourceStmtSiteV1, VerifiedResolvedScriptV1,
+    EnumVariantAdmissionV1, SemanticOwnerForestDraftV1, SourceExprSiteV1,
+    VerifiedResolvedScriptV1,
 };
 use crate::mir::resolved_semantics::{
     VerifiedScriptRootDemandWindowV1, VerifiedSemanticOwnerForestV1, VerifiedSemanticOwnerProductV1,
@@ -219,16 +219,6 @@ impl<'source> VerifiedScriptSemanticSourceV1<'source> {
             .map(|receipt| &receipt.site)
     }
 
-    #[cfg(test)]
-    pub(super) fn outbox_materializations(
-        &self,
-    ) -> impl Iterator<Item = (&SourceStmtSiteV1, &[BindingRefV1])> {
-        self.boundaries
-            .outbox_materializations()
-            .iter()
-            .map(|receipt| (&receipt.site, receipt.bindings.as_ref()))
-    }
-
     pub(super) fn into_lowering_parts(
         self,
     ) -> (
@@ -248,10 +238,6 @@ impl ScriptSemanticSourcePreEffectPartsV1 {
         &self.continuation
     }
 }
-
-#[cfg(test)]
-#[path = "normal_script_array_literal_tests.rs"]
-mod array_literal_tests;
 #[cfg(test)]
 #[path = "normal_script_binding_rebind_tests.rs"]
 mod binding_rebind_tests;
@@ -274,23 +260,14 @@ mod enum_variant_tests;
 #[path = "normal_script_index_write_tests.rs"]
 mod index_write_tests;
 #[cfg(test)]
-#[path = "normal_script_map_literal_tests.rs"]
-mod map_literal_tests;
-#[cfg(test)]
 #[path = "normal_script_match_tests.rs"]
 mod match_tests;
 #[cfg(test)]
 #[path = "normal_script_qmark_tests.rs"]
 mod qmark_tests;
 #[cfg(test)]
-#[path = "normal_script_record_literal_tests.rs"]
-mod record_literal_tests;
-#[cfg(test)]
 #[path = "normal_script_semantic_source_runtime_tests.rs"]
 mod runtime_tests;
 #[cfg(test)]
 #[path = "normal_script_semantic_source_tests.rs"]
 mod tests;
-#[cfg(test)]
-#[path = "normal_script_weak_reference_tests.rs"]
-mod weak_reference_tests;

@@ -8,7 +8,11 @@ require_env || exit 2
 preflight_plugins || exit 2
 
 test_vm_llvm_concat_string_number() {
-  local code='print("ab" + 3)'
+  local code='static box Main {
+    main() {
+        print("ab" + 3)
+    }
+}'
   check_parity -c "$code" "vm_llvm_concat_string_number"
 }
 

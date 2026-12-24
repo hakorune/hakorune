@@ -138,24 +138,3 @@ fn if_else_return_main_infers_integer_signature() {
     let main = result.module.functions.get("main").expect("main MIR");
     assert_eq!(main.signature.return_type, MirType::Integer);
 }
-
-#[test]
-fn record_value_publish_is_a_void_script_result() {
-    let source = r#"
-        record Pair {
-            value: i64
-        }
-
-        Pair { value: 1 }
-    "#;
-    let error = MirCompiler::with_options(false)
-        .compile_with_source(
-            NyashParser::parse_from_string(source).expect("record source parses"),
-            Some("record-value-void.hako"),
-        )
-        .expect_err("record script stays on the retired compat boundary");
-    assert!(
-        error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/instance]"),
-        "{error}"
-    );
-}

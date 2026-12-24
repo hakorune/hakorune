@@ -262,8 +262,7 @@ fn nonplain_declaration_leaves_static_helper_eligible_for_resolution() {
 #[test]
 fn mixed_nonplain_batch_keeps_selected_and_legacy_lowering_in_parity() {
     let text = "static box Fixture { helper() { return 1 } }\n\
-                    record Pair { value: i64 }\n\
-                    Pair { value: 1 }";
+                    record Pair { value: i64 }";
     assert_retired_compat_batch(text, "callable-nonplain");
 }
 
@@ -271,7 +270,6 @@ fn mixed_nonplain_batch_keeps_selected_and_legacy_lowering_in_parity() {
 fn callable_parameter_and_local_bodies_do_not_borrow_the_script_ledger() {
     let text = "static box Fixture { helper(x) { local y = x return y } }\n\
                     static box Tools { add(x) { local y = x return y } }\n\
-                    box Page { show(x) { local y = x return y } }\n\
-                    0";
+                    box Page { show(x) { local y = x return y } }";
     assert_retired_compat_batch(text, "callable-ledger-scope");
 }

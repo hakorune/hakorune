@@ -1,6 +1,9 @@
-local i = 0
-loop(i < 3) {
-  i = i + 1
-  print(i)
+static box Main {
+    main() {
+        local i = 0
+        loop(i < 3) {
+          i = i + 1
+          print(i)
+        }
+    }
 }
-

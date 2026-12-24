@@ -2,9 +2,9 @@ use super::{
     finish_schedule_for_normal_module,
     MirCompiler, MirFinishScheduleV1,
 };
-use crate::ast::{ASTNode, LiteralValue};
 use crate::mir::exact_numeric_value_facts::ExactNumericValueFactSource;
 use crate::mir::string_corridor::StringCorridorOp;
+use crate::mir::test_support::ast::main_program;
 use crate::mir::test_support::callable_source_request;
 use crate::mir::string_corridor_placement::StringCorridorCandidateKind;
 use crate::mir::{

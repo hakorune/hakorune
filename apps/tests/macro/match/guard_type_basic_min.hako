@@ -1,7 +1,10 @@
-local x = "hello"
-local r = match x {
-  StringBox(s) if s.length() > 3 => 1
-  _ => 0
+static box Main {
+    main() {
+        local x = "hello"
+        local r = match x {
+          StringBox(s) if s.length() > 3 => 1
+          _ => 0
+        }
+        print(r)
+    }
 }
-print(r)
-
