@@ -381,11 +381,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_return_entry_read_v
     } = plan.root() else {
         return Ok(None);
     };
-    let demanded = returned == read
-        && (prepared.original_dynamic_return_request_v1(input.owner())
-            || input.planned_carrier_return_v1(statement)
-                == Some(crate::mir::callable_result_representation::NormalReturnValueV1::Borrowed));
-    if !demanded {
+    if returned != read || input.planned_carrier_return_v1(statement)
+        != Some(crate::mir::callable_result_representation::NormalReturnValueV1::Borrowed)
+    {
         return Ok(None);
     }
     let Some((flow, value)) =
@@ -480,15 +478,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
 }
 
 impl PreparedBorrowedFormalIngressV1 {
-    /// Observe the original demand. Entry publication still needs the whole
-    /// finite incoming cohort and exact use of the received borrow.
-    pub(in crate::mir::normal_callable_semantic_package) fn original_dynamic_return_request_v1(
-        &self, owner: FunctionOwnerIdV1,
-    ) -> bool {
-        self.original_formal_uses_v1(owner)
-            .is_ok_and(|uses| uses.dynamic_return_requested_v1())
-    }
-
     /// Consumer demand follows the original reaching definitions, never producer classes.
     pub(in crate::mir::normal_callable_semantic_package) fn shared_initializer_demand_v1(
         &self,

@@ -49,7 +49,12 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1;
     // The Dynamic source value must survive to the checked destination.
     let checked_dynamic = expected == ExpressionValueClassV1::Dynamic;
-    let profile = if checked_dynamic {
+    // The declaration's plan carries this exit's Text literal in its result.
+    let text_exit = matches!(source.root(),
+        crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { statement, .. }
+            if input.planned_carrier_return_v1(statement)
+                == Some(crate::mir::callable_result_representation::NormalReturnValueV1::TextLiteral));
+    let profile = if checked_dynamic && !text_exit {
         ExpressionLeafProfileV1::CheckedScalarDestination
     } else {
         ExpressionLeafProfileV1::Print
@@ -152,7 +157,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
             }));
         }
     }
-    let (evaluation, fields, _) = match crate::mir::resolved_semantics::home_new_prefix::expression_plan::qualify_expression_evaluation_v1(prepared, initial,
+    let (mut evaluation, fields, _) = match crate::mir::resolved_semantics::home_new_prefix::expression_plan::qualify_expression_evaluation_v1(prepared, initial,
         &mut |site| locals.static_text_reference(site), &mut |site| locals.text_reference(site),
         &mut |site| locals.loop_text_reference_v1(site, homes),
         &mut |site| locals.current_scalar_read_v1(site, calls).map(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::Original), field_request)? {
@@ -164,6 +169,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
                 return Ok(Err(reason));
             }
         };
+    if text_exit && !evaluation.carry_text_literal_v1() {
+        return Ok(Err("return-text-literal-root"));
+    }
     if evaluation.root_class() != ExpressionLeafClassV1::Value(expected)
         || (!checked_dynamic
             && !(element && matches!(expected, ExpressionValueClassV1::Bool | ExpressionValueClassV1::Null | ExpressionValueClassV1::F64))

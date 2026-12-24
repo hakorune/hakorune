@@ -148,7 +148,6 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let borrowed: Vec<_> = contract.parameters.iter()
             .filter(|row| contract.borrows_ordinary_input_v1(row)).collect();
-        let dynamic_return = source.original_dynamic_return_request_v1(owner);
         let tagged = contract.mode == Mode::StaticBoxMethod
             && (carrier_input || allow_tagged && source.has_tagged_static_input_v1(owner, &contract.parameters));
         let mut domains = BTreeMap::new();
@@ -159,7 +158,7 @@ impl OrdinaryNewClaimLedgerV1 {
             // Existing Uses/Object owners keep authority. A complete original
             // mixed cohort with no legacy draft can lend structural membership
             // for sibling reads; it never selects finite executable input work.
-            let finite_return = (dynamic_return || original_static_return
+            let finite_return = (original_static_return
                 || source.declares_borrowed_return_entry_v1(owner))
                 && sums.iter().all(|sum| sum.finite_input());
             let nominal = sums.iter().any(|sum| sum.object_class_v1().is_some());

@@ -25,7 +25,6 @@ struct OriginalFormalUseSourceV1
     assignments: Rc<BTreeMap<SourceExprSiteV1, ResolvedAssignmentTargetV1>>,
     captures: Box<[(OwnedExprSiteV1, BindingRefV1, bool)]>,
     scalar_expression_use_requested: bool,
-    dynamic_return_requested: bool,
     /// The declaration's exit plan, lent before the body walk. Holding it
     /// requests no acquisition; the walk reads the same plan.
     planned_return: Option<Rc<crate::mir::callable_result_representation::NormalCarrierResultPlanV1>>,
@@ -132,17 +131,9 @@ impl OriginalFormalUseSourceV1 {
             assignments,
             captures: captures.into_boxed_slice(),
             scalar_expression_use_requested: false,
-            dynamic_return_requested: false,
             planned_return,
         };
         original.scalar_expression_use_requested = original.observe_scalar_expression_use_v1(input)?;
-        // Use the existing completed-result transport of ordinary instance calls.
-        // The Static publication owner currently seals only exact result kinds.
-        let dynamic_return_requested = contract.mode
-            == crate::mir::callable_parameter_contract::CallableParameterDeclarationModeV1::InstanceBoxMethod
-            && input.has_unannotated_result_v1()
-            && original.dynamic_return_roots_v1().next().is_some();
-        original.dynamic_return_requested = dynamic_return_requested;
         Ok(Rc::new(original))
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn dynamic_return_roots_v1(
@@ -154,14 +145,19 @@ impl OriginalFormalUseSourceV1 {
         })
     }
 
-    /// The body's plan must be the one this declaration's entrance holds:
-    /// the same object, so another owner's equal-looking plan is refused.
     /// The declaration's plan returns a borrowed formal in an owned carrier.
     /// Neither body uses nor caller actuals take part in this answer.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn plans_borrowed_return_v1(&self) -> bool {
         self.planned_return.is_some()
     }
 
+    /// The declaration's plan also carries an exit which is not a borrow.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn plans_mixed_return_v1(&self) -> bool {
+        self.planned_return.as_ref().is_some_and(|plan| !plan.borrows_every_exit_v1())
+    }
+
+    /// The body's plan must be the one this declaration's entrance holds:
+    /// the same object, so another owner's equal-looking plan is refused.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn corroborates_planned_return_v1(
         &self, owner: FunctionOwnerIdV1,
         body: Option<&crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
@@ -172,9 +168,6 @@ impl OriginalFormalUseSourceV1 {
         }
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn dynamic_return_requested_v1(&self) -> bool {
-        self.dynamic_return_requested
-    }
     /// Original evaluation purposes select work before domain/use completion.
     /// A scalar SUM alone cannot activate a previously unsupported Return.
     fn observe_scalar_expression_use_v1(&self, input: ResolvedOwnerLoweringInputV1<'_>)

@@ -267,6 +267,10 @@ fn selected_source_scalar_target_v1(
     validation: &ScalarSourceValidationV1<'_>, classes: &super::super::super::result_class_claim::OrdinaryNewResultClassClaimsV1,
 ) -> Result<bool, String> {
     let results = validation.results;
+    // A mixed exit plan of the callee has no scalar result: it is an owned carrier.
+    if ingress.original_formal_uses_v1(target.callee_owner()).is_ok_and(|uses| uses.plans_mixed_return_v1()) {
+        return Ok(false);
+    }
     if source_scalar_seed_target_v1(ingress, target, contracts, results, classes)? {
         return Ok(true);
     }

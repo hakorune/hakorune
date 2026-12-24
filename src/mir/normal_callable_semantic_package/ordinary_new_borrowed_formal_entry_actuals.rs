@@ -51,7 +51,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 .is_none()
             {
                 let uses = source.original_formal_uses_v1(owner)?;
-                if uses.dynamic_return_requested_v1()
+                if uses.plans_borrowed_return_v1()
                     && uses.dynamic_return_roots_v1().any(|formal| {
                         source
                             .source_value_sum_v1(formal)

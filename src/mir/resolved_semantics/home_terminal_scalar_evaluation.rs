@@ -157,6 +157,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         }
     } else { None };
     let materializes_dynamic = borrowed_materialization.is_some();
+    // Instance calls name no static route, so an instance borrowed exit is
+    // planned only when a value arrives for it to acquire.
+    let instance = input.core().bindings().any(|(_, row)|
+        row.kind() == crate::mir::resolved_semantics::BindingKindV1::Receiver);
+    let planned = planned.filter(|value| !instance || *value != ReturnValue::Borrowed || materializes_dynamic);
     let declares_i64 = input.declares_i64_result_v1();
     let dynamic_source = !materializes_dynamic && (declares_i64 || unannotated) && matches!(
         actuals(&purpose, super::super::super::BorrowedCallActualRequestV1::DynamicInvocationSource {
@@ -267,7 +272,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         ReturnValue::I64 => Some(Class::I64),
         ReturnValue::Bool => Some(Class::Bool),
         ReturnValue::Null => Some(Class::Null),
-        ReturnValue::Borrowed => Some(Class::Dynamic),
+        ReturnValue::Borrowed | ReturnValue::TextLiteral => Some(Class::Dynamic),
         ReturnValue::Unknown => None,
     });
     let prepared = prepare_value_evaluation_v1(
