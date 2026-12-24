@@ -119,7 +119,7 @@ fn unplanned_move_names_the_unprepared_emission_cause() {
 }
 
 /// An Array has no display yet: it is refused by name instead of showing an
-/// internal number, printed or added to a String, in a Script and in `main`.
+/// internal number, printed or added to a String.
 /// An Integer element of an Array still displays.
 #[test]
 fn array_display_is_refused_by_name_instead_of_showing_a_number() {
@@ -136,10 +136,9 @@ fn array_display_is_refused_by_name_instead_of_showing_a_number() {
         "local a = [1]  local s = \"v=\" + a",
         "local a = [[1]]  print(a.get(0))",
     ] {
-        for source in [body.to_string(), format!("static box Main {{ main() {{ {body} }} }}")] {
-            let error = compile_source(&source).expect_err(&source);
-            assert!(error.contains("the display of an Array or a Map"), "{source}: {error}");
-        }
+        let source = format!("static box Main {{ main() {{ {body} }} }}");
+        let error = compile_source(&source).expect_err(&source);
+        assert!(error.contains("the display of an Array or a Map"), "{source}: {error}");
     }
     for body in [
         "local a = [1]  print(a.get(0))",

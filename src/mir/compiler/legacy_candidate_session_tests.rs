@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span, UnaryOperator};
+use crate::ast::{ASTNode, BinaryOperator, Span, UnaryOperator};
 use crate::mir::{MirCompiler, MirPrinter, MirType, NormalCompileRequestV1};
 use crate::parser::NyashParser;
 
@@ -15,6 +15,8 @@ fn core_cursor(compiler: &MirCompiler) -> (u32, u32, u32, u32, u32) {
 }
 
 use crate::mir::test_support::ast::integer as literal;
+
+use crate::mir::test_support::ast::main_program;
 
 use crate::mir::test_support::ast::boolean;
 
@@ -279,7 +281,7 @@ fn typed_root_return_rejection_keeps_the_published_builder() {
             HashMap::new(),
         ))
     };
-    let original = compile(&mut compiler, "return 7", "published-before.hako").unwrap();
+    let original = compile(&mut compiler, "static box Main { main() { return 7 } }", "published-before.hako").unwrap();
     assert!(original.verification_result.is_ok());
     let before = (source_file(&compiler), core_cursor(&compiler));
 
@@ -299,7 +301,7 @@ fn typed_root_return_rejection_keeps_the_published_builder() {
     assert!(compiler.builder.current_module.is_none());
     assert!(compiler.builder.current_function_name().is_none());
 
-    let reused = compile(&mut compiler, "return 9", "published-after.hako").unwrap();
+    let reused = compile(&mut compiler, "static box Main { main() { return 9 } }", "published-after.hako").unwrap();
     assert!(reused.verification_result.is_ok());
     assert_eq!(source_file(&compiler).as_deref(), Some("published-after.hako"));
 }
@@ -475,7 +477,7 @@ fn explicit_imports_commit_only_with_the_finished_normal_candidate() {
 
     let result = compiler
         .compile_normal(normal_request(
-            program(literal(11)),
+            main_program("return 11"),
             Some("explicit-imports.hako"),
             imports.clone(),
         ))
@@ -568,7 +570,7 @@ static box Main {
 #[test]
 fn normal_typed_failure_keeps_live_builder_reusable_without_retry() {
     let root =
-        NyashParser::parse_from_string("print(missing)").expect("normal source with a late failure");
+        main_program("print(missing)");
     let mut compiler = MirCompiler::with_options(true);
     compiler
         .builder
@@ -599,7 +601,7 @@ fn normal_typed_failure_keeps_live_builder_reusable_without_retry() {
 
     let result = compiler
         .compile_normal(normal_request(
-            program(literal(7)),
+            main_program("return 7"),
             Some("typed-source.hako"),
             HashMap::new(),
         ))
@@ -622,7 +624,7 @@ fn normal_typed_errors_match_legacy_program_stages_exactly() {
             box Page {}
             static box Main { main() {} }
         "#,
-        "print(missing)",
+        "static box Main { main() { print(missing) } }",
     ] {
         let legacy_ast = NyashParser::parse_from_string(source).expect("legacy Program source");
         let typed_ast = NyashParser::parse_from_string(source).expect("typed Program source");
@@ -803,7 +805,7 @@ fn rejected_nonprogram_admission_leaves_live_builder_unchanged_and_reusable() {
         );
         assert_eq!((source_file(&compiler), core_cursor(&compiler)), before);
         let result = compiler
-            .compile_with_source(program(literal(23)), Some("reused-nonprogram.hako"))
+            .compile_with_source(main_program("return 23"), Some("reused-nonprogram.hako"))
             .expect("fresh selected root after failure");
         assert!(result.module.functions.contains_key("main"));
         assert_eq!(
@@ -818,15 +820,15 @@ fn responsibility_local_nonprogram_roots_share_public_admission_and_reuse() {
     for (root, reuse) in [
         (
             local("x", Some(block_expr(literal(38)))),
-            program(literal(39)),
+            main_program("return 39"),
         ),
         (
             grouped_assignment("missing", literal(31)),
-            program(literal(32)),
+            main_program("return 32"),
         ),
         (
             indexed(literal(35), literal(0)),
-            program(indexed(array(vec![literal(36)]), literal(0))),
+            main_program("return [36][0]"),
         ),
     ] {
         let mut compiler = MirCompiler::with_options(false);
@@ -855,7 +857,7 @@ fn responsibility_local_nonprogram_roots_share_public_admission_and_reuse() {
 fn finishing_rejects_an_orphan_static_plan_without_committing() {
     let mut compiler = MirCompiler::with_options(false);
     let mut module = compiler
-        .compile_normal(normal_request(program(literal(7)), Some("already-live.hako"), HashMap::new()))
+        .compile_normal(normal_request(main_program("return 7"), Some("already-live.hako"), HashMap::new()))
         .unwrap()
         .module;
     let before = (source_file(&compiler), core_cursor(&compiler));
@@ -880,7 +882,7 @@ fn finishing_rejects_an_orphan_static_plan_without_committing() {
 fn canonical_finish_rejects_an_invalid_target_before_publication() {
     let mut compiler = MirCompiler::with_options(false);
     let mut module = compiler
-        .compile_normal(normal_request(program(literal(7)), Some("already-live.hako"), HashMap::new()))
+        .compile_normal(normal_request(main_program("return 7"), Some("already-live.hako"), HashMap::new()))
         .unwrap()
         .module;
     let before = (source_file(&compiler), core_cursor(&compiler));
@@ -894,4 +896,21 @@ fn canonical_finish_rejects_an_invalid_target_before_publication() {
     assert!(error.contains("9999"), "{error}");
     assert_eq!((source_file(&compiler), core_cursor(&compiler)), before);
     assert!(compiler.builder.current_module.is_none());
+}
+
+#[test]
+fn a_file_refuses_top_level_statements_and_accepts_declarations() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let compile = |source: &str| {
+        let ast = NyashParser::parse_from_string(source).expect("file source parses");
+        MirCompiler::with_options(false)
+            .compile_normal(normal_request(ast, Some("file.hako"), HashMap::new()))
+            .map(|_| ())
+    };
+    for source in ["print(1)", "static box Main { main() { return 0 } }\nprint(1)"] {
+        let error = compile(source).expect_err(source);
+        assert!(error.contains("[decl/top-level-statement]"), "{source}: {error}");
+    }
+    compile("enum Choice { A } static box Main { main() { return 0 } }")
+        .expect("a file of declarations is accepted");
 }

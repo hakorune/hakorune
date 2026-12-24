@@ -1,4 +1,4 @@
-use crate::ast::{ASTNode, BinaryOperator, Span, UnaryOperator};
+use crate::ast::{ASTNode, Span};
 use crate::mir::builder::PreparedNormalDefaultProgramRootV1;
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptRootBindingRebindAdmissionV1,
@@ -6,7 +6,6 @@ use crate::mir::resolved_semantics::{
     ScriptSyntaxViewV1, SourcePathSegmentV1, SourcePathV1, VerifiedScriptRootDemandEntryV1,
     VerifiedScriptRootDemandWindowV1,
 };
-use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use crate::parser::NyashParser;
 
 use crate::mir::test_support::ast::integer;
@@ -33,11 +32,6 @@ fn grouped_rebind_program(rhs: ASTNode, include_print: bool) -> ASTNode {
         statements,
         span: Span::unknown(),
     }
-}
-
-fn assert_selected_parity(source: &str, hint: &str) {
-    let program = NyashParser::parse_from_string(source).expect("assignment source");
-    assert_selected_program_parity(program, hint);
 }
 
 fn resolved_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
@@ -98,97 +92,4 @@ fn variable_and_grouped_assignments_seal_complete_rebinds() {
             ResolveScriptOutcomeV1::Complete(_)
         ));
     }
-}
-
-#[test]
-fn prior_local_variable_assignment_rebinds_the_script_ledger() {
-    assert_selected_parity(
-        "local x = 1\nx = 2\nprint(x)",
-        "script-binding-rebind-assignment.hako",
-    );
-}
-
-#[test]
-fn prior_local_variable_compound_assignment_rebinds_the_script_ledger() {
-    assert_selected_parity(
-        "local x = 1\nx += 2\nprint(x)",
-        "script-binding-rebind-compound.hako",
-    );
-}
-
-fn assert_selected_program_parity(program: ASTNode, hint: &str) {
-    crate::mir::test_support::assert_script_program_parity(program, hint);
-}
-
-#[test]
-fn prior_local_grouped_assignment_rebinds_the_script_ledger() {
-    // The grouped `(x = ...)` statement spelling was retired from the
-    // parser; build the admitted GroupedAssignmentExpr node directly.
-    let program = grouped_rebind_program(
-        ASTNode::UnaryOp {
-            operator: UnaryOperator::Minus,
-            operand: Box::new(ASTNode::BinaryOp {
-                operator: BinaryOperator::Add,
-                left: Box::new(variable("x")),
-                right: Box::new(integer(1)),
-                span: Span::unknown(),
-            }),
-            span: Span::unknown(),
-        },
-        true,
-    );
-    assert_selected_program_parity(program, "script-binding-rebind-grouped.hako");
-}
-
-#[test]
-fn failed_rebind_request_discards_its_ledger_before_fresh_reuse() {
-    let mut compiler = MirCompiler::with_options(false);
-    let error = compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string("local x = 1\nx = missing").expect("failing source"),
-                Some("script-binding-rebind-failure.hako"),
-                std::collections::HashMap::new(),
-            )
-            .expect("failing request"),
-        )
-        .expect_err("missing RHS must retain existing RootLower diagnostic");
-    assert!(error.contains("Undefined variable: missing"), "{error}");
-    compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string("local x = 1\nx = 2\nprint(x)")
-                    .expect("fresh source"),
-                Some("script-binding-rebind-reuse.hako"),
-                std::collections::HashMap::new(),
-            )
-            .expect("fresh request"),
-        )
-        .expect("fresh request must not reuse a failed ledger");
-}
-
-#[test]
-fn grouped_rebind_rhs_failure_discards_its_ledger_before_fresh_reuse() {
-    let mut compiler = MirCompiler::with_options(false);
-    let error = compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                grouped_rebind_program(variable("missing"), false),
-                Some("script-binding-rebind-grouped-failure.hako"),
-                std::collections::HashMap::new(),
-            )
-            .expect("failing request"),
-        )
-        .expect_err("missing grouped RHS must retain existing RootLower diagnostic");
-    assert!(error.contains("Undefined variable: missing"), "{error}");
-    compiler
-        .compile_normal(
-            NormalCompileRequestV1::for_mir_mode(
-                grouped_rebind_program(integer(2), true),
-                Some("script-binding-rebind-grouped-reuse.hako"),
-                std::collections::HashMap::new(),
-            )
-            .expect("fresh request"),
-        )
-        .expect("fresh grouped request must not reuse a failed ledger");
 }

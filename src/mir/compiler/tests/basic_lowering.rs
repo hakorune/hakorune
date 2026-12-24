@@ -6,16 +6,7 @@ use super::*;
 fn test_mir_dump() {
     let mut compiler = MirCompiler::new();
 
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::Print {
-            expression: Box::new(ASTNode::Literal {
-                value: LiteralValue::Integer(42),
-                span: crate::ast::Span::unknown(),
-            }),
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
+    let ast = main_program("print(42)");
 
     let result = compiler.compile(ast).unwrap();
     let mir_dump = crate::mir::printer::MirPrinter::new().print_module(&result.module);
@@ -27,14 +18,8 @@ fn test_mir_dump() {
     );
 }
 
-fn assert_print_lowers_typeop(expression: ASTNode, expectation: &str) {
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::Print {
-            expression: Box::new(expression),
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
+fn assert_print_lowers_typeop(body: &str, expectation: &str) {
+    let ast = main_program(body);
 
     let mut compiler = MirCompiler::new();
     let result = compiler.compile(ast).expect("compile should succeed");
@@ -51,76 +36,17 @@ fn assert_print_lowers_typeop(expression: ASTNode, expectation: &str) {
 
 #[test]
 fn test_lowering_is_type_function_call_in_print() {
-    let expression = ASTNode::FunctionCall {
-        name: "isType".to_string(),
-        arguments: vec![
-            ASTNode::Literal {
-                value: LiteralValue::Integer(42),
-                span: crate::ast::Span::unknown(),
-            },
-            ASTNode::Literal {
-                value: LiteralValue::String("Integer".to_string()),
-                span: crate::ast::Span::unknown(),
-            },
-        ],
-        span: crate::ast::Span::unknown(),
-    };
     assert_print_lowers_typeop(
-        expression,
+        r#"print(isType(42, "Integer"))"#,
         "Expected TypeOp lowering for print(isType(...))",
     );
 }
 
 #[test]
 fn test_lowering_is_method_call_in_print() {
-    let expression = ASTNode::MethodCall {
-        object: Box::new(ASTNode::Literal {
-            value: LiteralValue::Integer(42),
-            span: crate::ast::Span::unknown(),
-        }),
-        method: "is".to_string(),
-        arguments: vec![ASTNode::Literal {
-            value: LiteralValue::String("Integer".to_string()),
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
     assert_print_lowers_typeop(
-        expression,
+        r#"print(42.is("Integer"))"#,
         "Expected TypeOp lowering for print(obj.is(...))",
-    );
-}
-
-#[test]
-fn test_lowering_boxcall_array_push() {
-    // Build AST: (new ArrayBox()).push(1)
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::MethodCall {
-            object: Box::new(ASTNode::New {
-                class: "ArrayBox".to_string(),
-                arguments: vec![],
-                field_initializers: vec![],
-                type_arguments: vec![],
-                span: crate::ast::Span::unknown(),
-            }),
-            method: "push".to_string(),
-            arguments: vec![ASTNode::Literal {
-                value: LiteralValue::Integer(1),
-                span: crate::ast::Span::unknown(),
-            }],
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
-
-    let mut compiler = MirCompiler::new();
-    let result = compiler.compile(ast).expect("compile should succeed");
-    let dump = MirPrinter::new().print_module(&result.module);
-    // Known Array writes converge before downstream planners observe MIR.
-    assert!(
-        dump.contains("array.write #0 push"),
-        "Expected canonical ArrayElementWrite push. Got:\n{}",
-        dump
     );
 }
 

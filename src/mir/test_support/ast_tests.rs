@@ -154,3 +154,11 @@ pub(crate) fn new_box(class: &str, arguments: Vec<ASTNode>) -> ASTNode {
         span: Span::unknown(),
     }
 }
+
+/// A file holds declarations only, so a statement sample runs in `main`.
+pub(crate) fn main_program(body: &str) -> ASTNode {
+    crate::parser::NyashParser::parse_from_string(format!(
+        "static box Main {{ main() {{ {body} }} }}"
+    ))
+    .expect("main source")
+}

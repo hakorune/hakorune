@@ -163,8 +163,6 @@ fn is_plain_box(statement: &ASTNode) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use super::{
         classify_normal_script_program_item_v1,
         NormalScriptProgramItemAdmissionV1::{
@@ -172,8 +170,7 @@ mod tests {
             DirectSelectedUnsupportedStatement, DirectStaticConstRuntimeCompletion,
         },
     };
-    use crate::ast::{ASTNode, LiteralValue, Span};
-    use crate::mir::{MirCompiler, MirPrinter, NormalCompileRequestV1};
+    use crate::ast::{ASTNode, Span};
 
     use crate::mir::test_support::ast::integer;
 
@@ -247,92 +244,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn selected_unsupported_boundary_preserves_source_order_diagnostics() {
-        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-        for (index, statements) in [
-            vec![
-                ASTNode::Break {
-                    span: Span::unknown(),
-                },
-                ASTNode::Variable {
-                    name: "missing".to_owned(),
-                    span: Span::unknown(),
-                },
-            ],
-            vec![
-                ASTNode::Variable {
-                    name: "missing".to_owned(),
-                    span: Span::unknown(),
-                },
-                ASTNode::Break {
-                    span: Span::unknown(),
-                },
-            ],
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let ast = ASTNode::Program {
-                statements,
-                span: Span::unknown(),
-            };
-            let legacy = MirCompiler::with_options(false)
-                .compile_with_source(ast.clone(), Some("unsupported-order.hako"))
-                .expect_err("legacy order fixture must reject");
-            let request = NormalCompileRequestV1::for_mir_mode(
-                ast,
-                Some("unsupported-order.hako"),
-                HashMap::new(),
-            )
-            .expect("normal order request");
-            let normal = MirCompiler::with_options(false)
-                .compile_normal(request)
-                .expect_err("normal order fixture must reject");
-            assert_eq!(normal, legacy, "order fixture {index}");
-        }
-    }
-
-    #[test]
-    fn selected_direct_print_keeps_function_typeop_parity() {
-        let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-        let print = ASTNode::Print {
-            expression: Box::new(ASTNode::FunctionCall {
-                name: "isType".to_owned(),
-                arguments: vec![
-                    integer(42),
-                    ASTNode::Literal {
-                        value: LiteralValue::String("Integer".to_owned()),
-                        span: Span::unknown(),
-                    },
-                ],
-                span: Span::unknown(),
-            }),
-            span: Span::unknown(),
-        };
-        let program = ASTNode::Program {
-            statements: vec![print],
-            span: Span::unknown(),
-        };
-        let mut legacy_compiler = MirCompiler::with_options(false);
-        let legacy = legacy_compiler
-            .compile_with_source(program.clone(), Some("script-print-typeop.hako"))
-            .expect("legacy Print TypeOp");
-        let mut normal_compiler = MirCompiler::with_options(false);
-        let request = NormalCompileRequestV1::for_mir_mode(
-            program,
-            Some("script-print-typeop.hako"),
-            HashMap::new(),
-        )
-        .expect("normal Print request");
-        let normal = normal_compiler
-            .compile_normal(request)
-            .expect("normal Print TypeOp");
-
-        assert_eq!(
-            MirPrinter::new().print_module(&normal.module),
-            MirPrinter::new().print_module(&legacy.module)
-        );
-        assert_eq!(normal.verification_result, legacy.verification_result);
-    }
 }

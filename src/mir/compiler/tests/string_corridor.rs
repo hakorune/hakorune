@@ -4,18 +4,7 @@ use super::*;
 
 #[test]
 fn test_compile_attaches_string_corridor_fact_for_string_length() {
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::MethodCall {
-            object: Box::new(ASTNode::Literal {
-                value: LiteralValue::String("hello".to_string()),
-                span: crate::ast::Span::unknown(),
-            }),
-            method: "length".to_string(),
-            arguments: vec![],
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
+    let ast = main_program(r#""hello".length()"#);
 
     let mut compiler = MirCompiler::new();
     let result = compiler.compile(ast).expect("compile should succeed");
@@ -36,18 +25,7 @@ fn test_compile_attaches_string_corridor_fact_for_string_length() {
 
 #[test]
 fn test_compile_attaches_string_corridor_candidate_for_string_length() {
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::MethodCall {
-            object: Box::new(ASTNode::Literal {
-                value: LiteralValue::String("hello".to_string()),
-                span: crate::ast::Span::unknown(),
-            }),
-            method: "length".to_string(),
-            arguments: vec![],
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
+    let ast = main_program(r#""hello".length()"#);
 
     let mut compiler = MirCompiler::new();
     let result = compiler.compile(ast).expect("compile should succeed");

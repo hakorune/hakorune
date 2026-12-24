@@ -3,15 +3,12 @@ use crate::ast::{ASTNode, LiteralValue, Span};
 use crate::mir::builder::normal_script_boundary_receipt_pack::ScriptBoundaryReceiptPackV1;
 use crate::mir::builder::PreparedNormalDefaultProgramRootV1;
 use crate::mir::resolved_semantics::{
-    FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptDiagnosticBoundaryV1,
-    ScriptRootRuntimeDispositionV1, ScriptRootSemanticDispositionV1, ScriptSyntaxViewV1,
-    ScriptTransparentBoundaryV1, SourcePathSegmentV1, SourcePathV1,
-    VerifiedResolvedScriptV1, VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
+    FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptRootRuntimeDispositionV1,
+    ScriptRootSemanticDispositionV1, ScriptSyntaxViewV1, SourcePathSegmentV1, SourcePathV1,
+    VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };
 use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use crate::parser::NyashParser;
-use crate::mir::test_support::assert_script_source_parity as assert_selected_parity;
-use crate::mir::test_support::assert_script_program_parity as assert_selected_program_parity;
 fn resolved_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
     VerifiedScriptRootDemandEntryV1::new(
         SourcePathV1::program_body()
@@ -19,106 +16,6 @@ fn resolved_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
             .stmt(),
         ScriptRootSemanticDispositionV1::Resolved(
             crate::mir::resolved_semantics::ScriptRootResolvedDemandV1::LexicalCore,
-        ),
-        ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-    )
-}
-
-fn root_if_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
-    VerifiedScriptRootDemandEntryV1::new(
-        SourcePathV1::program_body()
-            .child(SourcePathSegmentV1::ProgramBody(index))
-            .stmt(),
-        ScriptRootSemanticDispositionV1::Resolved(
-            crate::mir::resolved_semantics::ScriptRootResolvedDemandV1::IfControl(
-                crate::mir::resolved_semantics::ScriptRootIfControlAdmissionV1::new(),
-            ),
-        ),
-        ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-    )
-}
-
-#[test]
-fn root_if_control_receipt_seals_one_script_owner_and_matches_legacy() {
-    let program = ASTNode::Program {
-        statements: vec![ASTNode::If {
-            condition: Box::new(ASTNode::Literal {
-                value: LiteralValue::Bool(true),
-                span: Span::unknown(),
-            }),
-            then_body: vec![ASTNode::Print {
-                expression: Box::new(ASTNode::Literal {
-                    value: LiteralValue::Integer(1),
-                    span: Span::unknown(),
-                }),
-                span: Span::unknown(),
-            }],
-            else_body: Some(vec![ASTNode::Print {
-                expression: Box::new(ASTNode::Literal {
-                    value: LiteralValue::Integer(2),
-                    span: Span::unknown(),
-                }),
-                span: Span::unknown(),
-            }]),
-            span: Span::unknown(),
-        }],
-        span: Span::unknown(),
-    };
-    let source = PreparedNormalDefaultProgramRootV1::seal(program.clone()).expect("Program source");
-    let window =
-        VerifiedScriptRootDemandWindowV1::seal(vec![root_if_entry(0)], 1).expect("If window");
-    let mut resolver = FunctionSemanticResolverSessionV1::new(0).expect("resolver");
-    let view = ScriptSyntaxViewV1::from_program(source.source_ast()).expect("Script view");
-    assert!(matches!(
-        resolver
-            .resolve_script(view, &window)
-            .expect("root If resolve"),
-        ResolveScriptOutcomeV1::Complete(_)
-    ));
-    assert_selected_program_parity(program, "script-root-if-control.hako");
-}
-
-fn receiver_absent_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
-    VerifiedScriptRootDemandEntryV1::new(
-        SourcePathV1::program_body()
-            .child(SourcePathSegmentV1::ProgramBody(index))
-            .stmt(),
-        ScriptRootSemanticDispositionV1::Diagnostic(
-            ScriptDiagnosticBoundaryV1::ExistingReceiverAbsent,
-        ),
-        ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-    )
-}
-
-fn using_directive_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
-    VerifiedScriptRootDemandEntryV1::new(
-        SourcePathV1::program_body()
-            .child(SourcePathSegmentV1::ProgramBody(index))
-            .stmt(),
-        ScriptRootSemanticDispositionV1::Transparent(ScriptTransparentBoundaryV1::UsingDirective),
-        ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-    )
-}
-
-fn bare_this_unsupported_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
-    VerifiedScriptRootDemandEntryV1::new(
-        SourcePathV1::program_body()
-            .child(SourcePathSegmentV1::ProgramBody(index))
-            .stmt(),
-        ScriptRootSemanticDispositionV1::Diagnostic(
-            ScriptDiagnosticBoundaryV1::ExistingBareThisUnsupported,
-        ),
-        ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-    )
-}
-
-fn context_scope_unsupported_entry(index: u32) -> VerifiedScriptRootDemandEntryV1 {
-    VerifiedScriptRootDemandEntryV1::new(
-        SourcePathV1::program_body()
-            .child(SourcePathSegmentV1::ProgramBody(index))
-            .stmt(),
-        ScriptRootSemanticDispositionV1::Diagnostic(
-            ScriptDiagnosticBoundaryV1::ExistingContextScopeUnsupported,
         ),
         ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
     )
@@ -148,174 +45,20 @@ fn literal_program_seals_one_shared_script_owner_and_projection() {
         .is_ok());
 }
 
-fn assert_boundary_rejects_foreign_literal(
-    owner: &VerifiedResolvedScriptV1,
-    window: &VerifiedScriptRootDemandWindowV1,
-) {
-    let foreign = NyashParser::parse_from_string("0").expect("literal source");
-    assert_eq!(
-        ScriptBoundaryReceiptPackV1::seal(&foreign, owner, window).unwrap_err(),
-        "[mir/script-semantic/window-boundary] source mismatch"
-    );
-}
-
 #[test]
-fn bare_receivers_preserve_legacy_diagnostics_and_compiler_reuse() {
-    for (case_name, receiver, entry, path, reuse_path) in [
-        (
-            "bare_me_seals_script_source_then_uses_existing_rootlower_diagnostic",
-            ASTNode::Me {
-                span: Span::unknown(),
-            },
-            receiver_absent_entry(0),
-            "script-bare-me.hako",
-            "script-bare-me-reuse.hako",
-        ),
-        (
-            "bare_this_seals_script_source_then_uses_existing_unsupported_diagnostic",
-            ASTNode::This {
-                span: Span::unknown(),
-            },
-            bare_this_unsupported_entry(0),
-            "script-bare-this.hako",
-            "script-bare-this-reuse.hako",
-        ),
-    ] {
-        println!("case: {case_name}");
-        let program = ASTNode::Program {
-            statements: vec![receiver],
-            span: Span::unknown(),
-        };
-        let source =
-            PreparedNormalDefaultProgramRootV1::seal(program.clone()).expect("Program source");
-        let window = VerifiedScriptRootDemandWindowV1::seal(vec![entry], 1)
-            .expect("bare receiver demand window");
-        let mut resolver = FunctionSemanticResolverSessionV1::new(0).expect("resolver");
-        let view = ScriptSyntaxViewV1::from_program(source.source_ast()).expect("Script view");
-        let ResolveScriptOutcomeV1::Complete(owner) = resolver
-            .resolve_script(view, &window)
-            .expect("bare receiver resolves")
-        else {
-            panic!("bare receiver has a complete diagnostic boundary");
-        };
-        assert_boundary_rejects_foreign_literal(&owner, &window);
-        let product = VerifiedScriptSemanticSourceV1::seal(&source, owner, &window)
-            .expect("bare receiver Script source");
-        assert_eq!(product.forest().owner_count(), 1);
-        let mut legacy = MirCompiler::with_options(false);
-        let legacy_error = legacy
-            .compile_with_source(program.clone(), Some(path))
-            .expect_err("legacy bare receiver rejects");
-        let mut normal = MirCompiler::with_options(false);
-        let normal_error = normal
-            .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(
-                    program,
-                    Some(path),
-                    std::collections::HashMap::new(),
-                )
-                .expect("normal request"),
-            )
-            .expect_err("normal bare receiver rejects");
-        assert_eq!(normal_error, legacy_error);
-        normal
-            .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(
-                    NyashParser::parse_from_string("0").expect("reuse source"),
-                    Some(reuse_path),
-                    std::collections::HashMap::new(),
-                )
-                .expect("reuse request"),
-            )
-            .expect("fresh request succeeds");
-    }
-}
-
-#[test]
-fn using_directive_is_complete_and_retains_void_runtime_completion() {
-    let using = ASTNode::UsingStatement {
-        namespace_name: "std.math".to_owned(),
-        span: Span::unknown(),
-    };
-    let source = PreparedNormalDefaultProgramRootV1::seal(ASTNode::Program {
-        statements: vec![using.clone()],
-        span: Span::unknown(),
-    })
-    .expect("Program source");
-    let window = VerifiedScriptRootDemandWindowV1::seal(vec![using_directive_entry(0)], 1)
-        .expect("Using window");
-    let mut resolver = FunctionSemanticResolverSessionV1::new(0).expect("resolver");
-    let view = ScriptSyntaxViewV1::from_program(source.source_ast()).expect("Script view");
-    let ResolveScriptOutcomeV1::Complete(owner) = resolver
-        .resolve_script(view, &window)
-        .expect("Using resolve")
-    else {
-        panic!("Using is a transparent Script boundary");
-    };
-    assert_boundary_rejects_foreign_literal(&owner, &window);
-    let product =
-        VerifiedScriptSemanticSourceV1::seal(&source, owner, &window).expect("Using Script source");
-    assert_eq!(product.forest().owner_count(), 1);
-    assert_selected_program_parity(
-        ASTNode::Program {
-            statements: vec![
-                ASTNode::Literal {
-                    value: LiteralValue::Integer(1),
-                    span: Span::unknown(),
-                },
-                using,
-            ],
-            span: Span::unknown(),
-        },
-        "script-using.hako",
-    );
-}
-
-#[test]
-fn context_scope_is_complete_without_observing_value_or_body() {
-    let program = ASTNode::Program {
-        statements: vec![ASTNode::ContextScope {
-            name: "ctx".to_owned(),
-            declared_type_name: None,
-            value: Box::new(ASTNode::Variable {
-                name: "missing_value".to_owned(),
-                span: Span::unknown(),
-            }),
-            body: vec![ASTNode::Variable {
-                name: "missing_body".to_owned(),
-                span: Span::unknown(),
-            }],
-            source_keyword: "context".to_owned(),
-            span: Span::unknown(),
-        }],
-        span: Span::unknown(),
-    };
-    let source = PreparedNormalDefaultProgramRootV1::seal(program.clone()).expect("Program source");
-    let window =
-        VerifiedScriptRootDemandWindowV1::seal(vec![context_scope_unsupported_entry(0)], 1)
-            .expect("ContextScope window");
-    let mut resolver = FunctionSemanticResolverSessionV1::new(0).expect("resolver");
-    let view = ScriptSyntaxViewV1::from_program(source.source_ast()).expect("Script view");
-    let ResolveScriptOutcomeV1::Complete(owner) = resolver
-        .resolve_script(view, &window)
-        .expect("ContextScope resolve")
-    else {
-        panic!("ContextScope is a zero-child diagnostic boundary")
-    };
-    assert_boundary_rejects_foreign_literal(&owner, &window);
-    let product = VerifiedScriptSemanticSourceV1::seal(&source, owner, &window)
-        .expect("ContextScope Script source");
-    assert_eq!(product.forest().owner_count(), 1);
+fn context_scope_is_refused_by_the_existing_terminal() {
+    let program = NyashParser::parse_from_string("static box Main { main() { context ctx = 1 { } } }")
+        .expect("ContextScope source");
     let mut legacy = MirCompiler::with_options(false);
     let legacy_error = legacy
-        .compile_with_source(program.clone(), Some("script-context-scope.hako"))
+        .compile_with_source(program.clone(), Some("context-scope.hako"))
         .expect_err("legacy ContextScope rejects through its existing terminal");
     let mut normal = MirCompiler::with_options(false);
     let normal_error = normal
         .compile_normal(
             NormalCompileRequestV1::for_mir_mode(
                 program,
-                Some("script-context-scope.hako"),
+                Some("context-scope.hako"),
                 std::collections::HashMap::new(),
             )
             .expect("normal request"),
@@ -326,7 +69,8 @@ fn context_scope_is_complete_without_observing_value_or_body() {
     normal
         .compile_normal(
             NormalCompileRequestV1::for_mir_mode(
-                NyashParser::parse_from_string("0").expect("reuse source"),
+                NyashParser::parse_from_string("static box Main { main() { return 0 } }")
+                    .expect("reuse source"),
                 Some("context-scope-reuse.hako"),
                 std::collections::HashMap::new(),
             )

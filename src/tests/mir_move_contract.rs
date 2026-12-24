@@ -31,10 +31,12 @@ mod tests {
     fn moved_same_method_call_args_is_fail_fast_in_strict_planner_required() {
         with_strict_planner_required_env(true, || {
             let code = r#"
-            local s = "abc"
-            local x = 1
-            s.substring(x, x)
-            return 0
+            static box Main { main() {
+                local s = "abc"
+                local x = 1
+                s.substring(x, x)
+                return 0
+            } }
             "#;
             let err = compile_error(code);
             assert!(
@@ -49,10 +51,12 @@ mod tests {
     fn moved_same_call_args_keeps_release_mode_behavior() {
         with_strict_planner_required_env(false, || {
             let code = r#"
-            local s = "abc"
-            local x = 1
-            s.substring(x, x)
-            return 0
+            static box Main { main() {
+                local s = "abc"
+                local x = 1
+                s.substring(x, x)
+                return 0
+            } }
             "#;
             compile_ok(code);
         });

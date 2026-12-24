@@ -5,16 +5,7 @@ use super::*;
 #[test]
 fn test_lowering_await_expression() {
     // Build AST: await 1  (semantic is nonsensical but should emit Await)
-    let ast = ASTNode::Program {
-        statements: vec![ASTNode::AwaitExpression {
-            expression: Box::new(ASTNode::Literal {
-                value: LiteralValue::Integer(1),
-                span: crate::ast::Span::unknown(),
-            }),
-            span: crate::ast::Span::unknown(),
-        }],
-        span: crate::ast::Span::unknown(),
-    };
+    let ast = main_program("await 1");
     let mut compiler = MirCompiler::new();
     let result = compiler.compile(ast).expect("compile should succeed");
     let dump = MirPrinter::new().print_module(&result.module);

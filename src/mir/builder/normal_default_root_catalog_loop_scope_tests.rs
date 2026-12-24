@@ -45,7 +45,9 @@ fn compatibility_loop_uses_legacy_child_terminal_without_callable_scope() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let rejected = session()
         .complete_normal_default_program_root_catalog_lifecycle(
-            compatibility_root("local i = 0 loop(i < 1) { i = i + 1 } return i"),
+            compatibility_root(
+                "static box Main { main() { local i = 0 loop(i < 1) { i = i + 1 } return i } }",
+            ),
             CallableMainMaterializationPolicyV1::Omitted,
             NormalRuntimeInputSnapshotV1::empty(),
         )
