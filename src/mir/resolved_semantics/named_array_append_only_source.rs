@@ -320,8 +320,8 @@ impl NamedArrayAppendOnlySourceV1 {
             match issued {
                 Ok(issued) => loans.extend(issued),
                 // A group without Array elements keeps its own routes.
-                Err(issue) => if let Some(refusal) = array_literal::element_refusal(
-                    ledger, body_shape, ordinary, brands, &group, &issue) {
+                Err(issue) => if let Some(refusal) =
+                    array_literal::element_refusal(ledger, &group, &issue) {
                     return Err(refusal);
                 },
             }
@@ -823,15 +823,27 @@ impl NamedArrayAppendOnlySourceV1 {
             } else if appends.iter().any(|append| append.index.is_some()) {
                 Some(ArrayElementRefusalV1::IndexedWrite)
             } else {
-                // Only a read whose value is dropped: the slot read hands out
-                // no child, so nothing can observe or keep it.
-                reads.iter().any(|read| !body_shape.is_some_and(|shape| shape.statements().iter().any(|statement|
-                    matches!(statement, crate::mir::resolved_semantics::BodyStatementShapeV1::SequenceItem { site }
-                        if site.node() == read.source.site().node()))))
-                    .then_some(ArrayElementRefusalV1::ElementRead)
+                None
             };
             if let Some(refused) = refused {
                 return Err(E::Element(refused));
+            }
+            // A dropped read hands out no child, so nothing can observe or
+            // keep it. A displayed one keeps the display's own refusal.
+            let statements = || body_shape.into_iter().flat_map(|shape| shape.statements());
+            for read in &reads {
+                use crate::mir::resolved_semantics::BodyStatementShapeV1 as Statement;
+                let node = read.source.site().node();
+                if statements().any(|statement| matches!(statement,
+                    Statement::SequenceItem { site } if site.node() == node)) {
+                    continue;
+                }
+                return Err(if statements().any(|statement| matches!(statement,
+                    Statement::Print { site, .. } if node.segments().starts_with(site.node().segments()))) {
+                    E::UnsupportedUse
+                } else {
+                    E::Element(ArrayElementRefusalV1::ElementRead)
+                });
             }
         }
         if required_read.is_some_and(|read| !reads.iter().any(|row| row.call() == read.site())) {

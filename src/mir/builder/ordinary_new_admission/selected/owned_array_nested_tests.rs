@@ -139,13 +139,9 @@ fn array_element_uses_of_a_later_round_are_refused_by_name() {
         ("local a = [[1]] a.push(2)", "mixed-kinds"),
         ("local a = [1] a.push([2])", "mixed-kinds"),
         ("local a = [[1]] a.push(a)", "self-append"),
-        ("local b = [1] local a = [b]", "named-array"),
-        ("local b = [1] local a = [[2]] a.push(b)", "named-array"),
         ("local a = [[1]] local c = a.get(0)", "element-read-unbuilt"),
-        ("local a = [[1]] print(a.get(0))", "element-read-unbuilt"),
+        ("local a = [[1]] a.get(0).get(0)", "element-read-unbuilt"),
         ("local a = [[1]] a.set(0, [2])", "indexed-write-unbuilt"),
-        ("local x = 1 local a = [[x]]", "child-element-not-constant"),
-        ("local a = [[1]] print(a)", "holder-use"),
     ] {
         let issue = compile(body).err().unwrap_or_else(|| panic!("accepted: {body}"));
         assert!(issue.contains(&format!("[array-element/{name}]")), "{body}: {issue}");

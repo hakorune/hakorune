@@ -28,7 +28,8 @@ impl ArrayLiteralV1 {
         matches!(self.elements.first(), Some(ArrayLiteralElementV1::Array(_)))
     }
 
-    /// `None` when `site` is not an Array literal.
+    /// `None` when `site` is not a fresh literal of constants and such
+    /// literals; anything else keeps its own route.
     pub(super) fn prove(
         ledger: &OwnerSourceReadsV1<'_>,
         site: &SourceExprSiteV1,
@@ -46,7 +47,7 @@ impl ArrayLiteralV1 {
                         literal @ (Literal::Integer(_) | Literal::Bool(_) | Literal::Float(_)
                         | Literal::Null | Literal::String(_)),
                     ) => ArrayLiteralElementV1::Constant(literal.clone()),
-                    _ => return Err(ArrayElementRefusalV1::ChildElementNotConstant),
+                    _ => return Ok(None),
                 },
             });
         }
@@ -63,10 +64,8 @@ impl ArrayLiteralV1 {
 pub(crate) enum ArrayElementRefusalV1 {
     MixedKinds,
     SelfAppend,
-    NamedArray,
     ElementRead,
     IndexedWrite,
-    ChildElementNotConstant,
 }
 
 impl ArrayElementRefusalV1 {
@@ -74,64 +73,35 @@ impl ArrayElementRefusalV1 {
         match self {
             Self::MixedKinds => "mixed-kinds",
             Self::SelfAppend => "self-append",
-            Self::NamedArray => "named-array",
             Self::ElementRead => "element-read-unbuilt",
             Self::IndexedWrite => "indexed-write-unbuilt",
-            Self::ChildElementNotConstant => "child-element-not-constant",
         }
     }
 }
 
-/// The named refusal of a group whose uses could not be issued, only when an
-/// Array is one of its element values. Other groups keep their own routes.
+/// The named refusal of a group whose uses could not be issued: a holder put
+/// into itself, or an Array element use this round refuses. Every other group
+/// keeps its own route.
 pub(super) fn element_refusal(
     ledger: &OwnerSourceReadsV1<'_>,
-    shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
-    ordinary: &ParserOrdinaryBoxSourceCoverageV1,
-    brands: &VerifiedBrandProgramDeclarationCatalogV1,
     group: &[(NamedArrayConstructionSourceV1, BTreeSet<SourceExprSiteV1>, BTreeSet<SourceExprSiteV1>)],
     issue: &NamedArrayAppendOnlySourceIssueV1,
 ) -> Option<String> {
     use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
-    let used = |receiver: &SourceExprSiteV1| group.iter().any(|(_, uses, _)| uses.contains(receiver));
-    let values = group.iter()
-        .flat_map(|(construction, ..)| construction.literal_elements().into_iter().flatten())
-        .chain(ledger.method_calls()
-            .filter(|(_, call)| used(call.receiver_site()))
-            .flat_map(|(_, call)| call.arguments().iter().map(|argument| argument.site())))
-        .chain(shape.assignment_sources().iter()
-            .filter(|row| matches!(ledger.assignment_target(row.target_site()),
-                Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::IndexWrite { receiver }) if used(receiver)))
-            .map(|row| row.value_site()));
-    let (mut literal, mut named, mut own) = (false, false, false);
-    for value in values {
-        if ledger.array_literal_source(value).is_some() {
-            literal = true;
-            continue;
-        }
-        let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(value) else { continue };
-        let Some(origins) = ledger.lexical_read_origins_v1(value, binding) else { continue };
-        let Some(origin) = SourceValueOriginV1::single_expression_v1(&origins) else { continue };
-        if group.iter().any(|(construction, ..)| construction.construction() == origin) {
-            own = true;
-        } else if ledger.initializer_relations()
-            .filter(|row| row.initializer_site() == Some(origin))
-            .any(|row| NamedArrayConstructionSourceV1::issue_allocation_v1(
-                ledger, row.binding(), ordinary, brands).is_ok())
-        {
-            named = true;
-        }
-    }
-    let refusal = if own {
-        ArrayElementRefusalV1::SelfAppend
-    } else if named {
-        ArrayElementRefusalV1::NamedArray
-    } else if !literal {
-        return None;
-    } else if let NamedArrayAppendOnlySourceIssueV1::Element(refusal) = issue {
-        *refusal
-    } else {
-        return Some(format!("[freeze:contract][array-element/holder-use]: {issue:?}"));
+    let own = group.iter()
+        .flat_map(|(_, uses, _)| ledger.method_calls()
+            .filter(|(_, call)| uses.contains(call.receiver_site())))
+        .flat_map(|(_, call)| call.arguments().iter().map(|argument| argument.site()))
+        .any(|value| {
+            let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(value) else { return false };
+            let Some(origins) = ledger.lexical_read_origins_v1(value, binding) else { return false };
+            SourceValueOriginV1::single_expression_v1(&origins).is_some_and(|origin|
+                group.iter().any(|(construction, ..)| construction.construction() == origin))
+        });
+    let refusal = match issue {
+        _ if own => ArrayElementRefusalV1::SelfAppend,
+        NamedArrayAppendOnlySourceIssueV1::Element(refusal) => *refusal,
+        _ => return None,
     };
     Some(format!("[freeze:contract][array-element/{}]", refusal.name()))
 }
