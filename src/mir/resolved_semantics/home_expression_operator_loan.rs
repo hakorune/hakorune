@@ -31,6 +31,8 @@ pub(super) enum CheckedExpressionOperationProofV1 {
     },
     /// Two direct live Home reads compare by object identity (left, right).
     ObjectIdentity { left: usize, right: usize },
+    /// Two source-fixed classes that never compare equal (types.md 4.3).
+    DistinctKinds { left: usize, right: usize },
     /// A direct live Home or stored-null read equals the original null literal.
     DirectNull { reference: usize, null: usize },
 }
@@ -82,6 +84,7 @@ impl CheckedExpressionOperationLoanV1 {
             }
             CheckedExpressionOperationProofV1::NullableAliasNull { .. }
             | CheckedExpressionOperationProofV1::ObjectIdentity { .. }
+            | CheckedExpressionOperationProofV1::DistinctKinds { .. }
             | CheckedExpressionOperationProofV1::DirectNull { .. } => Some(ResultKind::TrivialBool),
             CheckedExpressionOperationProofV1::NullableNull { .. }
             | CheckedExpressionOperationProofV1::NullableFieldNull { .. } => None,
@@ -120,6 +123,17 @@ impl CheckedExpressionOperationLoanV1 {
             && matches!(row.source(), ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(_))));
         (matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual)
             && local(left, binary.lhs()) && local(right, binary.rhs()))
+            .then_some([left, right])
+    }
+    /// The operands of a comparison whose answer the classes alone fix.
+    pub(crate) fn distinct_kinds_v1(&self) -> Option<[usize; 2]> {
+        let CheckedExpressionOperationProofV1::DistinctKinds { left, right } = self.proof else {
+            return None;
+        };
+        let binary = self.plan.nodes().get(self.node)?.binary()?;
+        (matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual)
+            && self.plan.nodes().get(left)?.site() == binary.lhs()
+            && self.plan.nodes().get(right)?.site() == binary.rhs())
             .then_some([left, right])
     }
     /// The read and the original null literal of a direct null equality.
