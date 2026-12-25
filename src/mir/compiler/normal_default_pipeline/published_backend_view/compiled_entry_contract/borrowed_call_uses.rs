@@ -64,6 +64,8 @@ struct FunctionUses {
     /// They do not establish the legacy numeric dominance cone.
     loop_compares: BTreeMap<Coordinate, MirInstruction>,
     carrier_materializations: BTreeMap<Coordinate, MirInstruction>,
+    /// Formals this function acquires a new owner from.
+    acquired: BTreeSet<BindingRefV1>,
     borrowed_integer_reads: BTreeMap<Coordinate, (ValueId, Option<(Coordinate, usize)>)>,
     mul_expected: BTreeMap<(Coordinate, usize), mul::MulOperandUse>,
     /// Dominated `+` operand admissions per formal under the same source
@@ -135,9 +137,18 @@ struct ViewScan {
     nonnull_successors: BTreeMap<BindingRefV1, Vec<BasicBlockId>>,
 }
 
+/// One completed actual, seen from the callee formal it arrives at.
+enum Arrival {
+    Verifiable,
+    Forwarded(BindingRefV1),
+    /// A carrier whose kind is known only at run time.
+    Carrier,
+}
+
 #[derive(Default)]
 pub(super) struct BorrowedCallUses {
     functions: BTreeMap<String, FunctionUses>,
+    arrivals: Vec<(BindingRefV1, Arrival)>,
 }
 
 impl FunctionUses {

@@ -1,17 +1,59 @@
 //! Final closure stage: per-function module scan, published corroboration,
 //! coverage counts, and the sealed object-view map. Admission and operand
 //! classification stay with the parent; this child only finishes.
+//! What an input proof may claim for one entry formal is closed here too: the
+//! set the callers reach and the set every incoming edge can verify differ.
 use super::*;
 
 impl BorrowedCallUses {
+    /// A formal reached by a carrier is open, and so is every formal it
+    /// forwards to; a sibling argument is not. An entry that publishes the
+    /// Integer view checks each caller, so nothing opens it.
+    fn open_formals_v1(&self) -> BTreeSet<BindingRefV1> {
+        let checked: BTreeSet<_> = self.functions.values()
+            .flat_map(|state| state.roots.iter().filter(|(value, _)|
+                state.domains.get(value).is_some_and(BorrowedFormalDomainV1::signed_only)))
+            .map(|(_, formal)| *formal).collect();
+        let mut forwards = BTreeMap::<_, Vec<_>>::new();
+        let mut pending = Vec::new();
+        for (formal, arrival) in &self.arrivals {
+            match arrival {
+                Arrival::Carrier => pending.push(*formal),
+                Arrival::Forwarded(source) => forwards.entry(*source).or_default().push(*formal),
+                Arrival::Verifiable => {}
+            }
+        }
+        let mut open = BTreeSet::new();
+        while let Some(formal) = pending.pop() {
+            if !checked.contains(&formal) && open.insert(formal) {
+                pending.extend(forwards.get(&formal).into_iter().flatten().copied());
+            }
+        }
+        open
+    }
+
+    /// Borrowing, forwarding and returning an owned result need no proof; an
+    /// acquisition that creates an owner does, and an open formal has none.
+    pub(super) fn close_entry_proofs_v1(&mut self) -> Result<(), String> {
+        let open = self.open_formals_v1();
+        for (name, state) in &self.functions {
+            if state.acquired.iter().any(|formal| open.contains(formal)) {
+                return Err(format!("{} function={name} scan=incoming",
+                    fault("borrowed-use/carrier-materialization")));
+            }
+        }
+        Ok(())
+    }
+
     /// Closes every recorded function and returns each callee's sealed
     /// formal object views as `function index -> param value -> canonical
     /// object` — the sealed view, not the physical row, is the authority.
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn finish(
-        self,
+        mut self,
         program: &PublishedLifecyclePhysicalProgramV1<'_>,
         module: &crate::mir::MirModule,
     ) -> Result<BTreeMap<u32, ClosedBorrowedEntryV1>, String> {
+        self.close_entry_proofs_v1()?;
         let mut object_views = BTreeMap::new();
         for (name, mut state) in self.functions {
             state.completed_object_views_v1(module)?;

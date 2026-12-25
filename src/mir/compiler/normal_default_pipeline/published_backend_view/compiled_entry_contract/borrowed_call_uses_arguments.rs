@@ -258,6 +258,7 @@ impl BorrowedCallUses {
             {
                 return Err(fault("borrowed-use/carrier-materialization"));
             }
+            state.acquired.insert(formal);
             Ok(())
         })?;
         source.with_finished_tagged_read_operands_v1(owner, function, |formal, value, side, coordinate, checks_text| {
@@ -330,6 +331,17 @@ impl BorrowedCallUses {
 }
 
 impl BorrowedCallUses {
+    pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::borrowed_call_incoming) fn arrivals(
+        &mut self, actuals: &[PreparedBorrowedFormalActualV1], operands: &BTreeMap<u32, crate::mir::instruction::StringInvokeOperand>,
+    ) {
+        self.arrivals.extend(actuals.iter().map(|actual| (actual.formal, match &actual.source {
+            BorrowedFormalActualSourceV1::Forwarded { formal, .. } => Arrival::Forwarded(*formal),
+            BorrowedFormalActualSourceV1::Expression(_) if matches!(operands.get(&actual.ordinal), Some(crate::mir::instruction::StringInvokeOperand::DynamicCarrier(_))) =>
+                Arrival::Carrier,
+            _ => Arrival::Verifiable,
+        })));
+    }
+
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::borrowed_call_incoming) fn computed_call(
         &mut self, caller: &MirFunction, coordinate: Coordinate,
         actuals: &[PreparedBorrowedFormalActualV1], operands: &BTreeMap<u32, crate::mir::instruction::StringInvokeOperand>,

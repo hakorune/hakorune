@@ -49,6 +49,7 @@ pub(super) fn fixture() -> (FunctionUses, MirFunction, MirInstruction) {
     let coordinate = (BasicBlockId(0), copies.len());
     let mut uses = BorrowedCallUses {
         functions: [(function.signature.name.clone(), state)].into(),
+        ..Default::default()
     };
     let actuals = ledger.borrowed_call_actuals_v1(&row).unwrap().unwrap();
     let [forwarded] = actuals else {

@@ -313,6 +313,7 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 }
             }
             uses.computed_call(caller, (block, index), actuals, &computed_operands)?;
+            uses.arrivals(actuals, &computed_operands);
             if witnessed.insert(coordinate, BorrowedCallIncomingV1 { actuals, computed_operands }).is_some() {
                 return Err(fault("borrowed-incoming/coordinate-mismatch"));
             }
