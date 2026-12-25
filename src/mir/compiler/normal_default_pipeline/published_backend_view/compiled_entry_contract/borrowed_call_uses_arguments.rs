@@ -55,6 +55,9 @@ impl BorrowedCallUses {
                     return Err(fault("borrowed-use/conflicting-domain"));
                 }
             }
+            if let Some(set) = entry.formal_input_set_v1(*ordinal, *formal)? {
+                state.input_sets.insert(*value, set);
+            }
             if function
                 .params
                 .iter()
@@ -340,6 +343,9 @@ impl BorrowedCallUses {
                 Arrival::Carrier,
             _ => Arrival::Verifiable,
         })));
+        self.computed_targets.extend(actuals.iter().filter(|actual| matches!(operands.get(&actual.ordinal),
+            Some(crate::mir::instruction::StringInvokeOperand::NormalInteger(_)
+                | crate::mir::instruction::StringInvokeOperand::OwnedString(_)))).map(|actual| actual.formal));
     }
 
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::borrowed_call_incoming) fn computed_call(

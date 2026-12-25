@@ -66,6 +66,8 @@ struct FunctionUses {
     carrier_materializations: BTreeMap<Coordinate, MirInstruction>,
     /// Formals this function acquires a new owner from.
     acquired: BTreeSet<BindingRefV1>,
+    /// The set each entry value's callers reach; it grants no physical view.
+    input_sets: BTreeMap<ValueId, BorrowedFormalDomainV1>,
     borrowed_integer_reads: BTreeMap<Coordinate, (ValueId, Option<(Coordinate, usize)>)>,
     mul_expected: BTreeMap<(Coordinate, usize), mul::MulOperandUse>,
     /// Dominated `+` operand admissions per formal under the same source
@@ -149,6 +151,8 @@ enum Arrival {
 pub(super) struct BorrowedCallUses {
     functions: BTreeMap<String, FunctionUses>,
     arrivals: Vec<(BindingRefV1, Arrival)>,
+    /// Formals a computed actual arrives at, which must publish what they admit.
+    computed_targets: BTreeSet<BindingRefV1>,
 }
 
 impl FunctionUses {

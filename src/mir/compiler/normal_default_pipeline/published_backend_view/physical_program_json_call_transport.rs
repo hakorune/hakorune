@@ -154,21 +154,29 @@ pub(super) fn encode_parameters(
                                     }
                                     row["object_nonnull_view"] = json!(true);
                                 } else if input.entry().has_finite_borrowed_input_v1(ordinal) {
-                                    use crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1 as Alternative;
-                                    let mut alternatives = domain.finite_alternatives_v1()
-                                        .ok_or_else(|| fault("borrowed-carrier-source-missing"))?.iter().map(|alternative| match alternative {
-                                            Alternative::Null => Ok((0, "null")), Alternative::SignedI64 => Ok((1, "i64")),
-                                            Alternative::Bool => Ok((2, "bool")), Alternative::Text => Ok((4, "text")),
-                                            _ => Err(fault("borrowed-carrier-source-missing")),
-                                        }).collect::<Result<Vec<_>, _>>()?;
-                                    alternatives.sort_unstable_by_key(|(tag, _)| *tag);
-                                    row["finite_domain"] = json!(alternatives.into_iter().map(|(_, name)| name).collect::<Vec<_>>());
+                                    row["finite_domain"] = encode_finite_domain_v1(domain)?;
                                 }
+                            } else if let Some(pair) = input.entry().borrowed_pair_proof_v1(ordinal, param.0) {
+                                row["finite_domain"] = encode_finite_domain_v1(pair)?;
                             }
                         }
                         Ok(row)
                     })
                     .collect::<Result<Vec<_>, String>>()
+}
+
+fn encode_finite_domain_v1(
+    domain: &crate::mir::normal_callable_semantic_package::BorrowedFormalDomainV1,
+) -> Result<Value, String> {
+    use crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1 as Alternative;
+    let mut alternatives = domain.finite_alternatives_v1()
+        .ok_or_else(|| fault("borrowed-carrier-source-missing"))?.iter().map(|alternative| match alternative {
+            Alternative::Null => Ok((0, "null")), Alternative::SignedI64 => Ok((1, "i64")),
+            Alternative::Bool => Ok((2, "bool")), Alternative::Text => Ok((4, "text")),
+            _ => Err(fault("borrowed-carrier-source-missing")),
+        }).collect::<Result<Vec<_>, _>>()?;
+    alternatives.sort_unstable_by_key(|(tag, _)| *tag);
+    Ok(json!(alternatives.into_iter().map(|(_, name)| name).collect::<Vec<_>>()))
 }
 
 pub(super) fn encode_ordinary_call(
@@ -263,6 +271,7 @@ pub(super) fn encode_ordinary_call(
                 let parameter = callee.params().get(index + offset).ok_or_else(|| fault("borrowed-expression/formal-missing"))?;
                 let input = abi_input.ok_or_else(|| fault("borrowed-carrier-activation-missing"))?;
                 let domain = input.entry().borrowed_formal_domain_v1(*target, parameter.0)
+                    .or_else(|| input.entry().borrowed_pair_proof_v1(*target, parameter.0))
                     .filter(|domain| domain.ordinal() as usize == index)
                     .ok_or_else(|| fault("borrowed-expression/finite-domain-transport-unconnected"))?;
                 return match operand {
