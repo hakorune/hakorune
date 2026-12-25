@@ -134,9 +134,10 @@ fn project_expression_subtree_nodes_v1(
             }
             // Their source operation/tail obligations are not closed by merely
             // lending a class to an enclosing operator.
-            // `not` of a Dynamic value reads its truth; a condition admits it.
+            // `not` reads its operand's truth; a condition admits it.
             ExpressionNodeSourceV1::Unary(_) if plan.not_operand_node_v1(index).is_some_and(|operand|
-                nodes[operand] == Class::Value(ExpressionValueClassV1::Dynamic)) =>
+                matches!(nodes[operand], Class::Value(ExpressionValueClassV1::Bool
+                    | ExpressionValueClassV1::I64 | ExpressionValueClassV1::Dynamic))) =>
                 Class::Value(ExpressionValueClassV1::Bool),
             ExpressionNodeSourceV1::Unary(_) => {
                 let operand = plan.copy_operand_node_v1(index)?;

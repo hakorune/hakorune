@@ -37,18 +37,14 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(in crate::mir::resolved_semantics) text_constant: bool,
 }
 impl CheckedExpressionEvaluationV1 {
-    /// A tagged value has its truth at run time; an `if` also tests an
-    /// Integer for being non-zero.
+    /// A Bool is its own truth; an Integer is tested for being non-zero and a
+    /// tagged value has its truth at run time (types.md 3).
     pub(super) fn boolean_context_truth_nodes_v1(&self) -> BTreeSet<usize> {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Value;
-        let condition_of_if = matches!(self.source.root(), ExpressionPlanRootV1::IfCondition { .. });
         (0..self.source.nodes().len())
             .filter(|node| self.source.boolean_context_node_v1(*node)
-                && match self.class(*node) {
-                    Some(ExpressionLeafClassV1::Value(Value::Dynamic)) => true,
-                    Some(ExpressionLeafClassV1::Value(Value::I64)) => condition_of_if,
-                    _ => false,
-                })
+                && matches!(self.class(*node),
+                    Some(ExpressionLeafClassV1::Value(Value::Dynamic | Value::I64))))
             .collect()
     }
     /// The retained source laws, not an emitted opcode, decide whether this

@@ -337,3 +337,47 @@ fn scalar_field_request(text: &str) -> crate::mir::NormalCompileRequestV1 {
     let source = crate::mir::test_support::callable_source(text, crate::parser::ParserBuildConfig::default());
     crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, std::collections::HashMap::new())
 }
+
+#[test]
+fn not_over_a_bool_or_integer_local_is_checked_down_to_its_tested_value() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let text = "static box Main { main(args) { local a = true local n = 5 local c = 1 \
+        if c == 1 { print(\"k\") } if not a { print(\"y\") } if not n { print(\"z\") } return 0 } }";
+    let source = crate::mir::test_support::callable_source(text, Default::default());
+    let mut consumed = false;
+    MirCompiler::with_options(false)
+        .compile_normal_with_published(
+            crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
+                .for_closed_app_executable(),
+            |view, verification| -> Result<(), String> {
+                assert!(verification.is_ok(), "final module verification");
+                let root = view.retained_root_source().expect("original source retained");
+                let owner = root.ledger.root_owner().expect("root owner");
+                let function = &view.module().functions["main"];
+                let check = |function: &crate::mir::MirFunction| root.with_finished_bool_bindings_v1(owner, function, |_, _| Ok(()));
+                check(function)?;
+                let mut mutated = 0;
+                for (block, body) in &function.blocks {
+                    for (index, row) in body.instructions.iter().enumerate() {
+                        let replacement = match row {
+                            MirInstruction::UnaryOp { dst, op, operand } => MirInstruction::UnaryOp {
+                                dst: *dst, op: *op, operand: crate::mir::ValueId(operand.0 + 99999) },
+                            MirInstruction::Compare { dst, op: crate::mir::CompareOp::Ne, lhs, rhs } =>
+                                MirInstruction::Compare {
+                                    dst: *dst, op: crate::mir::CompareOp::Eq, lhs: *lhs, rhs: *rhs },
+                            _ => continue,
+                        };
+                        let mut changed = function.clone();
+                        changed.blocks.get_mut(block).unwrap().instructions[index] = replacement;
+                        assert!(check(&changed).is_err(), "{row:?}");
+                        mutated += 1;
+                    }
+                }
+                assert_eq!(mutated, 3, "two `not` and one Integer truth test");
+                consumed = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+    assert!(consumed);
+}
