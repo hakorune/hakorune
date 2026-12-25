@@ -20,7 +20,7 @@ static size_t lv4_map_support_stride(hako_lv4_function_index* fn) {
 }
 
 static yyjson_val* lv4_map_operation(hako_lv4_function_index* fn, size_t origin) {
-  yyjson_val* block = yyjson_arr_get(hako_physical_blocks(fn->function), origin);
+  yyjson_val* block = lv4_block_at(fn, origin);
   return yyjson_obj_get(lv4_term(block), "operation");
 }
 

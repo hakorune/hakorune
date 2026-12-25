@@ -36,6 +36,7 @@ typedef struct hako_lv4_function_index {
   size_t value_count;
   hako_lv4_block* blocks;
   size_t block_count;
+  yyjson_val** ordinal_blocks; /* Physical order; `blocks` is sorted by id. */
   uint32_t receiver_object;
   int receiver_object_set;
   uint32_t return_object;
@@ -126,6 +127,9 @@ static int lv4_text_origin(hako_lv4_function_index* fn, hako_lv4_value* value) {
 
 static yyjson_val* lv4_borrowed_result_operation(hako_lv4_function_index*, hako_lv4_value*);
 #include "hako_llvmc_ffi_lifecycle_v4_indexed_alias.inc"
+static yyjson_val* lv4_block_at(const hako_lv4_function_index* fn, size_t ordinal) {
+  return ordinal < fn->block_count ? fn->ordinal_blocks[ordinal] : NULL;
+}
 static int lv4_canonical_receiver(hako_lv4_function_index* fn, const hako_lv4_value* value) {
   return value && value->kind == LV4_HANDLE && value->origin == -2 &&
       value->object_id_set && fn->receiver_object_set &&
@@ -557,6 +561,7 @@ static void lv4_index_close(hako_lv4_input* in) {
     for (size_t bi = 0; in->index[fi].blocks && bi < in->index[fi].block_count; bi++)
       free(in->index[fi].blocks[bi].tagged_fault_with_cleanup);
     free(in->index[fi].blocks);
+    free(in->index[fi].ordinal_blocks);
     free(in->index[fi].pred_count);
     free(in->index[fi].pred_off);
     free(in->index[fi].pred_idx);
@@ -607,7 +612,8 @@ static int lv4_index_open(hako_lv4_input* in) {
     if (!fn->block_count || fn->block_count > INT_MAX || capacity > 4097) return 0;
     fn->values = lv4_checked_calloc(capacity, sizeof(*fn->values));
     fn->blocks = lv4_checked_calloc(fn->block_count, sizeof(*fn->blocks));
-    if (!fn->values || !fn->blocks) return 0;
+    fn->ordinal_blocks = lv4_checked_calloc(fn->block_count, sizeof(*fn->ordinal_blocks));
+    if (!fn->values || !fn->blocks || !fn->ordinal_blocks) return 0;
     if (in->measurement) in->measurement->v4_index_blocks += fn->block_count;
     if (birth || ordinary_receiver) {
       hako_lv4_value* receiver = &fn->values[fn->value_count++];
@@ -652,9 +658,11 @@ static int lv4_index_open(hako_lv4_input* in) {
             yyjson_is_true(yyjson_obj_get(row, "integer_view"))) ? LV4_I64 : LV4_TAGGED; param->origin = -1;
       }
     }
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
     for (size_t bi = 0; bi < fn->block_count; bi++) {
-      yyjson_val* block = yyjson_arr_get(blocks, bi);
+      yyjson_val* block = yyjson_arr_iter_next(&block_iter);
       yyjson_val* rows = yyjson_obj_get(block, "instructions");
+      fn->ordinal_blocks[bi] = block;
       fn->blocks[bi] = (hako_lv4_block){.id = lv4_u(block, "id"), .ordinal = bi, .block = block};
       for (size_t ri = 0; ri < yyjson_arr_size(rows); ri++) {
         yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, ri), "instruction");

@@ -4,8 +4,9 @@ static void lv4_script_arguments_globals(FILE* f, const hako_lv4_input* in) {
       "declare i32 @\"nyash.array.checked_script_arguments_new_v1\"(ptr, i64, ptr, i64, ptr)\n");
   for (size_t fi = 0; fi < yyjson_arr_size(in->functions); fi++) {
     yyjson_val* blocks = hako_physical_blocks(yyjson_arr_get(in->functions, fi));
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* block = yyjson_arr_get(blocks, bi);
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* block = yyjson_arr_iter_next(&block_iter);
       yyjson_val* op = yyjson_obj_get(lv4_term(block), "operation");
       if (!lv4_is(op, "kind", "script_arguments_new")) continue;
       yyjson_val* values = yyjson_obj_get(op, "values");

@@ -43,8 +43,9 @@ static yyjson_val* lv4_term(yyjson_val* block) {
 }
 static yyjson_val* lv4_def(yyjson_val* fn, uint32_t value) {
   yyjson_val* blocks = hako_physical_blocks(fn);
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* rows = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
     for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
       yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
       yyjson_val* dst = hako_physical_instruction_dst(ins);
@@ -92,8 +93,9 @@ static size_t lv4_value_budget(yyjson_val* fn) {
   size_t count = yyjson_arr_size(yyjson_obj_get(fn, "params"));
   if (count == SIZE_MAX) return SIZE_MAX;
   count++;
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    size_t rows = yyjson_arr_size(yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions"));
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    size_t rows = yyjson_arr_size(yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions"));
     if (rows > SIZE_MAX - count) return SIZE_MAX;
     count += rows;
   }
@@ -414,8 +416,9 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
     hako_lv4_function_index* caller = &in->index[fi];
     int ordinary = lv4_is_ordinary(caller->function);
     yyjson_val* blocks = hako_physical_blocks(caller->function);
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_iter_next(&block_iter)), "operation");
       if (!lv4_is(op, "kind", "birth_call")) continue;
       int birth_caller = lv4_is(caller->function, "role", "birth_unit");
       if (fi && !ordinary && !birth_caller) return 0;
@@ -551,8 +554,9 @@ static int lv4_admit(yyjson_val* root, hako_lv4_input* out, char** error) {
   if (out->direct) out->profile = 1; /* Explicit fallback store for unselected IDs, never selected pointers. */
   for (size_t fi = 0; fi < yyjson_arr_size(out->functions); fi++) {
     yyjson_val* blocks = hako_physical_blocks(yyjson_arr_get(out->functions, fi));
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_get(blocks, bi)), "operation");
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* op = yyjson_obj_get(lv4_term(yyjson_arr_iter_next(&block_iter)), "operation");
       if (hako_physical_counted_map_new(op)) out->counted_map = 1;
       if (hako_physical_counted_array_new(op)) out->counted_array = 1;
       if (lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1) || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1))

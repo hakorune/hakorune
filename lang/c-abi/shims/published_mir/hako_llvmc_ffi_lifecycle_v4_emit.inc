@@ -98,8 +98,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         session->frame_size, session->frame_align);
     fprintf(f, "  %%ordinary_out = alloca i64, align 8\n");
   }
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* block = yyjson_arr_get(blocks, bi);
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* block = yyjson_arr_iter_next(&block_iter);
     yyjson_val* rows = yyjson_obj_get(block, "instructions");
     if (in->measurement) {
       in->measurement->v4_emit_blocks++;
@@ -179,8 +180,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       "  %%init_ok = icmp eq i32 %%init, " HAKO_IR_DECIMAL(NYRT_FAULT_NORMAL_VALUE_V1) "\n"
       "  br i1 %%init_ok, label %%entry_ready, label %%init_failed\nentry_ready:\n");
   fprintf(f, "  br label %%bb%u\n", lv4_u(fn, "entry"));
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* block = yyjson_arr_get(blocks, bi);
+  yyjson_arr_iter body_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&body_iter); bi++) {
+    yyjson_val* block = yyjson_arr_iter_next(&body_iter);
     yyjson_val* rows = yyjson_obj_get(block, "instructions");
     yyjson_val* term = lv4_term(block);
     uint32_t b = lv4_u(block, "id");
@@ -755,8 +757,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
           b, normal_label, fault_label);
     }
   }
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* block = yyjson_arr_get(blocks, bi);
+  yyjson_arr_iter edge_block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&edge_block_iter); bi++) {
+    yyjson_val* block = yyjson_arr_iter_next(&edge_block_iter);
     yyjson_val* edges = yyjson_obj_get(block, "edges");
     for (size_t ei = 0; ei < yyjson_arr_size(edges); ei++) {
       uint32_t target = lv4_u(yyjson_arr_get(edges, ei), "target");

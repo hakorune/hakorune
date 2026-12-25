@@ -65,8 +65,9 @@ static int hako_physical_plugin_declarations(yyjson_val* rows, yyjson_val* funct
   }
   for (size_t fi = 0; fi < yyjson_arr_size(functions); fi++) {
     yyjson_val* blocks = yyjson_obj_get(yyjson_arr_get(functions, fi), "blocks");
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* term = yyjson_obj_get(yyjson_obj_get(yyjson_arr_get(blocks, bi), "terminator"), "instruction");
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* term = yyjson_obj_get(yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "terminator"), "instruction");
       yyjson_val* operation = yyjson_obj_get(term, "operation");
       if (!hako_physical_string(yyjson_obj_get(operation, "kind"), "plugin_invoke")) continue;
       uint32_t index;

@@ -321,13 +321,15 @@ static hako_physical_geometry* hako_physical_geometry_build(yyjson_val* function
   if (!blocks || !yyjson_is_arr(blocks) || !(g->count = yyjson_arr_size(blocks)) ||
       !hako_physical_u32(yyjson_obj_get(function, "entry"), &g->entry)) goto fail;
   g->function = function;
-  for (i = 0; i < g->count; i++) { yyjson_val* block = yyjson_arr_get(blocks, i);
+  yyjson_arr_iter size_iter = yyjson_arr_iter_with(blocks);
+  for (i = 0; i < g->count; i++) { yyjson_val* block = yyjson_arr_iter_next(&size_iter);
     rows += yyjson_arr_size(yyjson_obj_get(block, "instructions")); edges += yyjson_arr_size(yyjson_obj_get(block, "edges")); }
   rows += params ? hako_physical_formal_count(function) : 0;
   if (!(g->blocks = calloc(g->count, sizeof(*g->blocks))) || !(g->defs = calloc(rows + 1, sizeof(*g->defs))) ||
       !(g->succ_off = calloc(g->count + 1, sizeof(size_t))) || !(g->succ = calloc(edges + 1, sizeof(size_t))) ||
       !(g->bad = calloc(g->count, 1)) || !(g->reach = calloc(g->count + 1, sizeof(*g->reach)))) goto exhausted;
-  for (i = 0; i < g->count; i++) { g->blocks[i].block = yyjson_arr_get(blocks, i);
+  yyjson_arr_iter id_iter = yyjson_arr_iter_with(blocks);
+  for (i = 0; i < g->count; i++) { g->blocks[i].block = yyjson_arr_iter_next(&id_iter);
     if (!hako_physical_u32(yyjson_obj_get(g->blocks[i].block, "id"), &g->blocks[i].id)) goto fail; }
   qsort(g->blocks, g->count, sizeof(*g->blocks), hako_physical_dom_block_compare);
   for (i = 1; i < g->count; i++) if (g->blocks[i - 1].id == g->blocks[i].id) goto fail;
@@ -477,7 +479,8 @@ static int hako_physical_value_available_on_edge(yyjson_val* function, uint32_t 
 
 static int hako_physical_is_const_unit(yyjson_val* function, uint32_t value) {
   yyjson_val* blocks = hako_physical_blocks(function); size_t bi, i;
-  for (bi = 0; blocks && bi < yyjson_arr_size(blocks); bi++) { yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (bi = 0; blocks && yyjson_arr_iter_has_next(&block_iter); bi++) { yyjson_val* rows = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
     for (i = 0; rows && i < yyjson_arr_size(rows); i++) { yyjson_val* instruction = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction"); uint32_t dst;
       if (hako_physical_string(yyjson_obj_get(instruction, "op"), "const_unit") && hako_physical_u32(yyjson_obj_get(instruction, "dst"), &dst) && dst == value) return 1;
     }
@@ -507,8 +510,9 @@ static int hako_physical_value_available_at(yyjson_val* function, uint32_t value
 
 static size_t hako_physical_predecessor_count(yyjson_val* function, uint32_t target) {
   yyjson_val* blocks = hako_physical_blocks(function); size_t bi, count = 0;
-  for (bi = 0; blocks && bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* block = yyjson_arr_get(blocks, bi); yyjson_val* edges = yyjson_obj_get(block, "edges"); size_t ei;
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (bi = 0; blocks && yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* block = yyjson_arr_iter_next(&block_iter); yyjson_val* edges = yyjson_obj_get(block, "edges"); size_t ei;
     for (ei = 0; edges && ei < yyjson_arr_size(edges); ei++) { uint32_t edge_target;
       if (!hako_physical_u32(yyjson_obj_get(yyjson_arr_get(edges, ei), "target"), &edge_target)) return 0;
       if (edge_target == target) count++;
@@ -546,8 +550,9 @@ static int hako_physical_values_available_at(yyjson_val* function, yyjson_val* v
 static int hako_physical_frame_mode(yyjson_val* function, uint32_t frame, const char* expected) {
   yyjson_val* blocks = hako_physical_blocks(function);
   size_t bi;
-  for (bi = 0; blocks && bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (bi = 0; blocks && yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* rows = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
     size_t i;
     for (i = 0; rows && i < yyjson_arr_size(rows); i++) {
       yyjson_val* instruction = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
@@ -657,9 +662,10 @@ static int hako_physical_validate_function(yyjson_val* function, yyjson_val* fun
     mode = "borrowed";
   } else return 0;
   for (i = 0; i < hako_physical_formal_count(function); i++) for (j = i + 1; j < hako_physical_formal_count(function); j++) { uint32_t a, b; if (!hako_physical_u32(hako_physical_formal_value(function, i), &a) || !hako_physical_u32(hako_physical_formal_value(function, j), &b) || a == b) return 0; }
-  for (bi = 0; bi < yyjson_arr_size(blocks); bi++) {
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
     static const char* const block_keys[] = {"id", "instructions", "terminator", "edges"};
-    yyjson_val* block = yyjson_arr_get(blocks, bi); yyjson_val* rows; yyjson_val* term; yyjson_val* edges; uint32_t block_id;
+    yyjson_val* block = yyjson_arr_iter_next(&block_iter); yyjson_val* rows; yyjson_val* term; yyjson_val* edges; uint32_t block_id;
     if (!hako_physical_exact_keys(block, block_keys, 4) || !hako_physical_u32(yyjson_obj_get(block, "id"), &block_id) || !(rows = yyjson_obj_get(block, "instructions")) || !yyjson_is_arr(rows) || !(term = yyjson_obj_get(block, "terminator")) || !yyjson_is_obj(term) || !(edges = yyjson_obj_get(block, "edges")) || !yyjson_is_arr(edges)) return 0;
     for (i = 0; i < yyjson_arr_size(rows); i++) { static const char* const row_keys[] = {"index", "instruction"}; yyjson_val* row = yyjson_arr_get(rows, i); uint32_t index;
       if (!hako_physical_exact_keys(row, row_keys, 2) || !hako_physical_u32(yyjson_obj_get(row, "index"), &index) || index != i || !hako_physical_traced_instruction(function, functions, layouts, yyjson_obj_get(row, "instruction"), 0, mode, block_id, index, native)) return 0; }

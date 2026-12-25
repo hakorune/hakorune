@@ -685,8 +685,9 @@ static int hako_physical_validate_operation(yyjson_val* function, yyjson_val* fu
 static int hako_physical_positive_divisor(yyjson_val* function, uint32_t value) {
   if (hako_physical_value_def_count(function, value) != 1) return 0;
   yyjson_val* blocks = hako_physical_blocks(function);
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* rows = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
     for (size_t i = 0; i < yyjson_arr_size(rows); i++) {
       yyjson_val* ins = yyjson_obj_get(yyjson_arr_get(rows, i), "instruction");
       uint32_t dst;

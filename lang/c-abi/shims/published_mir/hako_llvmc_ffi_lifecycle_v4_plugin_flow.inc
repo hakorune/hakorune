@@ -8,7 +8,7 @@ static int lv4_plugin_step(const hako_lv4_input* in, hako_lv4_function_index* fn
     uint32_t id = lv4_u(operation, "receiver");
     if (!lv4_indexed_live(fn, id, LV4_PLUGIN_HANDLE, state, 0, 0)) return 0;
     hako_lv4_value* value = lv4_index_value(fn, id);
-    yyjson_val* producer = yyjson_arr_get(hako_physical_blocks(fn->function), (size_t)value->origin);
+    yyjson_val* producer = lv4_block_at(fn, (size_t)value->origin);
     yyjson_val* acquisition = yyjson_obj_get(lv4_term(producer), "operation");
     if (!lv4_is(acquisition, "kind", "plugin_invoke") ||
         lv4_u(acquisition, "role") != HAKO_PLUGIN_BIRTH ||
