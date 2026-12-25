@@ -54,9 +54,8 @@ static int lv4_field_dependencies_live_mode(const hako_lv4_input* in,
     if (!target || target >= in->index_count) return 0;
     owner = &in->index[target];
   } else if (!lv4_is(op, "kind", "new_box")) return 1;
-  for (size_t bi = 0; bi < owner->block_count; bi++) {
-    yyjson_val* returned = lv4_term(owner->blocks[bi].block);
-    if (!lv4_is(returned, "op", "return")) continue;
+  for (size_t ri = 0; ri < owner->support_return_count; ri++) {
+    yyjson_val* returned = owner->support_returns[ri];
     yyjson_val* origin = yyjson_obj_get(returned, "result_origin");
     if (!received && lv4_result_coordinate(fn, yyjson_obj_get(origin, "producer"), NULL) != value->instruction) continue;
     yyjson_val* groups = yyjson_obj_get(origin, "field_supports");
