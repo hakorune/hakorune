@@ -315,34 +315,43 @@ impl OrdinaryNewClaimLedgerV1 {
         use super::super::{borrowed_formal_entry::BorrowedFormalDomainV1 as Domain,
             borrowed_formal_uses::BorrowedIncomingSourceV1};
 
-        if !self.uses_carrier_static_inputs_v1(source, contract.owner) {
-            return Box::default();
-        }
+        use crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1;
+        let carrier = self.uses_carrier_static_inputs_v1(source, contract.owner);
+        // The callee's own Return plan states which entry reads it consumes as
+        // a scalar result.
+        let results: Vec<_> = self.terminal_relations_for_owner(contract.owner).iter()
+            .filter_map(|relation| match relation {
+                TerminalRelationV1::Scalar(row) => row.entry_read().map(|read| read.requirement().formal()),
+                _ => None,
+            }).collect();
         contract.parameters.iter().filter_map(|formal| {
-            if source.requires_carrier_integer_check_v1(formal.binding) {
+            if carrier && source.requires_carrier_integer_check_v1(formal.binding) {
                 return Some(Domain::from_checked_carrier_entry_v1(formal.ordinal, formal.binding));
             }
-            // A mixed tagged entry may retain an existing all-caller Text domain
-            // for this ordinal. An opaque carrier on any caller keeps it open.
-            let sum = source.lend_source_value_sum_v1(formal.binding).filter(|sum| sum.text_only())?;
-            let text = source.source_incoming.entry_rows_v1()
-                .filter(|row| row.callee == contract.owner)
-                .all(|row| {
-                    let BorrowedIncomingSourceV1::Static(original) = &row.source else {
-                        return false;
-                    };
-                    self.borrowed_formal_actuals.get(&row.call)
-                        .and_then(|snapshot| snapshot.as_ref().ok())
-                        .and_then(PreparedBorrowedCallActualsV1::source_static_snapshot_v1)
-                        .is_some_and(|snapshot| match &snapshot.phase {
-                            BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) =>
-                                Rc::ptr_eq(original, &identity.source)
-                                    && identity.argument_transport.get(formal.ordinal as usize)
-                                        .is_some_and(|transport| *transport != StaticArgumentTransportV1::BorrowedCarrier),
-                            _ => false,
-                        })
-                });
-            text.then(|| Domain::from_source_v1(formal.ordinal, formal.binding, sum))
+            // Any tagged entry keeps the view of an ordinal that every caller
+            // reaches with the kind its own uses consume, so the read and its
+            // view share a root. No caller, or an opaque carrier on one,
+            // proves nothing.
+            let sum = source.lend_source_value_sum_v1(formal.binding).filter(|sum| sum.text_only()
+                || sum.signed_only() && results.contains(&(formal.ordinal, formal.binding)))?;
+            let mut callers = source.source_incoming.entry_rows_v1()
+                .filter(|row| row.callee == contract.owner).peekable();
+            let proven = callers.peek().is_some() && callers.all(|row| {
+                let BorrowedIncomingSourceV1::Static(original) = &row.source else {
+                    return false;
+                };
+                self.borrowed_formal_actuals.get(&row.call)
+                    .and_then(|snapshot| snapshot.as_ref().ok())
+                    .and_then(PreparedBorrowedCallActualsV1::source_static_snapshot_v1)
+                    .is_some_and(|snapshot| match &snapshot.phase {
+                        BorrowedCallActualEvidencePhaseV1::SourceStatic(identity) =>
+                            Rc::ptr_eq(original, &identity.source)
+                                && identity.argument_transport.get(formal.ordinal as usize)
+                                    .is_some_and(|transport| *transport != StaticArgumentTransportV1::BorrowedCarrier),
+                        _ => false,
+                    })
+            });
+            proven.then(|| Domain::from_source_v1(formal.ordinal, formal.binding, sum))
         }).collect()
     }
 
