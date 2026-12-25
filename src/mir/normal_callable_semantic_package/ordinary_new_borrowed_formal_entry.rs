@@ -46,6 +46,14 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
         if !self.formals.contains(&(ordinal, binding)) { return Err(freeze("borrowed-entry/domain-formal")); }
         Ok(self.domains.iter().find(|domain| domain.ordinal() == ordinal && domain.binding() == binding))
     }
+    /// The set this formal's callers reach, kept whatever transport was chosen.
+    /// It proves an acquisition and grants no physical view; `formal_domain_v1`
+    /// alone says what the entry publishes.
+    pub(in crate::mir) fn formal_input_set_v1(&self, ordinal: u32, binding: BindingRefV1) -> Result<Option<BorrowedFormalDomainV1>, String> {
+        if !self.formals.contains(&(ordinal, binding)) { return Err(freeze("borrowed-entry/domain-formal")); }
+        Ok(self.source.lend_finite_input_sum_v1(binding)
+            .map(|sum| BorrowedFormalDomainV1::from_source_v1(ordinal, binding, sum)))
+    }
     pub(crate) fn origins(&self) -> &BTreeMap<BindingRefV1, BindingRefV1> {
         match &self.evidence {
             EntryStructureEvidenceV1::Uses(view) => &view.definition.origins,

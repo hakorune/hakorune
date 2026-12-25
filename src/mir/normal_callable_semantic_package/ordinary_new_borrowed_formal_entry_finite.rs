@@ -332,15 +332,13 @@ impl BorrowedEntryStructureV1<'_> {
             || self.source.source_incoming.sum_vetoed_owners_v1().contains(&self.owner) {
             return Err(freeze("borrowed-text-entry/structural-formal"));
         }
+        if let Some(sum) = self.source.lend_finite_input_sum_v1(formal) { return Ok(sum); }
         let sum = self.source.lend_source_value_sum_v1(formal)
             .ok_or_else(|| freeze("borrowed-text-entry/domain-missing"))?;
-        if !sum.finite_input() {
-            if crate::config::env::builder_debug_enabled() {
-                eprintln!("[input-domain] uses owner={:?} formal={formal:?} alternatives={:?}", self.owner, sum.alternatives());
-            }
-            return Err(freeze("borrowed-entry/finite-domain-unclosed"));
+        if crate::config::env::builder_debug_enabled() {
+            eprintln!("[input-domain] uses owner={:?} formal={formal:?} alternatives={:?}", self.owner, sum.alternatives());
         }
-        Ok(sum)
+        Err(freeze("borrowed-entry/finite-domain-unclosed"))
     }
 
     pub(in super::super) fn finite_alias_formal_v1(&self,
