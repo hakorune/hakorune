@@ -379,6 +379,8 @@ compilerの動くcodeは変更していない。coverage CLIは前回の同じbi
 | OR-4e | 直の Text 定数と借用の返却を混ぜる。出口の計画を static と instance で 1 つにする(`6b2ef53ed3`) | 済: `if x == null { return "n" } return x` が EXE になる。instance だけの再判定を消し、「借用を返すか」の判定は 2 → 1。corpus は全段で成功 → 拒否 0。引数の表 47・46、条件 10、本体 +56/−38、`ordinary_new_borrowed*` 42,455 行(−15)。残り: 渡す値が整数だけの時は、条件の読みで断る(前から)。捨てる呼び出しに Text 定数を渡す instance も同じ |
 | SP-1・2 | コンパイルの速さ: 前の block の集計を capture ごとに 1 回、最適化の前の投影を関数ごとに 1 回にする(`b8c8eff4c8`) | 済: 出力と拒否の名前は corpus 6,727 本で同じ。PHI の検査は 103,579 件のまま、全辺の列挙は 114,159 → 10,580 回。`new` 80 組の dump 22.5 → 3.4 秒、EXE 104.6 → 85.1 秒。型なしの呼び出し 80 行の EXE は 2〜3% 遅い(触っていない code。原因は推定)。本体 +54 |
 | OR-5 | 早い `return` の後の別名と、呼ぶ物が無い `if me.g(k) == "A"`(`36023715b3`) | 一部: 締め 56 で見つけた dump・verify の 1 本が戻った。全段で成功 → 拒否 0、引数の表 47・46 のまま。残り: 再代入・合流・Text と Bool の転送(OR-5b)、`return me.g(k)`(OR-6)。整数だけの呼び手の別名と条件は、整数の上書きが壁なので OR-7。本体 +66/−18、`ordinary_new_borrowed*` 42,499 行 |
+| 締め 57 | OR-4a〜5 と SP-1・2 を束 56 の候補 `030fee6c12` と比較(候補 `ff9e178a9b`) | 済: 止まる差 0。corpus は全段で成功 → 拒否 0、出力とバイトの差 0。EXE 2,716 → 2,718、dump 3,063 → 3,066、`--verify` の違反 29 → 27。引数の表 36・35 → 47・46。dev gate 67/67、lib の赤 54 は同じ。OR-5 で直した dump・verify の 1 本も確認。型なしの呼び出し 80 行の EXE は OR-4d より 4〜5% 遅い(大半は OR-4e・5 の側) |
+| SP-3 | EXE を作る C の shim で、block の番号引きと重複の検査に、今ある関数ごとの表を使う(`7efffef962`) | 済: `new` 80 組の EXE 85.2 → 41.9 秒(目安の 30 秒には届かない)。OBJ は 6,727 入力で同じ、検査は外していない、番号の負例 +10。C の本体 +137/−111(69 行は移動)。残りは `yyjson_arr_get` で block を端から辿る loop。監査で `owned_array_flow.inc:202` の比較の間違い(`!x == MAP`)も見つけた。どちらも SP-3b |
 | PR-2-6a-1 | reader が v3 の宣言の表・handle と string の型・`field_set` を読む(Astra `pr26` §1・§2) | 済(`f24f0fd300`): 版を読む所 2→1(`VersionV1`、v3 は種の権限なし)、宣言の表 `ObjectTable`、handle の綴りの解析を plugin と共有。`field_set` は受け手の箱・i64・借りた受け手・Fault 辺を照合。非空の検査は版の入口 1 か所(v3 統一に備える)。正例と負例 28 件。既存の文書・種・全部の段は差 0。writer は不変。本体 +388 |
 | PR-2-6b-1 | reader が v3 の `new_box`・`birth_call`・`home_release`・`reclaim_unpublished` を読み、閉じた箱の入口で既存の Home の走査に渡す(Astra `pr26` §3・§4) | 済(`a1e6cc6fb8`): 所有の walk 1→1、閉じた入口 1→1(配列と箱の 2 条件、`ClosedBoxRootV1`)、「閉じているか」の判断 2→1(`is_closed`)。初期の公開は空で、Birth の正常の辺だけが公開に進める。Fault の極性に箱の取得を足す。v3 の op を読む所は `box_operation.rs` 1 つ。z09 の正例、負例 17 件(監査で 3 件足して拒否を確認)。既存の文書・種・全部の段は差 0。writer は不変。本体 +244 |
 | PR-2-6a-2 | writer が箱の欄を書く公開の module を v3 で書き、保存バイトを source 無しで読み直す(Astra `pr26` §5、`pr26a2`) | 済(`3ccf28d4fd`): 選択 1→1(読み手 公開・内部・互換を渡す。旧 OBJ・selected EXE は内部)、版は `TransportV1::version`。宣言の表・v3 の綴りの持ち主 0→1。carrier は宣言と一致する暗黙の受け手だけ i64 を許し、照合した列を閉じた入口へ。整数は定数と裏付けのある引数だけ。v3 の関数 metadata は 3 キー、表せない契約は `contract-outside-profile`。報告用の箱 1 本が成功、5 本は拒否の名前だけ変化、他は差 0。本体 +440 |
@@ -594,8 +596,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | 順 | 回 | やる事 | 詳しく |
 |---|---|---|---|
 | 1 | OR-5b〜8(10 条件を消すのは OR-7) | 型なし仮引数の道を 1 本にする。今の道から二重の判断を消す順で、1 回の本体の追加は 300 行まで | [OR](#残りの詳細) |
-| 割り込み | SP-3 | EXE を作る C の shim で、block を番号で引く検索と重複の検査を、関数ごとに 1 回の表にする(OR と並べる) | [SP](#残りの詳細) |
-| 2 | OR の終わりの確かめ | 終わりの条件: `static_expression_input_owner_v1` の条件(始め 10、今 9)と、`ordinary_new_borrowed*` の行数(始め 105 file・42,405 行、test を除く)が、始めより少ない事。残った旧い条件を消す | FP の計測 |
+| 割り込み | SP-3b | EXE を作る C の shim で、block を端から辿る loop を 1 回の走査にし、`!x == MAP` の比較を直す(OR と並べる) | [SP](#残りの詳細) |
+| 2 | OR の終わりの確かめ | 終わりの条件: `static_expression_input_owner_v1` の条件(始め 10、今 10)と、`ordinary_new_borrowed*` の行数(始め 105 file・42,405 行、test を除く)が、始めより少ない事。残った旧い条件を消す | FP の計測 |
 | OR の後 | SP-4〜6 | 呼び出しの検査を速くする: 元の呼び出しを site で引く、owner ごとに引く、同じ呼び先の照合を共有する | [SP](#残りの詳細) |
 | 3 | RV-2 | static-v2 を消す。先に、残る 10 本を移す: `Main` の 4 本(`local x = null` の後の代入、`StringBox` の `length()`)と、宣言だけの file 6 本(RV-3 と同じ仕事) | [RV](#残りの詳細) |
 | 4 | RV-3・4 | 宣言だけの file を普通の Unit の終わりにして、旧い Script の状態と compat-process を消す | [RV](#残りの詳細) |
