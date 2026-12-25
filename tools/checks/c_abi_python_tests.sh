@@ -76,6 +76,7 @@ run published_lifecycle_v4_array_literal_test
 run published_lifecycle_v4_array_print_test
 run published_lifecycle_v4_carrier_borrow_test
 run published_lifecycle_v4_local_array_write_test "$A"
+run published_lifecycle_v4_owned_array_map_slot_test
 run published_lifecycle_v4_materialization_test "$A"
 run published_lifecycle_v4_borrowed_ingress_test "$cap/hako-issued-borrowed-ingress-local.json"
 run published_lifecycle_v4_counted_test "$cap/hako-issued-counted.json"
@@ -90,6 +91,12 @@ run published_lifecycle_v4_owned_slot_consumer_execution_test \
 run published_map_counted_residence_test "$cap/hako-issued-physical-v2-map-replace-key.json"
 run published_map_physical_execution_test "$A" "$cap/hako-issued-physical-v2-map-call.json"
 run published_native_array_physical_test "$work/native"
+
+# The one C test of the physical parser; it links the runtime's FFI library.
+n=published_lifecycle_physical_parser_preartifact_test; ran=$((ran+1))
+if cc "$t/$n.c" -L"$N" -lhako_llvmc_ffi -Wl,-rpath,"$N" -o "$work/$n" > "$work/$n.log" 2>&1 \
+  && "$work/$n" >> "$work/$n.log" 2>&1; then echo "ok              $n"
+else echo "FAIL            $n"; tail -5 "$work/$n.log"; bad=$((bad+1)); fi
 
 for f in $t/*_test.py; do
   n=$(basename "$f" .py)

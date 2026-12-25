@@ -51,8 +51,7 @@ static int lv4_indexed_map_readable(hako_lv4_function_index* fn, uint32_t id,
 static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi,
     hako_lv4_worklist* work) {
   hako_lv4_function_index* fn = &in->index[fi];
-  yyjson_val* blocks = hako_physical_blocks(fn->function);
-  yyjson_val* block = yyjson_arr_get(blocks, bi);
+  yyjson_val* block = lv4_block_at(fn, bi);
   yyjson_val* term = lv4_term(block);
   size_t count = lv4_state_count(fn), stride = work->stride, use_position = yyjson_arr_size(yyjson_obj_get(block, "instructions"));
   int faulted = work->faults[bi];
@@ -553,7 +552,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           /* This source provider is bare new MapBox(), immediately stored.
            * No borrowed entries or unproved contents escape into a field. */
           if (!lv4_is(producer, "kind", "map_new") ||
-              lv4_u(lv4_term(yyjson_arr_get(blocks, (size_t)value->origin)), "normal") != lv4_u(block, "id") ||
+              lv4_u(lv4_term(lv4_block_at(fn, (size_t)value->origin)), "normal") != lv4_u(block, "id") ||
               lv4_pred_count(fn, lv4_u(block, "id")) != 1) return 0;
           if (!lv4_map_support_allowed(fn, state, value->id, NULL, NULL, 1)) return 0;
           lv4_map_support_change(fn, normal, value->id, NULL);

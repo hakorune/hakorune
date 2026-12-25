@@ -80,8 +80,9 @@ static int lv4_dispatch_admit(const hako_lv4_input* in) {
            yyjson_obj_get(param, "finite_domain"))) return 0;
     }
     yyjson_val* blocks = hako_physical_blocks(fn->function);
-    for (size_t j = 0; j < yyjson_arr_size(blocks); j++) {
-      yyjson_val* term = lv4_term(yyjson_arr_get(blocks, j));
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t j = 0; yyjson_arr_iter_has_next(&block_iter); j++) {
+      yyjson_val* term = lv4_term(yyjson_arr_iter_next(&block_iter));
       if (!lv4_is(term, "op", "return")) continue;
       hako_lv4_value* result = lv4_index_value(fn, lv4_u(term, "value"));
       if (!result || result->kind != LV4_I64) return 0;

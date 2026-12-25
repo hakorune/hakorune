@@ -6,8 +6,9 @@ static int hako_physical_checked_sites_unique(yyjson_val* functions, uint64_t pr
   size_t count = 0, capacity = 0, fi, bi, ri;
   for (fi = 0; functions && fi < yyjson_arr_size(functions); fi++) {
     yyjson_val* blocks = hako_physical_blocks(yyjson_arr_get(functions, fi));
-    for (bi = 0; blocks && bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* block = yyjson_arr_get(blocks, bi);
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (bi = 0; blocks && yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* block = yyjson_arr_iter_next(&block_iter);
       yyjson_val* rows = yyjson_obj_get(block, "instructions");
       yyjson_val* term = yyjson_obj_get(block, "terminator");
       for (ri = 0; ri <= yyjson_arr_size(rows); ri++) {
@@ -97,8 +98,9 @@ static int hako_physical_validate_return_contracts(yyjson_val* functions, yyjson
       return 0;
     }
     yyjson_val* blocks = hako_physical_blocks(function);
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* block = yyjson_arr_get(blocks, bi);
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* block = yyjson_arr_iter_next(&block_iter);
       yyjson_val* terminal = yyjson_obj_get(block, "terminator");
       yyjson_val* instruction = yyjson_obj_get(terminal, "instruction");
       yyjson_val* checked = yyjson_obj_get(instruction, "contract_site");

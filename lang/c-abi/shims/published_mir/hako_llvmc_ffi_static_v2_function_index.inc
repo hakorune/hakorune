@@ -70,8 +70,9 @@ static int hako_static_v2_formal_valid(const struct HakoStaticV2Index* index,
         (pi != row->source_ordinal && other == id)) return 0;
   }
   yyjson_val* blocks = yyjson_obj_get(fn, "blocks");
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* insts = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* insts = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
     for (size_t ii = 0; ii < yyjson_arr_size(insts); ii++) {
       uint32_t dst;
       if (hako_static_v2_u32(yyjson_obj_get(yyjson_arr_get(insts, ii), "dst"), &dst) && dst == id) return 0;

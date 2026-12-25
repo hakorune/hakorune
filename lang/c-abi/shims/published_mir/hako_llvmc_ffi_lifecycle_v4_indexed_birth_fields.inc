@@ -44,8 +44,8 @@ static int lv4_birth_reserved(const hako_lv4_input* in, yyjson_val* op) {
 
 static int lv4_birth_array_value(hako_lv4_function_index* fn, hako_lv4_value* value) {
   return value && value->origin >= 0 && (size_t)value->origin < fn->block_count &&
-      lv4_is(yyjson_obj_get(lv4_term(yyjson_arr_get(hako_physical_blocks(fn->function),
-          value->origin)), "operation"), "kind", "array_new");
+      lv4_is(yyjson_obj_get(lv4_term(lv4_block_at(fn,
+          (size_t)value->origin)), "operation"), "kind", "array_new");
 }
 
 static int lv4_birth_base(hako_lv4_function_index* fn, yyjson_val* op) {

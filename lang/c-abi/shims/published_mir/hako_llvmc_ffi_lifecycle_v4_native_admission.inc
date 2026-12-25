@@ -6,8 +6,9 @@ static int lv4_native_origin(yyjson_val* fn, uint32_t value, size_t budget) {
     return lv4_native_origin(fn, lv4_u(def, "src"), budget - 1);
   if (!lv4_is(def, "op", "invoke_normal_result")) return -1;
   yyjson_val* blocks = hako_physical_blocks(fn);
-  for (size_t i = 0; i < yyjson_arr_size(blocks); i++)
-    if (lv4_u(yyjson_arr_get(blocks, i), "id") == lv4_u(def, "invoke_block")) return (int)i;
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t i = 0; yyjson_arr_iter_has_next(&block_iter); i++)
+    if (lv4_u(yyjson_arr_iter_next(&block_iter), "id") == lv4_u(def, "invoke_block")) return (int)i;
   return -1;
 }
 
@@ -146,8 +147,9 @@ static int lv4_native_flow(yyjson_val* fn, size_t bi, const hako_lv4_state* inco
     yyjson_val* edge = yyjson_arr_get(edges, ei);
     size_t next;
     if (!yyjson_is_null(yyjson_obj_get(edge, "args"))) return 0;
+    yyjson_arr_iter target_iter = yyjson_arr_iter_with(blocks);
     for (next = 0; next < count; next++)
-      if (lv4_u(yyjson_arr_get(blocks, next), "id") == lv4_u(edge, "target")) break;
+      if (lv4_u(yyjson_arr_iter_next(&target_iter), "id") == lv4_u(edge, "target")) break;
     if (next == count || !lv4_native_flow(fn, next, ei ? state : normal,
         ei ? failure_fault : normal_fault, saved, faults, active, count, budget)) return 0;
   }
@@ -165,8 +167,9 @@ static int lv4_native_admit(hako_lv4_input* in) {
   signed char faults[256];
   if (yyjson_arr_size(in->functions) != 1 || !count || count > 256 || budget > 4096) return 0;
   memset(faults, -1, sizeof(faults));
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
   for (size_t bi = 0; bi < count; bi++) {
-    yyjson_val* block = yyjson_arr_get(blocks, bi);
+    yyjson_val* block = yyjson_arr_iter_next(&block_iter);
     yyjson_val* rows = yyjson_obj_get(block, "instructions");
     yyjson_val* term = lv4_term(block);
     if (lv4_u(block, "id") == lv4_u(fn, "entry")) entry = bi;

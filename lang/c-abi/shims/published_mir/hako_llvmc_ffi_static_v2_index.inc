@@ -62,8 +62,9 @@ static yyjson_val* hako_static_v2_function(yyjson_val* functions, const char* na
 static yyjson_val* hako_static_v2_instruction(
     yyjson_val* function, uint32_t bid, uint32_t ordinal) {
   yyjson_val *blocks = yyjson_obj_get(function, "blocks"), *found = NULL;
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* block = yyjson_arr_get(blocks, bi);
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* block = yyjson_arr_iter_next(&block_iter);
     uint32_t id;
     if (!hako_static_v2_u32(yyjson_obj_get(block, "id"), &id)) return NULL;
     if (id == bid) {
@@ -82,8 +83,9 @@ static yyjson_val* hako_static_v2_definition(yyjson_val* function, uint32_t valu
     if (!hako_static_v2_u32(yyjson_arr_get(params, pi), &id) || id == value) return NULL;
   }
   yyjson_val *blocks = yyjson_obj_get(function, "blocks"), *found = NULL;
-  for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-    yyjson_val* instructions = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+  yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+  for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+    yyjson_val* instructions = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
     for (size_t ii = 0; ii < yyjson_arr_size(instructions); ii++) {
       yyjson_val* instruction = yyjson_arr_get(instructions, ii);
       yyjson_val* dst = yyjson_obj_get(instruction, "dst");
@@ -289,8 +291,9 @@ static int hako_static_v2_bind(
   for (size_t fi = 0; fi < yyjson_arr_size(functions); fi++) {
     yyjson_val* fn = yyjson_arr_get(functions, fi);
     yyjson_val* blocks = yyjson_obj_get(fn, "blocks");
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* instructions = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* instructions = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
       for (size_t ii = 0; ii < yyjson_arr_size(instructions); ii++) {
         yyjson_val* ins = yyjson_arr_get(instructions, ii);
         int write = hako_static_v2_text(yyjson_obj_get(ins, "op"), "map_literal_entry_write");

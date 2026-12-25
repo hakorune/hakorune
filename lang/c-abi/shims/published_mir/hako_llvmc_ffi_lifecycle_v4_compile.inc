@@ -138,8 +138,9 @@ static void lv4_measure_v2_census(yyjson_val* root,
     yyjson_val* function = yyjson_arr_get(functions, fi);
     yyjson_val* blocks = hako_physical_blocks(function);
     measurement->v2_blocks += yyjson_arr_size(blocks);
-    for (size_t bi = 0; bi < yyjson_arr_size(blocks); bi++) {
-      yyjson_val* rows = yyjson_obj_get(yyjson_arr_get(blocks, bi), "instructions");
+    yyjson_arr_iter block_iter = yyjson_arr_iter_with(blocks);
+    for (size_t bi = 0; yyjson_arr_iter_has_next(&block_iter); bi++) {
+      yyjson_val* rows = yyjson_obj_get(yyjson_arr_iter_next(&block_iter), "instructions");
       measurement->v2_rows += yyjson_arr_size(rows) + 1;
     }
   }
