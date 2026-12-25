@@ -352,17 +352,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
     }))
 }
 
-// The finite read is a view of the entry structure, so it keeps that structure's
-// whole membership: every formal of the declaration must have its source set.
-fn finite_formal_sum_v1(
-    prepared: &PreparedBorrowedFormalIngressV1,
-    contract: &OwnedCallableParameterContractDeclarationV1,
-    root: BindingRefV1,
-) -> Option<Rc<SourceValueSumV1>> {
-    prepared.lend_original_input_sums_v1(&contract.parameters)?;
-    prepared.lend_finite_input_sum_v1(root)
-}
-
 /// The current value a `return x` acquires. Only the reach gate below asks
 /// which kinds arrive; the read itself is the declaration's own evidence.
 pub(in crate::mir::normal_callable_semantic_package) fn lend_return_entry_read_v1(
@@ -397,7 +386,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_return_entry_read_v
         return Ok(None);
     }
     // An acquisition keeps every finite alternative and asks only about the
-    // argument it reads: a sibling whose set is missing or open owes its own.
+    // argument it reads, like the finite read below.
     if prepared.lend_finite_input_sum_v1(root).is_none() {
         return Ok(None);
     }
@@ -435,14 +424,14 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_entry_read_v
     else {
         return Ok(None);
     };
-    // A source read must select the same whole original entry membership as
+    // A source read must name a member of the same original entry contract as
     // its physical consumer. This grants no domain or completed actuals.
-    let Some(contract) =
-        borrowed_entry_contract_v1(contracts, input.owner(), root, true).map_err(|()| reject())?
-    else {
+    if borrowed_entry_contract_v1(contracts, input.owner(), root, true).map_err(|()| reject())?.is_none() {
         return Ok(None);
-    };
-    let Some(sum) = finite_formal_sum_v1(prepared, contract, root) else {
+    }
+    // The read asks only about the argument it reads. Whether every formal has
+    // a set stays with the entry structure that owns the whole declaration.
+    let Some(sum) = prepared.lend_finite_input_sum_v1(root) else {
         return Ok(None);
     };
     let requirement =
