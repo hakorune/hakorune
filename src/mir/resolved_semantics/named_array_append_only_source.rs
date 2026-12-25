@@ -466,12 +466,15 @@ impl NamedArrayAppendOnlySourceV1 {
                     });
                     continue;
                 }
-                let static_text: Option<Box<str>> = match ledger.literal_source(element) {
+                let value = ledger.value_source_at(element, core_result, result_sources);
+                // A Local that holds a String constant lends that constant: the
+                // element is the text of the definition its value came from.
+                let definition = value.as_ref().filter(|proof| proof.is_text()).map(|proof| &proof.producer);
+                let static_text: Option<Box<str>> = match ledger.literal_source(definition.unwrap_or(element)) {
                     Some(super::ResolvedLiteralSourceV1::String(text)) => Some(text.as_ref().into()),
                     _ => None,
                 };
-                let scalar = ElementProofV1::of(
-                    ledger.value_source_at(element, core_result, result_sources).as_ref())
+                let scalar = ElementProofV1::of(value.as_ref())
                     .and_then(|element| element.scalar)
                     .filter(|_| static_text.is_none());
                 if static_text.is_none() && scalar.is_none() {
