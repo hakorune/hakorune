@@ -77,6 +77,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     issue_entry_read_v1(contracts, plan, read, binding, root, original, true)
 }
 
+type FinishedBindings = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings;
+
 const DYNAMIC_ENTRY: &str = "borrowed-dynamic-entry";
 const TEXT_ENTRY: &str = "borrowed-text-entry";
 
@@ -106,8 +108,16 @@ fn check_forwarded_copies_v1<'a>(
     function: &'a crate::mir::MirFunction,
     copies: &'a [(crate::mir::BasicBlockId, crate::mir::MirInstruction)],
     stage: &str,
+    finished: Option<&FinishedBindings>,
 ) -> Result<(), String> {
-    for (block, instruction) in copies {
+    for original in copies {
+        // After finishing, a block merge moves the Copy; the captured
+        // boundary names where this same original row now stands.
+        let row = match finished {
+            Some(projection) => projection.relation_binding(function, original)?,
+            None => Some(original.clone()),
+        };
+        let Some((block, instruction)) = row.as_ref() else { continue };
         let dst = instruction.dst_value().ok_or_else(|| freeze(&format!("{stage}/copy-dst")))?;
         let mut definitions = function.blocks.iter().flat_map(|(block, body)|
             body.all_instructions().map(move |row| (*block, row))).filter(|(_, row)| row.dst_value() == Some(dst));
@@ -173,6 +183,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn validate_prepared_dynamic_entry_read_v1(
         &self, requirement: &BorrowedFormalEntryReadRequirementV1,
         function: &crate::mir::MirFunction, read: &crate::mir::builder::ExactLexicalReadV1,
+        finished: Option<&FinishedBindings>,
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
@@ -195,7 +206,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if value != entry_value && copies.last().and_then(|(_, instruction)| instruction.dst_value()) != Some(value) {
             return Err(freeze("borrowed-dynamic-entry/read-value"));
         }
-        check_forwarded_copies_v1(function, &copies, DYNAMIC_ENTRY)?;
+        check_forwarded_copies_v1(function, &copies, DYNAMIC_ENTRY, finished)?;
         Ok((entry_value, value))
     }
 
@@ -207,7 +218,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, requirement: &BorrowedFormalEntryReadRequirementV1,
         function: &crate::mir::MirFunction, read: &crate::mir::builder::ExactLexicalReadV1,
     ) -> Result<crate::mir::ValueId, String> {
-        let (_, value, domain) = self.validate_prepared_finite_entry_read_v1(requirement, function, read)?;
+        let (_, value, domain) = self.validate_prepared_finite_entry_read_v1(requirement, function, read, None)?;
         if !domain.text_only() { return Err(freeze("borrowed-text-entry/domain-not-text-only")); }
         Ok(value)
     }
@@ -217,6 +228,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn validate_prepared_finite_entry_read_v1(
         &self, requirement: &BorrowedFormalEntryReadRequirementV1,
         function: &crate::mir::MirFunction, read: &crate::mir::builder::ExactLexicalReadV1,
+        finished: Option<&FinishedBindings>,
     ) -> Result<(crate::mir::ValueId, crate::mir::ValueId, Rc<super::super::borrowed_formal_source::SourceValueSumV1>), String> {
         use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
         let owner = requirement.source_plan.owner();
@@ -269,7 +281,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("borrowed-text-entry/physical-formal"));
         }
         let value = read.value_for(owner, requirement.read.node(), requirement.binding).map_err(|error| error.to_string())?;
-        check_forwarded_copies_v1(function, &read.loan_forwarded_copies(requirement.formal, entry_value)?, TEXT_ENTRY)?;
+        check_forwarded_copies_v1(function, &read.loan_forwarded_copies(requirement.formal, entry_value)?, TEXT_ENTRY, finished)?;
         Ok((entry_value, value, domain))
     }
 

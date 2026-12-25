@@ -331,8 +331,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
     // (or an independently selected Dynamic provider).
     let requires_ingress = plan.root().call_argument().is_some()
         || contract.mode == CallableParameterDeclarationModeV1::StaticBoxMethod;
-    if requires_ingress && !provider && !prepared.source_incoming.has_original_call_to_v1(input.owner())
+    if requires_ingress && !provider && (!prepared.source_incoming.has_original_call_to_v1(input.owner())
         && !prepared.declaration_only_entry_v1(input.owner())?
+        || prepared.only_unentered_callers_v1(input.owner(), &mut std::collections::BTreeSet::new())?)
     {
         return Ok(None);
     }
