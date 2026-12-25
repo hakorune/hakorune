@@ -522,8 +522,13 @@ impl super::MirBuilder {
                     .map(|index| prepared.literal_static_text_v1(index).map(str::to_owned))
                     .collect();
                 let scalars: Vec<_> = (0..element_count).map(|index| prepared.literal_scalar_v1(index)).collect();
-                let sources = sources.into_iter().zip(&texts)
-                    .filter_map(|(source, text)| text.is_none().then_some(source))
+                // A Text element naming a Local is still read once; only a
+                // String literal has nothing to read.
+                let reads: Vec<bool> = elements.iter().zip(&texts)
+                    .map(|(element, text)| text.is_none() || !matches!(element, ASTNode::Literal { .. }))
+                    .collect();
+                let sources = sources.into_iter().zip(&reads)
+                    .filter_map(|(source, read)| read.then_some(source))
                     .collect();
                 let site = prepared.site();
                 let array = port.emit_owned_array_construction(self, prepared)?;
@@ -533,11 +538,16 @@ impl super::MirBuilder {
                         sources,
                         Vec::new(),
                     );
-                for ((element, text), scalar) in elements.into_iter().zip(texts).zip(scalars) {
+                for (((element, text), scalar), read) in elements.into_iter().zip(texts).zip(scalars).zip(reads) {
                     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
                     use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
                     let value = match text {
-                        Some(utf8) => Value::Text(StringInvokeOperand::StaticText { utf8 }),
+                        Some(utf8) => {
+                            if read {
+                                drive_legacy_expression_v1(self, &mut scoped, element)?;
+                            }
+                            Value::Text(StringInvokeOperand::StaticText { utf8 })
+                        }
                         None => {
                             let lowered = drive_legacy_expression_v1(self, &mut scoped, element)?;
                             match scalar {
