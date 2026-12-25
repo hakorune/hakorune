@@ -89,7 +89,8 @@ impl PreparedBorrowedFormalIngressV1 {
         owner: FunctionOwnerIdV1,
         seen: &mut std::collections::BTreeSet<FunctionOwnerIdV1>,
     ) -> Result<bool, String> {
-        if self.definitions.contains_key(&owner) || self.source_only_definitions.contains_key(&owner) {
+        if self.app_main_owner.is_none()
+            || self.definitions.contains_key(&owner) || self.source_only_definitions.contains_key(&owner) {
             return Ok(false);
         }
         seen.insert(owner);
