@@ -24,6 +24,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::BoxReference) =>
                     EvaluatedExpressionValueV1::borrowed_reference_v1(value, self.frame.references().get(&0)
                         .ok_or_else(|| freeze("expression/reference-source-node"))?)?,
+            _ if self.frame.is_text_constant_v1() => Operand::TextOperand(value).into(),
             _ => (if text { Operand::OwnedString(value) } else { Operand::NormalInteger(value) }).into(),
         };
         match acquisition {

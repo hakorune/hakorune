@@ -403,7 +403,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             let value = value.map(|value| value.as_operand()).transpose()?;
             match (node.source(), value) {
                 (Node::Literal(literal @ Literal::String(_)), Some(Operand::TextOperand(value)))
-                    if index == 0 && source.root().initializer().is_some() || self.frame.is_literal_carrier_v1() =>
+                    if index == 0 && source.root().initializer().is_some() || self.frame.records_root_literal_v1() =>
                 {
                     self.require_unique(|row| original_const_matches_v1(literal, *value, row))?;
                 }

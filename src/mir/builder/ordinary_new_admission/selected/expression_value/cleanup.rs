@@ -385,6 +385,9 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
         };
         return finish_carrier_handoff(builder, &mut expression.body, *carrier, displaced, true);
     }
+    if frame.evaluation().is_text_constant_v1() {
+        return finish_value_continuation_v1(builder, &mut expression.body);
+    }
     if !frame.is_text_residence() {
         return finish_continuation(
             builder,

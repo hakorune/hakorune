@@ -28,6 +28,8 @@ pub(crate) enum BindingRebindDestinationV1 {
     CarrierReplacement(Rc<CheckedInitializerExpressionFrameV1>),
     DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
     TextStatic(SourceExprSiteV1),
+    /// A non-owning slot takes another literal; no residence and no End.
+    TextConstant,
     TextRetiresScope {
         definition: SourceExprSiteV1,
         previous: TextResidenceAcquisitionV1,
@@ -350,6 +352,14 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
+    // Straight-line only: a join still needs one definition or an owned Text.
+    if matches!(destination, BindingRebindDestinationV1::TextStatic(_))
+        && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+            .is_some_and(|(_, nested)| nested.is_empty())
+        && evaluation.keep_text_constant_v1()
+    {
+        destination = BindingRebindDestinationV1::TextConstant;
+    }
     // A literal replacing a Dynamic carrier becomes one; so does a literal
     // inside an If, whose other path keeps the carrier.
     if matches!(destination, BindingRebindDestinationV1::DynamicReplacement(_))

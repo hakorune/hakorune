@@ -163,6 +163,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
     let mut evaluation = CheckedExpressionEvaluationV1 {
         scalar_carrier_return: None,
         literal_carrier: false,
+        text_constant: false,
         source,
         ownership,
         prior_homes: prior_homes.into(),

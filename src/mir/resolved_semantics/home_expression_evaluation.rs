@@ -32,6 +32,8 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(super) truth_nodes: BTreeSet<usize>,
     /// The root is a Text literal written into a carrier of its own.
     pub(in crate::mir::resolved_semantics) literal_carrier: bool,
+    /// The root is a Text literal a rebinding writes as a non-owning constant.
+    pub(in crate::mir::resolved_semantics) text_constant: bool,
 }
 impl CheckedExpressionEvaluationV1 {
     pub(super) fn boolean_context_dynamic_nodes_v1(&self) -> BTreeSet<usize> {
@@ -166,24 +168,42 @@ impl CheckedExpressionEvaluationV1 {
         self.literal_carrier
     }
 
+    pub(crate) fn is_text_constant_v1(&self) -> bool {
+        self.text_constant
+    }
+
+    /// The root literal is emitted as a recorded constant of its own.
+    pub(crate) fn records_root_literal_v1(&self) -> bool {
+        self.literal_carrier || self.text_constant
+    }
+
     /// The root ends up in a Dynamic carrier: its own result, or the one its
     /// destination acquires for a literal.
     pub(crate) fn holds_carrier_root_v1(&self) -> bool {
         self.literal_carrier || self.owned_results.contains(&0)
     }
 
+    /// A lone Text literal stays the constant a `local` of it would be.
+    pub(in crate::mir::resolved_semantics) fn keep_text_constant_v1(&mut self) -> bool {
+        self.text_constant = self.is_lone_text_literal_v1();
+        self.text_constant
+    }
+
+    fn is_lone_text_literal_v1(&self) -> bool {
+        use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        // A literal root has no children.
+        self.source.nodes().first().is_some_and(|root| match root.source() {
+            Node::Literal(literal) => matches!(literal, Literal::String(_)),
+            _ => false,
+        })
+    }
+
     /// A lone Text literal is written into a Dynamic carrier, so it can meet
     /// the carrier that another path keeps.
     pub(in crate::mir::resolved_semantics) fn carry_text_literal_v1(&mut self) -> bool {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
-        use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
-        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
-        // A literal root has no children.
-        let text_root = self.source.nodes().first().is_some_and(|root| match root.source() {
-            Node::Literal(literal) => matches!(literal, Literal::String(_)),
-            _ => false,
-        });
-        if !text_root {
+        if !self.is_lone_text_literal_v1() {
             return false;
         }
         self.classes[0] = ExpressionLeafClassV1::Value(Class::Dynamic);

@@ -102,7 +102,7 @@ impl IfStateObserverV1 {
             let claims = self.claims.as_ref().ok_or("Dynamic If source claims missing")?;
             let mut state = self.state.borrow_mut();
             let input = state.observe_binding_value_v2(binding).map_err(|issue| issue.to_string())?;
-            let original = input.loan_local_initializer_v1(binding)?.0;
+            let original = input.loan_current_value_v1(binding)?;
             let operand = DynamicMaterializationOperandV1::for_constant(original, value)
                 .ok_or("Dynamic If materialization operand missing")?;
             let loop_reads = self.loop_product.as_ref().map(|product| {

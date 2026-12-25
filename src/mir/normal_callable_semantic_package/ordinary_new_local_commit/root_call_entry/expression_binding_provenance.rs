@@ -103,7 +103,7 @@ impl ExpressionReferenceReadV1 {
                 if *source_binding != binding {
                     return Err(freeze("source-loop/text-static-binding"));
                 }
-                let value = read.loan_local_initializer_v1(binding)?.0;
+                let value = read.loan_current_value_v1(binding)?;
                 dependencies.push(context.ledger().with_function_geometry_v1(function, |geometry| {
                     let (block, _, row) = geometry.definition(value).ok_or_else(|| freeze("source-loop/text-static-definition"))?;
                     if geometry.instruction_definition_count(value) != 1 || function.params.contains(&value)
