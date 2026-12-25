@@ -352,15 +352,15 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
     }))
 }
 
-// Keep every original finite alternative. The later consumer joins real
-// current/terminating-branch evidence; this source gate removes none.
+// The finite read is a view of the entry structure, so it keeps that structure's
+// whole membership: every formal of the declaration must have its source set.
 fn finite_formal_sum_v1(
     prepared: &PreparedBorrowedFormalIngressV1,
     contract: &OwnedCallableParameterContractDeclarationV1,
     root: BindingRefV1,
 ) -> Option<Rc<SourceValueSumV1>> {
     prepared.lend_original_input_sums_v1(&contract.parameters)?;
-    prepared.lend_source_value_sum_v1(root).filter(|sum| sum.finite_input())
+    prepared.lend_finite_input_sum_v1(root)
 }
 
 /// The current value a `return x` acquires. Only the reach gate below asks
@@ -393,12 +393,12 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_return_entry_read_v
     else {
         return Ok(None);
     };
-    let Some(contract) =
-        borrowed_entry_contract_v1(contracts, input.owner(), root, true).map_err(|()| reject())?
-    else {
+    if borrowed_entry_contract_v1(contracts, input.owner(), root, true).map_err(|()| reject())?.is_none() {
         return Ok(None);
-    };
-    if finite_formal_sum_v1(prepared, contract, root).is_none() {
+    }
+    // An acquisition keeps every finite alternative and asks only about the
+    // argument it reads: a sibling whose set is missing or open owes its own.
+    if prepared.lend_finite_input_sum_v1(root).is_none() {
         return Ok(None);
     }
     let requirement =

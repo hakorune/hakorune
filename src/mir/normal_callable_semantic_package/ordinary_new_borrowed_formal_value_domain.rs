@@ -427,6 +427,14 @@ mod tests {
         let binding = formal(&package, "probe");
         assert!(ingress(&package).lend_source_value_sum_v1(binding).is_some());
         assert!(ingress(&package).lend_finite_input_sum_v1(binding).is_none());
+        // A sibling with an open set changes nothing for the finite argument.
+        let package = issue_with_brand_catalog(
+            "box Token {} box Transport { probe(p, q) { return 0 } }
+             static box Main { main() { local r = new Transport() local t = new Token() local a = r.probe(1, t) return 0 } }").unwrap();
+        let formals = package.parameter_contracts.iter().find(|row| row.parameters.len() == 2).unwrap();
+        let (first, second) = (formals.parameters[0].binding, formals.parameters[1].binding);
+        assert!(ingress(&package).lend_finite_input_sum_v1(first).is_some());
+        assert!(ingress(&package).lend_finite_input_sum_v1(second).is_none());
         // A lost or foreign original caller withdraws the loan.
         for foreign in [false, true] {
             let mut package = issue_with_brand_catalog(
