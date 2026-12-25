@@ -133,6 +133,8 @@ pub(crate) struct CheckedScalarConditionOperationV1 {
     read: Option<super::expression_projection::FrameFreeExpressionReadV1>,
     direct_integer: Option<ValueId>,
     comparison: Option<(crate::mir::CompareOp, ValueId, bool)>,
+    /// The Integer a Boolean context tests as `value != 0`.
+    integer_truth: Option<ValueId>,
 }
 impl CheckedScalarConditionOperationV1 {
     pub(crate) fn direct_observation_v1(
@@ -143,6 +145,9 @@ impl CheckedScalarConditionOperationV1 {
         ValueId,
     )> {
         self.direct_observation
+    }
+    pub(crate) fn integer_truth_v1(&self) -> Option<ValueId> {
+        self.integer_truth
     }
     pub(crate) fn read(&self) -> Option<&super::expression_projection::FrameFreeExpressionReadV1> {
         self.read.as_ref()
@@ -183,16 +188,22 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
         if receiver.is_some() || values.len() != frame.source().nodes().len() {
             return Err(freeze("bool-condition/truth-source"));
         }
-        let Some(Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier)) = values[node]
-            .as_ref().map(|value| value.as_operand()).transpose()? else {
-            return Err(freeze("bool-condition/truth-operand"));
+        // The one choice of a truth test: a tagged value asks the runtime,
+        // an Integer is compared with zero; a Bool is never a truth node.
+        let (operation, integer_truth) = match values[node]
+            .as_ref().map(|value| value.as_operand()).transpose()? {
+            Some(Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier)) =>
+                (Some(InvokeOperation::DynamicTruthy { carrier: *carrier }), None),
+            Some(Operand::NormalInteger(value)) => (None, Some(*value)),
+            _ => return Err(freeze("bool-condition/truth-operand")),
         };
         return Ok(CheckedScalarConditionOperationV1 {
             direct_observation: None,
             read: None,
-            operation: Some(InvokeOperation::DynamicTruthy { carrier: *carrier }),
+            operation,
             direct_integer: None,
             comparison: None,
+            integer_truth,
         });
     }
     let comparison = frame.comparison_plan_v1(node).map_err(freeze)?;
@@ -221,6 +232,7 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
             read: None,
             direct_integer: None,
             comparison: None,
+            integer_truth: None,
         });
     }
     if let Some(plan) = comparison.filter(|plan| {
@@ -277,6 +289,7 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
             operation,
             direct_integer,
             comparison: Some((plan.operator(), other, carrier_left)),
+            integer_truth: None,
         });
     }
     let (operation, read) = match checked_scalar_base_operation_v1(frame, node, values, receiver)? {
@@ -289,6 +302,7 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
         read,
         direct_integer: None,
         comparison: None,
+        integer_truth: None,
     })
 }
 
@@ -345,6 +359,14 @@ pub(crate) fn scalar_condition_bindings_v1(
             matches_direct_comparison(plan, result, left, right, row)
         })?
         .clone()]);
+    }
+    if let Some(integer) = plan.integer_truth_v1() {
+        let test = unique(&|(_, row)| matches!(row, MirInstruction::Compare {
+            dst, op: crate::mir::CompareOp::Ne, lhs, .. } if *dst == result && *lhs == integer))?;
+        let MirInstruction::Compare { rhs, .. } = test.1 else { unreachable!() };
+        let zero = unique(&|(_, row)| matches!(row, MirInstruction::Const {
+            dst, value: crate::mir::ConstValue::Integer(0) } if *dst == rhs))?;
+        return Ok(vec![zero.clone(), test.clone()]);
     }
     if let Some(read) = plan.read() {
         return Ok(vec![unique(&|(_, row)| {
