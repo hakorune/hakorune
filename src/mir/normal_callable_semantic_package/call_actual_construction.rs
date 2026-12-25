@@ -224,30 +224,13 @@ pub(super) fn construct_borrowed_call_actuals_v1(
                 } else if let Some(draft) =
                     guarded_definition.filter(|draft| draft.origins.get(binding) == Some(root))
                 {
-                    let selected = !prepared
-                        .guarded_actuals
-                        .contains_key(&(call.clone(), *ordinal))
-                        && prepared
-                            .original_mixed_tagged_forward_v1(
-                                contracts, call, *ordinal, site, *binding, *root,
-                            )?
-                            .is_some_and(|original| std::ptr::eq(original, draft));
-                    if !selected {
-                        let fact = prepared
-                            .guarded_actuals
-                            .get(&(call.clone(), *ordinal))
-                            .ok_or_else(|| freeze("borrowed-guarded/actual-guard-missing"))?;
-                        let mut uses = draft.uses.iter().filter(|row| row.site.site() == site);
-                        let row = uses
-                            .next()
-                            .ok_or_else(|| freeze("borrowed-guarded/actual-use-missing"))?;
-                        if uses.next().is_some()
-                            || row.binding != *binding
-                            || row.formal != *root
-                            || !fact.matches_draft_argument(row, call, *ordinal, draft)
-                        {
-                            return Err(freeze("borrowed-guarded/actual-use-identity"));
-                        }
+                    if prepared
+                        .original_instance_caller_forward_v1(
+                            contracts, draft, call, *ordinal, site, *binding, *root,
+                        )?
+                        .is_none()
+                    {
+                        return Err(freeze("borrowed-guarded/actual-guard-missing"));
                     }
                     BorrowedFormalActualSourceV1::Forwarded {
                         binding: *binding,

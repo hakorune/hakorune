@@ -365,17 +365,9 @@ pub(super) fn original_static_forwarded_source_actual_v1(
     let draft = prepared
         .source_definition_for(original.call_site().owner())
         .ok_or_else(reject)?;
-    let mut uses = draft.unresolved_argument_uses_v1(original.call_site())
-        .filter_map(|(index, row)| (index == ordinal).then_some(row));
-    let use_row = uses.next().ok_or_else(reject)?;
-    if uses.next().is_some()
-        || use_row.site.owner() != original.call_site().owner()
-        || use_row.site.site() != &actual.site
-        || use_row.binding != binding
-        || use_row.formal != formal
-    {
-        return Err(reject());
-    }
+    draft.corroborates_forward_argument_v1(original.call_site(), ordinal, &actual.site, binding, formal)
+        .ok_or_else(reject)?
+        .map_err(|()| reject())?;
     Ok(actual)
 }
 
