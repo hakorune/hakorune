@@ -144,7 +144,8 @@ int main(void) {
   rejects_replace(valid, "\"receiver_object\":null", "\"receiver_object\":7", "function-body");
   rejects_replace(valid, "\"receiver\":0", "\"receiver\":null", "function-body");
   rejects_replace(valid, "\"receiver\":0", "\"receiver\":1", "function-body");
-  rejects_replace(valid, "\"representation\":\"kind_payload_v1\"", "\"representation\":\"i64\"", "function-body");
+  /* A Birth formal may spell "i64"; "map" is an ordinary-function lane. */
+  rejects_replace(valid, "\"representation\":\"kind_payload_v1\"", "\"representation\":\"map\"", "function-body");
   rejects_replace(valid, "\"value\":1,\"representation\":\"kind_payload_v1\"", "\"value\":2,\"representation\":\"kind_payload_v1\"", "function-body");
   rejects_replace(valid, "\"kind\":1,\"value\":4", "\"value\":4", "function-body");
   rejects_replace(valid, "\"kind\":1,\"value\":4", "\"kind\":3,\"value\":4", "function-body");
