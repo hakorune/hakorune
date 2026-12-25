@@ -24,7 +24,7 @@ static int lv4_counted_index(const hako_lv4_input* in, hako_lv4_function_index* 
   for (size_t i = 0; i < fn->value_count; i++) {
     hako_lv4_value* value = &fn->values[i];
     if (!lv4_is(value->instruction, "op", "invoke_normal_result") || value->origin < 0) continue;
-    yyjson_val* op = yyjson_obj_get(lv4_term(fn->blocks[value->origin].block), "operation");
+    yyjson_val* op = yyjson_obj_get(lv4_term(lv4_block_at(fn, (size_t)value->origin)), "operation");
     hako_counted_target target = hako_physical_counted_map_new(op) ? HAKO_COUNTED_MAP :
         hako_physical_counted_array_new(op) ? HAKO_COUNTED_ARRAY : HAKO_COUNTED_OBJECT;
     if (target == HAKO_COUNTED_OBJECT) continue;
@@ -134,7 +134,8 @@ static int lv4_counted_array_ends(hako_lv4_function_index* fn) {
       yyjson_val* ins = value->instruction;
       if (lv4_is(ins, "op", "invoke_normal_result")) {
         if (value->origin < 0 || (size_t)value->origin >= fn->block_count) return 0;
-        fn->blocks[value->origin].array_end = value->array_end;
+        yyjson_val* born = lv4_block_at(fn, (size_t)value->origin);
+        lv4_index_block(fn, lv4_u(born, "id"))->array_end = value->array_end;
         continue;
       }
       int copy = lv4_is(ins, "op", "copy");
