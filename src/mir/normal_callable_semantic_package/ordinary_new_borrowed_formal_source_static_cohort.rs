@@ -27,8 +27,9 @@ impl PreparedBorrowedFormalIngressV1 {
             })
     }
 
-    /// A source forwarding purpose into the existing finite Text input family.
-    /// The caller keeps its own SUM; this lends no Text view or executable input.
+    /// A forward-only destination whose callers close every input. The request
+    /// asks no question about which kinds arrive; the caller keeps its own SUM
+    /// and this lends no view or executable input.
     pub(in crate::mir::normal_callable_semantic_package) fn original_finite_forward_input_request_v1(
         &self, owner: FunctionOwnerIdV1,
     ) -> bool {
@@ -37,8 +38,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if !self.source_only_definitions.get(&owner).is_some_and(forward_only_static_input_v1) { return false; }
         self.static_arguments.values().filter(|fact| fact.call().owner() == owner).any(|fact| {
             let Some(sums) = self.lend_original_input_sums_v1(fact.call_source().parameters()) else { return false };
-            sums.iter().all(|sum| sum.finite_input()) && sums.iter().any(|sum|
-                sum.alternatives().contains(&SourceValueAlternativeV1::Text))
+            sums.iter().all(|sum| sum.finite_input())
         })
     }
 
