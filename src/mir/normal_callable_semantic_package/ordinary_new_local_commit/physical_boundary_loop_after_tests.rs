@@ -236,3 +236,37 @@ fn source_normal_predecessor_role_is_checked_without_phis() {
     .unwrap_err();
     assert!(error.contains("phi-in-recorded-block"), "{error}");
 }
+
+#[test]
+fn two_edges_from_one_block_are_two_predecessors() {
+    let (mut function, bindings) = join_fixture(1, false, false);
+    function
+        .blocks
+        .get_mut(&BasicBlockId(0))
+        .unwrap()
+        .set_terminator(MirInstruction::Branch {
+            condition: ValueId(1),
+            then_bb: BasicBlockId(3),
+            else_bb: BasicBlockId(3),
+            then_edge_args: None,
+            else_edge_args: None,
+        });
+    let roles = std::collections::BTreeMap::from([(
+        BasicBlockId(3),
+        (
+            Vec::<MirInstruction>::new().into_boxed_slice(),
+            Some(BasicBlockId(0)),
+        ),
+    )]);
+    let error = PhysicalBoundary::capture_with_source_loop_roles_v2(
+        &function,
+        &bindings,
+        &[],
+        &[],
+        &roles,
+        &[],
+        &[],
+    )
+    .unwrap_err();
+    assert!(error.contains("phi-in-recorded-block"), "{error}");
+}

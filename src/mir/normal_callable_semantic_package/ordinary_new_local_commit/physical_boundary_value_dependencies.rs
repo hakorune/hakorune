@@ -34,12 +34,56 @@ pub(in super::super) fn original_value_dependencies_v1(
     Ok(dependencies)
 }
 
+/// One function, its captured boundary and that exact projection, so several
+/// consumers share one walk. The fields stay private: a borrower cannot pass
+/// another function, and the shared borrow ends before finishing takes `&mut`.
+pub(in super::super) struct ProjectedBoundaryV1<'a> {
+    function: &'a MirFunction,
+    boundary: &'a PhysicalBoundary,
+    projection: FinishedBindings,
+}
+
 impl PhysicalBoundary {
+    pub(in super::super) fn projected<'a>(
+        &'a self,
+        function: &'a MirFunction,
+    ) -> Result<ProjectedBoundaryV1<'a>, String> {
+        Ok(ProjectedBoundaryV1 {
+            function,
+            boundary: self,
+            projection: self.project(function)?,
+        })
+    }
+}
+
+impl ProjectedBoundaryV1<'_> {
+    pub(in super::super) fn relation_binding(
+        &self,
+        original: &(BasicBlockId, MirInstruction),
+    ) -> Result<Option<(BasicBlockId, MirInstruction)>, String> {
+        self.projection.relation_binding(self.function, original)
+    }
+
+    pub(in super::super) fn captured_effect_binding(
+        &self,
+        original: &(BasicBlockId, MirInstruction),
+    ) -> Result<(BasicBlockId, MirInstruction), String> {
+        self.projection
+            .captured_effect_binding(self.function, original)
+    }
+
+    pub(in super::super) fn permits_dead_source_elision_v1(
+        &self,
+        original: &(BasicBlockId, MirInstruction),
+    ) -> bool {
+        self.boundary.permits_dead_source_elision_v1(original)
+    }
+
     /// Lend exactly the producers whose identities the control sequence consumes
     /// to the existing finishing preservation owner, before optimization.
-    pub(in super::super) fn control_producer_bindings_v1(&self, function: &MirFunction)
+    pub(in super::super) fn control_producer_bindings_v1(&self)
         -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
-        let projection = self.project(function)?;
+        let projection = &self.projection;
         let used: BTreeSet<_> = projection.captured.iter().flat_map(|(_, row)| row.used_values()).collect();
         let mut values = Vec::new();
         for (rows, terminal) in projection.sequences.values() {
@@ -59,6 +103,6 @@ impl PhysicalBoundary {
                 }
             }
         }
-        original_value_dependencies_v1(&projection.captured, &function.params, &values)
+        original_value_dependencies_v1(&projection.captured, &self.function.params, &values)
     }
 }

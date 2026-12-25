@@ -109,7 +109,7 @@ fn control_phi_preservation_uses_finishing_roots_and_leaves_dead_temporaries_rem
     original.blocks.get_mut(&BasicBlockId(1)).unwrap().instructions[0] = bindings[0].1.clone();
     original.update_cfg();
     let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
-    let required: BTreeSet<_> = boundary.control_producer_bindings_v1(&original).unwrap().iter().filter_map(|(_, row)| row.dst_value()).collect();
+    let required: BTreeSet<_> = boundary.projected(&original).unwrap().control_producer_bindings_v1().unwrap().iter().filter_map(|(_, row)| row.dst_value()).collect();
     assert!(required.contains(&ValueId(6)));
     assert!(!required.contains(&ValueId(7)) && !required.contains(&ValueId(8)));
     // Both alternatives are genuine, dominating parameters. Reversing only

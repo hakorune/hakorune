@@ -7,8 +7,26 @@ use super::*;
 pub(super) type SourcePhiRoles =
     BTreeMap<BasicBlockId, (Box<[MirInstruction]>, Option<BasicBlockId>)>;
 
+/// Incoming edge count per target over every draft edge: absent is zero,
+/// `Some` is the one edge's source block, `None` is two or more. Two edges
+/// from one block count twice; unreached and unrecorded sources count.
+pub(super) type IncomingEdgeSources = BTreeMap<BasicBlockId, Option<BasicBlockId>>;
+
+pub(super) fn incoming_edge_sources(
+    edges: &[(BasicBlockId, BasicBlockId, Option<EdgeArgs>)],
+) -> IncomingEdgeSources {
+    let mut sources = IncomingEdgeSources::new();
+    for (source, target, _) in edges {
+        sources
+            .entry(*target)
+            .and_modify(|sole| *sole = None)
+            .or_insert(Some(*source));
+    }
+    sources
+}
+
 pub(super) fn validate_recorded_phi(
-    function: &MirFunction,
+    incoming_edge_sources: &IncomingEdgeSources,
     id: BasicBlockId,
     block: &crate::mir::BasicBlock,
     source_phi_roles: &SourcePhiRoles,
@@ -22,28 +40,18 @@ pub(super) fn validate_recorded_phi(
             _ => saw_non_phi = true,
         }
     }
-    let predecessors: Vec<_> = function
-        .blocks
-        .values()
-        .flat_map(|other| {
-            other
-                .out_edges()
-                .into_iter()
-                .map(move |edge| (other.id, edge))
-        })
-        .filter(|(_, edge)| edge.target == id)
-        .map(|(pred, _)| pred)
-        .collect();
+    let incoming = incoming_edge_sources.get(&id).copied();
     if let Some((_, Some(expected))) = source_phi_roles.get(&id) {
-        if predecessors.as_slice() != [*expected] {
+        if incoming != Some(Some(*expected)) {
             return Err(fault("phi-in-recorded-block"));
         }
     }
-    if !phis.is_empty() && predecessors.len() < 2 {
-        if predecessors.len() != 1 || !source_phi_roles.contains_key(&id) {
+    // `Some(None)` is a genuine join; only zero or one edge needs a role.
+    if !phis.is_empty() && incoming != Some(None) {
+        let Some(Some(predecessor)) = incoming.filter(|_| source_phi_roles.contains_key(&id))
+        else {
             return Err(fault("phi-in-recorded-block"));
-        }
-        let predecessor = predecessors[0];
+        };
         if phis.iter().any(|instruction| {
             !matches!(instruction,
             MirInstruction::Phi { inputs, .. } if inputs.len() == 1 && inputs[0].0 == predecessor)
