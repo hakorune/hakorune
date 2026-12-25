@@ -496,7 +496,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
     for expression in [
         "1 && true",
         "false && obj.missing()",
-        "\"x\" == 1",
+        "1 == 1.5",
         "\"x\" < 1",
         "\"x\" == null",
         "(\"a\" + \"b\") == obj",

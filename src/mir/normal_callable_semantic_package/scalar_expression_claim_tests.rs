@@ -155,8 +155,15 @@ fn scalar_expression_rejects_whole_initializer_without_partial_rows() {
 
 #[test]
 fn scalar_expression_rejects_non_bool_field_condition_before_staging() {
-    let package = package("if pool.size + 1 { local later = new Page() return 1 } return 0");
+    let package = package("if \"n\" + pool.size { local later = new Page() return 1 } return 0");
     assert_eq!(staged_count(&package), 0);
+}
+
+/// An `if` tests a known Integer as `value != 0`.
+#[test]
+fn scalar_expression_stages_an_integer_field_condition() {
+    let package = package("if pool.size + 1 { local later = new Page() return 1 } return 0");
+    assert_eq!(staged_count(&package), 1);
 }
 
 #[test]
