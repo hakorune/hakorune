@@ -1177,6 +1177,22 @@
       "token": "ConstValue::Void"
     },
     {
+      "evidence": "ConstValue::Null | ConstValue::Void => Some(JoinedKind::Null),",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Null",
+      "evidence_kind": "mir_constant_carrier",
+      "line": 789,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view.rs",
+      "token": "ConstValue::Null"
+    },
+    {
+      "evidence": "ConstValue::Null | ConstValue::Void => Some(JoinedKind::Null),",
+      "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Void",
+      "evidence_kind": "mir_constant_carrier",
+      "line": 789,
+      "source_path": "src/mir/compiler/normal_default_pipeline/published_backend_view.rs",
+      "token": "ConstValue::Void"
+    },
+    {
       "evidence": "if *value == crate::mir::ConstValue::Null {",
       "evidence_id": "src/mir/compiler/normal_default_pipeline/published_backend_view/borrowed_source_publication_call_result_tests.rs:743:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
@@ -3013,6 +3029,7 @@
         "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:361:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:475:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/terminal_call/lexical_i64.rs:609:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:427:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:134:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:550:ConstValue::Null",
@@ -3098,6 +3115,8 @@
         "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:361:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:475:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/terminal_call/lexical_i64.rs:609:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Null",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:427:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:134:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_uses.rs:550:ConstValue::Null",
@@ -3192,6 +3211,7 @@
         "src/mir/builder/emission/constant_type.rs:91:ConstValue::Void",
         "src/mir/builder/normal_default_root_final_validation.rs:698:ConstValue::Void",
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
+        "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:26:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program.rs:709:ConstValue::Void",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/physical_program_json.rs:501:ConstValue::Void",
