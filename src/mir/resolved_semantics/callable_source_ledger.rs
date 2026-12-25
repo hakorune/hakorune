@@ -500,27 +500,32 @@ impl<'a> OwnerSourceReadsV1<'a> {
         let ResolvedLexicalRefV1::Local(binding) = self.variable_ref(site)? else {
             return None;
         };
-        if !self.uncaptured_binding(binding)
-            || self.assignment_targets().any(|(_, target)| {
-                matches!(target,
-                ResolvedAssignmentTargetV1::BindingRebind(assigned) if *assigned == binding)
-            })
-            || !visiting.insert(binding)
-        {
+        if !self.uncaptured_binding(binding) || !visiting.insert(binding) {
             return None;
         }
         let result = (|| {
             let expressions = self.core.expression_source();
-            let initializer = expressions.sole_initializer(binding)?.initializer_site()?;
+            let initializer = expressions.sole_initializer(binding)?;
             let flow = expressions.value_flow()?;
             let value = flow.read(site, binding)?;
             let SourceValueOriginV1::Expression(origin) = flow.origin(value)? else {
                 return None;
             };
-            if origin != initializer {
+            // The reaching definition answers, initializer or rebind alike. An
+            // annotated local keeps its single-definition rule, and a rebind
+            // answers only in the class the slot was declared with.
+            let declared = initializer.initializer_site()?;
+            if origin == declared {
+                return self.value_source_reaches(declared, core_method, result_sources, visiting);
+            }
+            if initializer.declared_type_name().is_some() {
                 return None;
             }
-            self.value_source_reaches(initializer, core_method, result_sources, visiting)
+            let rebound = self.value_source_reaches(origin, core_method, result_sources, visiting)?;
+            let slot = self.value_source_reaches(declared, core_method, result_sources, visiting)?;
+            (std::mem::discriminant(&rebound.result) == std::mem::discriminant(&slot.result)
+                && rebound.scalar_kind() == slot.scalar_kind())
+            .then_some(rebound)
         })();
         visiting.remove(&binding);
         result

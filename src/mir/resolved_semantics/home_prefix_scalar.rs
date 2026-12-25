@@ -538,13 +538,14 @@ impl PrefixLocalFlow<'_> {
                 }
             };
             // A read keeps the producer of its own class. A Bool read is produced
-            // by its Local initializer frame or literal alone; rebinds and joins
+            // by its Local initializer frame, literal or completed rebind; joins
             // have no Bool producer law.
             let fits = match kind {
                 SourceScalarKind::Integer => !matches!(producer, CurrentScalarProducerV1::Bool { .. }),
                 SourceScalarKind::Bool => matches!(
                     producer,
                     CurrentScalarProducerV1::Initializer(_) | CurrentScalarProducerV1::Bool { .. }
+                        | CurrentScalarProducerV1::BindingRebind(_)
                 ),
             };
             if !fits {

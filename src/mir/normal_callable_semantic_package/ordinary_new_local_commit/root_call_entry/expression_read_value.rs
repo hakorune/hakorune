@@ -188,9 +188,10 @@ impl ExpressionReferenceReadV1 {
             return Err(freeze("expression/reference-source-node"));
         }
         if let Reference::Alias(_) | Reference::Direct(_) | Reference::FloatLocal(_) = reference {
-            let (initialized, _) = self
+            let initialized = self
                 .exact_read_v1()
-                .loan_local_initializer_v1(reference.binding())?;
+                .binding_observation_v2()
+                .loan_current_value_v1(reference.binding())?;
             if self.definition().and_then(|(_, row)| row.dst_value()) != Some(initialized) {
                 return Err(freeze("expression/reference-source-node"));
             }

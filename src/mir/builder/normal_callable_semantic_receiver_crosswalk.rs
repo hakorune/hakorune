@@ -212,6 +212,32 @@ impl BindingValueObservationV2 {
             .ok_or_else(|| "[freeze:contract][local-read/rebind-missing]".to_owned())?
             .loan_checked_rebind_v1(frame, self.value)
     }
+    /// The value the current generation of `root` was defined with: its
+    /// completed rebind's right side, else its initializer.
+    pub(in crate::mir) fn loan_current_value_v1(
+        &self,
+        root: BindingRefV1,
+    ) -> Result<ValueId, String> {
+        match self.current_rebind_v1()? {
+            Some(frame) if frame.target() == root => Ok(self.loan_checked_rebind_v1(&frame)?.0),
+            Some(_) => Err("[freeze:contract][local-read/rebind-owner]".into()),
+            None => Ok(self.loan_local_initializer_v1(root)?.0),
+        }
+    }
+    pub(in crate::mir) fn current_rebind_v1(
+        &self,
+    ) -> Result<
+        Option<
+            std::rc::Rc<
+                crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
+            >,
+        >,
+        String,
+    > {
+        self.provenance
+            .as_ref()
+            .map_or(Ok(None), |proof| proof.current_rebind_v1(self.value))
+    }
     pub(in crate::mir) fn source_read_branch_v1(
         &self,
     ) -> Result<
