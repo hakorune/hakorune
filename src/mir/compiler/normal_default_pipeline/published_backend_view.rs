@@ -472,6 +472,9 @@ impl<'module> PublishedMirBackendView<'module> {
         }
         if let Some(root) = verified.root().filter(|_| !self.has_lifecycle_instructions) {
             refuse_non_integer_display_v1(&self, root.script_root().is_some())?;
+            if let Some(main) = self.module.functions.get("main") {
+                refuse_mixed_kind_join_v1(main)?;
+            }
         }
         if verified.proves_root() {
             self.final_verified_handoff = self.retained_handoff;
@@ -752,6 +755,72 @@ fn added_operands_v1(owner: &MirFunction) -> Vec<(ValueId, ValueId)> {
         MirInstruction::BinOp { op: crate::mir::BinaryOp::Add, lhs, rhs, .. } => Some((*lhs, *rhs)),
         _ => None,
     }).collect()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum JoinedKind { Integer, Float, Bool, Null, Text }
+
+/// The primitive kinds which can reach a value. A Box or an unknown value
+/// contributes none, so a nullable reference stays as it is.
+fn reaching_kinds_v1(
+    owner: &MirFunction,
+    defs: &crate::mir::value_origin::ValueDefMap,
+    value: ValueId,
+) -> std::collections::BTreeSet<JoinedKind> {
+    use crate::mir::value_origin::resolve_value_origin;
+    use crate::mir::{ConstValue, MirType};
+    let mut kinds = std::collections::BTreeSet::new();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut pending = vec![value];
+    while let Some(value) = pending.pop() {
+        let origin = resolve_value_origin(owner, defs, value);
+        if !seen.insert(origin) {
+            continue;
+        }
+        let kind = match crate::mir::array_receiver_proof::def_instruction(owner, defs, origin) {
+            Some(MirInstruction::Phi { inputs, .. }) => {
+                pending.extend(inputs.iter().map(|(_, input)| *input));
+                continue;
+            }
+            Some(MirInstruction::Const { value, .. }) => match value {
+                ConstValue::Integer(_) => Some(JoinedKind::Integer),
+                ConstValue::Float(_) => Some(JoinedKind::Float),
+                ConstValue::Bool(_) => Some(JoinedKind::Bool),
+                ConstValue::Null | ConstValue::Void => Some(JoinedKind::Null),
+                ConstValue::String(_) => Some(JoinedKind::Text),
+            },
+            _ => match owner.metadata.value_types.get(&origin) {
+                Some(MirType::Integer) => Some(JoinedKind::Integer),
+                Some(MirType::Float) => Some(JoinedKind::Float),
+                Some(MirType::Bool) => Some(JoinedKind::Bool),
+                Some(MirType::Void) => Some(JoinedKind::Null),
+                Some(MirType::String) => Some(JoinedKind::Text),
+                Some(MirType::Box(name)) if name == "StringBox" => Some(JoinedKind::Text),
+                _ => None,
+            },
+        };
+        kinds.extend(kind);
+    }
+    kinds
+}
+
+/// StaticV2 reads a join with one kind. Until the join is a tagged value, a
+/// `main` which reads a join of different kinds is refused before it is read.
+fn refuse_mixed_kind_join_v1(owner: &MirFunction) -> Result<(), String> {
+    use crate::mir::value_origin::build_value_def_map;
+    let defs = build_value_def_map(owner);
+    let read = owner.blocks.values().flat_map(|block| block.all_instructions())
+        // Moving or ending a value does not read its kind.
+        .filter(|row| !matches!(row, MirInstruction::Phi { .. } | MirInstruction::Copy { .. }
+            | MirInstruction::ReleaseStrong { .. } | MirInstruction::KeepAlive { .. }))
+        .flat_map(|row| row.used_values());
+    for value in read {
+        if reaching_kinds_v1(owner, &defs, value).len() > 1 {
+            return Err("[freeze:contract][static-v2/mixed-kind-join] `main` reads a value which \
+                has a different kind on each side of a join".into());
+        }
+    }
+    Ok(())
 }
 
 /// StaticV2 prints every value as an integer. An App Main that would print a
