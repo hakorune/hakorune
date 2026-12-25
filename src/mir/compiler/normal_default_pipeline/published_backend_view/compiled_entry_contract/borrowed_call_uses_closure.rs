@@ -50,12 +50,32 @@ impl BorrowedCallUses {
             pending.extend(state.acquired.iter().copied());
         }
         let mut sources = BTreeMap::<_, Vec<_>>::new();
+        let mut targets = BTreeMap::<_, Vec<_>>::new();
         for (formal, arrival) in &self.arrivals {
-            if let Arrival::Forwarded(source) = arrival { sources.entry(*formal).or_default().push(*source); }
+            if let Arrival::Forwarded(source) = arrival {
+                sources.entry(*formal).or_default().push(*source);
+                targets.entry(*source).or_default().push(*formal);
+            }
+        }
+        // Text reaches only a destination that states its set, so a formal that
+        // lends a Text view or publishes Text demands it from what it feeds.
+        let mut text = BTreeSet::new();
+        for state in self.functions.values() {
+            for (value, formal) in &state.roots {
+                if state.domains.get(value).is_some_and(BorrowedFormalDomainV1::text_only) {
+                    pending.extend(targets.get(formal).into_iter().flatten().copied());
+                } else if state.input_sets.get(value).and_then(BorrowedFormalDomainV1::finite_alternatives_v1)
+                    .is_some_and(|kinds| kinds.contains(&Kind::Text)) {
+                    text.insert(*formal);
+                }
+            }
         }
         while let Some(formal) = pending.pop() {
             if demanded.insert(formal) {
                 pending.extend(sources.get(&formal).into_iter().flatten().copied());
+                if text.contains(&formal) {
+                    pending.extend(targets.get(&formal).into_iter().flatten().copied());
+                }
             }
         }
         // A published view stays as it is; only a formal without one gains the

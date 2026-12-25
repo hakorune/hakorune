@@ -227,15 +227,6 @@ impl PreparedBorrowedFormalIngressV1 {
                 row.callee == owner
                     && matches!(&row.source, super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(_))
             }) || self.legacy_static_input_has_tagged_uses_v1(owner))
-            // Keep the original finite Text entry proof when it owns the
-            // complete cohort. Its per-operation facts remain needed even
-            // though an argument still travels in the existing tagged form.
-            && !self.lend_original_input_sums_v1(parameters).is_some_and(|sums| {
-                sums.iter().all(|sum| sum.finite_input())
-                    && sums.iter().any(|sum| sum.alternatives().contains(
-                        &super::super::borrowed_formal_source::SourceValueAlternativeV1::Text,
-                    ))
-            })
     }
 
     fn legacy_static_input_has_tagged_uses_v1(&self, owner: FunctionOwnerIdV1) -> bool {
