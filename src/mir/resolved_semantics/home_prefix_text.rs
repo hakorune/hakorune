@@ -340,6 +340,30 @@ impl PrefixLocalFlow<'_> {
     ) {
         self.store(binding, StoredLocal::StaticText { definition });
     }
+    /// The binding a literal definition wrote: its `local`, or a rebinding.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn static_definition_binding_v1(
+        &self,
+        definition: &SourceExprSiteV1,
+    ) -> Option<BindingRefV1> {
+        let function = self.input.core();
+        let mut declared = function
+            .expression_source()
+            .initializers()
+            .filter(|row| row.initializer_site() == Some(definition));
+        if let Some(first) = declared.next() {
+            return declared.next().is_none().then(|| first.binding());
+        }
+        let mut written = self.input.body_shape()?.assignment_sources().iter()
+            .filter(|row| row.value_site() == definition);
+        let row = written.next()?;
+        if written.next().is_some() {
+            return None;
+        }
+        match function.assignment_target(row.target_site())? {
+            crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(target) => Some(*target),
+            _ => None,
+        }
+    }
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn static_text_reference(
         &self,
         site: &SourceExprSiteV1,
@@ -365,12 +389,8 @@ impl PrefixLocalFlow<'_> {
         else {
             return None;
         };
-        let mut definitions = function
-            .expression_source()
-            .initializers()
-            .filter(|row| row.initializer_site() == Some(original));
-        let definition_binding = definitions.next()?.binding();
-        if definitions.next().is_some() || definition_binding.owner() != binding.owner() {
+        let definition_binding = self.static_definition_binding_v1(original)?;
+        if definition_binding.owner() != binding.owner() {
             return None;
         }
         Some(StaticTextReadV1 {

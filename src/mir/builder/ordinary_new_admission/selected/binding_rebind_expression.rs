@@ -78,6 +78,7 @@ pub(in crate::mir::builder) fn emit(
         Operand::NormalInteger(value) if !frame.is_text_residence() => *value,
         Operand::Dynamic(value) | Operand::DynamicCarrier(value) if frame.is_dynamic_rebind_v1() => *value,
         Operand::OwnedString(value) if frame.is_text_residence() => *value,
+        Operand::TextOperand(value) if frame.evaluation().is_text_constant_v1() => *value,
         _ => return Err(freeze("rebind-expression/result-class")),
         },
         _ => return Err(freeze("rebind-expression/result-class")),

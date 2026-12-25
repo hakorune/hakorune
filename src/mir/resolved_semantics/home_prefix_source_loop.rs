@@ -354,11 +354,7 @@ impl PrefixLocalFlow<'_> {
                 else {
                     return None;
                 };
-                let mut definitions = function.expression_source().initializers().filter(|row| {
-                    row.binding() == binding && row.initializer_site() == Some(definition)
-                });
-                let initializer = definitions.next()?;
-                if definitions.next().is_some() || initializer.binding().owner() != flow.owner() {
+                if self.static_definition_binding_v1(definition) != Some(binding) {
                     return None;
                 }
                 Some((

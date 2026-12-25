@@ -166,7 +166,7 @@ impl BranchDynamicAcquisitionV1 {
         if self.input.binding_value().0 != incoming.0 {
             return Err(refuse());
         }
-        let original = self.input.loan_local_initializer_v1(incoming.0)?.0;
+        let original = self.input.loan_current_value_v1(incoming.0)?;
         let Some((original_block, _, MirInstruction::Const { value: actual, .. })) = geometry.definition(original) else {
             return Err(refuse());
         };

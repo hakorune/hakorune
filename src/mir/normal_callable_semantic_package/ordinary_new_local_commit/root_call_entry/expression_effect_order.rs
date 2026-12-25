@@ -126,7 +126,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 continue;
             }
-            if self.frame.is_literal_carrier_v1() {
+            if self.frame.records_root_literal_v1() {
                 // The carried literal is a recorded constant of its own.
                 let value = self.values[index].as_ref().and_then(EvaluatedExpressionValueV1::value)
                     .ok_or_else(|| freeze("expression/return-carrier-origin"))?;

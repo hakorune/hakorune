@@ -148,6 +148,8 @@ pub(super) fn observe<E>(
     }
     if let Some(read) = frame.declared_read_v1() {
         if !locals.install_declared_read_alias_v1(*target, read.read().site()) { return Ok(false); }
+    } else if frame.evaluation().is_text_constant_v1() {
+        locals.install_static_text(*target, assignment.value_site().clone());
     } else if frame.is_text_residence() {
         locals.rebind_text(homes, *target, frame);
     } else if frame.is_lexical_dynamic_rebind_v1() {
