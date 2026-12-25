@@ -249,7 +249,7 @@ impl ExpressionReferenceReadV1 {
                 None,
                 read,
                 context,
-                function,
+                function, None,
             )?),
         };
         reference_operand(frame, node, read, &producer, false, context)?;
@@ -334,17 +334,17 @@ impl ExpressionReferenceReadV1 {
         }
         let entry = match reference {
             Reference::ArgumentEntry(required) => Some(prepare_entry(
-                required, None, &self.read, context, function,
+                required, None, &self.read, context, function, finishing,
             )?),
             Reference::FiniteEntry { read, .. } => Some(prepare_entry(
                 read.requirement(),
                 Some(read),
                 &self.read,
                 context,
-                function,
+                function, finishing,
             )?),
             Reference::DynamicEntry(read) => {
-                Some(prepare_dynamic_entry(read, &self.read, context, function)?)
+                Some(prepare_dynamic_entry(read, &self.read, context, function, finishing)?)
             }
             _ => None,
         };
@@ -525,7 +525,7 @@ impl ExpressionReferenceReadV1 {
             }
             Reference::Scalar(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::CheckedAddOperand {
                 read: original, ..
-            }) => ReferenceProducerV1::Entry(prepare_dynamic_entry(original, read, context, function)?),
+            }) => ReferenceProducerV1::Entry(prepare_dynamic_entry(original, read, context, function, None)?),
             Reference::Scalar(source) => return Self::prepare_scalar_read_v2(
                 plan,
                 source
@@ -537,11 +537,11 @@ impl ExpressionReferenceReadV1 {
             ),
             Reference::FiniteEntry { read: original, .. } => {
                 ReferenceProducerV1::Entry(prepare_entry(
-                    original.requirement(), Some(original), read, context, function,
+                    original.requirement(), Some(original), read, context, function, None,
                 )?)
             }
             Reference::DynamicEntry(original) => ReferenceProducerV1::Entry(prepare_dynamic_entry(
-                original, read, context, function,
+                original, read, context, function, None,
             )?),
             _ => return Err(freeze("expression/reference-source-node")),
         };
@@ -627,7 +627,7 @@ impl ExpressionReferenceReadV1 {
             Reference::Scalar(crate::mir::resolved_semantics::home_new_prefix::CheckedScalarReferenceV1::CheckedAddOperand {
                 read, ..
             }) => {
-                let entry = prepare_dynamic_entry(read, &self.read, context, function)?;
+                let entry = prepare_dynamic_entry(read, &self.read, context, function, finishing)?;
                 if !matches!(self.producer, ReferenceProducerV1::Entry(original) if original == entry)
                 {
                     return Err(freeze("expression/reference-dynamic-entry-producer"));
@@ -652,7 +652,7 @@ impl ExpressionReferenceReadV1 {
                     Some(read),
                     &self.read,
                     context,
-                    function,
+                    function, finishing,
                 )?;
                 if !matches!(self.producer, ReferenceProducerV1::Entry(original) if original == entry)
                 {
@@ -664,7 +664,7 @@ impl ExpressionReferenceReadV1 {
                 entry_value(read.requirement(), &self.read, &self.producer, context)
             }
             Reference::DynamicEntry(read) => {
-                let entry = prepare_dynamic_entry(read, &self.read, context, function)?;
+                let entry = prepare_dynamic_entry(read, &self.read, context, function, finishing)?;
                 if !matches!(self.producer, ReferenceProducerV1::Entry(original) if original == entry)
                 {
                     return Err(freeze("expression/reference-dynamic-entry-producer"));

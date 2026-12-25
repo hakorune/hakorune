@@ -72,7 +72,7 @@ impl FinishedBindings {
     }
 
     /// A relation borrows exact captured membership and validated omission permission.
-    pub(in super::super) fn relation_binding(
+    pub(in crate::mir::normal_callable_semantic_package) fn relation_binding(
         &self,
         function: &MirFunction,
         original: &(BasicBlockId, MirInstruction),

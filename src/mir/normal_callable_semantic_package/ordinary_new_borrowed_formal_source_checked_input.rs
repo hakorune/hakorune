@@ -82,6 +82,30 @@ impl PreparedBorrowedFormalIngressV1 {
         Ok(self.source_incoming.has_completed_empty_source_v1(owner))
     }
 
+    /// An undrafted declaration whose every caller is never entered gets no
+    /// borrowed entrance itself, so its reads have none to stand on.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn only_unentered_callers_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        seen: &mut std::collections::BTreeSet<FunctionOwnerIdV1>,
+    ) -> Result<bool, String> {
+        if self.app_main_owner.is_none()
+            || self.definitions.contains_key(&owner) || self.source_only_definitions.contains_key(&owner) {
+            return Ok(false);
+        }
+        seen.insert(owner);
+        let callers = self.source_incoming.callers_of_v1(owner);
+        for &caller in &callers {
+            // A caller the completed census shows nobody calls is never entered.
+            if !seen.contains(&caller) && !self.declaration_only_entry_v1(caller)?
+                && !(self.app_main_owner != Some(caller) && self.source_incoming.has_completed_empty_source_v1(caller))
+                && !self.only_unentered_callers_v1(caller, seen)? {
+                return Ok(false);
+            }
+        }
+        Ok(!callers.is_empty())
+    }
+
     /// A prewalk obligation only: the executable input finisher must
     /// corroborate every original slot before this check grants an I64 read.
     pub(in crate::mir::normal_callable_semantic_package) fn requires_carrier_integer_check_v1(&self, formal: BindingRefV1) -> bool {

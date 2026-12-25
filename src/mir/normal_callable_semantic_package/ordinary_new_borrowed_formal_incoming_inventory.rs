@@ -338,6 +338,12 @@ impl BorrowedIncomingInventoryV1 {
     ) -> bool {
         self.source_rows_v1().chain(self.exact_rows()).any(|call| call.callee == owner)
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn callers_of_v1(
+        &self, owner: FunctionOwnerIdV1,
+    ) -> std::collections::BTreeSet<FunctionOwnerIdV1> {
+        self.source_rows_v1().chain(self.exact_rows()).filter(|call| call.callee == owner)
+            .map(|call| call.call.owner()).collect()
+    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn registered_owners_v1(
         &self,
     ) -> &std::collections::BTreeSet<FunctionOwnerIdV1> {

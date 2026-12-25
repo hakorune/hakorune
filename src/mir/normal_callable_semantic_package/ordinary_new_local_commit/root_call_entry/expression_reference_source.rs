@@ -199,6 +199,7 @@ pub(super) fn validate_initializer_finite_entry_v1(
                 finite.requirement(),
                 function,
                 original_read.exact_read_v1(),
+                None,
             )?;
         if formal_value != entry
             || current_value != entry
@@ -469,10 +470,11 @@ pub(super) fn prepare_entry(
     read: &ExactLexicalReadV1,
     context: CallValidationContextV1<'_>,
     function: &MirFunction,
+    finished: Option<&Finished>,
 ) -> Result<ValueId, String> {
     let (entry, _, domain) = context
         .ledger()
-        .validate_prepared_finite_entry_read_v1(required, function, read)?;
+        .validate_prepared_finite_entry_read_v1(required, function, read, finished)?;
     if initializer.map_or(!domain.text_only(), |original| {
         !original.corroborates_finite_domain_v1(&domain)
             || !(original.null_compare_v1().is_some()
@@ -515,6 +517,7 @@ pub(super) fn prepare_dynamic_entry(
     read: &ExactLexicalReadV1,
     context: CallValidationContextV1<'_>,
     function: &MirFunction,
+    finished: Option<&Finished>,
 ) -> Result<ValueId, String> {
     if !source.corroborates_original_read_v1() {
         return Err(freeze("expression/dynamic-entry-source-drift"));
@@ -523,6 +526,7 @@ pub(super) fn prepare_dynamic_entry(
         source.requirement(),
         function,
         read,
+        finished,
     )?;
     Ok(entry)
 }
