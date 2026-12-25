@@ -55,6 +55,9 @@ impl BorrowedCallUses {
                     return Err(fault("borrowed-use/conflicting-domain"));
                 }
             }
+            if let Some(set) = entry.formal_input_set_v1(*ordinal, *formal)? {
+                state.input_sets.insert(*value, set);
+            }
             if function
                 .params
                 .iter()
@@ -258,6 +261,7 @@ impl BorrowedCallUses {
             {
                 return Err(fault("borrowed-use/carrier-materialization"));
             }
+            state.acquired.insert(formal);
             Ok(())
         })?;
         source.with_finished_tagged_read_operands_v1(owner, function, |formal, value, side, coordinate, checks_text| {
@@ -330,6 +334,20 @@ impl BorrowedCallUses {
 }
 
 impl BorrowedCallUses {
+    pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::borrowed_call_incoming) fn arrivals(
+        &mut self, actuals: &[PreparedBorrowedFormalActualV1], operands: &BTreeMap<u32, crate::mir::instruction::StringInvokeOperand>,
+    ) {
+        self.arrivals.extend(actuals.iter().map(|actual| (actual.formal, match &actual.source {
+            BorrowedFormalActualSourceV1::Forwarded { formal, .. } => Arrival::Forwarded(*formal),
+            BorrowedFormalActualSourceV1::Expression(_) if matches!(operands.get(&actual.ordinal), Some(crate::mir::instruction::StringInvokeOperand::DynamicCarrier(_))) =>
+                Arrival::Carrier,
+            _ => Arrival::Verifiable,
+        })));
+        self.computed_targets.extend(actuals.iter().filter(|actual| matches!(operands.get(&actual.ordinal),
+            Some(crate::mir::instruction::StringInvokeOperand::NormalInteger(_)
+                | crate::mir::instruction::StringInvokeOperand::OwnedString(_)))).map(|actual| actual.formal));
+    }
+
     pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view::compiled_entry_contract::borrowed_call_incoming) fn computed_call(
         &mut self, caller: &MirFunction, coordinate: Coordinate,
         actuals: &[PreparedBorrowedFormalActualV1], operands: &BTreeMap<u32, crate::mir::instruction::StringInvokeOperand>,
