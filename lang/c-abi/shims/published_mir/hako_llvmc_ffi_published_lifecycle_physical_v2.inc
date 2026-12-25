@@ -90,11 +90,49 @@ static yyjson_val* hako_physical_blocks(yyjson_val* function) {
   return function ? yyjson_obj_get(function, "blocks") : NULL;
 }
 
+/* Query-local geometry borrows the same function/edges; it issues no facts. */
+typedef struct { uint32_t id; yyjson_val* block; } hako_physical_dom_block;
+static int hako_physical_dom_block_compare(const void* left, const void* right) {
+  uint32_t a = ((const hako_physical_dom_block*)left)->id;
+  uint32_t b = ((const hako_physical_dom_block*)right)->id;
+  return (a > b) - (a < b);
+}
+static hako_physical_dom_block* hako_physical_dom_find(
+    hako_physical_dom_block* blocks, size_t count, uint32_t id) {
+  hako_physical_dom_block key = {id, NULL};
+  return bsearch(&key, blocks, count, sizeof(key), hako_physical_dom_block_compare);
+}
+/* Answers for ONE hako_physical_validate_function call, built once from the
+ * same yyjson function and freed when that call returns. Every answer equals
+ * the scanning helpers; a shape they would refuse (bad ids, duplicate
+ * ids, missing entry) leaves it unbuilt, and those helpers then scan.
+ * Block ids are therefore unique and u32 whenever it is lent. */
+typedef struct { uint32_t value, block, row; int count, formal; } hako_physical_def_row;
+typedef struct {
+  yyjson_val* function; uint32_t entry; size_t count, entry_ordinal, def_count;
+  hako_physical_dom_block* blocks; hako_physical_def_row* defs;
+  size_t *succ_off, *succ; unsigned char* bad; /* bad: a malformed edge */
+  unsigned char** reach; /* per def ordinal (+1 for a non-block def), lazy */
+} hako_physical_geometry;
+#if defined(_MSC_VER)
+__declspec(thread) static hako_physical_geometry* hako_physical_geometry_current;
+#elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
+static _Thread_local hako_physical_geometry* hako_physical_geometry_current;
+#else
+static __thread hako_physical_geometry* hako_physical_geometry_current;
+#endif
+static hako_physical_geometry* hako_physical_geometry_for(yyjson_val* function) {
+  hako_physical_geometry* g = hako_physical_geometry_current;
+  return g && g->function == function ? g : NULL;
+}
 static yyjson_val* hako_physical_block_by_id(yyjson_val* function, uint32_t wanted) {
   yyjson_val* blocks = hako_physical_blocks(function);
   yyjson_arr_iter iter;
   yyjson_val* block;
   if (!(blocks && yyjson_is_arr(blocks))) return NULL;
+  hako_physical_geometry* g = hako_physical_geometry_for(function);
+  if (g) { hako_physical_dom_block* found = hako_physical_dom_find(g->blocks, g->count, wanted);
+    return found ? found->block : NULL; }
   iter = yyjson_arr_iter_with(blocks);
   while ((block = yyjson_arr_iter_next(&iter))) {
     uint32_t id;
@@ -130,6 +168,7 @@ static yyjson_val* hako_physical_block_invoke_terminator(yyjson_val* function, u
 static int hako_physical_unique_block_ids(yyjson_val* function) {
   yyjson_val* blocks = hako_physical_blocks(function);
   if (!(blocks && yyjson_is_arr(blocks))) return 0;
+  if (hako_physical_geometry_for(function)) return 1;
   yyjson_arr_iter outer = yyjson_arr_iter_with(blocks);
   yyjson_val* block;
   while ((block = yyjson_arr_iter_next(&outer))) {
@@ -264,109 +303,8 @@ static int hako_physical_drain_matches(yyjson_val* layouts, yyjson_val* op) {
 static int hako_physical_values_available_at(yyjson_val* function, yyjson_val* values,
     uint32_t block_id, uint32_t index);
 
-static int hako_physical_edge_args(yyjson_val* value) {
-  static const char* const keys[] = {"layout", "values"};
-  const char* layout;
-  if (yyjson_is_null(value)) return 1;
-  if (!hako_physical_exact_keys(value, keys, 2)) return 0;
-  layout = yyjson_get_str(yyjson_obj_get(value, "layout"));
-  return layout && (strcmp(layout, "carriers_only") == 0 ||
-      strcmp(layout, "expr_result_plus_carriers") == 0) &&
-      hako_physical_array_u32(yyjson_obj_get(value, "values"));
-}
+#include "hako_llvmc_ffi_published_lifecycle_edge_transport.inc"
 
-static int hako_physical_edge_args_equal(yyjson_val* left, yyjson_val* right) {
-  yyjson_val *left_values, *right_values;
-  size_t i;
-  if (yyjson_is_null(left) || yyjson_is_null(right)) return yyjson_is_null(left) && yyjson_is_null(right);
-  if (!hako_physical_edge_args(left) || !hako_physical_edge_args(right) ||
-      !hako_physical_string(yyjson_obj_get(left, "layout"), yyjson_get_str(yyjson_obj_get(right, "layout")))) return 0;
-  left_values = yyjson_obj_get(left, "values"); right_values = yyjson_obj_get(right, "values");
-  if (yyjson_arr_size(left_values) != yyjson_arr_size(right_values)) return 0;
-  for (i = 0; i < yyjson_arr_size(left_values); i++)
-    if (yyjson_get_uint(yyjson_arr_get(left_values, i)) != yyjson_get_uint(yyjson_arr_get(right_values, i))) return 0;
-  return 1;
-}
-
-static int hako_physical_validate_edges(yyjson_val* function, yyjson_val* edges) {
-  static const char* const keys[] = {"target", "args"};
-  size_t i;
-  for (i = 0; edges && i < yyjson_arr_size(edges); i++) {
-    yyjson_val* edge = yyjson_arr_get(edges, i); uint32_t target;
-    if (!hako_physical_exact_keys(edge, keys, 2) ||
-        !hako_physical_u32(yyjson_obj_get(edge, "target"), &target) ||
-        !hako_physical_has_block(function, target) ||
-        !hako_physical_edge_args(yyjson_obj_get(edge, "args"))) return 0;
-  }
-  return 1;
-}
-
-static int hako_physical_validate_terminal_edges(yyjson_val* terminal, yyjson_val* edges) {
-  yyjson_val* instruction = terminal ? yyjson_obj_get(terminal, "instruction") : NULL;
-  const char* op = instruction ? yyjson_get_str(yyjson_obj_get(instruction, "op")) : NULL;
-  uint32_t target;
-  if (!op) return 0;
-  if (!strcmp(op, "return") || !strcmp(op, "return_fault")) return yyjson_arr_size(edges) == 0;
-  if (!strcmp(op, "jump")) {
-    yyjson_val* edge;
-    return yyjson_arr_size(edges) == 1 && (edge = yyjson_arr_get(edges, 0)) &&
-      hako_physical_u32(yyjson_obj_get(instruction, "target"), &target) &&
-      hako_physical_u32(yyjson_obj_get(edge, "target"), NULL) &&
-      yyjson_get_uint(yyjson_obj_get(edge, "target")) == target &&
-      hako_physical_edge_args_equal(yyjson_obj_get(instruction, "args"), yyjson_obj_get(edge, "args"));
-  }
-  if (!strcmp(op, "branch")) {
-    yyjson_val *then_edge, *else_edge;
-    return yyjson_arr_size(edges) == 2 && (then_edge = yyjson_arr_get(edges, 0)) && (else_edge = yyjson_arr_get(edges, 1)) &&
-      hako_physical_u32(yyjson_obj_get(instruction, "then"), &target) && yyjson_get_uint(yyjson_obj_get(then_edge, "target")) == target &&
-      hako_physical_u32(yyjson_obj_get(instruction, "else"), &target) && yyjson_get_uint(yyjson_obj_get(else_edge, "target")) == target &&
-      hako_physical_edge_args_equal(yyjson_obj_get(instruction, "then_args"), yyjson_obj_get(then_edge, "args")) &&
-      hako_physical_edge_args_equal(yyjson_obj_get(instruction, "else_args"), yyjson_obj_get(else_edge, "args"));
-  }
-  if (!strcmp(op, "invoke")) {
-    yyjson_val *normal_edge, *fault_edge;
-    return yyjson_arr_size(edges) == 2 && (normal_edge = yyjson_arr_get(edges, 0)) && (fault_edge = yyjson_arr_get(edges, 1)) &&
-      hako_physical_u32(yyjson_obj_get(instruction, "normal"), &target) && yyjson_get_uint(yyjson_obj_get(normal_edge, "target")) == target &&
-      hako_physical_u32(yyjson_obj_get(instruction, "fault"), &target) && yyjson_get_uint(yyjson_obj_get(fault_edge, "target")) == target &&
-      yyjson_is_null(yyjson_obj_get(normal_edge, "args")) && yyjson_is_null(yyjson_obj_get(fault_edge, "args"));
-  }
-  return 0;
-}
-
-/* Query-local geometry borrows the same function/edges; it issues no facts. */
-typedef struct { uint32_t id; yyjson_val* block; } hako_physical_dom_block;
-static int hako_physical_dom_block_compare(const void* left, const void* right) {
-  uint32_t a = ((const hako_physical_dom_block*)left)->id;
-  uint32_t b = ((const hako_physical_dom_block*)right)->id;
-  return (a > b) - (a < b);
-}
-static hako_physical_dom_block* hako_physical_dom_find(
-    hako_physical_dom_block* blocks, size_t count, uint32_t id) {
-  hako_physical_dom_block key = {id, NULL};
-  return bsearch(&key, blocks, count, sizeof(key), hako_physical_dom_block_compare);
-}
-/* Answers for ONE hako_physical_validate_function call, built once from the
- * same yyjson function and freed when that call returns. Every answer equals
- * the scanning helpers below; a shape they would refuse (bad ids, duplicate
- * ids, missing entry) leaves it unbuilt, and those helpers then scan. */
-typedef struct { uint32_t value, block, row; int count, formal; } hako_physical_def_row;
-typedef struct {
-  yyjson_val* function; uint32_t entry; size_t count, entry_ordinal, def_count;
-  hako_physical_dom_block* blocks; hako_physical_def_row* defs;
-  size_t *succ_off, *succ; unsigned char* bad; /* bad: a malformed edge */
-  unsigned char** reach; /* per def ordinal (+1 for a non-block def), lazy */
-} hako_physical_geometry;
-#if defined(_MSC_VER)
-__declspec(thread) static hako_physical_geometry* hako_physical_geometry_current;
-#elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
-static _Thread_local hako_physical_geometry* hako_physical_geometry_current;
-#else
-static __thread hako_physical_geometry* hako_physical_geometry_current;
-#endif
-static hako_physical_geometry* hako_physical_geometry_for(yyjson_val* function) {
-  hako_physical_geometry* g = hako_physical_geometry_current;
-  return g && g->function == function ? g : NULL;
-}
 static int hako_physical_def_row_compare(const void* left, const void* right) {
   uint32_t a = ((const hako_physical_def_row*)left)->value, b = ((const hako_physical_def_row*)right)->value;
   return (a > b) - (a < b);
@@ -376,10 +314,11 @@ static void hako_physical_geometry_free(hako_physical_geometry* g) {
   for (size_t i = 0; g->reach && i <= g->count; i++) free(g->reach[i]);
   free(g->blocks); free(g->defs); free(g->succ_off); free(g->succ); free(g->bad); free(g->reach); free(g);
 }
-static hako_physical_geometry* hako_physical_geometry_build(yyjson_val* function) {
+static hako_physical_geometry* hako_physical_geometry_build(yyjson_val* function, int* no_memory) {
   yyjson_val* blocks = hako_physical_blocks(function); yyjson_val* params = yyjson_obj_get(function, "params");
   hako_physical_geometry* g = calloc(1, sizeof(*g)); size_t i, rows = 0, edges = 0, n = 0;
-  if (!g || !blocks || !yyjson_is_arr(blocks) || !(g->count = yyjson_arr_size(blocks)) ||
+  if (!g) goto exhausted;
+  if (!blocks || !yyjson_is_arr(blocks) || !(g->count = yyjson_arr_size(blocks)) ||
       !hako_physical_u32(yyjson_obj_get(function, "entry"), &g->entry)) goto fail;
   g->function = function;
   for (i = 0; i < g->count; i++) { yyjson_val* block = yyjson_arr_get(blocks, i);
@@ -387,7 +326,7 @@ static hako_physical_geometry* hako_physical_geometry_build(yyjson_val* function
   rows += params ? hako_physical_formal_count(function) : 0;
   if (!(g->blocks = calloc(g->count, sizeof(*g->blocks))) || !(g->defs = calloc(rows + 1, sizeof(*g->defs))) ||
       !(g->succ_off = calloc(g->count + 1, sizeof(size_t))) || !(g->succ = calloc(edges + 1, sizeof(size_t))) ||
-      !(g->bad = calloc(g->count, 1)) || !(g->reach = calloc(g->count + 1, sizeof(*g->reach)))) goto fail;
+      !(g->bad = calloc(g->count, 1)) || !(g->reach = calloc(g->count + 1, sizeof(*g->reach)))) goto exhausted;
   for (i = 0; i < g->count; i++) { g->blocks[i].block = yyjson_arr_get(blocks, i);
     if (!hako_physical_u32(yyjson_obj_get(g->blocks[i].block, "id"), &g->blocks[i].id)) goto fail; }
   qsort(g->blocks, g->count, sizeof(*g->blocks), hako_physical_dom_block_compare);
@@ -414,6 +353,8 @@ static hako_physical_geometry* hako_physical_geometry_build(yyjson_val* function
     if (g->def_count && g->defs[g->def_count - 1].value == g->defs[i].value) g->defs[g->def_count - 1].count++;
     else g->defs[g->def_count++] = g->defs[i]; }
   return g;
+exhausted:
+  *no_memory = 1;
 fail:
   hako_physical_geometry_free(g);
   return NULL;
@@ -770,9 +711,10 @@ static int hako_llvmc_validate_published_lifecycle_physical_v2_doc(yyjson_val* r
   }
   for (size_t i = 0; i < yyjson_arr_size(functions); i++) {
     yyjson_val* function = yyjson_arr_get(functions, i);
-    hako_physical_geometry* geometry = hako_physical_geometry_build(function);
+    int no_memory = 0;
+    hako_physical_geometry* geometry = hako_physical_geometry_build(function, &no_memory);
     hako_physical_geometry_current = geometry;
-    int valid = hako_physical_validate_function(function, functions, layouts, i, native);
+    int valid = !no_memory && hako_physical_validate_function(function, functions, layouts, i, native);
     hako_physical_geometry_current = NULL;
     hako_physical_geometry_free(geometry);
     if (!valid) {

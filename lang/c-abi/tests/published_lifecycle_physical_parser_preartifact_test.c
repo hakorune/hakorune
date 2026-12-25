@@ -106,6 +106,18 @@ int main(void) {
   rejects_replace(valid, "\"process_result_site\":2", "\"process_result_site\":0", "diagnostic-sites");
   rejects_replace(valid, "\"process_result_site\":2", "\"process_result_site\":-1", "diagnostic-sites");
   rejects("{}", "schema");
+  /* Block identity: missing, mistyped, out-of-range, repeated or unknown ids. */
+  rejects_replace(valid, "{\"id\":2,", "{", "function-body");
+  rejects_replace(valid, "{\"id\":2,", "{\"ix\":2,", "function-body");
+  rejects_replace(valid, "{\"id\":2,", "{\"id\":\"2\",", "function-body");
+  rejects_replace(valid, "{\"id\":2,", "{\"id\":-2,", "function-body");
+  rejects_replace(valid, "{\"id\":2,", "{\"id\":4294967298,", "function-body");
+  rejects_replace(valid, "{\"id\":2,", "{\"id\":4294967295,", "function-body");
+  rejects_replace(valid, "{\"id\":3,", "{\"id\":1,", "function-body");
+  rejects_replace(valid, "\"entry\":0", "\"entry\":99", "function-body");
+  rejects_replace(valid, "\"target\":4,\"args\":null}},\"edges\":[{\"target\":4",
+      "\"target\":99,\"args\":null}},\"edges\":[{\"target\":99", "function-body");
+  rejects_replace(valid, "\"invoke_block\":0", "\"invoke_block\":99", "function-body");
   rejects_replace(valid, "\"dst\":9", "\"dst\":8", "function-body");
   rejects_replace(valid, "\"op\":\"const_i64\",\"dst\":1,\"value\":30", "\"op\":\"const_i64\",\"dst\":1,\"dst\":1,\"value\":30", "function-body");
   rejects_replace(valid, "\"call\":{\"target\":1", "\"call\":{\"target\":0", "function-body");

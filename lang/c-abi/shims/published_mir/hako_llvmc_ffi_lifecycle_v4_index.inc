@@ -54,6 +54,9 @@ typedef struct hako_lv4_function_index {
   uint32_t* pred_count;
   size_t* pred_off;
   size_t* pred_idx;
+  /* Return terminators that carry field supports, in sorted block order. */
+  yyjson_val** support_returns;
+  size_t support_return_count;
 } hako_lv4_function_index;
 
 static size_t lv4_state_count(const hako_lv4_function_index* fn) {
@@ -530,6 +533,18 @@ static int lv4_pred_build(hako_lv4_function_index* fn) {
   return 1;
 }
 
+static int lv4_support_returns_build(hako_lv4_function_index* fn) {
+  fn->support_returns = calloc(fn->block_count, sizeof(*fn->support_returns));
+  if (!fn->support_returns) return 0;
+  for (size_t bi = 0; bi < fn->block_count; bi++) {
+    yyjson_val* term = lv4_term(fn->blocks[bi].block);
+    if (lv4_is(term, "op", "return") && yyjson_arr_size(
+            yyjson_obj_get(yyjson_obj_get(term, "result_origin"), "field_supports")))
+      fn->support_returns[fn->support_return_count++] = term;
+  }
+  return 1;
+}
+
 /* Same answer as the physical scan, without rescanning every block. */
 static size_t lv4_pred_count(hako_lv4_function_index* fn, uint32_t id) {
   hako_lv4_block* block = fn->pred_valid ? lv4_index_block(fn, id) : NULL;
@@ -545,6 +560,7 @@ static void lv4_index_close(hako_lv4_input* in) {
     free(in->index[fi].pred_count);
     free(in->index[fi].pred_off);
     free(in->index[fi].pred_idx);
+    free(in->index[fi].support_returns);
   }
   free(in->index); in->index = NULL; in->index_count = 0;
   free(in->layouts); in->layouts = NULL; in->layout_count = 0;
@@ -670,7 +686,7 @@ static int lv4_index_open(hako_lv4_input* in) {
     in->index[fi].peers = in->index;
     in->index[fi].peer_count = functions;
     in->index[fi].leaf_scalar = lv4_body_leaf_scalar(&in->index[fi]);
-    if (!lv4_pred_build(&in->index[fi])) return 0;
+    if (!lv4_pred_build(&in->index[fi]) || !lv4_support_returns_build(&in->index[fi])) return 0;
   }
   return 1;
 }
