@@ -702,6 +702,34 @@ impl ExpressionReferenceReadV1 {
     }
 }
 
+/// The one read port for a local: the value defined by its current generation
+/// and the source of that definition. An initializer and a completed rebind are
+/// producers of the same answer; a formal's entry value fits `Entry`.
+pub(super) fn current_local_source_v1(
+    binding: crate::mir::resolved_semantics::BindingRefV1,
+    read: &BindingValueObservationV2,
+    context: CallValidationContextV1<'_>,
+    function: &MirFunction,
+    finishing: Option<&Finished>,
+) -> Result<(ValueId, ReferenceProducerV1), String> {
+    let defined = read.loan_current_value_v1(binding)?;
+    let producer = match read.current_rebind_v1()? {
+        Some(frame) => context.with_original_rebind_v1(&frame, |packet| {
+            if packet.value() != defined {
+                return Err(freeze("expression/rebind-assigned-value"));
+            }
+            Ok(packet.root_producer().clone())
+        })?,
+        None => match finishing {
+            Some(finishing) => ReferenceProducerV1::Definition(
+                finishing.captured_definition(defined)?.clone(),
+            ),
+            None => definition_for_initializer(defined, function, context)?,
+        },
+    };
+    Ok((defined, producer))
+}
+
 fn alias_reference_v1(
     plan: &std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     node: usize,
@@ -714,13 +742,9 @@ fn alias_reference_v1(
     let value = read
         .value_for(plan.owner(), plan.nodes()[node].site().node(), source.binding())
         .map_err(|error| error.to_string())?;
-    let (initialized, _) = read.loan_local_initializer_v1(source.binding())?;
-    let producer = match finishing {
-        Some(finishing) => ReferenceProducerV1::Definition(
-            finishing.captured_definition(initialized)?.clone(),
-        ),
-        None => definition_for_initializer(initialized, function, context)?,
-    };
+    let (_, producer) = current_local_source_v1(
+        source.binding(), read.binding_observation_v2(), context, function, finishing,
+    )?;
     Ok((value, producer))
 }
 

@@ -435,11 +435,11 @@ fn index_of_stays_unarmed_without_text_evidence() {
     }
     return i
 "#,
-        // Rebound receiver — the literal proof covers only the
-        // initializer, not later assignments.
+        // Conditionally rebound receiver — no single definition reaches the
+        // read, so there is no literal proof.
         r#"
-    alphabet = "xy"
     local i = 0
+    if i == 0 { alphabet = "xy" }
     loop(i < 1) {
       local idx = alphabet.indexOf("x")
       i = i + 1

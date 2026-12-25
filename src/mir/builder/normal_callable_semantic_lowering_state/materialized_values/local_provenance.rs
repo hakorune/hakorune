@@ -246,6 +246,21 @@ impl LocalProvenanceV1 {
             self.loan_copies(frame.target(), self.root_value, result)?,
         ))
     }
+    /// The completed rebind that defined the current generation, if one did.
+    /// `None` means the initializer or a join defined it.
+    pub(in crate::mir) fn current_rebind_v1(
+        &self,
+        result: ValueId,
+    ) -> Result<
+        Option<Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>>,
+        String,
+    > {
+        let LocalProducerPurposeV1::BindingRebind(frame) = &self.purpose else {
+            return Ok(None);
+        };
+        self.loan_checked_rebind_v1(frame, result)?;
+        Ok(Some(Rc::clone(frame)))
+    }
     pub(in crate::mir) fn source_read_branch_v1(
         &self,
         result: ValueId,
