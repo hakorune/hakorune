@@ -7,6 +7,9 @@ and at its End. Both Array placements are exercised: a direct counted
 allocation ends through the mixed handle End, a local value Array through
 `array_residence_release`. Insert outside 0..n, an injected Append Fault and
 an InvalidContract status are checked separately.
+
+Block order is not meaning: the same program with only its blocks listed in
+another order must run, fault and refuse exactly the same way.
 """
 import json
 import os
@@ -77,6 +80,14 @@ def program(counted, writes=WRITES):
             'process_result_site': 60, 'storage_profile': 1, 'functions': [root], 'layouts': []}
 
 
+def reordered(physical):
+    """The same program with its blocks listed out of id order."""
+    other = json.loads(json.dumps(physical))
+    for function in other['functions']:
+        function['blocks'].reverse()
+    return other
+
+
 def with_insert_index(index):
     return [row if row[0] != 'insert' else ('insert', index, row[2]) for row in WRITES]
 
@@ -102,9 +113,10 @@ def main(archive):
         work = Path(directory)
         ffi = os.environ.get('HAKO_AOT_FFI_LIB')
         driver = release_driver(work, Path(ffi).resolve().parent) if ffi else compile_driver(work)
-        for counted in (True, False):
-            placement = 'counted' if counted else 'value'
-            exe = build(work, driver, archive, runtime, f'{placement}-normal', program(counted))
+        for counted, order in ((True, None), (False, None), (True, reordered), (False, reordered)):
+            placement = ('counted' if counted else 'value') + ('-reordered' if order else '')
+            listed = order or (lambda physical: physical)
+            exe = build(work, driver, archive, runtime, f'{placement}-normal', listed(program(counted)))
             result = run([exe], env=runtime, timeout=20)
             reads = [line.split('[', 1)[1].rstrip(']') for line in result.stdout.splitlines()
                      if line.split(' ', 1)[0] in ('APPEND', 'SET', 'INSERT')]
@@ -115,7 +127,8 @@ def main(archive):
             print(placement, 'normal PASS')
 
             for index in (-1, 3):
-                exe = build(work, driver, archive, runtime, f'{placement}-insert{index}', program(counted, with_insert_index(index)))
+                exe = build(work, driver, archive, runtime, f'{placement}-insert{index}',
+                            listed(program(counted, with_insert_index(index))))
                 result = run([exe], env=runtime, timeout=20)
                 assert result.returncode == 70, (placement, index, result)
                 assert lines(result, 'INSERT') == ['3,1'], (placement, index, result.stdout)
@@ -125,7 +138,7 @@ def main(archive):
                 assert f'reason=206 site=4 details={index},0' in result.stderr, (placement, index, result)
                 print(placement, f'insert {index} PASS')
 
-            exe = build(work, driver, archive, runtime, f'{placement}-append-fault', program(counted))
+            exe = build(work, driver, archive, runtime, f'{placement}-append-fault', listed(program(counted)))
             result = run([exe], env=dict(runtime, HAKO_TEST_APPEND_FAULT='2'), timeout=20)
             assert result.returncode == 70, (placement, result)
             assert lines(result, 'APPEND') == ['1', '1'] and not lines(result, 'SET'), (placement, result.stdout)
@@ -141,11 +154,19 @@ def main(archive):
 
         refused = program(True)
         next(b for b in refused['functions'][0]['blocks'] if b['id'] == 10)['terminator']['instruction']['operation']['representation'] = 'text'
-        for label, physical in [('text-representation', refused)]:
-            source, obj = work / (label + '.json'), work / (label + '.o')
-            source.write_text(json.dumps(physical))
-            refusal = run([driver, source, obj], env=runtime)
-            assert refusal.returncode == 1 and 'freeze:contract' in refusal.stderr, (label, refusal)
+        # A flow refusal names one block: the second Append reads an undefined value.
+        unflowed = program(True)
+        next(b for b in unflowed['functions'][0]['blocks'] if b['id'] == 11)['terminator']['instruction']['operation']['array'] = 98
+        for label, physical in [('text-representation', refused), ('undefined-array', unflowed)]:
+            messages = []
+            for suffix, listed in (('', physical), ('-reordered', reordered(physical))):
+                source, obj = work / (label + suffix + '.json'), work / (label + suffix + '.o')
+                source.write_text(json.dumps(listed))
+                refusal = run([driver, source, obj], env=runtime)
+                assert refusal.returncode == 1 and 'freeze:contract' in refusal.stderr, (label, refusal)
+                assert not obj.exists(), (label, suffix)
+                messages.append(refusal.stderr)
+            assert messages[0] == messages[1], (label, messages)
             print(label, 'refused PASS')
 
 

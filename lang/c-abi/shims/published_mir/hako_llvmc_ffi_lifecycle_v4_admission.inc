@@ -501,12 +501,13 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
       failed_block = bi;
       valid = lv4_indexed_flow_block(in, fi, bi, &work);
     }
+    yyjson_val* failed = lv4_block_at(fn, failed_block);
     if (valid == LV4_FLOW_RECEIVER_MISMATCH) {
       if (getenv("HAKO_PHYSICAL_DEBUG")) {
         const char* name = yyjson_get_str(yyjson_obj_get(fn->function, "name"));
-        char* json = yyjson_val_write(lv4_term(fn->blocks[failed_block].block), 0, NULL);
+        char* json = yyjson_val_write(lv4_term(failed), 0, NULL);
         fprintf(stderr, "[lifecycle-v4-receiver-mismatch] function=%zu name=%s block=%u %s\n", fi,
-            name ? name : "?", fn->blocks[failed_block].id, json ? json : "?");
+            name ? name : "?", lv4_u(failed, "id"), json ? json : "?");
         free(json);
       }
       lv4_work_close(&work);
@@ -516,18 +517,19 @@ static int lv4_indexed_admit(hako_lv4_input* in, char** error) {
       failed_block = bi; failed_phase = "unreachable"; valid = 0;
     }
     if (work.counted_error) failed_phase = work.counted_error;
+    failed = lv4_block_at(fn, failed_block);
     lv4_work_close(&work);
     if (!valid) {
       char message[320];
       const char* name = yyjson_get_str(yyjson_obj_get(fn->function, "name"));
-      const char* op = yyjson_get_str(yyjson_obj_get(lv4_term(fn->blocks[failed_block].block), "op"));
-      const char* kind = yyjson_get_str(yyjson_obj_get(yyjson_obj_get(lv4_term(fn->blocks[failed_block].block), "operation"), "kind"));
+      const char* op = yyjson_get_str(yyjson_obj_get(lv4_term(failed), "op"));
+      const char* kind = yyjson_get_str(yyjson_obj_get(yyjson_obj_get(lv4_term(failed), "operation"), "kind"));
       snprintf(message, sizeof(message),
           "[freeze:contract][published-lifecycle-v4/unsupported-cohort] function=%zu name=%.120s block=%u phase=%s terminator=%.40s operation=%.40s",
-          fi, name ? name : "<invalid>", fn->blocks[failed_block].id, failed_phase, op ? op : "<invalid>", kind ? kind : "-");
+          fi, name ? name : "<invalid>", lv4_u(failed, "id"), failed_phase, op ? op : "<invalid>", kind ? kind : "-");
       if (getenv("HAKO_PHYSICAL_DEBUG")) {
-        char* json = yyjson_val_write(lv4_term(fn->blocks[failed_block].block), 0, NULL);
-        char* edges = yyjson_val_write(yyjson_obj_get(fn->blocks[failed_block].block, "edges"), 0, NULL);
+        char* json = yyjson_val_write(lv4_term(failed), 0, NULL);
+        char* edges = yyjson_val_write(yyjson_obj_get(failed, "edges"), 0, NULL);
         fprintf(stderr, "[lifecycle-v4-refused] %s edges=%s\n", json ? json : "?", edges ? edges : "?");
         free(json); free(edges);
       }

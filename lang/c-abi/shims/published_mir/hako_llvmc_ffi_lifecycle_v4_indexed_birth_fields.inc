@@ -124,7 +124,7 @@ static int lv4_birth_discharge(const hako_lv4_input* in, hako_lv4_function_index
   for (size_t i = 0; i < fn->block_count; i++) {
     if (i != found && state[i] == LV4_BIRTH_FIELD &&
         hako_physical_block_dominates(fn->function,
-            lv4_u(fn->blocks[found].block, "id"), lv4_u(fn->blocks[i].block, "id"))) return 0;
+            lv4_u(lv4_block_at(fn, found), "id"), lv4_u(lv4_block_at(fn, i), "id"))) return 0;
   }
   normal[found] = state[found] = 0;
   return 1;
@@ -363,7 +363,7 @@ static int lv4_birth_field_borrow_live(const hako_lv4_input* in,
         !in->index[target].receiver_object_set || in->index[target].receiver_object != child->object_id) return 0;
     born = lv4_u(term, "normal");
   }
-  yyjson_val* store_block = fn->blocks[found].block;
+  yyjson_val* store_block = lv4_block_at(fn, found);
   uint32_t committed = lv4_u(lv4_term(store_block), "normal");
   return births == 1 && lv4_pred_count(fn, born) == 1 &&
       hako_physical_block_dominates(fn->function, born, lv4_u(store_block, "id")) &&
