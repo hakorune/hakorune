@@ -315,19 +315,18 @@ impl OrdinaryNewClaimLedgerV1 {
         use super::super::{borrowed_formal_entry::BorrowedFormalDomainV1 as Domain,
             borrowed_formal_uses::BorrowedIncomingSourceV1};
 
-        if !self.uses_carrier_static_inputs_v1(source, contract.owner) {
-            return Box::default();
-        }
+        let carrier = self.uses_carrier_static_inputs_v1(source, contract.owner);
         contract.parameters.iter().filter_map(|formal| {
-            if source.requires_carrier_integer_check_v1(formal.binding) {
+            if carrier && source.requires_carrier_integer_check_v1(formal.binding) {
                 return Some(Domain::from_checked_carrier_entry_v1(formal.ordinal, formal.binding));
             }
-            // A mixed tagged entry may retain an existing all-caller Text domain
-            // for this ordinal. An opaque carrier on any caller keeps it open.
+            // Any tagged entry keeps the Text domain of an ordinal that every
+            // caller reaches with Text, so the read and its view share a root.
+            // No caller, or an opaque carrier on one, proves nothing.
             let sum = source.lend_source_value_sum_v1(formal.binding).filter(|sum| sum.text_only())?;
-            let text = source.source_incoming.entry_rows_v1()
-                .filter(|row| row.callee == contract.owner)
-                .all(|row| {
+            let mut callers = source.source_incoming.entry_rows_v1()
+                .filter(|row| row.callee == contract.owner).peekable();
+            let text = callers.peek().is_some() && callers.all(|row| {
                     let BorrowedIncomingSourceV1::Static(original) = &row.source else {
                         return false;
                     };
