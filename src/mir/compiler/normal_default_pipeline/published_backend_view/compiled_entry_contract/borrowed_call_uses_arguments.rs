@@ -250,10 +250,10 @@ impl BorrowedCallUses {
                 return Err(fault("borrowed-use/carrier-materialization"));
             };
             let (ordinal, formal) = read.requirement().formal();
-            let domain = entry.formal_domain_v1(ordinal, formal)?;
+            let set = entry.formal_input_set_v1(ordinal, formal)?;
             if tracked.get(&tagged) != Some(&formal)
                 || !state.finite_input
-                || !domain.is_some_and(|domain| domain.corroborates_current_read_v1(read))
+                || !set.is_some_and(|set| set.corroborates_current_read_v1(read))
                 || state.carrier_materializations.insert(coordinate, instruction).is_some()
             {
                 return Err(fault("borrowed-use/carrier-materialization"));

@@ -401,6 +401,58 @@ mod tests {
     }
 
     #[test]
+    fn finite_input_set_is_never_lent_for_a_missing_open_or_changed_source() {
+        fn ingress(package: &crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1)
+            -> &super::super::borrowed_formal_source::PreparedBorrowedFormalIngressV1 {
+            package.ordinary_new_claim_ledger.borrowed_formal_source.as_ref().unwrap().as_ref().unwrap()
+        }
+        // No caller, and a forwarding cycle that no caller roots.
+        let cycle = "local r = new Transport() local a = r.sink(p) return 0";
+        for probe in ["return 0", cycle] {
+            let package = domain_package("return 0", probe);
+            for selector in ["probe", "sink"] {
+                let binding = formal(&package, selector);
+                assert!(ingress(&package).lend_finite_input_sum_v1(binding).is_none(), "{probe}: {selector}");
+            }
+        }
+        // A rooted forward reaches both formals from the same caller set.
+        let package = domain_package("local r = new Transport() local a = r.probe(null) return 0", cycle);
+        for selector in ["probe", "sink"] {
+            let binding = formal(&package, selector);
+            let lent = ingress(&package).lend_finite_input_sum_v1(binding).expect(selector);
+            assert!(std::rc::Rc::ptr_eq(&lent, &ingress(&package).lend_source_value_sum_v1(binding).unwrap()));
+        }
+        // An open set is retained by its source and still proves nothing.
+        let package = domain_package("local r = new Transport() local t = new Token() local a = r.probe(t) return 0", "return 0");
+        let binding = formal(&package, "probe");
+        assert!(ingress(&package).lend_source_value_sum_v1(binding).is_some());
+        assert!(ingress(&package).lend_finite_input_sum_v1(binding).is_none());
+        // A lost or foreign original caller withdraws the loan.
+        for foreign in [false, true] {
+            let mut package = issue_with_brand_catalog(
+                "box Leaf { flag: i64 birth() { me.flag = 0 } read(p) { return 0 } }
+                 box Parent { leaf: Leaf birth() { me.leaf = new Leaf() }
+                     first() { return me.leaf.read(7) } second() { return me.leaf.read(8) } }
+                 static box Main { main() { local parent = new Parent() return 0 } }").unwrap();
+            let key = CanonicalSameModuleCallableKeyV1::instance_box_method("Leaf", "read", 1);
+            let binding = package.parameter_contracts.iter().find(|row|
+                package.selected.key_for_batch_slot(row.batch_slot)
+                    == Some(&SelectedNormalCallableKeyV1::Cataloged(key.clone()))).unwrap().parameters[0].binding;
+            let ledger = std::rc::Rc::get_mut(&mut package.ordinary_new_claim_ledger).unwrap();
+            let source = ledger.borrowed_formal_source.as_mut().unwrap().as_mut().unwrap();
+            assert!(source.lend_finite_input_sum_v1(binding).is_some());
+            let stored = source.source_incoming.exact_rows().find(|row|
+                row.callee == binding.owner() && row.source.is_pending()).unwrap().call.clone();
+            if foreign {
+                source.source_incoming.replace_stored_origin_for_test(&stored);
+            } else {
+                source.source_incoming.remove_exact_row_for_test(&stored);
+            }
+            assert!(source.lend_finite_input_sum_v1(binding).is_none(), "foreign={foreign}");
+        }
+    }
+
+    #[test]
     fn shared_incoming_domain_invalid_class_declines_dependent_forward() {
         let package = domain_package("return 0", "return 0");
         let p = formal(&package, "probe");

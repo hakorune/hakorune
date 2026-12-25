@@ -375,6 +375,15 @@ impl PreparedBorrowedFormalIngressV1 {
             .get(&formal)
             .map(Rc::clone)
     }
+    /// The one issue of a finite set for one formal: the set its callers reach,
+    /// for entry, completion and acquisition alike. A missing, empty, rootless
+    /// or open set lends nothing, and no sibling formal is consulted.
+    pub(in crate::mir::normal_callable_semantic_package) fn lend_finite_input_sum_v1(
+        &self,
+        formal: BindingRefV1,
+    ) -> Option<Rc<SourceValueSumV1>> {
+        self.lend_source_value_sum_v1(formal).filter(|sum| sum.finite_input())
+    }
     /// The read is the receiver or an argument of an original Core call whose
     /// whole result is a signed or Bool scalar; the value cannot flow onward.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn read_consumed_by_scalar_core_v1(

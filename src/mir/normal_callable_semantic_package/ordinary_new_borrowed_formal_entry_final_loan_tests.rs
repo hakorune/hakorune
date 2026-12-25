@@ -20,6 +20,14 @@ fn final_entry_loan_retains_original_targets_and_rechecks_recorded_values() {
             .unwrap();
         assert_eq!(loan.formals(), &[(0, parameters[0].1)]);
         assert_eq!(loan.incoming_targets().count(), 2);
+        // The retained set is lent for this formal even where none is published.
+        let (ordinal, binding) = loan.formals()[0];
+        let set = loan.formal_input_set_v1(ordinal, binding).unwrap().unwrap();
+        assert!(loan.formal_domain_v1(ordinal, binding).unwrap().is_none_or(|published| *published == set));
+        assert!(set.finite_alternatives_v1().is_some());
+        assert!(loan.formal_input_set_v1(ordinal + 1, binding).unwrap_err().contains("domain-formal"));
+        let foreign = crate::mir::resolved_semantics::BindingRefV1::new(binding.owner(), crate::mir::BindingId::new(99));
+        assert!(loan.formal_input_set_v1(ordinal, foreign).unwrap_err().contains("domain-formal"));
         let source = ledger.ingress_for_test();
         for (target, original) in loan.incoming_targets().zip(source.incoming.iter()) {
             let super::super::borrowed_formal_uses::BorrowedIncomingCallLoanV1::Instance(target) =
