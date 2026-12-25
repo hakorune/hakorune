@@ -81,12 +81,12 @@ fn original_instance_input_keeps_result_law_and_rechecks_whole_cohort() {
             .collect();
         if missing_guard && !source.guarded_actuals.contains_key(&(call.call.clone(), 1)) {
             let BorrowedCallActualValueV1::SelfRooted { binding, root } = candidates[1].value else { panic!("original tagged formal") };
-            let selected = source.original_mixed_tagged_forward_v1(
-                &package.parameter_contracts, &call.call, 1, &candidates[1].site, binding, root,
+            let selected = source.original_instance_caller_forward_v1(
+                &package.parameter_contracts, draft, &call.call, 1, &candidates[1].site, binding, root,
             ).unwrap().expect("the independently qualified mixed frame lends tagged input");
             assert!(std::ptr::eq(selected, draft));
-            assert!(source.original_mixed_tagged_forward_v1(
-                &package.parameter_contracts, &call.call, 0, &candidates[1].site, binding, root,
+            assert!(source.original_instance_caller_forward_v1(
+                &package.parameter_contracts, draft, &call.call, 0, &candidates[1].site, binding, root,
             ).is_err(), "a different ordinal cannot borrow the selected source");
         }
         let rows = super::super::super::instance_source::prepare_instance_source_actuals_v1(

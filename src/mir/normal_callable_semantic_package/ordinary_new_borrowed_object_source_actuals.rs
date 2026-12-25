@@ -447,37 +447,21 @@ fn original_object_input_context_v1<'a>(
                 let Some(draft) = prepared.source_only_definitions.get(&call.call.owner()) else {
                     return Ok(ObjectInputActualContextV1::Pending);
                 };
-                let row = draft.corroborates_forward_argument_v1(
-                    &call.call, actual.ordinal, &actual.site, *binding, *root,
-                ).ok_or_else(|| freeze("borrowed-guarded/actual-use-missing"))?
-                    .map_err(|()| freeze("borrowed-guarded/actual-use-identity"))?;
+                if prepared
+                    .original_instance_caller_forward_v1(
+                        contracts, draft, &call.call, actual.ordinal, &actual.site, *binding, *root,
+                    )?
+                    .is_none()
+                {
+                    return Ok(ObjectInputActualContextV1::Pending);
+                }
+                // The mixed frame already checked its own incoming mode.
                 if !prepared
                     .guarded_actuals
                     .contains_key(&(call.call.clone(), actual.ordinal))
                 {
-                    if let Some(selected) = prepared.original_mixed_tagged_forward_v1(
-                        contracts,
-                        &call.call,
-                        actual.ordinal,
-                        &actual.site,
-                        *binding,
-                        *root,
-                    )? {
-                        if !std::ptr::eq(selected, draft) {
-                            return Err(freeze("mixed-forward/draft-drift"));
-                        }
-                        guarded_definition = Some(draft);
-                        continue;
-                    }
-                }
-                let Some(fact) = prepared
-                    .guarded_actuals
-                    .get(&(call.call.clone(), actual.ordinal))
-                else {
-                    return Ok(ObjectInputActualContextV1::Pending);
-                };
-                if !fact.matches_draft_argument(row, &call.call, actual.ordinal, draft) {
-                    return Err(freeze("borrowed-guarded/actual-guard-identity"));
+                    guarded_definition = Some(draft);
+                    continue;
                 }
                 let incoming = prepared
                     .source_incoming

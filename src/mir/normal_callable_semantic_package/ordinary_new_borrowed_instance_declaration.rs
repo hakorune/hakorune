@@ -374,16 +374,31 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl PreparedBorrowedFormalIngressV1 {
-    /// Lend the existing selected mixed frame for an exact tagged BorrowForCall.
-    /// This neither narrows the payload to Integer nor invents a call guard.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_mixed_tagged_forward_v1(
+    /// The one proof that a caller formal may be forwarded at this argument of
+    /// an Instance caller. It borrows the payload as it is: it neither narrows
+    /// it to Integer nor invents a call guard. `None` stays unfulfilled; a
+    /// guard fact that exists must still match its original use.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_instance_caller_forward_v1<'a>(
         &self, catalog: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
+        draft: &'a BorrowedFormalUsesDraftV1,
         call: &OwnedExprSiteV1, ordinal: u32, site: &crate::mir::resolved_semantics::SourceExprSiteV1,
         binding: crate::mir::resolved_semantics::BindingRefV1, root: crate::mir::resolved_semantics::BindingRefV1,
-    ) -> Result<Option<&super::super::super::borrowed_formal_uses::BorrowedFormalUsesDraftV1>, String> {
+    ) -> Result<Option<&'a BorrowedFormalUsesDraftV1>, String> {
+        let row = draft.corroborates_forward_argument_v1(call, ordinal, site, binding, root)
+            .ok_or_else(|| freeze("borrowed-guarded/actual-use-missing"))?
+            .map_err(|()| freeze("borrowed-guarded/actual-use-identity"))?;
+        if let Some(fact) = self.guarded_actuals.get(&(call.clone(), ordinal)) {
+            if !fact.matches_draft_argument(row, call, ordinal, draft) {
+                return Err(freeze("borrowed-guarded/actual-guard-identity"));
+            }
+            return Ok(Some(draft));
+        }
+        // Without a guard the existing selected mixed frame carries the forward.
         let Some(view) = checked_mixed_instance_entry_source_v1(self, catalog, call.owner())?
             else { return Ok(None); };
-        let draft = view.definition;
+        if !std::ptr::eq(view.definition, draft) {
+            return Err(freeze("mixed-forward/draft-drift"));
+        }
         let mut originals = self.source_incoming.exact_rows_for_site_v1(call);
         let original = originals.next().ok_or_else(|| freeze("mixed-forward/original-missing"))?;
         let target = original.source.require_instance()?;
@@ -399,11 +414,7 @@ impl PreparedBorrowedFormalIngressV1 {
         if original.arguments.iter().filter(|(i, source, parameter)|
                 *i == ordinal && source == site && *parameter == formal.binding).count() != 1
         { return Err(freeze("mixed-forward/callee-formal")); }
-        if formal.kind != CallableParameterContractKindV1::OpaqueHandle { return Ok(None); }
-        draft.corroborates_forward_argument_v1(call, ordinal, site, binding, root)
-            .ok_or_else(|| freeze("mixed-forward/use-missing"))?
-            .map_err(|()| freeze("mixed-forward/use-identity"))?;
-        Ok(Some(draft))
+        Ok((formal.kind == CallableParameterContractKindV1::OpaqueHandle).then_some(draft))
     }
 }
 
