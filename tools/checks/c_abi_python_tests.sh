@@ -76,6 +76,7 @@ run published_lifecycle_v4_array_literal_test
 run published_lifecycle_v4_array_print_test
 run published_lifecycle_v4_carrier_borrow_test
 run published_lifecycle_v4_local_array_write_test "$A"
+run published_lifecycle_v4_owned_array_map_slot_test
 run published_lifecycle_v4_materialization_test "$A"
 run published_lifecycle_v4_borrowed_ingress_test "$cap/hako-issued-borrowed-ingress-local.json"
 run published_lifecycle_v4_counted_test "$cap/hako-issued-counted.json"

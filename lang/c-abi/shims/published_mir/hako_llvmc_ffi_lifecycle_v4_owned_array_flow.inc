@@ -199,7 +199,7 @@ static int lv4_owned_array_step(const hako_lv4_input* in,
   if (lv4_is(op, "kind", "array_owned_append")) {
     hako_lv4_value* candidate = lv4_index_value(fn, lv4_u(op, "value"));
     if (map) {
-      if (!candidate || candidate->kind != LV4_COUNTED || !candidate->counted_target == HAKO_COUNTED_MAP ||
+      if (!candidate || candidate->kind != LV4_COUNTED || candidate->counted_target != HAKO_COUNTED_MAP ||
           (candidate->counted_nullable && !yyjson_is_true(yyjson_obj_get(op, "nullable"))) ||
           !lv4_is(candidate->instruction, "op", "copy") || candidate->origin < 0 ||
           state[candidate->origin] != LV4_LIVE) return 0;
