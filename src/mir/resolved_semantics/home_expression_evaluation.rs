@@ -28,7 +28,8 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(super) owned_results: Box<[usize]>,
     pub(in crate::mir::resolved_semantics) scalar_carrier_return: Option<crate::mir::callable_result_representation::NormalReturnValueV1>,
     pub(super) transferred_inputs: BTreeSet<usize>,
-    /// Dynamic values a Boolean context consumes; each is read once as Bool.
+    /// Values a Boolean context consumes that are not Bool; each is read once
+    /// as Bool (types.md 3).
     pub(super) truth_nodes: BTreeSet<usize>,
     /// The root is a Text literal written into a carrier of its own.
     pub(in crate::mir::resolved_semantics) literal_carrier: bool,
@@ -36,11 +37,14 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     pub(in crate::mir::resolved_semantics) text_constant: bool,
 }
 impl CheckedExpressionEvaluationV1 {
-    pub(super) fn boolean_context_dynamic_nodes_v1(&self) -> BTreeSet<usize> {
-        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
+    /// A Bool is its own truth; an Integer is tested for being non-zero and a
+    /// tagged value has its truth at run time (types.md 3).
+    pub(super) fn boolean_context_truth_nodes_v1(&self) -> BTreeSet<usize> {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Value;
         (0..self.source.nodes().len())
             .filter(|node| self.source.boolean_context_node_v1(*node)
-                && self.class(*node) == Some(ExpressionLeafClassV1::Value(ExpressionValueClassV1::Dynamic)))
+                && matches!(self.class(*node),
+                    Some(ExpressionLeafClassV1::Value(Value::Dynamic | Value::I64))))
             .collect()
     }
     /// The retained source laws, not an emitted opcode, decide whether this

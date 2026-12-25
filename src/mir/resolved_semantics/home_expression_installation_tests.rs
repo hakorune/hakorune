@@ -424,7 +424,8 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         ("(1 == 1) && (2 < 3)", true, true),
         ("(\"a\" + \"b\") == \"ab\"", true, true),
         ("false && obj.missing()", true, false),
-        ("1 && true", true, false),
+        ("1 && true", true, true),
+        ("\"1\" && true", true, false),
         ("true", false, false),
         ("obj != null && true", true, false),
         ("(3 - 1 == 2) && true", true, true),
@@ -494,9 +495,9 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         }
     }
     for expression in [
-        "1 && true",
+        "\"1\" && true",
         "false && obj.missing()",
-        "\"x\" == 1",
+        "1 == 1.5",
         "\"x\" < 1",
         "\"x\" == null",
         "(\"a\" + \"b\") == obj",

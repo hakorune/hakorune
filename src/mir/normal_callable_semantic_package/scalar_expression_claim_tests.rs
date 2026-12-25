@@ -155,8 +155,15 @@ fn scalar_expression_rejects_whole_initializer_without_partial_rows() {
 
 #[test]
 fn scalar_expression_rejects_non_bool_field_condition_before_staging() {
-    let package = package("if pool.size + 1 { local later = new Page() return 1 } return 0");
+    let package = package("if \"n\" + pool.size { local later = new Page() return 1 } return 0");
     assert_eq!(staged_count(&package), 0);
+}
+
+/// An `if` tests a known Integer as `value != 0`.
+#[test]
+fn scalar_expression_stages_an_integer_field_condition() {
+    let package = package("if pool.size + 1 { local later = new Page() return 1 } return 0");
+    assert_eq!(staged_count(&package), 1);
 }
 
 #[test]
@@ -366,6 +373,7 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
     for condition in [
         "(pool.size > 0) && (pool.size == 1)",
         "(pool.size == 1) && pool.ready()",
+        "(pool.size == 1) && \"x\"",
         "(pool.size == 1) && pool.page.id == 1",
     ] {
         let source = format!("box Page {{ id: i64 = 0 birth() {{ }} }}
@@ -374,14 +382,17 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
                 if {condition} {{ local later = new Page() return 1 }} return 0 }} }}");
         let package = issue(&source).expect("outside condition source package");
         let whole_integer_compare = condition == "(pool.size > 0) && (pool.size == 1)";
-        let invalid_logical_integer = condition == "(pool.size == 1) && pool.ready()";
+        // `ready()` returns an Integer, which has a truth, so the call under
+        // `&&` is part of the exact frame. A text has no truth.
+        let call_operand = condition == "(pool.size == 1) && pool.ready()";
+        let text_operand = condition == "(pool.size == 1) && \"x\"";
         assert_eq!(
             staged_count(&package),
-            if whole_integer_compare { 2 } else { 0 },
+            if whole_integer_compare { 2 } else if call_operand { 1 } else { 0 },
             "{condition}"
         );
         let claims = package.ordinary_new_claim_ledger.pending_claims_for_test();
-        if invalid_logical_integer {
+        if text_operand {
             let mut refused = 0;
             package.batch().declarations().for_each(|declaration| {
                 package
@@ -405,7 +416,7 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
             });
             assert_eq!(
                 refused, 1,
-                "selected I64 logical operand refuses the exact Home condition"
+                "{condition}: no exact Home condition"
             );
         } else {
             assert!(

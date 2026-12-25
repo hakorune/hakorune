@@ -10,6 +10,8 @@ pub(crate) enum ComparisonExecutionKindV1 {
     Scalar(super::super::super::SourceScalarKind),
     DynamicScalarEquality { dynamic_left: bool },
     Null,
+    /// The operand classes alone decide: `==` is false, `!=` is true.
+    DistinctKinds,
     /// Two live Homes compare by object identity (BoxRef `==`).
     ObjectIdentity,
     Text,
@@ -116,6 +118,9 @@ impl CheckedExpressionEvaluationV1 {
             || loan.direct_null_v1().is_some()
         {
             return Ok(plan(Kind::Null));
+        }
+        if loan.distinct_kinds_v1().is_some() {
+            return Ok(plan(Kind::DistinctKinds));
         }
         if loan.object_identity_v1().is_some() {
             return Ok(plan(Kind::ObjectIdentity));
@@ -309,7 +314,7 @@ impl CheckedExpressionEvaluationV1 {
             | ComparisonExecutionKindV1::Null)
             && plan.operands()?.iter().any(|node| self.owned_result_nodes().contains(node));
         if !computed_scalar && !owns_comparison_input
-            && !matches!(plan.kind(), ComparisonExecutionKindV1::Text)
+            && !matches!(plan.kind(), ComparisonExecutionKindV1::Text | ComparisonExecutionKindV1::DistinctKinds)
             && !(allow_dynamic_call
                 && matches!(
                     plan.kind(),
@@ -464,6 +469,10 @@ impl ComparisonExecutionPlanV1 {
         rhs: crate::mir::ValueId,
     ) -> Option<crate::mir::MirInstruction> {
         match self.kind {
+            ComparisonExecutionKindV1::DistinctKinds => Some(crate::mir::MirInstruction::Const {
+                dst,
+                value: crate::mir::ConstValue::Bool(self.operator == crate::mir::CompareOp::Ne),
+            }),
             ComparisonExecutionKindV1::Null => Some(crate::mir::MirInstruction::NullCompare {
                 dst,
                 op: self.operator,
