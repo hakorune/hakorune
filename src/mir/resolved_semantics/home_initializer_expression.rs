@@ -343,7 +343,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     let bool_read = evaluation.cores().get(&0).is_some_and(|core|
         core.scalar_read_result_class_v1() == Some(Class::Bool));
     let bool_root = bool_comparison
-        || (classes[0] == Leaf::Value(Class::Bool) && (copy_root || bool_read));
+        || (classes[0] == Leaf::Value(Class::Bool)
+            && (copy_root || bool_read || source.not_operand_node_v1(0).is_some()));
     if evaluation.transfers_node(0)
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root

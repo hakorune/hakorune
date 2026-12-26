@@ -307,6 +307,25 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(result);
             continue;
         }
+        if let Some(operand) = source.not_operand_node_v1(index) {
+            // The one value of `not`: the truth a condition reads, negated.
+            let truth = if frame.truth_node_v1(operand) {
+                let pending = FaultCleanupPlanV1::pending(&temporaries,
+                    if root_cleanup.is_some() { &[] } else { &homes })?;
+                emit_checked_scalar_condition_v1(builder, frame, operand, &values, None,
+                    fault_frame, &pending, root_cleanup.as_ref().and_then(|(_, fault)| *fault), &mut bindings)?
+            } else {
+                values[operand].as_ref().and_then(|value| value.value()).ok_or_else(|| freeze("expression/not-operand"))?
+            };
+            let result = builder.next_value_id();
+            let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
+            let instruction = MirInstruction::UnaryOp { dst: result, op: crate::mir::UnaryOp::Not, operand: truth };
+            builder.emit_instruction(instruction.clone())?;
+            builder.function_state.type_ctx.value_types.insert(result, MirType::Bool);
+            bindings.push((block, instruction));
+            values[index] = Some(EvaluatedExpressionValueV1::Bool(result));
+            continue;
+        }
         if let Some(tail) = source.transparent_tail_node_v1(index) {
             values[index] = Some(values[tail].clone().ok_or_else(|| freeze("print-expression/node-value"))?);
             continue;

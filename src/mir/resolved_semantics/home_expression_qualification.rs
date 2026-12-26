@@ -167,9 +167,12 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
         transferred_inputs: transferred,
         truth_nodes: Default::default(),
     };
-    // Only a condition is a Boolean context here.
-    if coverage.covers_short_circuit_v1() {
-        evaluation.truth_nodes = evaluation.boolean_context_truth_nodes_v1();
+    // Outside a condition only the operand of `not` is a Boolean context.
+    evaluation.truth_nodes = evaluation.boolean_context_truth_nodes_v1();
+    if !coverage.covers_short_circuit_v1() {
+        let source = &evaluation.source;
+        evaluation.truth_nodes.retain(|node| (0..source.nodes().len())
+            .any(|parent| source.not_operand_node_v1(parent) == Some(*node)));
     }
     if !evaluation.retain_core_text_entry_reads_v1() || !evaluation.reference_coverage_is_exact() {
         return Ok(Err("core-text-entry-or-reference-coverage"));

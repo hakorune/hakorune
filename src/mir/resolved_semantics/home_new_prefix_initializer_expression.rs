@@ -105,6 +105,7 @@ pub(super) fn observe<E>(
         return declined(statement.site(), 5);
     };
     let copy_requested = source.contains_copy_v1();
+    let not_requested = source.not_operand_node_v1(0).is_some();
     let root_reference = matches!(
         source.nodes()[0].source(),
         ExpressionNodeSourceV1::Reference(_)
@@ -127,6 +128,7 @@ pub(super) fn observe<E>(
         && !loop_scalar_requested
         && !root_reference
         && !root_compare
+        && !not_requested
         && !matches!(
             source.nodes()[0].source(),
             ExpressionNodeSourceV1::MethodCall
@@ -271,7 +273,7 @@ pub(super) fn observe<E>(
         && !(text_destination && dynamic_reads.iter().any(|read| read.requirement().node() == 0))
         && signed_root_sum.is_none()
         && !arithmetic_requested
-        && !loop_scalar_requested && !copy_requested
+        && !loop_scalar_requested && !copy_requested && !not_requested
         && !float_literal
     {
         if debug {

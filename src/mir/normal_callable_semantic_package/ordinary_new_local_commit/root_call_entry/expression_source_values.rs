@@ -307,6 +307,12 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 self.require_unique(|row| original_const_matches_v1(literal, *dst, row))?;
                 continue;
             }
+            if let (Some(operand), Some(EvaluatedExpressionValueV1::Bool(result))) =
+                (source.not_operand_node_v1(index), value)
+            {
+                self.not_bindings_v1(operand, *result)?;
+                continue;
+            }
             if let (Node::Binary(_), Some(EvaluatedExpressionValueV1::Bool(result))) =
                 (node.source(), value)
             {
