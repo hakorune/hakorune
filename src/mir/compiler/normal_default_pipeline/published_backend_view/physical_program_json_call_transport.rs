@@ -10,6 +10,7 @@ use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
 use crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1 as Source;
 use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind;
 use super::super::physical_program::PublishedLifecyclePhysicalFunctionRoleV1;
+use super::super::compiled_entry_contract::ClosedFormalSetV1 as Set;
 
 use crate::mir::compiler::published_backend_view::take_parameter_objects_v1;
 
@@ -136,7 +137,12 @@ pub(super) fn encode_parameters(
                             if birth_text {
                                 row["text_view"] = json!(true);
                             }
-                            if let Some(domain) = input.entry().borrowed_formal_domain_v1(ordinal, param.0) {
+                            // A published pair set states the entry proof itself;
+                            // the closed use domain then lends no scalar view.
+                            let set = input.entry().borrowed_formal_set_v1(ordinal, param.0);
+                            if let Some(Set::DemandedPair(pair)) = set {
+                                row["finite_domain"] = encode_finite_domain_v1(pair)?;
+                            } else if let Some(Set::Used(domain)) = set {
                                 let view = if domain.text_only() { Some("text_view") }
                                     // Completed Uses domains lend the same checked scalar entry
                                     // view without granting finite-expression use permissions.
@@ -156,8 +162,6 @@ pub(super) fn encode_parameters(
                                 } else if input.entry().has_finite_borrowed_input_v1(ordinal) {
                                     row["finite_domain"] = encode_finite_domain_v1(domain)?;
                                 }
-                            } else if let Some(pair) = input.entry().borrowed_pair_proof_v1(ordinal, param.0) {
-                                row["finite_domain"] = encode_finite_domain_v1(pair)?;
                             }
                         }
                         Ok(row)
@@ -270,8 +274,8 @@ pub(super) fn encode_ordinary_call(
                 }
                 let parameter = callee.params().get(index + offset).ok_or_else(|| fault("borrowed-expression/formal-missing"))?;
                 let input = abi_input.ok_or_else(|| fault("borrowed-carrier-activation-missing"))?;
-                let domain = input.entry().borrowed_formal_domain_v1(*target, parameter.0)
-                    .or_else(|| input.entry().borrowed_pair_proof_v1(*target, parameter.0))
+                let domain = input.entry().borrowed_formal_set_v1(*target, parameter.0)
+                    .map(Set::set)
                     .filter(|domain| domain.ordinal() as usize == index)
                     .ok_or_else(|| fault("borrowed-expression/finite-domain-transport-unconnected"))?;
                 return match operand {

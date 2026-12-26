@@ -83,6 +83,19 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        // A formal forwarded as a call argument is accounted for by its own
+        // forwarding proof, wherever that call sits.
+        let mut forwarded = BTreeSet::new();
+        for (site, reference) in uses.reads() {
+            let ResolvedLexicalRefV1::Local(binding) = reference else { continue };
+            if !origins.contains_key(binding) { continue; }
+            let Some((source, formal)) = self.original_forwarded_read_v1(
+                structure.source, uses, contract.owner, site)? else { continue };
+            if source != *binding || origins.get(binding) != Some(&formal) {
+                return Err(freeze("static-input/read-use-duplicate-or-foreign"));
+            }
+            forwarded.insert((site.clone(), *binding));
+        }
         let mut plans: Vec<_> = flow.into_iter().flat_map(|flow| flow.expression_plans()).collect();
         let loops: Vec<_> = plans.iter().filter_map(|plan| plan.loop_recipe_v2()).collect();
         let mut calls: Vec<_> = flow.into_iter().flat_map(|flow| flow.local_calls()).collect();
@@ -241,6 +254,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     }
                 } else if origins.contains_key(&reference.binding()) && !source_scalar_entry && !checked_join
                     && !tagged_reads.contains(&(site.clone(), reference.binding()))
+                    && !forwarded.contains(&(site.clone(), reference.binding()))
                     && !(tagged && original_scalar_read && uses.corroborates_non_entry_source_read_v1(
                         site, reference.binding(), &origins,
                         &|read| structure.source.read_consumed_by_scalar_core_v1(contract.owner, read),
@@ -266,7 +280,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 incoming, &origins, &mut covered)? == Some(false) { input_use_pending!("bool-static-return") }
         }
         let catalog = self.original_parameter_contracts.as_ref();
-        use super::super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
         for observation in calls {
             let original = self.original_input_use_call_v1(structure.source, catalog, observation.site())?;
             let Some(original) = original.as_ref() else {
@@ -309,21 +322,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if crate::config::env::builder_debug_enabled() {
                     eprintln!("[entry-input-use] call={:?} argument site={site:?} kind={:?}", observation.site(), std::mem::discriminant(argument));
                 }
-                if let (Argument::BorrowedActual { ordinal, site: actual }, BorrowedIncomingSourceV1::Static(original)) = (argument, original) {
-                    if actual != site { return Err(freeze("static-input/qualified-use-identity")); }
-                    if let Some((binding, formal)) = Self::original_static_forwarded_use_v1(
-                        structure.source, uses, original, *ordinal, site)? {
-                        // The containing expression can already own this exact
-                        // argument read. Both proofs must retain the same formal;
-                        // unrelated pre-covered reads still refuse duplication.
-                        if origins.get(&binding) != Some(&formal)
-                            || (!covered.insert((site.clone(), binding))
-                                && !evaluation_reads.contains(&(site.clone(), binding))) {
-                            return Err(freeze("static-input/read-use-duplicate-or-foreign"));
-                        }
-                        continue;
-                    }
-                }
+                if forwarded.iter().any(|(at, _)| at == site) { continue; }
                 // A stored-Map element field actual reads its holder Local at the
                 // argument's Receiver child; the same original get owns that read.
                 if let Argument::BorrowedActual { ordinal, site: actual } = argument {
@@ -497,7 +496,8 @@ impl OrdinaryNewClaimLedgerV1 {
             let ResolvedLexicalRefV1::Local(binding) = reference else {
                 input_use_pending!("missing-nonlocal-read")
             };
-            if covered.contains(&(site.clone(), *binding)) || tagged_reads.contains(&(site.clone(), *binding)) {
+            if covered.contains(&(site.clone(), *binding)) || tagged_reads.contains(&(site.clone(), *binding))
+                || forwarded.contains(&(site.clone(), *binding)) {
                 continue;
             }
             if let Some(formal) = origins.get(binding).filter(|_| {
