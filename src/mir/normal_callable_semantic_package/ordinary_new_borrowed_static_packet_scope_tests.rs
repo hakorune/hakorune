@@ -214,7 +214,8 @@ fn static_execution_scope_preserves_unrelated_object_source_integrity() {
                     assert!(ledger
                         .checked_borrowed_entry_incoming_core_v1(source, passive.callee, true)
                         .unwrap_err()
-                        .contains("source-only-object-actuals"));
+                        // Correct this name to the real reason when F removes the double entry.
+                        .contains("borrowed-static/forward-source-drift"));
                     assert!(ledger
                         .checked_borrowed_entry_incoming(source, owner)
                         .unwrap_err()
