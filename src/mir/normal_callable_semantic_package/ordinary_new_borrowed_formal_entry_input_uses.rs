@@ -405,43 +405,36 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
-        for (target_site, target) in uses.assignments() {
-            if assignments.contains(target_site) {
-                continue;
+        // Coverage is owed only where a borrowed value can arrive: a read in
+        // this subtree that the original flow cannot separate from every input.
+        let reached = |root: &crate::mir::resolved_semantics::SourceExprSiteV1| uses.reads().any(|(at, reference)| {
+            at.node().segments().starts_with(root.node().segments()) && match reference {
+                ResolvedLexicalRefV1::Local(binding) => origins.contains_key(binding)
+                    || !uses.corroborates_non_entry_source_read_v1(at, *binding, &origins,
+                        &|read| structure.source.read_consumed_by_scalar_core_v1(contract.owner, read)),
+                _ => true,
             }
-            let crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(
-                target_binding,
-            ) = target
-            else {
-                continue;
-            };
-            if origins.contains_key(target_binding)
-                || !target_site
-                    .node()
-                    .segments()
-                    .iter()
-                    .any(|segment| matches!(
-                        segment,
-                        crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_)
-                    ))
-            {
-                continue;
+        });
+        let value_reached = |target_site: &crate::mir::resolved_semantics::SourceExprSiteV1| crate::mir::resolved_semantics::assignment_value_sibling_v1(target_site)
+            .is_none_or(|value| reached(&value));
+        let owed = |target_site: &crate::mir::resolved_semantics::SourceExprSiteV1,
+                    target: &crate::mir::resolved_semantics::ResolvedAssignmentTargetV1| {
+            use crate::mir::resolved_semantics::ResolvedAssignmentTargetV1 as Target;
+            match target {
+                Target::UpvarRebind(_) => true,
+                // The overwritten value may come from any definition of the binding.
+                Target::BindingRebind(binding) => origins.contains_key(binding)
+                    || uses.initializers().any(|row| row.binding() == *binding
+                        && row.initializer_site().is_some_and(|site| reached(site)))
+                    || uses.assignments().iter().any(|(site, other)| other == target && value_reached(site)),
+                Target::FieldWrite { .. } | Target::IndexWrite { .. } =>
+                    reached(target_site) || value_reached(target_site),
             }
-            let Some(_value_site) =
-                crate::mir::resolved_semantics::assignment_value_sibling_v1(target_site)
-            else {
-                continue;
-            };
-            // The borrowed-input census owns formal mutation/escape checks.
-            // The selected Loop route owns execution semantics for this exact
-            // local rebind; source-flow read closure below proves it cannot
-            // carry one of the borrowed entries.
-            assignments.insert(target_site.clone());
-        }
-        if assignments.len() != uses.assignments().len()
-            || uses.assignments().iter().any(|(site, _)| !assignments.contains(site)) {
+        };
+        if uses.assignments().iter().any(|(site, target)| !assignments.contains(site) && owed(site, target)) {
             if crate::config::env::builder_debug_enabled() {
-                let missing: Vec<_> = uses.assignments().iter().filter(|(site, _)| !assignments.contains(*site)).collect();
+                let missing: Vec<_> = uses.assignments().iter()
+                    .filter(|(site, target)| !assignments.contains(*site) && owed(site, target)).collect();
                 eprintln!("[input-use] owner={:?} missing-assignments={missing:?}", contract.owner);
             }
             input_use_pending!("assignments")

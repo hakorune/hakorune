@@ -255,6 +255,7 @@ impl OriginalFormalUseSourceV1 {
             consumed: &dyn Fn(&SourceExprSiteV1) -> bool,
             active: &mut BTreeSet<SourceValueRefV1>,
             complete: &mut BTreeSet<SourceValueRefV1>,
+            grounded: &mut bool,
         ) -> bool {
             if complete.contains(&value) {
                 return true;
@@ -263,9 +264,14 @@ impl OriginalFormalUseSourceV1 {
                 return true;
             }
             let result = match flow.origin(value) {
-                Some(SourceValueOriginV1::Entry(binding)) => !entry_origins.contains_key(binding),
+                Some(SourceValueOriginV1::Entry(binding)) => {
+                    *grounded = true;
+                    !entry_origins.contains_key(binding)
+                }
                 Some(SourceValueOriginV1::Expression(root)) => {
                     let root_path = root.node().segments();
+                    // A computed value is a definition of its own.
+                    *grounded = true;
                     reads
                         .iter()
                         .filter(|(read_site, _)| {
@@ -289,6 +295,7 @@ impl OriginalFormalUseSourceV1 {
                                     consumed,
                                     active,
                                     complete,
+                                    grounded,
                                 )
                             })
                         })
@@ -304,6 +311,7 @@ impl OriginalFormalUseSourceV1 {
                                 consumed,
                                 active,
                                 complete,
+                                grounded,
                             )
                         })
                 }
@@ -331,6 +339,8 @@ impl OriginalFormalUseSourceV1 {
         let Some(value) = flow.read(site, binding) else {
             return false;
         };
+        // A cycle alone proves nothing: some definition must have been reached.
+        let mut grounded = false;
         visit(
             value,
             flow,
@@ -339,7 +349,8 @@ impl OriginalFormalUseSourceV1 {
             consumed,
             &mut BTreeSet::new(),
             &mut BTreeSet::new(),
-        )
+            &mut grounded,
+        ) && grounded
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
     fn cover_exact_bool_static_return_reads_v1(
