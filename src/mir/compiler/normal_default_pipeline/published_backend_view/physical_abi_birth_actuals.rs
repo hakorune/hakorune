@@ -50,34 +50,23 @@ impl PublishedMirBackendView<'_> {
                 .ok_or_else(|| fault("birth-actual-formal-missing"))?;
             let super::super::physical_program::PublishedLifecyclePhysicalFunctionRoleV1::BirthUnit { abi } = callee.role()
                 else { return Err(fault("birth-actual-formal-missing")) };
-            if let Some(source) = entry.program().handoff().root_source() {
-                let function = self.module().functions.get(caller.name()).ok_or_else(|| fault("birth-caller-draft-missing"))?;
+            // The retained source and the caller's draft, resolved once per call.
+            let original = match entry.program().handoff().root_source() {
+                Some(source) => Some((source, self.module().functions.get(caller.name())
+                    .ok_or_else(|| fault("birth-caller-draft-missing"))?)),
+                None => None,
+            };
+            if let Some((source, function)) = original {
                 source.validate_birth_text_actuals_v1(abi, call.actual(), function)?;
             }
-            let uses = entry
-                .program()
-                .handoff()
-                .root_source()
-                .map(|source| {
-                    // Callers outside the closed borrowed-entry profile
-                    // cannot carry admitted `new`-argument uses; asking for
-                    // their projection would demand entry values that were
-                    // never recorded.
-                    if !source.has_borrowed_ordinary_entry_v1(call.actual().owner()) {
-                        return Ok(Vec::new().into_boxed_slice());
-                    }
-                    let caller_function = self
-                        .module()
-                        .functions
-                        .get(caller.name())
-                        .ok_or_else(|| fault("birth-caller-draft-missing"))?;
-                    source.borrowed_ordinary_new_argument_uses_v1(
-                        call.actual().owner(),
-                        caller_function,
-                    )
-                })
-                .transpose()?
-                .unwrap_or_default();
+            // Callers outside the closed borrowed-entry profile cannot carry
+            // admitted `new`-argument uses; asking for their projection would
+            // demand entry values that were never recorded.
+            let uses = match original {
+                Some((source, function)) if source.has_borrowed_ordinary_entry_v1(call.actual().owner()) =>
+                    source.borrowed_ordinary_new_argument_uses_v1(call.actual().owner(), function)?,
+                _ => Default::default(),
+            };
             for actual in call.actual().arguments() {
                 if matches!(actual.payload(), crate::mir::instruction::BirthArgumentV1::Text(_)) {
                     if abi.text_formal_source_v1(actual.source().ordinal())?.is_none()
@@ -92,10 +81,6 @@ impl PublishedMirBackendView<'_> {
                 // pair lane — `Null` or an owned `Handle` actual whose
                 // lease moves at the call edge; a scalar or unused formal
                 // admits the scalar kinds only.
-                let birth_abi = match callee.role() {
-                    super::super::physical_program::PublishedLifecyclePhysicalFunctionRoleV1::BirthUnit { abi } => abi,
-                    _ => return Err(fault("birth-actual-formal-missing")),
-                };
                 let formal_contract = entry
                     .births()
                     .iter()
@@ -108,13 +93,14 @@ impl PublishedMirBackendView<'_> {
                     .ok_or_else(|| fault("birth-actual-formal-missing"))?
                     .contract();
                 // The bound formal is the same ABI formal contract.
-                let object_formal = birth_abi.takes_object_formal_v1(actual.source().ordinal())?;
+                let object_formal = abi.takes_object_formal_v1(actual.source().ordinal())?;
                 let exact_i64_formal = formal_contract.is_some_and(|contract| contract.declaration()
                     == crate::mir::normal_callable_semantic_package::BirthFormalDeclarationClassV1::ExactI64);
-                let finite = if let Some(source) = entry.program().handoff().root_source() {
-                    let function = self.module().functions.get(caller.name()).ok_or_else(|| fault("birth-caller-draft-missing"))?;
-                    source.finite_entry_birth_argument_v1(call.actual(), actual.source().ordinal(), function)?.is_some()
-                } else { false };
+                let finite = match original {
+                    Some((source, function)) => source.finite_entry_birth_argument_v1(
+                        call.actual(), actual.source().ordinal(), function)?.is_some(),
+                    None => false,
+                };
                 let admitted = finite || uses.iter().any(|(_, formal, site, ordinal)| {
                     *ordinal == actual.source().ordinal() && site == actual.source().new_site()
                         && matches!(actual.source().kind(), Kind::Handle { binding } if binding == formal)
@@ -123,7 +109,7 @@ impl PublishedMirBackendView<'_> {
                     // A completed signed entry already projects this exact
                     // read to I64. Even a generic receiving pair keeps tag 1;
                     // spelling it tagged would invent a caller kind lane.
-                    let transport = if finite || birth_abi.dynamic_i64_formal_source_v1(actual.source().ordinal())? {
+                    let transport = if finite || abi.dynamic_i64_formal_source_v1(actual.source().ordinal())? {
                         BorrowedBirthActualTransportV1::Integer
                     } else { BorrowedBirthActualTransportV1::Tagged };
                     if borrowed.insert((actual.source().new_site().clone(), actual.source().ordinal()), transport).is_some() {
@@ -131,7 +117,7 @@ impl PublishedMirBackendView<'_> {
                     }
                     continue;
                 }
-                if birth_abi.dynamic_i64_formal_source_v1(actual.source().ordinal())? {
+                if abi.dynamic_i64_formal_source_v1(actual.source().ordinal())? {
                     if object_formal || scalar_actual_kind(
                         actual.source().kind(), value, caller.value_types(),
                     )? != 1 {
@@ -143,10 +129,7 @@ impl PublishedMirBackendView<'_> {
                     Kind::Null => Some(ObjectBirthActualTransportV1::Null),
                     Kind::Handle { .. } => Some(ObjectBirthActualTransportV1::Handle),
                     Kind::BoundValue { .. } if object_formal => {
-                        let source = entry.program().handoff().root_source()
-                            .ok_or_else(|| fault("received-birth-source-missing"))?;
-                        let function = self.module().functions.get(caller.name())
-                            .ok_or_else(|| fault("received-birth-caller-missing"))?;
+                        let (source, function) = original.ok_or_else(|| fault("received-birth-source-missing"))?;
                         match source.received_birth_actual_result_v1(call.actual(), actual.source().ordinal(), function)? {
                             Some(crate::mir::instruction::InvokeCallResultKind::Handle) =>
                                 Some(ObjectBirthActualTransportV1::Handle),
