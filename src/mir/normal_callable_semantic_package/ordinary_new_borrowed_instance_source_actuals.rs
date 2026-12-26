@@ -301,36 +301,18 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
         {
             return Err(freeze("borrowed-instance/actual-identity"));
         }
-        let source_actual_sum = match &actual.value {
-            BorrowedCallActualValueV1::Unknown
-                if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) =>
-            {
-                ingress.source_actual_value_sum_v1(site, actual.ordinal, &actual.site, None)
-            }
-            BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer)
-                if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                    && binding.owner() == site.owner() =>
-            {
-                ingress.source_actual_value_sum_v1(
-                    site,
-                    actual.ordinal,
-                    &actual.site,
-                    Some(*binding),
-                )
-            }
-            BorrowedCallActualValueV1::Binding(binding)
-                if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                    && binding.owner() == site.owner() =>
-            {
-                ingress.source_actual_value_sum_v1(
-                    site,
-                    actual.ordinal,
-                    &actual.site,
-                    Some(*binding),
-                )
-            }
+        // Borrow the original closed SUM of this exact call, ordinal, site
+        // and (for a binding read) caller binding.
+        let read = match &actual.value {
+            BorrowedCallActualValueV1::Unknown => Some(None),
+            BorrowedCallActualValueV1::Scalar(binding, _)
+            | BorrowedCallActualValueV1::Binding(binding)
+                if binding.owner() == site.owner() => Some(Some(*binding)),
             _ => None,
         };
+        let source_actual_sum = read
+            .filter(|_| matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle))
+            .and_then(|binding| ingress.source_actual_value_sum_v1(site, actual.ordinal, &actual.site, binding));
         let argument = if formal.kind.is_ordinary_borrowed_handle() {
             match actual.value {
                 BorrowedCallActualValueV1::Home {
@@ -436,10 +418,15 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
                         && target.borrowed_call_receiver_source_v1().is_some()
                         && matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
                         && binding.owner() == site.owner() => {}
-                BorrowedCallActualValueV1::Scalar(binding, SourceScalarKind::Integer)
-                    if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                        && binding.owner() == site.owner()
-                        && source_actual_sum.is_some_and(|sum| sum.signed_only()) => {}
+                // A closed set the entry can take selects reconstruction, whatever
+                // the read's kind: Integer and object lanes always, every other
+                // finite set only for a finite entry. The frame remains owed.
+                BorrowedCallActualValueV1::Unknown
+                | BorrowedCallActualValueV1::Scalar(..)
+                | BorrowedCallActualValueV1::Binding(_)
+                    if source_actual_sum.is_some_and(|sum| sum.signed_only()
+                        || finite_input && sum.finite_input()
+                        || sum.object_class_v1().is_some()) => {}
                 BorrowedCallActualValueV1::Binding(binding)
                     if (owning_input_request || field_input_request || finite_input) && binding.owner() == site.owner()
                         && source_actual_sum.is_some() => {
@@ -460,35 +447,11 @@ pub(super) fn prepare_instance_source_actuals_with_phase_v1(
                                 && read.site() == &actual.site
                                 && original == binding
                         }) => {}
-                BorrowedCallActualValueV1::Binding(binding)
-                    if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                        && binding.owner() == site.owner()
-                        && source_actual_sum.is_some_and(|actual_sum| {
-                            let Some(formal_sum) = ingress.source_value_sum_v1(formal.binding) else {
-                                return false;
-                            };
-                            let object_only = |sum: &super::super::borrowed_formal_source::SourceValueSumV1| {
-                                sum.alternatives().len() == 1
-                                    && matches!(sum.alternatives().first(), Some(
-                                        super::super::borrowed_formal_source::SourceValueAlternativeV1::Object(_)
-                                    ))
-                            };
-                            object_only(actual_sum)
-                                && object_only(formal_sum)
-                                && actual_sum.alternatives() == formal_sum.alternatives()
-                        }) => {}
                 BorrowedCallActualValueV1::Expression
                     if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
                         && ingress
                             .source_value_sum_v1(formal.binding)
                             .is_some_and(|sum| sum.signed_only()) => {}
-                BorrowedCallActualValueV1::Unknown
-                    if matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle)
-                        // This selects source reconstruction only. The exact
-                        // Text read/residence and whole input remain owed.
-                        && source_actual_sum.is_some_and(|sum|
-                            sum.signed_only() || finite_input && sum.text_only()
-                                || sum.object_class_v1().is_some()) => {}
                 BorrowedCallActualValueV1::String(_)
                     if (finite_input || owning_input_request || field_input_request)
                         && matches!(formal.kind, CallableParameterContractKindV1::OpaqueHandle) => {
