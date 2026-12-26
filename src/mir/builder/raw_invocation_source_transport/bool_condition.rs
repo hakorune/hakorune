@@ -234,9 +234,10 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .references()
                     .get(&index)
                     .ok_or("[freeze:contract][bool-condition/reference-kind]")?;
-                // A condition takes a declared value through the checked read too.
+                // A condition's checked read also takes a declared value and the
+                // stored Map result the general expression path cannot emit.
                 use crate::mir::resolved_semantics::home_new_prefix::ExpressionReadDemandV1 as Demand;
-                if matches!(reference.read_demand_v1(), Some(Demand::Original | Demand::Declared)) {
+                if matches!(reference.read_demand_v1(), Some(Demand::Original | Demand::Declared | Demand::Pending)) {
                     use crate::mir::normal_callable_semantic_package::{
                         CallValidationContextV1, ExpressionReferenceReadV1,
                     };
