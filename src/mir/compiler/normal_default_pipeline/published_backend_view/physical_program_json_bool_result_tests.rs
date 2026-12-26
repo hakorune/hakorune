@@ -88,3 +88,61 @@ fn exact_i64_bool_call_takes_the_i64_callee_route() {
     let error = compile_source(&program("t(x: i64): Bool { if x > 1 { return true }\n    return x + 1 }", "Main.t(4)")).unwrap_err();
     assert!(error.contains("DeclaredResultDisagrees"), "{error}");
 }
+
+/// What the finished module's verification (or the compile) says about `source`.
+fn verification_outcome(source: &str) -> String {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        match MirCompiler::with_options(false).compile_normal(request(source)) {
+            Err(error) => error,
+            Ok(result) => result
+                .verification_result
+                .err()
+                .map(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))
+                .unwrap_or_default(),
+        }
+    })
+}
+
+fn declared_method(owner: &str, declared: &str, value: &str, called: bool) -> String {
+    let method = format!("f(s): {declared} {{ return {value} }}");
+    let call = |receiver: &str| if called { format!("local r = {receiver}.f(1)") } else { String::new() };
+    match owner {
+        "static" => format!(
+            "static box Q {{\n  {method}\n}}\nstatic box Main {{\n  main() {{\n    {}\n    return 0\n  }}\n}}\n",
+            call("Q")),
+        "instance" => format!(
+            "box Q {{\n  birth() {{ }}\n  {method}\n}}\nstatic box Main {{\n  main() {{\n    local q = new Q()\n    {}\n    return 0\n  }}\n}}\n",
+            call("q")),
+        _ => format!(
+            "static box Main {{\n  {method}\n  main() {{\n    {}\n    return 0\n  }}\n}}\n",
+            call("me")),
+    }
+}
+
+/// A called function whose Return carries another kind than its declaration
+/// names is refused at that Return, for every kind of method owner.
+#[test]
+fn a_return_of_another_kind_than_declared_is_refused_at_the_callee() {
+    for owner in ["static", "instance", "Main"] {
+        for (value, returns) in [("true", "Bool"), ("\"a\"", "String"), ("null", "null")] {
+            let outcome = verification_outcome(&declared_method(owner, "i64", value, true));
+            let expected = format!("callee-return-kind-mismatch function=");
+            assert!(outcome.contains(&expected) && outcome.contains(&format!("declared=i64 returns={returns}")),
+                "{owner} {value}: {outcome}");
+        }
+    }
+}
+
+/// The declared kind itself passes, and a body no call reaches is not judged.
+#[test]
+fn matching_and_uncalled_declared_returns_are_not_refused() {
+    for owner in ["static", "instance", "Main"] {
+        let matching = verification_outcome(&declared_method(owner, "i64", "7", true));
+        assert!(!matching.contains("return-kind-mismatch"), "{owner}: {matching}");
+        for value in ["true", "null"] {
+            let uncalled = verification_outcome(&declared_method(owner, "i64", value, false));
+            assert!(uncalled.is_empty(), "{owner} {value}: {uncalled}");
+        }
+    }
+}

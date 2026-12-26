@@ -383,7 +383,7 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
         let package = issue(&source).expect("outside condition source package");
         let whole_integer_compare = condition == "(pool.size > 0) && (pool.size == 1)";
         // `ready()` returns an Integer, which has a truth, so the call under
-        // `&&` is part of the exact frame. A text has no truth.
+        // `&&` is part of the exact frame. The truth of a text is not read here yet.
         let call_operand = condition == "(pool.size == 1) && pool.ready()";
         let text_operand = condition == "(pool.size == 1) && \"x\"";
         assert_eq!(

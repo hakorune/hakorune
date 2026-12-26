@@ -269,6 +269,68 @@ pub(super) fn check_call_result(
     }
 }
 
+/// The callee's own Return carries the kind its declaration names. Only a
+/// callee that a Call edge of this module reaches is judged; an uncalled body
+/// produces no result. A Return whose kind the finished MIR does not state (a
+/// tagged or joined value) is not judged here.
+pub(super) fn check_called_return_kinds(
+    module: &crate::mir::MirModule,
+    errors: &mut Vec<VerificationError>,
+) {
+    use crate::mir::exact_trivial_scalar_abi::{DeclaredResultKindV1 as Declared, ExactTrivialScalarAbiV1 as Scalar};
+    use crate::mir::MirType;
+    let called = module
+        .functions
+        .values()
+        .flat_map(|function| function.blocks.values())
+        .flat_map(|block| block.all_instructions())
+        .filter_map(|row| match row {
+            MirInstruction::Call(call)
+            | MirInstruction::Invoke { operation: InvokeOperation::Call { call, .. }, .. } => Some(call),
+            _ => None,
+        })
+        .filter_map(|call| cataloged_call_target(module, call).map(|(callee, _)| callee).or_else(|| {
+            // A call outside the Fault control still names its instance method.
+            let crate::mir::Callee::Method { box_name, method, .. } = &call.callee else { return None };
+            let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method(
+                box_name, method, call.args.len() as u32);
+            module.canonical_callable_definition_symbol(&key).and_then(|symbol| module.functions.get(symbol))
+        }))
+        .map(|callee| (callee.signature.name.as_str(), callee))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    for callee in called.into_values() {
+        let Some(name) = callee.metadata.declared_return_type_name.as_deref() else { continue };
+        let expected = match Declared::classify(name) {
+            Some(Declared::Scalar(Scalar::I64)) => MirType::Integer,
+            Some(Declared::Scalar(Scalar::Bool)) => MirType::Bool,
+            Some(Declared::OwnedText) => MirType::String,
+            _ => continue,
+        };
+        let reachable = crate::mir::function::cfg::compute_reachable_blocks(callee);
+        for (id, block) in callee.blocks.iter().filter(|(id, _)| reachable.contains(id)) {
+            for row in block.all_instructions() {
+                let MirInstruction::Return { value: Some(value) } = row else { continue };
+                let text_residence = || callee.blocks.values().flat_map(|block| block.all_instructions()).any(|row|
+                    matches!(row, MirInstruction::StringResidenceInstall { value: installed, returning: true, .. }
+                        if installed == value));
+                let actual = match callee.metadata.value_types.get(value) {
+                    Some(kind @ (MirType::Integer | MirType::Bool | MirType::String | MirType::Void)) => kind.clone(),
+                    Some(MirType::Box(class)) if class == "StringBox" => MirType::String,
+                    _ if text_residence() => MirType::String,
+                    _ => continue,
+                };
+                if actual != expected {
+                    errors.push(error(*id, &format!(
+                        "callee-return-kind-mismatch function={} declared={name} returns={}",
+                        callee.signature.name,
+                        if actual == MirType::Void { "null".to_string() } else { format!("{actual:?}") },
+                    )));
+                }
+            }
+        }
+    }
+}
+
 fn call_argument_drift(
     caller: &MirFunction,
     callee: &MirFunction,
