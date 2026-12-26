@@ -640,9 +640,9 @@ fn seal_one(
         let actual = incoming
             .next()
             .ok_or_else(|| freeze("borrowed-result/source-not-i64"))?;
-        // A result dependency still needs a callee whose formals are borrowed.
-        if !zero_input && !source.definitions.contains_key(&actual.callee)
-            && !source.source_only_definitions.contains_key(&actual.callee)
+        // A result dependency still needs a borrowed pair on the call or a
+        // callee whose formals are borrowed.
+        if !zero_input && actual.arguments.is_empty() && !source.definitions.contains_key(&actual.callee)
         { return Err(freeze("borrowed-result/source-not-i64")); }
         let target = actual.source.require_instance()?;
         if incoming.next().is_some()
