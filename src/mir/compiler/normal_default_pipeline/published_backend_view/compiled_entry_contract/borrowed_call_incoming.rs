@@ -261,9 +261,13 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
                 Box::new([])
             };
             let origins = source.borrowed_call_entry_origins_v1(packet, actuals, caller, &caller_entry)?;
-            let formals = origins.iter().filter_map(|(&ordinal, origin)| match *origin {
+            let formals: BTreeMap<_, _> = origins.iter().filter_map(|(&ordinal, origin)| match *origin {
                 BorrowedCallArgumentOriginV1::Formal { binding, formal } => Some((ordinal, (binding, formal))),
                 BorrowedCallArgumentOriginV1::Rebound { .. } | BorrowedCallArgumentOriginV1::CheckedNormal { .. } => None,
+            }).collect();
+            let entry_operands = formals.iter().filter_map(|(&ordinal, &(_, formal))| {
+                caller_entry.iter().find(|(_, root, _)| *root == formal)
+                    .map(|(_, _, value)| (ordinal, *value))
             }).collect();
             uses.call(caller, (block, index), copies, &caller_entry, &formals)?;
             source.visit_finished_checked_text_arguments_v1(packet, caller, |formal, value, coordinate| {
@@ -314,7 +318,7 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
             }
             uses.computed_call(caller, (block, index), actuals, &computed_operands)?;
             uses.arrivals(actuals, &computed_operands);
-            if witnessed.insert(coordinate, BorrowedCallIncomingV1 { actuals, computed_operands }).is_some() {
+            if witnessed.insert(coordinate, BorrowedCallIncomingV1 { actuals, computed_operands, entry_operands }).is_some() {
                 return Err(fault("borrowed-incoming/coordinate-mismatch"));
             }
             Ok(())
