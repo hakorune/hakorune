@@ -126,10 +126,15 @@ impl BorrowedCallUses {
                     .ok_or_else(|| fault("borrowed-use/object-view-function"))?;
                 let is_static = program.functions()[index].role().ordinary_target().is_some_and(|key|
                     key.namespace() == hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod);
+                let mut formal_sets: BTreeMap<_, _> = state.domains.iter()
+                    .map(|(value, domain)| (value.0, ClosedFormalSetV1::Used(domain.clone()))).collect();
+                // Demanded pairs exist only for formals the uses did not close.
+                for (value, set) in pair_proofs.remove(&name).filter(|_| is_static).unwrap_or_default() {
+                    formal_sets.insert(value, ClosedFormalSetV1::DemandedPair(set));
+                }
                 object_views.insert(index as u32, ClosedBorrowedEntryV1 {
                     finite_input: state.finite_input,
-                    object_views: views, domains: state.domains.iter().map(|(value, domain)| (value.0, domain.clone())).collect(),
-                    pair_proofs: pair_proofs.remove(&name).filter(|_| is_static).unwrap_or_default(),
+                    object_views: views, formal_sets,
                 });
             }
         }

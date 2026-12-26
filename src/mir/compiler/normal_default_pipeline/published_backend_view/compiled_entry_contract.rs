@@ -102,13 +102,26 @@ pub(super) struct BorrowedCallIncomingV1<'module> {
     pub(super) actuals: &'module [PreparedBorrowedFormalActualV1],
     pub(super) computed_operands: BTreeMap<u32, crate::mir::instruction::StringInvokeOperand>,
 }
+/// The one closed set of an entry formal, and how the entry states it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum ClosedFormalSetV1 {
+    /// Closed by the uses; may lend a scalar view.
+    Used(BorrowedFormalDomainV1),
+    /// Demanded from the callers only; the uses close no set.
+    DemandedPair(BorrowedFormalDomainV1),
+}
+impl ClosedFormalSetV1 {
+    pub(super) fn set(&self) -> &BorrowedFormalDomainV1 {
+        match self {
+            Self::Used(domain) | Self::DemandedPair(domain) => domain,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct ClosedBorrowedEntryV1 {
     pub(super) finite_input: bool,
     pub(super) object_views: BTreeMap<u32, u32>,
-    pub(super) domains: BTreeMap<u32, BorrowedFormalDomainV1>,
-    /// Closed sets a tagged entry publishes without projecting the pair.
-    pub(super) pair_proofs: BTreeMap<u32, BorrowedFormalDomainV1>,
+    pub(super) formal_sets: BTreeMap<u32, ClosedFormalSetV1>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -298,10 +311,14 @@ impl<'module> CompiledEntryContractV1<'module> {
         self.borrowed_entries.get(&function).and_then(|entry| entry.object_views.get(&param).copied())
     }
     pub(crate) fn borrowed_formal_domain_v1(&self, function: u32, param: u32) -> Option<&BorrowedFormalDomainV1> {
-        self.borrowed_entries.get(&function)?.domains.get(&param)
+        match self.borrowed_entries.get(&function)?.formal_sets.get(&param)? {
+            ClosedFormalSetV1::Used(domain) => Some(domain),
+            ClosedFormalSetV1::DemandedPair(_) => None,
+        }
     }
-    pub(crate) fn borrowed_pair_proof_v1(&self, function: u32, param: u32) -> Option<&BorrowedFormalDomainV1> {
-        self.borrowed_entries.get(&function)?.pair_proofs.get(&param)
+    /// The one read for writers of published sets.
+    pub(super) fn borrowed_formal_set_v1(&self, function: u32, param: u32) -> Option<&ClosedFormalSetV1> {
+        self.borrowed_entries.get(&function)?.formal_sets.get(&param)
     }
     pub(crate) fn has_finite_borrowed_input_v1(&self, function: u32) -> bool {
         self.borrowed_entries.get(&function).is_some_and(|entry| entry.finite_input)
