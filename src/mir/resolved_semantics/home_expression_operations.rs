@@ -223,129 +223,124 @@ pub(super) fn qualify_expression_operations_v1(
                 binary.operator(),
             )
         {
-            if !coverage.covers_comparison_node_v1(index) {
-                return None;
-            }
             if let Some(proof) = direct_local_comparison_v1(binary.operator(), left, right, source, references) {
                 operations.push(Rc::new(CheckedExpressionOperationLoanV1 { plan: Rc::clone(source), node: index, proof }));
                 continue;
             }
-            if coverage.covers_nullable_comparison_v1() {
-                if binary.operator() == Op::Equal {
-                    let nullable_field =
-                        [(left, right), (right, left)]
-                            .into_iter()
-                            .find_map(|(reference, null)| {
-                                let request = fields.iter().find(|request| {
-                                    request.node_in_plan(source) == Some(reference)
-                                })?;
-                                (classes[reference] == Leaf::Value(Class::BoxReference)
-                                    && classes[null] == Leaf::Value(Class::Null)
-                                    && request.is_nullable_object_comparison_v1(source))
-                                .then(|| (reference, null, request.clone()))
-                            });
-                    if let Some((reference, null, request)) = nullable_field {
-                        let loan = CheckedExpressionOperationLoanV1 {
-                            plan: Rc::clone(source),
-                            node: index,
-                            proof: CheckedExpressionOperationProofV1::NullableFieldNull {
-                                reference,
-                                null,
-                                request,
-                            },
-                        };
-                        if loan.nullable_field_null_v1().is_none() {
-                            return None;
-                        }
-                        operations.push(Rc::new(loan));
-                        continue;
-                    }
-                    let nullable =
-                        [(left, right), (right, left)]
-                            .into_iter()
-                            .find_map(|(reference, null)| {
-                                let Some(CheckedExpressionReferenceV1::NullableResult(frame)) =
-                                    reference_proofs.get(&reference)
-                                else {
-                                    return None;
-                                };
-                                (classes[reference] == Leaf::Value(match frame { NullableResultReferenceV1::DeclaredFrom(_) => Class::BoxReference, _ => Class::Opaque })
-                                    && classes[null] == Leaf::Value(Class::Null))
-                                .then(|| (reference, null, frame.clone()))
-                            });
-                    if let Some((reference, null, frame)) = nullable {
-                        let loan = CheckedExpressionOperationLoanV1 {
-                            plan: Rc::clone(source),
-                            node: index,
-                            proof: CheckedExpressionOperationProofV1::NullableNull {
-                                reference,
-                                null,
-                                frame,
-                            },
-                        };
-                        if !loan.matches_nullable_null_reference_v1(&reference_proofs) {
-                            return None;
-                        }
-                        operations.push(Rc::new(loan));
-                        continue;
-                    }
-                }
-                // A finite entry guard or an invocation result can lend its original
-                // carrier tag for equality with the exact null literal.
-                if binary.operator() == Op::Equal
-                    && [(left, right), (right, left)]
+            if binary.operator() == Op::Equal {
+                let nullable_field =
+                    [(left, right), (right, left)]
                         .into_iter()
-                        .any(|(reference, null)| {
-                            if !matches!(
-                                source.nodes()[null].source(),
-                                ExpressionNodeSourceV1::Literal(
-                                    super::super::ResolvedLiteralSourceV1::Null
-                                )
-                            ) {
-                                return false;
-                            }
-                            match (reference_proofs.get(&reference), classes[reference]) {
-                                (
-                                    Some(CheckedExpressionReferenceV1::FiniteEntry {
-                                        read,
-                                        exclusion: None,
-                                    }),
-                                    Leaf::Value(Class::Opaque),
-                                ) => {
-                                    read.null_compare_v1().is_some_and(|original| {
-                                        original.owner() == source.owner()
-                                            && original.site() == node.site()
-                                    }) && Rc::ptr_eq(read.requirement().source_plan(), source)
-                                }
-                                (
-                                    Some(CheckedExpressionReferenceV1::DynamicInvocationResult(_)),
-                                    Leaf::Value(Class::Dynamic | Class::Opaque),
-                                ) => true,
-                                // The same result compared where it is produced.
-                                (None, Leaf::Value(Class::Dynamic)) => matches!(
-                                    source.nodes()[reference].source(),
-                                    ExpressionNodeSourceV1::MethodCall
-                                ),
-                                _ => false,
-                            }
-                        })
-                {
-                    let Ok(envelope) =
-                        issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
-                            family,
-                            DynamicOperatorValueClassV1::Dynamic,
-                            DynamicOperatorValueClassV1::Null,
-                        ))
-                    else {
-                        return None;
-                    };
-                    operations.push(Rc::new(CheckedExpressionOperationLoanV1 {
+                        .find_map(|(reference, null)| {
+                            let request = fields.iter().find(|request| {
+                                request.node_in_plan(source) == Some(reference)
+                            })?;
+                            (classes[reference] == Leaf::Value(Class::BoxReference)
+                                && classes[null] == Leaf::Value(Class::Null)
+                                && request.is_nullable_object_comparison_v1(source))
+                            .then(|| (reference, null, request.clone()))
+                        });
+                if let Some((reference, null, request)) = nullable_field {
+                    let loan = CheckedExpressionOperationLoanV1 {
                         plan: Rc::clone(source),
                         node: index,
-                        proof: CheckedExpressionOperationProofV1::Dynamic(Box::new([envelope])),
-                    }));
+                        proof: CheckedExpressionOperationProofV1::NullableFieldNull {
+                            reference,
+                            null,
+                            request,
+                        },
+                    };
+                    if loan.nullable_field_null_v1().is_none() {
+                        return None;
+                    }
+                    operations.push(Rc::new(loan));
                     continue;
                 }
+                let nullable =
+                    [(left, right), (right, left)]
+                        .into_iter()
+                        .find_map(|(reference, null)| {
+                            let Some(CheckedExpressionReferenceV1::NullableResult(frame)) =
+                                reference_proofs.get(&reference)
+                            else {
+                                return None;
+                            };
+                            (classes[reference] == Leaf::Value(match frame { NullableResultReferenceV1::DeclaredFrom(_) => Class::BoxReference, _ => Class::Opaque })
+                                && classes[null] == Leaf::Value(Class::Null))
+                            .then(|| (reference, null, frame.clone()))
+                        });
+                if let Some((reference, null, frame)) = nullable {
+                    let loan = CheckedExpressionOperationLoanV1 {
+                        plan: Rc::clone(source),
+                        node: index,
+                        proof: CheckedExpressionOperationProofV1::NullableNull {
+                            reference,
+                            null,
+                            frame,
+                        },
+                    };
+                    if !loan.matches_nullable_null_reference_v1(&reference_proofs) {
+                        return None;
+                    }
+                    operations.push(Rc::new(loan));
+                    continue;
+                }
+            }
+            // A finite entry guard or an invocation result can lend its original
+            // carrier tag for equality with the exact null literal.
+            if binary.operator() == Op::Equal
+                && [(left, right), (right, left)]
+                    .into_iter()
+                    .any(|(reference, null)| {
+                        if !matches!(
+                            source.nodes()[null].source(),
+                            ExpressionNodeSourceV1::Literal(
+                                super::super::ResolvedLiteralSourceV1::Null
+                            )
+                        ) {
+                            return false;
+                        }
+                        match (reference_proofs.get(&reference), classes[reference]) {
+                            (
+                                Some(CheckedExpressionReferenceV1::FiniteEntry {
+                                    read,
+                                    exclusion: None,
+                                }),
+                                Leaf::Value(Class::Opaque),
+                            ) => {
+                                read.null_compare_v1().is_some_and(|original| {
+                                    original.owner() == source.owner()
+                                        && original.site() == node.site()
+                                }) && Rc::ptr_eq(read.requirement().source_plan(), source)
+                            }
+                            (
+                                Some(CheckedExpressionReferenceV1::DynamicInvocationResult(_)),
+                                Leaf::Value(Class::Dynamic | Class::Opaque),
+                            ) => true,
+                            // The same result compared where it is produced.
+                            (None, Leaf::Value(Class::Dynamic)) => matches!(
+                                source.nodes()[reference].source(),
+                                ExpressionNodeSourceV1::MethodCall
+                            ),
+                            _ => false,
+                        }
+                    })
+            {
+                let Ok(envelope) =
+                    issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
+                        family,
+                        DynamicOperatorValueClassV1::Dynamic,
+                        DynamicOperatorValueClassV1::Null,
+                    ))
+                else {
+                    return None;
+                };
+                operations.push(Rc::new(CheckedExpressionOperationLoanV1 {
+                    plan: Rc::clone(source),
+                    node: index,
+                    proof: CheckedExpressionOperationProofV1::Dynamic(Box::new([envelope])),
+                }));
+                continue;
             }
             operations.push(qualify_comparison_operation_v1(source, index, classes, cores, &operations, references)?);
             continue;

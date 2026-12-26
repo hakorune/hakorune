@@ -401,9 +401,7 @@ fn seed_reference_v1(
     let class = match &proof {
         CheckedExpressionReferenceV1::Alias(_) => return None,
         CheckedExpressionReferenceV1::NullableResult(frame) => {
-            if !prepared.accepts_nullable_reference_v1(frame)
-                || !frame.accepts_prior_homes(prepared.prior_homes())
-            {
+            if !frame.accepts_prior_homes(prepared.prior_homes()) {
                 return None;
             }
             Leaf::Value(

@@ -22,12 +22,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) enum ExpressionLeafProfi
 }
 
 impl ExpressionLeafProfileV1 {
-    /// Current implementation coverage only: the common issuer still proves
-    /// the exact operand/domain law. No language ban or NoFault permission.
-    pub(super) fn covers_comparison_node_v1(self, node: usize) -> bool {
-        self == Self::BoolCondition
-            || node == 0 && matches!(self, Self::Print | Self::LocalInitializer)
-    }
     /// Limits of the current source representation, never an arithmetic law.
     pub(super) fn covers_arithmetic_domains_v1(
         self,
@@ -50,9 +44,6 @@ impl ExpressionLeafProfileV1 {
         }
     }
     pub(super) fn covers_short_circuit_v1(self) -> bool {
-        self == Self::BoolCondition
-    }
-    pub(super) fn covers_nullable_comparison_v1(self) -> bool {
         self == Self::BoolCondition
     }
     pub(super) fn uses_postorder_reference_queries_v1(self) -> bool {
@@ -124,10 +115,6 @@ impl PreparedExpressionCallsV1 {
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_binding_rebind(&self) -> bool {
         self.profile == ExpressionLeafProfileV1::BindingRebind
-    }
-    pub(super) fn accepts_nullable_reference_v1(&self, source: &super::super::NullableResultReferenceV1) -> bool {
-        self.is_bool_condition() || self.is_binding_rebind()
-            && matches!(source, super::super::NullableResultReferenceV1::DeclaredFrom(_))
     }
     pub(super) fn is_bool_condition(&self) -> bool {
         self.profile == ExpressionLeafProfileV1::BoolCondition
@@ -470,8 +457,7 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
                 // This seed comes from the same field batch's closed Text
                 // source; the retained descriptor still owes physical proof.
                 Leaf::Value(Class::String)
-            } else if matches!(profile, ExpressionLeafProfileV1::BoolCondition)
-                && request.is_nullable_object_comparison_v1(source) {
+            } else if request.is_nullable_object_comparison_v1(source) {
                 Leaf::Value(Class::BoxReference)
             } else {
                 Leaf::Value(Class::I64)
