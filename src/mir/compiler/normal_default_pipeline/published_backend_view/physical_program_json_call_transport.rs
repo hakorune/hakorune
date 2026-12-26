@@ -6,6 +6,7 @@ use hakorune_runtime::abi::fault_abi_v1::{
 };
 use crate::mir::resolved_semantics::home_new_prefix::CheckedStaticArgumentTransportV1 as StaticTransport;
 use super::*;
+use crate::mir::ValueId;
 use hakorune_mir_ir::PhysicalCallableLaneCarrierV1 as Carrier;
 use crate::mir::normal_callable_semantic_package::BorrowedFormalActualSourceV1 as Source;
 use crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind;
@@ -142,19 +143,14 @@ pub(super) fn encode_parameters(
                             let set = input.entry().borrowed_formal_set_v1(ordinal, param.0);
                             if let Some(Set::DemandedPair(pair)) = set {
                                 row["finite_domain"] = encode_finite_domain_v1(pair)?;
+                            } else if let Some(view) = published_scalar_view_v1(input, ordinal, param.0) {
+                                if function.role().ordinary_target().is_none() {
+                                    return Err(format!("{} function={} role={} ordinal={index} view={view}",
+                                        fault("borrowed-text/parameter-role"), function.name(), function.role().wire_name()));
+                                }
+                                row[view] = json!(true);
                             } else if let Some(Set::Used(domain)) = set {
-                                let view = if domain.text_only() { Some("text_view") }
-                                    // Completed Uses domains lend the same checked scalar entry
-                                    // view without granting finite-expression use permissions.
-                                    else if domain.signed_only() { Some("integer_view") }
-                                    else if input.entry().has_finite_borrowed_input_v1(ordinal) && domain.bool_only() { Some("bool_view") } else { None };
-                                if let Some(view) = view {
-                                    if function.role().ordinary_target().is_none() {
-                                        return Err(format!("{} function={} role={} ordinal={index} view={view}",
-                                            fault("borrowed-text/parameter-role"), function.name(), function.role().wire_name()));
-                                    }
-                                    row[view] = json!(true);
-                                } else if domain.single_object_class_v1().is_some() {
+                                if domain.single_object_class_v1().is_some() {
                                     if input.entry().borrowed_object_view(ordinal, param.0).is_none() || function.role().ordinary_target().is_none() {
                                         return Err(fault("borrowed-carrier-source-missing"));
                                     }
@@ -167,6 +163,22 @@ pub(super) fn encode_parameters(
                         Ok(row)
                     })
                     .collect::<Result<Vec<_>, String>>()
+}
+
+/// The one answer for the scalar view an entry pair lends. The declaration row
+/// and every Call that sends this formal on read it here.
+fn published_scalar_view_v1(
+    input: &PublishedLifecyclePhysicalAbiInputV1<'_>,
+    ordinal: u32,
+    param: u32,
+) -> Option<&'static str> {
+    let Some(Set::Used(domain)) = input.entry().borrowed_formal_set_v1(ordinal, param) else { return None };
+    if domain.text_only() { Some("text_view") }
+    // Completed Uses domains lend the same checked scalar entry view without
+    // granting finite-expression use permissions.
+    else if domain.signed_only() { Some("integer_view") }
+    else if input.entry().has_finite_borrowed_input_v1(ordinal) && domain.bool_only() { Some("bool_view") }
+    else { None }
 }
 
 fn encode_finite_domain_v1(
@@ -274,30 +286,33 @@ pub(super) fn encode_ordinary_call(
                 }
                 let parameter = callee.params().get(index + offset).ok_or_else(|| fault("borrowed-expression/formal-missing"))?;
                 let input = abi_input.ok_or_else(|| fault("borrowed-carrier-activation-missing"))?;
-                let domain = input.entry().borrowed_formal_set_v1(*target, parameter.0)
-                    .map(Set::set)
-                    .filter(|domain| domain.ordinal() as usize == index)
-                    .ok_or_else(|| fault("borrowed-expression/finite-domain-transport-unconnected"))?;
+                // A stated set names what the receiver takes; an unmarked pair
+                // takes an Integer payload as it takes a literal.
+                let set = input.entry().borrowed_formal_set_v1(*target, parameter.0).map(Set::set);
                 return match operand {
                     Operand::NormalInteger(original)
-                        if transport == Some(StaticTransport::I64) && original == value && domain.permits_integer_actual_v1() =>
+                        if transport == Some(StaticTransport::I64) && original == value
+                            && set.is_none_or(|set| set.permits_integer_actual_v1()) =>
                             Ok(json!({"kind":NYRT_DYNAMIC_TAG_I64_V1, "value":value.0})),
                     Operand::OwnedString(original)
-                        if transport == Some(StaticTransport::Text) && original == value && domain.permits_text_actual_v1() =>
+                        if transport == Some(StaticTransport::Text) && original == value
+                            && set.is_some_and(|set| set.permits_text_actual_v1()) =>
                             Ok(json!({"kind":"borrowed_text", "operand":super::operation::encode_string_operand_v1(operand)})),
-                    _ => Err(format!("{} caller={} callee={} ordinal={index} operand={operand:?} actual={value:?} source_i64={} text_member={} integer_member={}",
+                    _ => Err(format!("{} caller={} callee={} ordinal={index} operand={operand:?} actual={value:?} source_i64={}",
                         fault("borrowed-expression/operand-drift"), caller.name(), callee.name(),
-                        source.frame().is_i64(),
-                        domain.permits_text_actual_v1(), domain.permits_integer_actual_v1())),
+                        source.frame().is_i64())),
                 };
             }
             if issued_call.and_then(|row| row.borrowed_computed_operand_v1(proof.ordinal)).is_some() {
                 return Err(fault("borrowed-expression/unselected-descriptor"));
             }
-            let kind = encode_borrowed_call_actual_kind(
-                &proof.source, caller, caller_function_index,
-                abi_input.ok_or_else(|| fault("borrowed-carrier-activation-missing"))?,
-            )?;
+            let input = abi_input.ok_or_else(|| fault("borrowed-carrier-activation-missing"))?;
+            let kind = match issued_call.and_then(|row| row.borrowed_entry_operand_v1(proof.ordinal))
+                .and_then(|param| own_pair_kind_v1(caller, caller_function_index, input, param))
+            {
+                Some(kind) => kind,
+                None => encode_borrowed_actual_kind(&proof.source)?,
+            };
             return Ok(json!({"kind": kind, "value": value.0}));
         }
         if proof.is_some() { return Err(fault("borrowed-carrier-ordinal-unselected")); }
@@ -505,34 +520,23 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
     Ok(())
 }
 
-/// Class authority alone does not select a physical pair. Borrow the original
-/// caller entry and its installed carrier before preserving the incoming tag.
-fn encode_borrowed_call_actual_kind(
-    source: &Source,
+/// An operand that is the caller's own entry pair is spelled from what that
+/// entry lends: a projected scalar sends its tag, every other view the pair.
+fn own_pair_kind_v1(
     caller: &PublishedLifecyclePhysicalFunctionV1<'_>,
     caller_index: u32,
     input: &PublishedLifecyclePhysicalAbiInputV1<'_>,
-) -> Result<Value, String> {
-    if let Source::DeclaredFormal { root, .. } = source {
-        if input.entry().has_borrowed_entry(caller_index) {
-            let original = input.program().handoff().root_source()
-                .ok_or_else(|| fault("borrowed-declared/source-missing"))?;
-            let entries = original.borrowed_ordinary_entry_values_v1(root.owner())?;
-            let mut matches = entries.iter().filter(|(_, formal, _)| formal == root);
-            let (_, _, value) = matches.next()
-                .ok_or_else(|| fault("borrowed-declared/entry-missing"))?;
-            if matches.next().is_some() {
-                return Err(fault("borrowed-declared/entry-duplicate"));
-            }
-            let index = caller.params().iter().position(|param| param == value)
-                .ok_or_else(|| fault("borrowed-declared/parameter-missing"))?;
-            if caller.param_carriers().and_then(|rows| rows.get(index))
-                != Some(&Carrier::BorrowedTaggedValue)
-            { return Err(fault("borrowed-declared/carrier-drift")); }
-            return Ok(json!("tagged"));
+    param: ValueId,
+) -> Option<Value> {
+    let lane = caller.params().iter().position(|own| *own == param)
+        .and_then(|index| caller.param_carriers()?.get(index));
+    (lane == Some(&Carrier::BorrowedTaggedValue)).then(|| {
+        match published_scalar_view_v1(input, caller_index, param.0) {
+            Some("integer_view") => json!(NYRT_DYNAMIC_TAG_I64_V1),
+            Some("bool_view") => json!(NYRT_DYNAMIC_TAG_BOOL_V1),
+            _ => json!("tagged"),
         }
-    }
-    encode_borrowed_actual_kind(source)
+    })
 }
 
 fn encode_borrowed_actual_kind(source: &Source) -> Result<Value, String> {

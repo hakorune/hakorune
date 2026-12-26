@@ -101,6 +101,9 @@ pub(crate) struct CompiledEntryBirthCallV1 {
 pub(super) struct BorrowedCallIncomingV1<'module> {
     pub(super) actuals: &'module [PreparedBorrowedFormalActualV1],
     pub(super) computed_operands: BTreeMap<u32, crate::mir::instruction::StringInvokeOperand>,
+    /// Ordinals whose settled operand is one of the caller's own entry
+    /// formals: ordinal -> that entry parameter.
+    pub(super) entry_operands: BTreeMap<u32, ValueId>,
 }
 /// The one closed set of an entry formal, and how the entry states it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,6 +144,9 @@ impl<'module> CompiledEntryOrdinaryCallV1<'module> {
     }
     pub(crate) fn borrowed_computed_operand_v1(&self, ordinal: u32) -> Option<&crate::mir::instruction::StringInvokeOperand> {
         self.borrowed_actuals.as_ref()?.computed_operands.get(&ordinal)
+    }
+    pub(crate) fn borrowed_entry_operand_v1(&self, ordinal: u32) -> Option<ValueId> {
+        self.borrowed_actuals.as_ref()?.entry_operands.get(&ordinal).copied()
     }
     pub(crate) const fn caller_block_id(&self) -> crate::mir::BasicBlockId {
         self.caller_block_id
