@@ -114,3 +114,34 @@ fn param_field_acceptance_shapes_publish_their_issued_inputs() {
         }
     });
 }
+
+/// An assignment that no borrowed value reaches owes no borrowed coverage. A
+/// borrowed value that is stored or rebound still does.
+#[test]
+fn unrelated_assignments_owe_no_borrowed_coverage() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        for (body, published) in [
+            ("me.w = 3 return 2", true),
+            ("me.v = y return 2", false),
+            ("y = 2 return 2", false),
+            ("local q = y q = 2 return 2", false),
+            ("local q = 0 q = y q = 5 return 1", false),
+        ] {
+            let text = format!(
+                "box S {{ v: i64 w: usize birth() {{ me.v = 4 me.w = 1 }} k(y) {{ {body} }} }} \
+                 static box Main {{ main() {{ local o = new S() local r = o.k(\"a\") print(r) return 0 }} }}"
+            );
+            let result = MirCompiler::with_options(false).compile_normal_with_published(
+                request(&text),
+                |view, verification| -> Result<(), String> {
+                    require_artifact_verification(verification);
+                    let input = view.issue_lifecycle_physical_abi_input()?;
+                    super::super::super::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
+                    Ok(())
+                },
+            );
+            assert_eq!(result.is_ok(), published, "{body}: {:?}", result.err());
+        }
+    });
+}
