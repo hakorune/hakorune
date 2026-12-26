@@ -446,7 +446,7 @@ fn static_call_claim_carries_exact_result_class_at_current_owner_boundary() {
     for body in [
         "local inner = me.word() + true local later = new Page() return 0",
         "local inner = me.word() + me.flag() local later = new Page() return 0",
-        // A text has no truth of its own; an Integer operand is tested for non-zero.
+        // The truth of a text is not read here yet; an Integer operand is tested for non-zero.
         "if (me.word() > 0) && \"7\" { return 1 } local later = new Page() return 0",
         "local inner = LayoutBox.echo(me.word() + true) local later = new Page() return 0",
     ] {
