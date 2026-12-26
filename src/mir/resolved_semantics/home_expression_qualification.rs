@@ -88,16 +88,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
     let Ok(order) = source.ordered_postorder_v1() else {
         return Ok(Err("postorder-unavailable"));
     };
-    let reference_order: Vec<_> = if coverage.uses_postorder_reference_queries_v1() {
-        order.clone()
-    } else {
-        (0..source.nodes().len()).collect()
-    };
     let Some(mut reference_proofs) =
         super::evaluation::seed_current_expression_references_with_loop_text_v1(
             &mut prepared,
             initial,
-            &reference_order,
+            &order,
             static_reference,
             residence_reference,
             loop_text_reference,
@@ -112,19 +107,14 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
         cores,
         fields,
         transferred,
-        references,
     } = match super::leaves::qualify_expression_leaves_with_calls_v1::<E>(
         prepared,
-        &mut |_| None,
         &order,
         field_request,
     )? {
         Ok(leaves) => leaves,
         Err(reason) => return Ok(Err(reason)),
     };
-    if !references.is_empty() {
-        return Ok(Err("scalar-references-unsupported"));
-    }
     reference_proofs.retain(|node, _| !transferred.contains(node));
     let Some((operations, mut owned_results, logical)) =
         super::operations::qualify_expression_operations_v1(

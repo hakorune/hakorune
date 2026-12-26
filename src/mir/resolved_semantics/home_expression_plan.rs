@@ -65,7 +65,7 @@ mod references;
 mod evaluation;
 pub(crate) use evaluation::{
     attach_expression_entry_facts_v1, expression_entry_facts_at_v1, CheckedExpressionEvaluationV1, CountedMapSlotReadV1,
-    CheckedExpressionReferenceV1, CheckedScalarReferenceV1, ComparisonExecutionKindV1,
+    CheckedExpressionReferenceV1, CheckedScalarReferenceV1, ComparisonExecutionKindV1, ExpressionReadDemandV1,
     ComparisonExecutionPlanV1, DirectLocalReadV1, ExpressionCallEntryFactsV1, ExpressionOwnershipStateV1,
     AcquireBoxShareV1, CountedArrayMapReadV1, ExpressionOwnershipV1,
 };
