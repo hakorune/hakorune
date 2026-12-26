@@ -280,3 +280,28 @@ fn borrowed_ordering_without_integer_entry_is_checked_at_the_comparison() {
         }).unwrap();
     });
 }
+
+#[test]
+fn instance_forward_of_a_borrowed_pair_owes_no_integer_guard() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let text = r#"box S { birth() { } w(p) { return me.k(p) } k(p) { if p < 3 { return 1 } return 0 } }
+            static box Main { main() { local s = new S() print(s.w(2)) print(s.w("a")) return 0 } }"#;
+        MirCompiler::with_options(false).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
+            require_artifact_verification(verification);
+            let input = view.issue_lifecycle_physical_abi_input()?;
+            let wire = crate::mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
+            let document: serde_json::Value = serde_json::from_str(&wire).map_err(|error| error.to_string())?;
+            let functions = document["functions"].as_array().ok_or("physical functions missing")?;
+            let sender = crate::mir::test_support::published_function(functions, "S.w/1").ok_or("sender row missing")?;
+            assert!(sender["params"].as_array().ok_or("sender params missing")?.iter().all(|param|
+                param.get("integer_view").is_none()), "forwarding must not demand Integer");
+            assert!(sender["blocks"].as_array().ok_or("sender blocks missing")?.iter().any(|block|
+                block["terminator"]["instruction"]["operation"]["call"]["args"][0]["kind"] == "tagged"));
+            let callee = crate::mir::test_support::published_function(functions, "S.k/1").ok_or("callee row missing")?;
+            assert!(callee["blocks"].as_array().ok_or("callee blocks missing")?.iter().any(|block|
+                block["terminator"]["instruction"]["operation"]["kind"] == "dynamic_borrowed_integer"));
+            Ok(())
+        }).unwrap();
+    });
+}
