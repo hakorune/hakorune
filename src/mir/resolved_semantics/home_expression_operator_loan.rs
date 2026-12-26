@@ -31,8 +31,8 @@ pub(super) enum CheckedExpressionOperationProofV1 {
     },
     /// Two direct live Home reads compare by object identity (left, right).
     ObjectIdentity { left: usize, right: usize },
-    /// Two source-fixed classes that never compare equal (types.md 4.3).
-    DistinctKinds { left: usize, right: usize },
+    /// Two source-fixed classes whose equality they alone decide (types.md 4.3).
+    KnownEquality { left: usize, right: usize, equal: bool },
     /// A direct live Home or stored-null read equals the original null literal.
     DirectNull { reference: usize, null: usize },
 }
@@ -84,7 +84,7 @@ impl CheckedExpressionOperationLoanV1 {
             }
             CheckedExpressionOperationProofV1::NullableAliasNull { .. }
             | CheckedExpressionOperationProofV1::ObjectIdentity { .. }
-            | CheckedExpressionOperationProofV1::DistinctKinds { .. }
+            | CheckedExpressionOperationProofV1::KnownEquality { .. }
             | CheckedExpressionOperationProofV1::DirectNull { .. } => Some(ResultKind::TrivialBool),
             CheckedExpressionOperationProofV1::NullableNull { .. }
             | CheckedExpressionOperationProofV1::NullableFieldNull { .. } => None,
@@ -125,16 +125,20 @@ impl CheckedExpressionOperationLoanV1 {
             && local(left, binary.lhs()) && local(right, binary.rhs()))
             .then_some([left, right])
     }
+    /// The operands of a comparison that reads neither of them.
+    pub(crate) fn constant_operands_v1(&self) -> Option<[usize; 2]> {
+        self.known_equality_v1().map(|(operands, _)| operands)
+    }
     /// The operands of a comparison whose answer the classes alone fix.
-    pub(crate) fn distinct_kinds_v1(&self) -> Option<[usize; 2]> {
-        let CheckedExpressionOperationProofV1::DistinctKinds { left, right } = self.proof else {
+    pub(crate) fn known_equality_v1(&self) -> Option<([usize; 2], bool)> {
+        let CheckedExpressionOperationProofV1::KnownEquality { left, right, equal } = self.proof else {
             return None;
         };
         let binary = self.plan.nodes().get(self.node)?.binary()?;
         (matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual)
             && self.plan.nodes().get(left)?.site() == binary.lhs()
             && self.plan.nodes().get(right)?.site() == binary.rhs())
-            .then_some([left, right])
+            .then_some(([left, right], equal))
     }
     /// The read and the original null literal of a direct null equality.
     pub(crate) fn direct_null_v1(&self) -> Option<(usize, usize)> {

@@ -208,7 +208,7 @@ pub(crate) fn checked_scalar_invoke_operation_v1(
     }
     let comparison = frame.comparison_plan_v1(node).map_err(freeze)?;
     // Both operands are already evaluated; neither value is read.
-    if let Some(plan) = comparison.filter(|plan| plan.kind() == ComparisonKind::DistinctKinds) {
+    if let Some(plan) = comparison.filter(|plan| matches!(plan.kind(), ComparisonKind::KnownEquality { .. })) {
         if receiver.is_some() || values.len() != frame.source().nodes().len() {
             return Err(freeze("bool-condition/text-comparison-source"));
         }
@@ -330,9 +330,9 @@ fn matches_direct_comparison(
     instruction: &MirInstruction,
 ) -> bool {
     use crate::mir::CompareOp;
-    if plan.kind() == ComparisonKind::DistinctKinds {
+    if let ComparisonKind::KnownEquality { equal } = plan.kind() {
         return matches!(instruction, MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(value) }
-            if *dst == result && *value == (plan.operator() == CompareOp::Ne));
+            if *dst == result && *value == (equal != (plan.operator() == CompareOp::Ne)));
     }
     let (dst, lhs, rhs, operator_matches) = match (plan.kind(), instruction) {
         (ComparisonKind::Null, MirInstruction::NullCompare { dst, lhs, rhs, op })

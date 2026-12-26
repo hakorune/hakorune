@@ -26,7 +26,8 @@ pub(super) fn qualify_copy_operation_v1(
 
 /// Equality of two source-fixed kinds: the classes alone answer it, so the
 /// comparison is a constant and reads neither operand. Ordering never asks.
-/// types.md 4.3: of the fixed classes only Integer and Float cross.
+/// types.md 4.3: of the fixed classes only Integer and Float cross. Two
+/// known nulls are equal; a known null equals no other fixed kind.
 fn known_equality_v1(
     source: &Rc<ExpressionSourcePlanV1>,
     binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
@@ -38,14 +39,15 @@ fn known_equality_v1(
     let fixed = |site| {
         let position = source.nodes().iter().position(|node| node.site() == site)?;
         match classes[position] {
-            Leaf::Value(class @ (Class::I64 | Class::F64 | Class::Bool | Class::String)) => Some((position, class)),
+            Leaf::Value(class @ (Class::I64 | Class::F64 | Class::Bool | Class::String | Class::Null)) => Some((position, class)),
             _ => None,
         }
     };
     let ((left, a), (right, b)) = (fixed(binary.lhs())?, fixed(binary.rhs())?);
     let numbers = |class| matches!(class, Class::I64 | Class::F64);
-    (a != b && !(numbers(a) && numbers(b)))
-        .then_some(CheckedExpressionOperationProofV1::DistinctKinds { left, right })
+    let equal = a == Class::Null && b == Class::Null;
+    (equal || a != b && !(numbers(a) && numbers(b)))
+        .then_some(CheckedExpressionOperationProofV1::KnownEquality { left, right, equal })
 }
 
 /// One comparison of exact Text and/or opaque Dynamic operands, of two exact

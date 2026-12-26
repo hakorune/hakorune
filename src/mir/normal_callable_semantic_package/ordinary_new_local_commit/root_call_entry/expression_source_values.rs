@@ -282,6 +282,12 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             {
                 continue;
             }
+            if self.frame.is_unread_null_v1(index) {
+                if value.is_some() {
+                    return Err(freeze("expression/reference-source-node"));
+                }
+                continue;
+            }
             if let (Node::Literal(Literal::Null), Some(EvaluatedExpressionValueV1::Null(value))) =
                 (node.source(), value)
             {

@@ -10,8 +10,8 @@ pub(crate) enum ComparisonExecutionKindV1 {
     Scalar(super::super::super::SourceScalarKind),
     DynamicScalarEquality { dynamic_left: bool },
     Null,
-    /// The operand classes alone decide: `==` is false, `!=` is true.
-    DistinctKinds,
+    /// The operand classes alone decide whether they are equal.
+    KnownEquality { equal: bool },
     /// Two live Homes compare by object identity (BoxRef `==`).
     ObjectIdentity,
     Text,
@@ -119,8 +119,8 @@ impl CheckedExpressionEvaluationV1 {
         {
             return Ok(plan(Kind::Null));
         }
-        if loan.distinct_kinds_v1().is_some() {
-            return Ok(plan(Kind::DistinctKinds));
+        if let Some((_, equal)) = loan.known_equality_v1() {
+            return Ok(plan(Kind::KnownEquality { equal }));
         }
         if loan.object_identity_v1().is_some() {
             return Ok(plan(Kind::ObjectIdentity));
@@ -284,6 +284,15 @@ impl CheckedExpressionEvaluationV1 {
             })
     }
 
+    /// A `null` literal no one reads: the comparison over it is a constant.
+    /// Lower never materializes it.
+    pub(crate) fn is_unread_null_v1(&self, node: usize) -> bool {
+        matches!(self.source.nodes()[node].source(), ExpressionNodeSourceV1::Literal(
+                super::super::ResolvedLiteralSourceV1::Null))
+            && self.operations().iter().any(|loan| loan.constant_operands_v1()
+                .is_some_and(|operands| operands.contains(&node)))
+    }
+
     pub(super) fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
         self.cores.iter().any(|(&call, core)| {
             core.matches_plan(&self.source, call)
@@ -314,7 +323,7 @@ impl CheckedExpressionEvaluationV1 {
             | ComparisonExecutionKindV1::Null)
             && plan.operands()?.iter().any(|node| self.owned_result_nodes().contains(node));
         if !computed_scalar && !owns_comparison_input
-            && !matches!(plan.kind(), ComparisonExecutionKindV1::Text | ComparisonExecutionKindV1::DistinctKinds)
+            && !matches!(plan.kind(), ComparisonExecutionKindV1::Text | ComparisonExecutionKindV1::KnownEquality { .. })
             && !(allow_dynamic_call
                 && matches!(
                     plan.kind(),
@@ -469,9 +478,9 @@ impl ComparisonExecutionPlanV1 {
         rhs: crate::mir::ValueId,
     ) -> Option<crate::mir::MirInstruction> {
         match self.kind {
-            ComparisonExecutionKindV1::DistinctKinds => Some(crate::mir::MirInstruction::Const {
+            ComparisonExecutionKindV1::KnownEquality { equal } => Some(crate::mir::MirInstruction::Const {
                 dst,
-                value: crate::mir::ConstValue::Bool(self.operator == crate::mir::CompareOp::Ne),
+                value: crate::mir::ConstValue::Bool(equal != (self.operator == crate::mir::CompareOp::Ne)),
             }),
             ComparisonExecutionKindV1::Null => Some(crate::mir::MirInstruction::NullCompare {
                 dst,

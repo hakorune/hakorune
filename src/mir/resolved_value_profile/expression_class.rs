@@ -26,7 +26,6 @@ pub(crate) enum ExpressionValueClassV1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExpressionClassIssueV1 {
     Unproven,
-    NullableOperandNotString,
 }
 
 /// Whether the operator's I64 result exists on the Normal path alone: its value is
@@ -90,13 +89,7 @@ pub(crate) fn binary_expression_class_v1(
         Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Modulo
         | Op::BitAnd | Op::BitOr | Op::BitXor | Op::Shl | Op::Shr
             if lhs == Class::I64 && rhs == Class::I64 => Ok(Class::I64),
-        Op::Equal => Ok(Class::Bool),
-        Op::NotEqual => {
-            if (lhs == Class::Null || rhs == Class::Null)
-                && lhs != Class::String && rhs != Class::String
-            { return Err(ExpressionClassIssueV1::NullableOperandNotString); }
-            Ok(Class::Bool)
-        }
+        Op::Equal | Op::NotEqual => Ok(Class::Bool),
         Op::Less | Op::Greater | Op::LessEqual | Op::GreaterEqual
             if (lhs == Class::I64 && rhs == Class::I64)
                 || (lhs == Class::String && rhs == Class::String)
