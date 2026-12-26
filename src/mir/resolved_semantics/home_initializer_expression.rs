@@ -330,21 +330,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     let dynamic_owned_root = evaluation.owns_dynamic_root_v1();
     let dynamic_alias = (!declares_text_v1(initializer))
         .then(|| dynamic_alias_support_v1(&evaluation)).flatten();
-    // R16: a root comparison over exact operands is a Bool Local. The comparison table names
-    // the family; the shared qualifier admits the operand classes.
-    let bool_comparison = classes[0] == Leaf::Value(Class::Bool)
-        && source.nodes()[0].binary().is_some_and(|binary| {
-            crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
-                binary.operator(),
-            )
-            .is_some()
-        });
+    // A Bool root is a Bool Local whatever produced it.
     let copy_root = source.copy_operand_node_v1(0).is_some();
-    let bool_read = evaluation.cores().get(&0).is_some_and(|core|
-        core.scalar_read_result_class_v1() == Some(Class::Bool));
-    let bool_root = bool_comparison
-        || (classes[0] == Leaf::Value(Class::Bool)
-            && (copy_root || bool_read || source.not_operand_node_v1(0).is_some()));
+    let bool_root = classes[0] == Leaf::Value(Class::Bool);
     if evaluation.transfers_node(0)
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
             && !dynamic_owned_root
