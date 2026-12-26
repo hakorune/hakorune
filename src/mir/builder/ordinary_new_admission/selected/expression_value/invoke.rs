@@ -106,6 +106,15 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_checked_sc
         );
         return Ok(result);
     }
+    if let Some(integer) = plan.integer_truth_v1() {
+        let zero = crate::mir::builder::emission::constant::emit_integer_recorded(builder, 0)?
+            .into_recorded_value(bindings);
+        let result = builder.next_value_id();
+        bindings.push(crate::mir::builder::emission::compare::emit_to_recorded(
+            builder, result, crate::mir::CompareOp::Ne, integer, zero,
+        )?);
+        return Ok(result);
+    }
     if let Some(read) = plan.read() {
         return emit_frame_free_text_read_v1(builder, read, bindings);
     }

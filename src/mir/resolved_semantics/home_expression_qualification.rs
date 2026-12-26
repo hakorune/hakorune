@@ -179,7 +179,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
     };
     // Only a condition is a Boolean context here.
     if coverage.covers_short_circuit_v1() {
-        evaluation.truth_nodes = evaluation.boolean_context_dynamic_nodes_v1();
+        evaluation.truth_nodes = evaluation.boolean_context_truth_nodes_v1();
     }
     if !evaluation.retain_core_text_entry_reads_v1() || !evaluation.reference_coverage_is_exact() {
         return Ok(Err("core-text-entry-or-reference-coverage"));
