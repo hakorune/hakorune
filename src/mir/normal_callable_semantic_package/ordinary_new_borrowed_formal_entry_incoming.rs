@@ -146,30 +146,62 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(reads)
     }
 
-    /// Join a forwarded source use to the SAME original Static argument fact.
+    /// The one answer to "is this read a forwarded argument?": the call is
+    /// found from the read's own site, so statement, initializer, argument and
+    /// return positions share it. Static and Instance keep their own proofs.
     /// Physical entry/read/Copy and completed actuals remain independent duties.
-    pub(super) fn original_static_forwarded_use_v1(
+    pub(super) fn original_forwarded_read_v1(
+        &self,
         source: &PreparedBorrowedFormalIngressV1,
         uses: &Rc<super::super::borrowed_formal_uses::OriginalFormalUseSourceV1>,
-        original: &Rc<crate::mir::normal_callable_semantic_package::qualified_static_call_claim::incoming_source::StaticIncomingSourceV1>,
-        ordinal: u32, site: &SourceExprSiteV1,
+        owner: FunctionOwnerIdV1,
+        site: &SourceExprSiteV1,
     ) -> Result<Option<(BindingRefV1, BindingRefV1)>, String> {
-        let Some(fact) = source.static_arguments.get(&(original.call_site().clone(), ordinal)) else {
-            return Ok(super::super::borrowed_formal_actuals::original_tagged_forward_at_v1(
-                source, original, ordinal, site,
-            ));
-        };
-        if !Rc::ptr_eq(fact.retained_call_source(), original)
-            || fact.call() != original.call_site() || fact.ordinal() != ordinal
-            || fact.use_site().owner() != original.call_site().owner() || fact.use_site().site() != site
-            || original.argument_sites().get(ordinal as usize) != Some(site)
-            || original.parameters().get(ordinal as usize).is_none_or(|formal|
-                formal.ordinal != ordinal || formal.binding != fact.target_formal()
-                    || !(formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1()))
-            || uses.lend_read(site, fact.binding(), fact.formal()).is_none() {
-            return Err(freeze("static-input/qualified-use-identity"));
+        use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1;
+        use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1};
+        let Some((SourcePathSegmentV1::Argument(ordinal), parent)) = site.node().segments().split_last()
+            else { return Ok(None) };
+        let call = OwnedExprSiteV1::new(owner,
+            SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(parent.to_vec())));
+        let catalog = self.original_parameter_contracts.as_ref();
+        let Some(original) = self.original_input_use_call_v1(source, catalog, &call)? else { return Ok(None) };
+        // A Stored call that has no selected target yet proves nothing here.
+        if matches!(original, BorrowedIncomingSourceV1::PendingStored(_))
+            || original.as_loan()?.argument_sites().get(*ordinal as usize) != Some(site) {
+            return Ok(None);
         }
-        Ok(Some((fact.binding(), fact.formal())))
+        match &original {
+            // Join the use to the SAME original Static argument fact.
+            BorrowedIncomingSourceV1::Static(original) => {
+                let ordinal = *ordinal;
+                let Some(fact) = source.static_arguments.get(&(original.call_site().clone(), ordinal)) else {
+                    return Ok(super::super::borrowed_formal_actuals::original_tagged_forward_at_v1(
+                        source, original, ordinal, site,
+                    ));
+                };
+                if !Rc::ptr_eq(fact.retained_call_source(), original)
+                    || fact.call() != original.call_site() || fact.ordinal() != ordinal
+                    || fact.use_site().owner() != original.call_site().owner() || fact.use_site().site() != site
+                    || original.argument_sites().get(ordinal as usize) != Some(site)
+                    || original.parameters().get(ordinal as usize).is_none_or(|formal|
+                        formal.ordinal != ordinal || formal.binding != fact.target_formal()
+                            || !(formal.kind.is_ordinary_borrowed_handle() || formal.kind.is_exact_text_v1()))
+                    || uses.lend_read(site, fact.binding(), fact.formal()).is_none() {
+                    return Err(freeze("static-input/qualified-use-identity"));
+                }
+                Ok(Some((fact.binding(), fact.formal())))
+            }
+            _ => {
+                let Some(draft) = source.source_definition_for(owner) else { return Ok(None) };
+                let Some((_, row)) = draft.unresolved_argument_uses_v1(&call)
+                    .find(|(index, row)| index == ordinal && row.site.site() == site)
+                    else { return Ok(None) };
+                if uses.lend_read(site, row.binding, row.formal).is_none() { return Ok(None); }
+                Ok(source.original_instance_caller_forward_v1(
+                    catalog, draft, &call, *ordinal, site, row.binding, row.formal,
+                )?.map(|_| (row.binding, row.formal)))
+            }
+        }
     }
 
     /// Lend completed finite inputs through the same entry-use and incoming
