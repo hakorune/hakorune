@@ -905,6 +905,7 @@ mir::builder::ops::binary_expression_descent_tests::ordinary_comparison_uses_sam
 mir::builder::ops::binary_expression_descent_tests::ordinary_operator_boundary_rejects_only_and_or_before_child_effects
 mir::builder::ops::binary_expression_descent_tests::syntax_and_input_failures_precede_later_child_effects
 mir::builder::ops::binary_expression_descent_tests::terminal_failure_occurs_after_both_children_without_retry
+mir::builder::ops::binary_expression_raw_tests::raw_binary_asks_the_type_rules_about_settled_kinds
 mir::builder::ops::binary_expression_raw_tests::raw_binary_child_depth_failure_restores_parent_depth
 mir::builder::ops::logical_shortcircuit::tests::shortcircuit_lhs_pin_does_not_escape_variable_map
 mir::builder::ops::short_circuit_expression_descent_tests::and_and_or_share_the_existing_short_circuit_completion

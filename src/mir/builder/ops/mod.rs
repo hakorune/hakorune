@@ -170,7 +170,8 @@ impl super::MirBuilder {
         rhs_raw: ValueId,
         divisor_proof: Option<i64>,
     ) -> Result<CompletedOrdinaryBinaryV1, String> {
-        let mir_op = converters::convert_binary_operator(operator)?;
+        let mir_op = converters::convert_binary_operator(operator.clone())?;
+        self.refuse_settled_operand_kinds_v1(&operator, lhs_raw, rhs_raw)?;
 
         match mir_op {
             // An Integer Div or Mod is written only with Resolve's proof of a
@@ -196,6 +197,47 @@ impl super::MirBuilder {
                 .build_comparison_op_recorded(op, lhs_raw, rhs_raw, None, [None, None])
                 .map(CompletedOrdinaryBinaryV1::Comparison),
         }
+    }
+
+    /// The one place this lane, which emits a raw operation, asks the
+    /// language's type rules. Both kinds must be settled: a value the builder
+    /// has no kind for passes. Equality of two different kinds is refused,
+    /// because the raw compare would compare words and this lane makes no
+    /// constant for it.
+    fn refuse_settled_operand_kinds_v1(
+        &self,
+        operator: &BinaryOperator,
+        lhs: ValueId,
+        rhs: ValueId,
+    ) -> Result<(), String> {
+        use crate::mir::resolved_value_profile::expression_class::{
+            binary_expression_class_v1, comparison_operator_family_v1,
+            ExpressionValueClassV1 as Class,
+        };
+        use crate::mir::MirType;
+        let class = |value| match self.function_state.type_ctx.get_type(value)? {
+            MirType::Integer => Some(Class::I64),
+            MirType::Bool => Some(Class::Bool),
+            MirType::String => Some(Class::String),
+            MirType::Box(name) if name == "StringBox" => Some(Class::String),
+            MirType::Void => Some(Class::Null),
+            _ => None,
+        };
+        let (Some(left), Some(right)) = (class(lhs), class(rhs)) else {
+            return Ok(());
+        };
+        use crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1 as Family;
+        let op = crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::from(operator);
+        let permitted = match comparison_operator_family_v1(op) {
+            Some(Family::Equal | Family::NotEqual) => left == right,
+            _ => binary_expression_class_v1(op, left, right).is_ok(),
+        };
+        if permitted {
+            return Ok(());
+        }
+        Err(format!(
+            "[freeze:contract][operator/operand-domain-unsupported] operator={op:?} lhs={left:?} rhs={right:?}"
+        ))
     }
 
     pub(in crate::mir) fn build_source_scalar_with_divisor_from_values_recorded(
