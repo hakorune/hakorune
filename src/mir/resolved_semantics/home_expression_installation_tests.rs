@@ -499,7 +499,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         "false && obj.missing()",
         "1 == 1.5",
         "\"x\" < 1",
-        "\"x\" == null",
+        "\"x\" < null",
         "(\"a\" + \"b\") == obj",
     ] {
         let function = crate::tests::helpers::parser::parse_fixture_method(
@@ -531,6 +531,43 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         .unwrap()
         .is_none());
         assert_eq!(batches, 0);
+    }
+}
+
+/// `"x" == null` needs no operand value: the two fixed kinds answer it.
+/// Ordering has no such proof and stays in the refused list above.
+#[test]
+fn text_against_null_in_a_condition_is_a_constant() {
+    for (expression, answer) in [("\"x\" == null", false), ("\"x\" != null", true)] {
+        let function = crate::tests::helpers::parser::parse_fixture_method(
+            &format!("static box Fixture {{ probe() {{ if {expression} {{ return 1 }} return 0 }} }}"),
+            "Fixture",
+            "probe",
+        );
+        let unit = VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
+        let input = unit.root_function_input().unwrap();
+        let source = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(
+                input, input.core().if_region_sites().next().unwrap()).unwrap();
+        let plan = qualify_bool_condition_v1::<()>(
+            source,
+            &[],
+            &mut |_| None,
+            &mut |_| None,
+            &mut |_| None,
+            &mut |_| None,
+            &mut |_| Ok(None),
+            &mut |_| true,
+            &mut |_, _| Ok(true),
+        )
+        .unwrap()
+        .expect(expression);
+        let comparison = plan.condition_frame().unwrap().evaluation()
+            .comparison_plan_v1(0).unwrap().expect(expression);
+        let [dst, lhs, rhs] = [0, 1, 2].map(crate::mir::ValueId::new);
+        assert!(matches!(comparison.instruction_v1(dst, lhs, rhs),
+            Some(crate::mir::MirInstruction::Const {
+                value: crate::mir::ConstValue::Bool(value), ..
+            }) if value == answer), "{expression}");
     }
 }
 

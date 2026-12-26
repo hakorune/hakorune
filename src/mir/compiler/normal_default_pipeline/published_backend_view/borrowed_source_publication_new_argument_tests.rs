@@ -302,13 +302,6 @@ fn borrowed_nullable_result_rejects_mixed_and_unproved_returns() {
                 "PrefixNotCovered",
             ),
             (
-                "string-return",
-                "check(p) { return \"s\" }",
-                "if h == null { return 1 } return 0",
-                "[ordinary-new/local-commit/initializer-expression/exit-unavailable]",
-                "PrefixNotCovered",
-            ),
-            (
                 "bool-return",
                 "check(p) { return true }",
                 "return 0",
@@ -326,6 +319,27 @@ fn borrowed_nullable_result_rejects_mixed_and_unproved_returns() {
                 error.contains(token) && error.contains(cause),
                 "{label}: {error}"
             );
+        }
+    });
+}
+
+/// A String result is never null: the two fixed kinds answer `h == null`,
+/// so the artifact publishes without reading either operand.
+#[test]
+fn string_result_against_null_publishes() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        for operator in ["==", "!="] {
+            let text = format!(
+                "box Store {{ birth() {{}} check(p) {{ return \"s\" }} }} \
+                static box Main {{ main() {{ local s = new Store() local h = s.check(5) if h {operator} null {{ return 1 }} return 0 }} }}",
+            );
+            MirCompiler::with_options(false)
+                .compile_normal_with_published(request(&text), |view, verification| {
+                    require_artifact_verification(verification);
+                    view.issue_lifecycle_physical_abi_input().map(|_| ())
+                })
+                .unwrap_or_else(|error| panic!("{operator}: {error}"));
         }
     });
 }

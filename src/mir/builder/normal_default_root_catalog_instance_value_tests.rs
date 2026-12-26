@@ -551,3 +551,83 @@ static box Main {
         "the scalar read destination is typed Integer"
     );
 }
+
+/// The constant a `h == null` proof publishes is checked against the source
+/// again: a module carrying the opposite answer is refused.
+#[test]
+fn flipped_string_result_null_answer_is_refused() {
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    for (operator, answer) in [("==", false), ("!=", true)] {
+        let text = format!(
+            r#"
+box Store {{
+    birth() {{}}
+    check(p) {{ return "s" }}
+}}
+static box Main {{
+    main() {{
+        local s = new Store()
+        local h = s.check(5)
+        if h {operator} null {{ return 1 }}
+        return 0
+    }}
+}}
+"#
+        );
+        for flip in [false, true] {
+            let completed = session()
+                .complete_normal_default_program_root_catalog_lifecycle(
+                    callable_source(&text, ParserBuildConfig::default()),
+                    CallableMainMaterializationPolicyV1::Omitted,
+                    NormalRuntimeInputSnapshotV1::empty(),
+                )
+                .unwrap_or_else(|rejected| panic!("{operator}: {}", rejected.error()));
+            let (_, mut module, validate) = completed.into_artifact_parts();
+            let main = module.functions.get_mut("main").expect("main root");
+            let branch = main
+                .blocks
+                .values()
+                .find_map(|block| match block.terminator {
+                    Some(crate::mir::MirInstruction::Branch { condition, .. }) => Some(condition),
+                    _ => None,
+                })
+                .expect("the null check branches");
+            let value = main
+                .blocks
+                .values_mut()
+                .flat_map(|block| block.instructions.iter_mut())
+                .find_map(|instruction| match instruction {
+                    crate::mir::MirInstruction::Const {
+                        dst,
+                        value: crate::mir::ConstValue::Bool(value),
+                    } if *dst == branch => Some(value),
+                    _ => None,
+                })
+                .expect("the condition is a constant");
+            assert_eq!(*value, answer, "{operator}");
+            *value ^= flip;
+            assert_eq!(validate(&module).is_err(), flip, "{operator}");
+        }
+    }
+}
+
+/// A condition reads a local holding a stored Map result (`Map.get`). The
+/// general expression path has no emitting read for it, so the condition's
+/// own checked read must keep serving it.
+#[test]
+fn stored_map_get_result_is_readable_in_a_condition() {
+    let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let text = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/apps/tests/corpus/condition-map-get/in/stored_get_in_if.hako"
+    ));
+    let completed = session()
+        .complete_normal_default_program_root_catalog_lifecycle(
+            callable_source(text, ParserBuildConfig::default()),
+            CallableMainMaterializationPolicyV1::Omitted,
+            NormalRuntimeInputSnapshotV1::empty(),
+        )
+        .unwrap_or_else(|rejected| panic!("{}", rejected.error()));
+    let (_, module, validate) = completed.into_artifact_parts();
+    validate(&module).unwrap();
+}
