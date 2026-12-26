@@ -367,6 +367,9 @@ pub(super) fn check_module_with_source(
             "borrowed-source-residual",
         ));
     }
+    if !matches!(edge_policy, CatalogedCallEdgePolicyV1::Document) {
+        call_edge::check_called_return_kinds(module, &mut errors);
+    }
     if errors.is_empty() {
         Ok(())
     } else {
