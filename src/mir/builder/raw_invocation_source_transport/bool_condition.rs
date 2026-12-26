@@ -234,17 +234,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .references()
                     .get(&index)
                     .ok_or("[freeze:contract][bool-condition/reference-kind]")?;
-                if matches!(reference, Reference::Scalar(read) if read.original_read().is_some())
-                    || matches!(
-                        reference,
-                        Reference::FiniteEntry { .. }
-                            | Reference::DynamicEntry(_)
-                            | Reference::NullableResult(_)
-                            | Reference::DynamicInvocationResult(_)
-                            | Reference::LoopText(_)
-                            | Reference::LoopDynamic(_)
-                    )
-                {
+                if reference.condition_reads_original_v1() {
                     use crate::mir::normal_callable_semantic_package::{
                         CallValidationContextV1, ExpressionReferenceReadV1,
                     };

@@ -206,11 +206,9 @@ impl CheckedExpressionEvaluationV1 {
     /// A lone Text literal is written into a Dynamic carrier, so it can meet
     /// the carrier that another path keeps.
     pub(in crate::mir::resolved_semantics) fn carry_text_literal_v1(&mut self) -> bool {
-        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         if !self.is_lone_text_literal_v1() {
             return false;
         }
-        self.classes[0] = ExpressionLeafClassV1::Value(Class::Dynamic);
         self.literal_carrier = true;
         true
     }
@@ -367,11 +365,18 @@ impl CheckedExpressionEvaluationV1 {
     pub(crate) fn owned_result_nodes(&self) -> &[usize] {
         &self.owned_results
     }
+    /// The class a consumer receives. `classes` keeps the source kind; the
+    /// literal carrier is a transport request laid over it, not a new kind.
     pub(crate) fn class(&self, node: usize) -> Option<ExpressionLeafClassV1> {
-        self.classes.get(node).copied()
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        let source = self.classes.get(node).copied()?;
+        Some(match node {
+            0 if self.literal_carrier => ExpressionLeafClassV1::Value(Class::Dynamic),
+            _ => source,
+        })
     }
     pub(crate) fn root_class(&self) -> ExpressionLeafClassV1 {
-        self.classes[0]
+        self.class(0).expect("a checked expression has a root node")
     }
     /// Borrow only the original eager inputs of one String comparison. The
     /// enclosing Bool tree still owns conditional reach; no AST is re-rooted.

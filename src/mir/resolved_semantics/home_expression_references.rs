@@ -102,6 +102,27 @@ pub(crate) struct DirectLocalReadV1 {
     pub(crate) acquisition: Option<crate::mir::resolved_semantics::OwnedExprSiteV1>,
 }
 impl CheckedExpressionReferenceV1 {
+    /// The three reading questions lowering and re-verification share.
+    /// A read the prefix declares yields its own value: a borrow, a stored
+    /// null or a Float.
+    pub(crate) fn yields_declared_value_v1(&self) -> bool {
+        matches!(self, Self::Alias(_) | Self::Direct(_) | Self::FloatLocal(_)
+            | Self::NullableResult(super::super::NullableResultReferenceV1::DeclaredFrom(_)))
+    }
+    /// A stored Map result has no read the general expression path can emit.
+    pub(crate) fn expression_read_pending_v1(&self) -> bool {
+        matches!(self, Self::NullableResult(super::super::NullableResultReferenceV1::StoredMapGet(_)))
+    }
+    /// A condition takes these through the checked original read; any other
+    /// Scalar is the plain lexical read, and the rest it cannot read.
+    pub(crate) fn condition_reads_original_v1(&self) -> bool {
+        match self {
+            Self::Scalar(read) => read.original_read().is_some(),
+            Self::FiniteEntry { .. } | Self::DynamicEntry(_) | Self::NullableResult(_)
+                | Self::DynamicInvocationResult(_) | Self::LoopText(_) | Self::LoopDynamic(_) => true,
+            _ => false,
+        }
+    }
     pub(crate) fn is_lexical_dynamic_carrier_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
         match self {

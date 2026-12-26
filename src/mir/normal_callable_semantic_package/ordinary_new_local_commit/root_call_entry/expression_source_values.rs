@@ -255,45 +255,20 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 continue;
             }
-            if let (Node::Reference(_), Some(EvaluatedExpressionValueV1::BoxReference(value))) =
+            if let (Node::Reference(_), Some(value @ (EvaluatedExpressionValueV1::BoxReference(_)
+                | EvaluatedExpressionValueV1::Null(_) | EvaluatedExpressionValueV1::Float(_)))) =
                 (node.source(), value)
             {
-                if !matches!(self.frame.references().get(&index), Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Alias(_)
-                    | crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Direct(_)
-                    | crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::NullableResult(
-                    crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) { return Err(freeze("expression/reference-source-node")); }
-                let read = self
-                    .reference_reads
-                    .get(&index)
+                let reference = self.frame.references().get(&index)
+                    .filter(|reference| reference.yields_declared_value_v1())
                     .ok_or_else(|| freeze("expression/reference-source-node"))?;
-                if EvaluatedExpressionValueV1::borrowed_reference_v1(
+                let read = self.reference_reads.get(&index)
+                    .ok_or_else(|| freeze("expression/reference-source-node"))?;
+                if EvaluatedExpressionValueV1::declared_value_v1(
                     read.declared_read_value_v1(self.frame, index, context)?,
-                    &self.frame.references()[&index],
-                )? != EvaluatedExpressionValueV1::BoxReference(value.clone())
+                    reference,
+                )? != *value
                 {
-                    return Err(freeze("expression/reference-source-node"));
-                }
-                continue;
-            }
-            // A stored-null read is the same Local's own initializer value.
-            if let (Node::Reference(_), Some(EvaluatedExpressionValueV1::Null(value))) = (node.source(), value) {
-                let read = matches!(self.frame.references().get(&index),
-                    Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::Direct(read)) if read.acquisition.is_none())
-                    .then(|| self.reference_reads.get(&index))
-                    .flatten()
-                    .ok_or_else(|| freeze("expression/reference-source-node"))?;
-                if read.declared_read_value_v1(self.frame, index, context)? != *value {
-                    return Err(freeze("expression/reference-source-node"));
-                }
-                continue;
-            }
-            if let (Node::Reference(_), Some(EvaluatedExpressionValueV1::Float(value))) = (node.source(), value) {
-                let read = matches!(self.frame.references().get(&index),
-                    Some(crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::FloatLocal(_)))
-                    .then(|| self.reference_reads.get(&index))
-                    .flatten()
-                    .ok_or_else(|| freeze("expression/reference-source-node"))?;
-                if read.declared_read_value_v1(self.frame, index, context)? != *value {
                     return Err(freeze("expression/reference-source-node"));
                 }
                 continue;

@@ -181,15 +181,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1())?;
         }
         if matches!(frame.source().nodes()[index].source(), Node::Reference(_))
-            && !matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::StaticText(_) | CheckedExpressionReferenceV1::Scalar(_) | CheckedExpressionReferenceV1::Residence(_)
-                | CheckedExpressionReferenceV1::LoopText(_) | CheckedExpressionReferenceV1::LoopDynamic(_)
-                | CheckedExpressionReferenceV1::ArgumentEntry(_) | CheckedExpressionReferenceV1::FiniteEntry { .. }
-                | CheckedExpressionReferenceV1::DynamicEntry(_)
-                | CheckedExpressionReferenceV1::Alias(_)
-                | CheckedExpressionReferenceV1::Direct(_)
-                | CheckedExpressionReferenceV1::FloatLocal(_)
-                | CheckedExpressionReferenceV1::DynamicInvocationResult(_)
-                | CheckedExpressionReferenceV1::NullableResult(crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) {
+            && frame.references().get(&index).is_none_or(CheckedExpressionReferenceV1::expression_read_pending_v1) {
             return Err(freeze("expression/reference-execution-pending"));
         }
     }
@@ -319,17 +311,10 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(values[tail].clone().ok_or_else(|| freeze("print-expression/node-value"))?);
             continue;
         }
-        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Alias(_) | CheckedExpressionReferenceV1::Direct(_)
-            | CheckedExpressionReferenceV1::FloatLocal(_)
-            | CheckedExpressionReferenceV1::NullableResult(
-            crate::mir::resolved_semantics::home_new_prefix::NullableResultReferenceV1::DeclaredFrom(_)))) {
+        if let Some(reference) = frame.references().get(&index).filter(|reference| reference.yields_declared_value_v1()) {
             let read = reference_reads.get(&index).ok_or_else(|| freeze("expression/reference-read-missing"))?;
             let value = read.declared_read_value_v1(frame, index, CallValidationContextV1::Lowering(ledger))?;
-            values[index] = Some(match &frame.references()[&index] {
-                CheckedExpressionReferenceV1::Direct(read) if read.acquisition.is_none() => EvaluatedExpressionValueV1::Null(value),
-                CheckedExpressionReferenceV1::FloatLocal(_) => EvaluatedExpressionValueV1::Float(value),
-                reference => EvaluatedExpressionValueV1::borrowed_reference_v1(value, reference)?,
-            });
+            values[index] = Some(EvaluatedExpressionValueV1::declared_value_v1(value, reference)?);
             continue;
         }
         let local_result = index == 0 && source.root().initializer().is_some();
