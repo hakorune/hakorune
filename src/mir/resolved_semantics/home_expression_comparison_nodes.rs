@@ -284,6 +284,15 @@ impl CheckedExpressionEvaluationV1 {
             })
     }
 
+    /// A `null` literal no one reads: the comparison over it is a constant.
+    /// Lower never materializes it.
+    pub(crate) fn is_unread_null_v1(&self, node: usize) -> bool {
+        matches!(self.source.nodes()[node].source(), ExpressionNodeSourceV1::Literal(
+                super::super::ResolvedLiteralSourceV1::Null))
+            && self.operations().iter().any(|loan| loan.constant_operands_v1()
+                .is_some_and(|operands| operands.contains(&node)))
+    }
+
     pub(super) fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
         self.cores.iter().any(|(&call, core)| {
             core.matches_plan(&self.source, call)

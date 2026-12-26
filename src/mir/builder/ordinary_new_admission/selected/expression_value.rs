@@ -318,6 +318,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             continue;
         }
         let local_result = index == 0 && source.root().initializer().is_some();
+        if frame.is_unread_null_v1(index) { continue; }
         if let Node::Literal(Literal::Null) = node.source() {
             let printed = index == 0 && matches!(source.root(),
                 crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {

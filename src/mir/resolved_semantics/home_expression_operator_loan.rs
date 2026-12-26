@@ -125,6 +125,10 @@ impl CheckedExpressionOperationLoanV1 {
             && local(left, binary.lhs()) && local(right, binary.rhs()))
             .then_some([left, right])
     }
+    /// The operands of a comparison that reads neither of them.
+    pub(crate) fn constant_operands_v1(&self) -> Option<[usize; 2]> {
+        self.distinct_kinds_v1()
+    }
     /// The operands of a comparison whose answer the classes alone fix.
     pub(crate) fn distinct_kinds_v1(&self) -> Option<[usize; 2]> {
         let CheckedExpressionOperationProofV1::DistinctKinds { left, right } = self.proof else {
