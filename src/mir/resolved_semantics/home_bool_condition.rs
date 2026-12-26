@@ -46,7 +46,7 @@ impl CheckedBoolConditionFrameV1 {
         self.evaluation.references()
     }
     pub(crate) fn class(&self, node: usize) -> Option<ExpressionLeafClassV1> {
-        self.evaluation.classes.get(node).copied()
+        self.evaluation.class(node)
     }
     pub(crate) fn transfers_node(&self, node: usize) -> bool {
         self.evaluation.transfers_node(node)
