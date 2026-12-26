@@ -58,7 +58,7 @@ impl CheckedBoolConditionFrameV1 {
         (matches!(
             plan.kind(),
             ComparisonExecutionKindV1::Text | ComparisonExecutionKindV1::Checked { .. }
-                | ComparisonExecutionKindV1::DistinctKinds
+                | ComparisonExecutionKindV1::KnownEquality { .. }
         ) || self
             .evaluation
             .bool_condition_comparison_input_order_v1(node)
