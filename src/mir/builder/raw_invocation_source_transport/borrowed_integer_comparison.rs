@@ -17,15 +17,8 @@ impl RawInvocationChildPortV1<'_, '_> {
         ) else {
             return Ok(None);
         };
-        if !ledger.has_borrowed_ordinary_entry_v1(owner) {
-            return Ok(None);
-        }
         let site = OwnedExprSiteV1::new(owner, SourceExprSiteV1::from_node(node));
-        Ok(ledger
-            .completion_for_owner(owner)
-            .and_then(|completion| completion.cleanup().root_flow())
-            .and_then(|flow| flow.comparison_prefix(&site))
-            .map(|row| row.source.clone()))
+        Ok(BorrowedIntegerComparisonSourceV1::checked_at_v1(ledger, &site))
     }
 
     pub(super) fn lower_borrowed_integer_comparison(

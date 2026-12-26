@@ -259,3 +259,24 @@ fn original_static_return_uses_verified_borrowed_arguments() {
         }
     });
 }
+
+#[test]
+fn borrowed_ordering_without_integer_entry_is_checked_at_the_comparison() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let text = r#"static box S { k(p) { local r = 0 if p < 3 { r = 1 } return r } }
+            static box Main { main() { print(S.k(2)) print(S.k("a")) return 0 } }"#;
+        MirCompiler::with_options(false).compile_normal_with_published(request(text), |view, verification| -> Result<(), String> {
+            require_artifact_verification(verification);
+            let input = view.issue_lifecycle_physical_abi_input()?;
+            let wire = crate::mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::emit_lifecycle_physical_abi_json(&input)?;
+            let document: serde_json::Value = serde_json::from_str(&wire).map_err(|error| error.to_string())?;
+            let functions = document["functions"].as_array().ok_or("physical functions missing")?;
+            let callee = crate::mir::test_support::published_function(functions, "S.k/1").ok_or("callee row missing")?;
+            assert!(callee["params"][0].get("integer_view").is_none(), "entry must not demand Integer");
+            assert!(callee["blocks"].as_array().ok_or("callee blocks missing")?.iter().any(|block|
+                block["terminator"]["instruction"]["operation"]["kind"] == "dynamic_borrowed_integer"));
+            Ok(())
+        }).unwrap();
+    });
+}
