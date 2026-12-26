@@ -157,8 +157,13 @@ impl OrdinaryNewClaimLedgerV1 {
                     return Err(freeze("borrowed-entry/original-input-not-ready"));
                 }
                 for call in &incoming {
+                    use super::super::borrowed_formal_uses::BorrowedIncomingSourceV1 as Incoming;
                     match &call.source {
-                        super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Instance(target) => {
+                        // A field receiver is the same Instance target once
+                        // selected; a pending Stored call has no target.
+                        source @ (Incoming::Instance(target) | Incoming::SelectedStored { target, .. }) => {
+                            // Rechecks the retained receiver against this target.
+                            source.bind_selected_v1(target)?;
                             let (selected, signatures) = self.original_instance_input_issuance.get()
                                 .ok_or_else(|| freeze("borrowed-entry/original-issuance-missing"))?;
                             if self.checked_completed_original_instance_target_arguments_v1(target, selected, catalog, signatures)?.is_none() {
@@ -169,7 +174,7 @@ impl OrdinaryNewClaimLedgerV1 {
                                 return Err(freeze("borrowed-entry/original-input-not-ready"));
                             }
                         }
-                        super::super::borrowed_formal_uses::BorrowedIncomingSourceV1::Static(original) => {
+                        Incoming::Static(original) => {
                             self.checked_completed_static_expression_input_or_else_v1(
                                 original,
                                 |missing| {
