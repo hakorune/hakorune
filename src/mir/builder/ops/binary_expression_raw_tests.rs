@@ -6,6 +6,7 @@ use crate::mir::MirBuilder;
 use crate::mir::test_support::ast::integer;
 
 use crate::mir::test_support::ast::binary;
+use crate::mir::test_support::ast::{literal, string};
 
 fn builder(name: &str) -> MirBuilder {
     let mut builder = MirBuilder::new();
@@ -34,4 +35,34 @@ fn raw_binary_child_depth_failure_restores_parent_depth() {
     ))
     .unwrap();
     assert_eq!(builder.recursion_depth, 0);
+}
+
+#[test]
+fn raw_binary_asks_the_type_rules_about_settled_kinds() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let lower = |operator, left: ASTNode, right: ASTNode| {
+        let mut builder = builder("binary_raw_settled_kinds/0");
+        with_raw_script_port(|raw_port| {
+            raw_port.lower_expression(&mut builder, binary(operator, left, right))
+        })
+    };
+    let null = || literal(crate::ast::LiteralValue::Null);
+    let text = || string("3");
+    for (operator, left, right) in [
+        (BinaryOperator::Subtract, text(), integer(3)),
+        (BinaryOperator::Less, null(), integer(3)),
+        (BinaryOperator::Equal, integer(0), null()),
+        (BinaryOperator::NotEqual, text(), integer(1)),
+        (BinaryOperator::Add, text(), null()),
+    ] {
+        let error = lower(operator, left, right).unwrap_err();
+        assert!(error.contains("[operator/operand-domain-unsupported]"), "{error}");
+    }
+    for (operator, left, right) in [
+        (BinaryOperator::Add, text(), integer(3)),
+        (BinaryOperator::Equal, null(), null()),
+        (BinaryOperator::Less, text(), text()),
+    ] {
+        lower(operator, left, right).unwrap();
+    }
 }
