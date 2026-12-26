@@ -7,7 +7,7 @@ use crate::mir::dynamic_operator_contract::{
 };
 use crate::mir::instruction::{StringInvokeOperand as Operand, StringInvokeOperation as Operation};
 use crate::mir::normal_callable_semantic_package::{EmittedDynamicInvocationCallProjectionV1, EmittedLexicalCallProjectionV1, ExpressionReferenceReadV1, CallValidationContextV1, ExpressionCallTransientPrefixV1};
-use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionEvaluationV1, CheckedExpressionReferenceV1, LocalCallObservationV1};
+use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionEvaluationV1, CheckedExpressionReferenceV1, ExpressionReadDemandV1, LocalCallObservationV1};
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, ResolvedLiteralSourceV1 as Literal};
 use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
 use std::rc::Rc;
@@ -181,7 +181,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1())?;
         }
         if matches!(frame.source().nodes()[index].source(), Node::Reference(_))
-            && frame.references().get(&index).is_none_or(CheckedExpressionReferenceV1::expression_read_pending_v1) {
+            && frame.references().get(&index).is_none_or(|reference| reference.read_demand_v1() == Some(ExpressionReadDemandV1::Pending)) {
             return Err(freeze("expression/reference-execution-pending"));
         }
     }
@@ -311,7 +311,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(values[tail].clone().ok_or_else(|| freeze("print-expression/node-value"))?);
             continue;
         }
-        if let Some(reference) = frame.references().get(&index).filter(|reference| reference.yields_declared_value_v1()) {
+        if let Some(reference) = frame.references().get(&index).filter(|reference| reference.read_demand_v1() == Some(ExpressionReadDemandV1::Declared)) {
             let read = reference_reads.get(&index).ok_or_else(|| freeze("expression/reference-read-missing"))?;
             let value = read.declared_read_value_v1(frame, index, CallValidationContextV1::Lowering(ledger))?;
             values[index] = Some(EvaluatedExpressionValueV1::declared_value_v1(value, reference)?);

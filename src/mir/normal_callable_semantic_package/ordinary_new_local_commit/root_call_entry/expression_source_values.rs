@@ -260,7 +260,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 (node.source(), value)
             {
                 let reference = self.frame.references().get(&index)
-                    .filter(|reference| reference.yields_declared_value_v1())
+                    .filter(|reference| reference.read_demand_v1()
+                        == Some(crate::mir::resolved_semantics::home_new_prefix::ExpressionReadDemandV1::Declared))
                     .ok_or_else(|| freeze("expression/reference-source-node"))?;
                 let read = self.reference_reads.get(&index)
                     .ok_or_else(|| freeze("expression/reference-source-node"))?;

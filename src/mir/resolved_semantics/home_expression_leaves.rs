@@ -46,9 +46,6 @@ impl ExpressionLeafProfileV1 {
     pub(super) fn covers_short_circuit_v1(self) -> bool {
         self == Self::BoolCondition
     }
-    pub(super) fn uses_postorder_reference_queries_v1(self) -> bool {
-        self == Self::BoolCondition
-    }
     /// Value destinations materialize field Text as an owned copy; borrowed
     /// argument/rebind/condition leaves keep their existing read obligation.
     pub(super) fn materializes_text_fields_v1(&self) -> bool {
@@ -72,13 +69,6 @@ pub(super) struct QualifiedExpressionLeavesV1 {
     pub(super) calls: BTreeMap<usize, LocalCallObservationV1>,
     pub(super) fields: Vec<LocalFieldReadRequestV1>,
     pub(super) transferred: BTreeSet<usize>,
-    pub(super) references: BTreeMap<
-        usize,
-        (
-            crate::mir::resolved_semantics::BindingRefV1,
-            super::super::SourceScalarKind,
-        ),
-    >,
 }
 
 /// Invocation-local scope from the sole original Call/Core classification.
@@ -321,32 +311,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
         let result = loan.result();
         let class = match result {
             LocalCallResultClassV1::I64 => Class::I64,
-            LocalCallResultClassV1::Bool if profile == ExpressionLeafProfileV1::BoolCondition => {
-                Class::Bool
-            }
-            LocalCallResultClassV1::Dynamic | LocalCallResultClassV1::OwnedDynamic
-                if matches!(
-                    profile,
-                    ExpressionLeafProfileV1::BoolCondition
-                        | ExpressionLeafProfileV1::Argument
-                        | ExpressionLeafProfileV1::LocalInitializer
-                        | ExpressionLeafProfileV1::CheckedScalarDestination
-                        | ExpressionLeafProfileV1::Print
-                        | ExpressionLeafProfileV1::BindingRebind
-                ) =>
-            {
-                Class::Dynamic
-            }
-            LocalCallResultClassV1::Text
-                if matches!(
-                    profile,
-                    ExpressionLeafProfileV1::Print
-                        | ExpressionLeafProfileV1::Argument
-                        | ExpressionLeafProfileV1::LocalInitializer
-                ) =>
-            {
-                Class::String
-            }
+            LocalCallResultClassV1::Bool => Class::Bool,
+            LocalCallResultClassV1::Dynamic | LocalCallResultClassV1::OwnedDynamic => Class::Dynamic,
+            LocalCallResultClassV1::Text => Class::String,
             _ => return Ok(None),
         };
         if call.owner() != source.owner()
@@ -399,18 +366,12 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
 
 pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
     prepared: PreparedExpressionCallsV1,
-    scalar_reference: &mut impl FnMut(
-        &SourceExprSiteV1,
-    ) -> Option<(
-        crate::mir::resolved_semantics::BindingRefV1,
-        super::super::SourceScalarKind,
-    )>,
     order: &[usize],
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
 ) -> Result<Result<QualifiedExpressionLeavesV1, &'static str>, E> {
     let PreparedExpressionCallsV1 {
         source,
-        profile,
+        profile: _,
         mut leaves,
         calls,
         cores,
@@ -418,7 +379,6 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
         prior_homes: _,
     } = prepared;
     let source = &source;
-    let mut references = BTreeMap::new();
     let mut fields = Vec::new();
     // Establish borrowed receiver roles before postorder reaches their Local
     // reference leaves. A receiver is not an Integer/Bool operand use.
@@ -538,54 +498,16 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
         }
         let node = &source.nodes()[index];
         match node.source() {
-            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_)) => {}
-            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::String(_))
-                if matches!(
-                    profile,
-                    ExpressionLeafProfileV1::Print
-                        | ExpressionLeafProfileV1::BoolCondition
-                        | ExpressionLeafProfileV1::Argument
-                        | ExpressionLeafProfileV1::LocalInitializer
-                        | ExpressionLeafProfileV1::BindingRebind
-                ) => {}
-            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Bool(_))
-                if matches!(
-                    profile,
-                    ExpressionLeafProfileV1::BoolCondition | ExpressionLeafProfileV1::BindingRebind
-                        | ExpressionLeafProfileV1::LocalInitializer | ExpressionLeafProfileV1::Print
-                ) || source.nodes().iter().enumerate().any(|(parent, _)| source.copy_operand_node_v1(parent) == Some(index)) => {}
-            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Float(_))
-                if matches!(profile, ExpressionLeafProfileV1::LocalInitializer | ExpressionLeafProfileV1::Print
-                    | ExpressionLeafProfileV1::BindingRebind) => {}
-            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null)
-                if matches!(profile, ExpressionLeafProfileV1::BoolCondition | ExpressionLeafProfileV1::LocalInitializer
-                    | ExpressionLeafProfileV1::Print) => {}
+            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::String(_)
+                | ResolvedLiteralSourceV1::Bool(_) | ResolvedLiteralSourceV1::Float(_) | ResolvedLiteralSourceV1::Null) => {}
             ExpressionNodeSourceV1::Literal(_) => return Ok(Err("literal-leaf-unsupported")),
             ExpressionNodeSourceV1::Shape(
                 crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. },
             ) => {}
+            // A read the reference seeding lent no proof for is not built yet.
             ExpressionNodeSourceV1::Reference(
-                crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding),
-            ) if matches!(
-                profile,
-                ExpressionLeafProfileV1::BoolCondition
-                    | ExpressionLeafProfileV1::Argument
-                    | ExpressionLeafProfileV1::LocalInitializer
-                    | ExpressionLeafProfileV1::BindingRebind
-            ) && leaves[index] == Leaf::Unresolved =>
-            {
-                let Some((original, kind)) = scalar_reference(node.site()) else {
-                    return Ok(Err("scalar-reference-unproved"));
-                };
-                if original != *binding || binding.owner() != source.owner() {
-                    return Ok(Err("scalar-reference-binding-drift"));
-                }
-                leaves[index] = Leaf::Value(match kind {
-                    super::super::SourceScalarKind::Integer => Class::I64,
-                    super::super::SourceScalarKind::Bool => Class::Bool,
-                });
-                references.insert(index, (original, kind));
-            }
+                crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(_),
+            ) if leaves[index] == Leaf::Unresolved => return Ok(Err("scalar-reference-unproved")),
             _ => {}
         }
     }
@@ -635,6 +557,5 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
         cores,
         fields,
         transferred,
-        references,
     }))
 }

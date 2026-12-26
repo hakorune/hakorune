@@ -27,6 +27,18 @@ pub(crate) enum CheckedExpressionReferenceV1 {
     FloatLocal(DirectLocalReadV1),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExpressionReadDemandV1 {
+    /// The prefix's own value: a borrow, a stored null or a Float.
+    Declared,
+    /// The checked original read.
+    Original,
+    /// A plain lexical scalar read.
+    Lexical,
+    /// Not built: a stored Map result has no emitting read yet.
+    Pending,
+}
+
 /// Which producers a consumer's own contract accepts as a finite source. The
 /// Dynamic equality contract keeps Core and operator sources; display also
 /// reads the value range a completed ordinary call proves.
@@ -102,26 +114,21 @@ pub(crate) struct DirectLocalReadV1 {
     pub(crate) acquisition: Option<crate::mir::resolved_semantics::OwnedExprSiteV1>,
 }
 impl CheckedExpressionReferenceV1 {
-    /// The three reading questions lowering and re-verification share.
-    /// A read the prefix declares yields its own value: a borrow, a stored
-    /// null or a Float.
-    pub(crate) fn yields_declared_value_v1(&self) -> bool {
-        matches!(self, Self::Alias(_) | Self::Direct(_) | Self::FloatLocal(_)
-            | Self::NullableResult(super::super::NullableResultReferenceV1::DeclaredFrom(_)))
-    }
-    /// A stored Map result has no read the general expression path can emit.
-    pub(crate) fn expression_read_pending_v1(&self) -> bool {
-        matches!(self, Self::NullableResult(super::super::NullableResultReferenceV1::StoredMapGet(_)))
-    }
-    /// A condition takes these through the checked original read; any other
-    /// Scalar is the plain lexical read, and the rest it cannot read.
-    pub(crate) fn condition_reads_original_v1(&self) -> bool {
-        match self {
-            Self::Scalar(read) => read.original_read().is_some(),
+    /// How this read's value is obtained. Every consumer reads this one
+    /// answer; `None` is a read the general expression path lends itself.
+    pub(crate) fn read_demand_v1(&self) -> Option<ExpressionReadDemandV1> {
+        use super::super::NullableResultReferenceV1 as Nullable;
+        use ExpressionReadDemandV1 as Demand;
+        Some(match self {
+            Self::Alias(_) | Self::Direct(_) | Self::FloatLocal(_)
+                | Self::NullableResult(Nullable::DeclaredFrom(_)) => Demand::Declared,
+            Self::Scalar(read) if read.original_read().is_some() => Demand::Original,
+            Self::Scalar(_) => Demand::Lexical,
+            Self::NullableResult(Nullable::StoredMapGet(_)) => Demand::Pending,
             Self::FiniteEntry { .. } | Self::DynamicEntry(_) | Self::NullableResult(_)
-                | Self::DynamicInvocationResult(_) | Self::LoopText(_) | Self::LoopDynamic(_) => true,
-            _ => false,
-        }
+                | Self::DynamicInvocationResult(_) | Self::LoopText(_) | Self::LoopDynamic(_) => Demand::Original,
+            Self::StaticText(_) | Self::Residence(_) | Self::ArgumentEntry(_) => return None,
+        })
     }
     pub(crate) fn is_lexical_dynamic_carrier_v1(&self) -> bool {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;

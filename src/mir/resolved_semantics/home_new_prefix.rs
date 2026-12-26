@@ -250,7 +250,7 @@ pub(crate) use expression_plan::{
     ComparisonExecutionKindV1, ComparisonExecutionPlanV1, DirectLocalReadV1,
     attach_expression_entry_facts_v1, expression_entry_facts_at_v1, AcquireBoxShareV1, CountedArrayMapReadV1, CountedMapSlotReadV1, ExpressionOwnershipV1, ExpressionOwnershipStateV1, ExpressionCallEntryFactsV1,
     CheckedExpressionReferenceV1, CheckedExpressionOperationLoanV1, CheckedFieldWriteFrameV1, CheckedInitializerExpressionFrameV1,
-    CheckedPrintExpressionFrameV1, CheckedScalarReferenceV1, ExpressionCallSourceV1,
+    CheckedPrintExpressionFrameV1, CheckedScalarReferenceV1, ExpressionCallSourceV1, ExpressionReadDemandV1,
     ExpressionFieldRequirementV1, ExpressionScalarOperationLoanV1, FieldWritePlanV1,
     HomeExpressionPlanV1, QualifiedFieldWriteRhsV1, BorrowedResultReadV1, DeclaredReadValueV1, DeclaredReadReceiverV1, BranchCallResultSourceV1, DeclaredCallReadSourceV1, SourceCallResultReadV1, NullableResultReferenceV1,
 };

@@ -119,7 +119,7 @@ impl EvaluatedBoxReferenceV1 {
     }
 }
 impl EvaluatedExpressionValueV1 {
-    /// The value of a `yields_declared_value_v1` read.
+    /// The value of a `ExpressionReadDemandV1::Declared` read.
     pub(in crate::mir) fn declared_value_v1(value: ValueId, reference: &Reference) -> Result<Self, String> {
         Ok(match reference {
             Reference::Direct(read) if read.acquisition.is_none() => Self::Null(value),
