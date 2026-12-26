@@ -24,6 +24,30 @@ pub(super) fn qualify_copy_operation_v1(
     }))
 }
 
+/// Equality of two source-fixed kinds: the classes alone answer it, so the
+/// comparison is a constant and reads neither operand. Ordering never asks.
+/// types.md 4.3: of the fixed classes only Integer and Float cross.
+fn known_equality_v1(
+    source: &Rc<ExpressionSourcePlanV1>,
+    binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+    classes: &[Leaf],
+) -> Option<CheckedExpressionOperationProofV1> {
+    if !matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual) {
+        return None;
+    }
+    let fixed = |site| {
+        let position = source.nodes().iter().position(|node| node.site() == site)?;
+        match classes[position] {
+            Leaf::Value(class @ (Class::I64 | Class::F64 | Class::Bool | Class::String)) => Some((position, class)),
+            _ => None,
+        }
+    };
+    let ((left, a), (right, b)) = (fixed(binary.lhs())?, fixed(binary.rhs())?);
+    let numbers = |class| matches!(class, Class::I64 | Class::F64);
+    (a != b && !(numbers(a) && numbers(b)))
+        .then_some(CheckedExpressionOperationProofV1::DistinctKinds { left, right })
+}
+
 /// One comparison of exact Text and/or opaque Dynamic operands, of two exact
 /// Bools, or of two exact i64 values, producing a trivial Bool. The shared
 /// operator contract owns the law. Two Dynamic operands compare only for
@@ -38,6 +62,9 @@ pub(super) fn qualify_comparison_operation_v1(
 ) -> Option<Rc<CheckedExpressionOperationLoanV1>> {
     let binary = source.nodes()[index].binary()?;
     let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator())?;
+    if let Some(proof) = known_equality_v1(source, binary, classes) {
+        return Some(Rc::new(CheckedExpressionOperationLoanV1 { plan: Rc::clone(source), node: index, proof }));
+    }
     let class = |site| {
         let position = source.nodes().iter().position(|node| node.site() == site)?;
         match classes[position] {
@@ -48,26 +75,6 @@ pub(super) fn qualify_comparison_operation_v1(
             _ => None,
         }
     };
-    // types.md 4.3: of the fixed classes only Integer and Float cross.
-    let fixed = |site| {
-        let position = source.nodes().iter().position(|node| node.site() == site)?;
-        match classes[position] {
-            Leaf::Value(class @ (Class::I64 | Class::F64 | Class::Bool | Class::String)) => Some((position, class)),
-            _ => None,
-        }
-    };
-    if let (Some((left, a)), Some((right, b))) = (fixed(binary.lhs()), fixed(binary.rhs())) {
-        let numbers = |class| matches!(class, Class::I64 | Class::F64);
-        if matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual)
-            && a != b && !(numbers(a) && numbers(b))
-        {
-            return Some(Rc::new(CheckedExpressionOperationLoanV1 {
-                plan: Rc::clone(source),
-                node: index,
-                proof: CheckedExpressionOperationProofV1::DistinctKinds { left, right },
-            }));
-        }
-    }
     let (lhs, rhs) = (class(binary.lhs()), class(binary.rhs()));
     let finite = |site| source.nodes().iter().position(|node| node.site() == site)
         .filter(|node| cores.get(node).map_or(true, |core| core.matches_plan(source, *node)))
