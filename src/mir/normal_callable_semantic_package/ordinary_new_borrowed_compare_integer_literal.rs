@@ -96,9 +96,16 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Ok(None);
             }
         }
-        let definition = self
-            .comparison_execution_definition_v1(source, owner)?
-            .ok_or_else(|| freeze("borrowed-literal/source-only-entry"))?;
+        let Some(definition) = self.comparison_execution_definition_v1(source, owner)? else {
+            // The literal of an ordering checked where it executes lends nothing.
+            let checked = source.source_only_definitions.get(&owner).is_some_and(|definition|
+                definition.uses.iter().any(|row| matches!(&row.kind,
+                    Use::CompareOperand { binary, source }
+                        if source.integer_literal().is_some_and(|(literal, _)| literal == site)
+                            && crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1
+                                ::checked_at_v1(self, binary).is_some())));
+            return if checked { Ok(None) } else { Err(freeze("borrowed-literal/source-only-entry")) };
+        };
         let mut selected = None;
         for row in &definition.uses {
             let Use::CompareOperand { binary, source } = &row.kind else {

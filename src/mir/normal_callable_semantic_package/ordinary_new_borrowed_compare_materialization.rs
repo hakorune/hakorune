@@ -84,6 +84,25 @@ impl BorrowedCompareMaterializationV1 {
     }
 }
 
+use crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1;
+
+impl BorrowedIntegerComparisonSourceV1 {
+    /// The one answer for an ordering checked at the operation itself; the
+    /// writer and both raw-compare readers ask here.
+    pub(in crate::mir) fn checked_at_v1(
+        ledger: &OrdinaryNewClaimLedgerV1,
+        site: &OwnedExprSiteV1,
+    ) -> Option<Self> {
+        if !ledger.has_borrowed_ordinary_entry_v1(site.owner()) {
+            return None;
+        }
+        ledger.completion_for_owner(site.owner())
+            .and_then(|completion| completion.cleanup().root_flow())
+            .and_then(|flow| flow.comparison_prefix(site))
+            .map(|row| row.source.clone())
+    }
+}
+
 impl OrdinaryNewClaimLedgerV1 {
     /// A probe selects original source inventory; it grants no validation.
     pub(crate) fn has_borrowed_compare_source_v1(&self, owner: FunctionOwnerIdV1) -> bool {
@@ -140,15 +159,20 @@ impl OrdinaryNewClaimLedgerV1 {
         if !self.has_borrowed_compare_source_v1(owner) {
             return Ok(None);
         }
-        let definition = self
-            .comparison_execution_definition_v1(source, owner)?
-            .ok_or_else(|| format!("{}: owner={owner:?} site={site:?} incoming={:?}",
+        // The raw compare is the shortcut for a proven Integer entry. Without
+        // one, an ordering is checked where it executes.
+        let Some(definition) = self.comparison_execution_definition_v1(source, owner)? else {
+            if BorrowedIntegerComparisonSourceV1::checked_at_v1(self, site).is_some() {
+                return Ok(None);
+            }
+            return Err(format!("{}: owner={owner:?} site={site:?} incoming={:?}",
                 freeze("borrowed-compare/source-only-entry"),
                 source.source_incoming.exact_rows().filter(|row| row.callee == owner)
                     .map(|row| (&row.call, row.source.target(),
                         self.borrowed_formal_actuals.get(&row.call)
                             .map(|actual| actual.as_ref().map(|actual| actual.require_executable_v1().is_ok()))))
-                    .collect::<Vec<_>>()))?;
+                    .collect::<Vec<_>>()));
+        };
         let selected = Self::comparison_operands_from_source(source, definition, owner, site, operator)?;
         if selected.is_some() {
             let values = self.borrowed_ordinary_entry_values_v1(owner)?;
