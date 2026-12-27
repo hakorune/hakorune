@@ -173,11 +173,10 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
                 _ => None,
             })
     }
-    /// Dominated `new`-argument admissions this owner's draft proved:
+    /// `new`-argument admissions this owner's draft proved:
     /// `(binding, formal, new site, ordinal)` rows on the sole admitted
-    /// argument position, guarded by an admitted compare of the same
-    /// formal. Admission evidence only; publication still counts the exact
-    /// physical operand uses.
+    /// argument position. Admission evidence only; publication still counts
+    /// the exact physical operand uses.
     pub(crate) fn new_argument_uses(
         &self,
     ) -> impl Iterator<Item = (BindingRefV1, BindingRefV1, &OwnedExprSiteV1, u32)> {

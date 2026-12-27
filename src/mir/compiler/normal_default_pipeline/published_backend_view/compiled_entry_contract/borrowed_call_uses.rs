@@ -76,8 +76,8 @@ struct FunctionUses {
     /// Dominated `.set` element-value admissions per formal under the same
     /// source draft; each admits exactly one distinct operand value per scan.
     set_admissions: BTreeMap<BindingRefV1, usize>,
-    /// Dominated `new`-argument admissions per formal under the same source
-    /// draft; each admits exactly one distinct operand value per scan.
+    /// `new`-argument admissions per formal under the same source draft;
+    /// each admits exactly one (call, position) per scan.
     ctor_admissions: BTreeMap<BindingRefV1, usize>,
     finite_birth_arguments: BTreeMap<(Coordinate, usize), arguments::FiniteBirthArgumentUse>,
     /// Null-equality operand admissions per formal under the same source
@@ -112,9 +112,9 @@ struct Scan {
     add_uses: BTreeMap<BindingRefV1, BTreeSet<ValueId>>,
     /// Distinct element values serving each formal's dominated `.set` view.
     set_uses: BTreeMap<BindingRefV1, BTreeSet<ValueId>>,
-    /// Distinct argument values serving each formal's dominated `new`-arg
-    /// view.
-    ctor_uses: BTreeMap<BindingRefV1, BTreeSet<ValueId>>,
+    /// The `new` argument positions (call, ordinal) serving each formal. One
+    /// value may fill two positions, so values are not the unit.
+    ctor_uses: BTreeMap<BindingRefV1, BTreeSet<(Coordinate, usize)>>,
     finite_birth_arguments: BTreeSet<(Coordinate, usize)>,
     /// Distinct operand values serving each formal's null-equality view.
     null_uses: BTreeMap<BindingRefV1, BTreeSet<ValueId>>,
@@ -433,19 +433,15 @@ impl FunctionUses {
                     };
                     if self.observe_finite_birth_argument_v1(tracked, views, coordinate, ordinal, instruction, *value, definitions)? { continue; }
                     if let Some(formal) = tracked.get(value).or(views.views.get(value)) {
-                        if !views.compares.get(formal).is_some_and(|sites| sites.iter().any(|&(block, index)|
-                            dominates(block, coordinate.0) && (block != coordinate.0 || index < coordinate.1))) {
-                            return Err(fault("borrowed-use/undominated-view"));
-                        }
-                        definitions.ctor_uses.entry(*formal).or_default().insert(*value);
+                        definitions.ctor_uses.entry(*formal).or_default().insert((coordinate, ordinal));
                     }
                 }
             }
             MirInstruction::Call(call)
                 if matches!(call.callee, Callee::BirthConstructor { .. }) =>
             {
-                // Bare BirthConstructor calls carry the same dominated
-                // `new`-argument rule as the invoke form.
+                // Bare BirthConstructor calls carry the same `new`-argument
+                // rule as the invoke form.
                 let mut forbidden = false;
                 call.callee
                     .for_each_value_operand(|value| {
@@ -455,22 +451,9 @@ impl FunctionUses {
                 if forbidden {
                     return Err(fault("borrowed-use/callee-operand"));
                 }
-                for value in &call.args {
+                for (ordinal, value) in call.args.iter().enumerate() {
                     if let Some(formal) = tracked.get(value).or(views.views.get(value)) {
-                        let dominated = views.compares.get(formal).is_some_and(|sites| {
-                            sites.iter().any(|&(block, index)| {
-                                dominates(block, coordinate.0)
-                                    && (block != coordinate.0 || index < coordinate.1)
-                            })
-                        });
-                        if !dominated {
-                            return Err(fault("borrowed-use/undominated-view"));
-                        }
-                        definitions
-                            .ctor_uses
-                            .entry(*formal)
-                            .or_default()
-                            .insert(*value);
+                        definitions.ctor_uses.entry(*formal).or_default().insert((coordinate, ordinal));
                     }
                 }
             }

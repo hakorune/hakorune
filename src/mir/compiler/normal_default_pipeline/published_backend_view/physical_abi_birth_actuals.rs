@@ -23,9 +23,9 @@ impl ObjectBirthActualTransportV1 {
 }
 
 impl PublishedMirBackendView<'_> {
-    /// The finalized draft admits a dominated `new`-argument lane per
-    /// exact (site, ordinal): that emitted `Handle{binding}` actual is the
-    /// same lent Integer view. Its receiving ABI selects a pair or i64 payload. An
+    /// The finalized draft admits a `new`-argument lane per exact
+    /// (site, ordinal): that emitted `Handle{binding}` or `Local{binding}`
+    /// actual is the same lent view. Its receiving ABI selects a pair or i64 payload. An
     /// `ObjectFieldStores` formal instead admits its nullable pair lane —
     /// `Null` as (0,0) or an owned `Handle` actual as the (3,payload)
     /// lease move. Every other actual must still prove its scalar lane
@@ -101,15 +101,18 @@ impl PublishedMirBackendView<'_> {
                         call.actual(), actual.source().ordinal(), function)?.is_some(),
                     None => false,
                 };
-                let admitted = finite || uses.iter().any(|(_, formal, site, ordinal)| {
+                let lent = uses.iter().any(|(_, formal, site, ordinal)| {
                     *ordinal == actual.source().ordinal() && site == actual.source().new_site()
-                        && matches!(actual.source().kind(), Kind::Handle { binding } if binding == formal)
+                        && matches!(actual.source().kind(), Kind::Handle { binding } | Kind::Local { binding } if binding == formal)
                 });
+                let admitted = finite || lent;
                 if admitted && !object_formal {
                     // A completed signed entry already projects this exact
                     // read to I64. Even a generic receiving pair keeps tag 1;
-                    // spelling it tagged would invent a caller kind lane.
-                    let transport = if finite || abi.dynamic_i64_formal_source_v1(actual.source().ordinal())? {
+                    // spelling it tagged would invent a caller kind lane. A
+                    // caller that lends no I64 view sends the pair itself.
+                    let transport = if finite || (abi.dynamic_i64_formal_source_v1(actual.source().ordinal())?
+                        && entry.lends_integer_view_v1(call.caller_function_index(), value.0)) {
                         BorrowedBirthActualTransportV1::Integer
                     } else { BorrowedBirthActualTransportV1::Tagged };
                     if borrowed.insert((actual.source().new_site().clone(), actual.source().ordinal()), transport).is_some() {
@@ -126,6 +129,8 @@ impl PublishedMirBackendView<'_> {
                     continue;
                 }
                 let transport = match actual.source().kind() {
+                    // A lent view is never an owned object, so it moves no lease.
+                    _ if lent => None,
                     Kind::Null => Some(ObjectBirthActualTransportV1::Null),
                     Kind::Handle { .. } => Some(ObjectBirthActualTransportV1::Handle),
                     Kind::BoundValue { .. } if object_formal => {

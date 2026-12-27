@@ -1,5 +1,5 @@
 //! Constructor-argument view publication: non-literal i64 birth actuals and
-//! the dominated `new`-argument tagged spelling through the lifecycle ABI.
+//! the lent `new`-argument pair through the lifecycle ABI.
 use super::*;
 
 #[test]
@@ -173,47 +173,105 @@ fn reject_drifted_ctor_view(input: &super::super::super::PublishedLifecyclePhysi
     assert!(drifted.iter().all(|count| *count > 0), "value and same-SSA Text mutations must both hit original Birth actuals");
 }
 
+/// The published rows of an accepted `new Item(..)` in `Store.check`: the
+/// lent actual's spelling and the representation of the receiving formal.
+pub(super) fn assert_item_birth_rows(
+    json: &serde_json::Value,
+    actual_kind: serde_json::Value,
+    formal_representation: &str,
+    label: &str,
+) {
+    let functions = json["functions"].as_array().unwrap();
+    let check = crate::mir::test_support::published_function(functions, "Store.check/1")
+        .expect("Store.check/1 published");
+    let mut births = check["blocks"].as_array().unwrap().iter().flat_map(|block| {
+        block["instructions"].as_array().unwrap().iter()
+            .map(|row| &row["instruction"])
+            .chain(std::iter::once(&block["terminator"]["instruction"]["operation"]))
+    }).filter(|row| row["op"] == "birth_call" || row["kind"] == "birth_call");
+    let call = &births.next().expect("one Item birth call")["call"];
+    assert!(births.next().is_none(), "{label}: one Item birth call");
+    assert_eq!(call["args"][0]["kind"], actual_kind, "{label}");
+    let target = call["target"].as_u64().unwrap() as usize;
+    assert_eq!(functions[target]["role"], "birth_unit", "{label}");
+    assert_eq!(functions[target]["params"][0]["representation"], formal_representation, "{label}");
+}
+
+/// Forwarding a lent pair into `new` owes no guard: the receiving formal takes
+/// the pair and the check stays where the value is declared or stored. The
+/// issued JSON is executed by
+/// `published_lifecycle_v4_birth_formal_execution_test.py`.
 #[test]
-fn undominated_new_argument_view_still_rejects() {
+fn unguarded_new_argument_view_publishes_the_pair() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        for (label, body, stop) in [
-            // The unguarded `new Item(p, 3)` never receives the dominated view's
-            // actuals: the lexical-i64 emission names them missing.
-            (
-                "unguarded",
-                "local h = new Item(p, 3) return 1",
-                "lexical-i64/borrowed-actuals-missing",
-            ),
-            // The package stops the undominated `new` argument at the static
-            // input's qualified-use identity, before any emission.
-            (
-                "pre-guard",
-                "local h = new Item(p, 3) if p > me.limit { return 0 } return 1",
-                "static-input/qualified-use-identity",
-            ),
-            (
-                "inside-arm",
-                "if p > me.limit { local h = new Item(p, 3) return 0 } return 1",
-                "static-input/qualified-use-identity",
-            ),
+        const STORING: &str = "box Item { id: i64 serial: i64 birth(id, serial) { me.id = id me.serial = serial } }";
+        const DECLARED: &str = "box Item { id: i64 birth(x: i64) { me.id = 0 } }";
+        const UNGUARDED: &str = "local h = new Item(p, 3) return 1";
+        const USED: &str = "local h = new Item(p, 3) if p > 5 { return 1 } return 0";
+        const UNUSED: &str = "local h = new Item(p, 3) return 0";
+        const PRE_GUARD: &str = "local h = new Item(p, 3) if p > me.limit { return 0 } return 1";
+        const BYPASS: &str = "if me.limit == 0 { if p <= me.limit { return 0 } } local h = new Item(p, 3) return 1";
+        const EXACT: &str = "local h = new Item(p) return 1";
+        for (label, item, body, argument) in [
+            ("unguarded-int", STORING, UNGUARDED, "7"),
+            ("unguarded-bool", STORING, UNGUARDED, "true"),
+            ("used-int", STORING, USED, "7"),
+            ("used-bool", STORING, USED, "true"),
+            ("unused-int", STORING, UNUSED, "7"),
+            ("unused-bool", STORING, UNUSED, "true"),
+            ("pre-guard-int", STORING, PRE_GUARD, "7"),
+            ("bypass-int", STORING, BYPASS, "7"),
+            ("declared-int", DECLARED, EXACT, "7"),
+            ("declared-bool", DECLARED, EXACT, "true"),
         ] {
+            let text = format!(
+                "{item} box Store {{ limit: i64 birth() {{ me.limit = 10 }} \
+                check(p): i64 {{ {body} }} }} \
+                static box Main {{ main() {{ local s = new Store() return s.check({argument}) }} }}",
+            );
+            MirCompiler::with_options(false)
+                .compile_normal_with_published(request(&text), |view, verification| -> Result<(), String> {
+                    require_artifact_verification(verification);
+                    let input = view.issue_lifecycle_physical_abi_input()?;
+                    let (wire, json) = crate::mir::test_support::lifecycle_json(&input)?;
+                    assert_item_birth_rows(
+                        &json,
+                        if argument == "true" { serde_json::json!("tagged") } else { serde_json::json!(1) },
+                        if item == DECLARED { "i64" } else { "kind_payload_v1" },
+                        label,
+                    );
+                    std::fs::write(
+                        std::env::temp_dir().join(format!("hako-issued-birth-formal-{label}.json")),
+                        wire,
+                    )
+                    .unwrap();
+                    Ok(())
+                })
+                .unwrap_or_else(|error| panic!("{label}: {error}"));
+        }
+    });
+}
+
+/// `new` inside an `if` arm is still refused. The literal argument is refused
+/// under the same name, so the lent view is not the cause.
+#[test]
+fn new_argument_inside_arm_still_rejects() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        for argument in ["p", "1"] {
             let text = format!(
                 "box Item {{ id: i64 serial: i64 birth(id, serial) {{ me.id = id me.serial = serial }} }} \
                 box Store {{ limit: i64 birth() {{ me.limit = 10 }} \
-                check(p): i64 {{ {body} }} \
+                check(p): i64 {{ if p > me.limit {{ local h = new Item({argument}, 3) return 0 }} return 1 }} \
                 }} \
                 static box Main {{ main() {{ local s = new Store() return s.check(1) }} }}",
             );
-            let error = MirCompiler::with_options(false)
-                .compile_normal_with_published(request(&text), |view, verification| {
-                    require_artifact_verification(verification);
-                    view.issue_lifecycle_physical_abi_input()
-                        .map(|_| ())
-                })
-                .err()
-                .unwrap_or_else(|| panic!("{label}: unexpectedly admitted"));
-            assert!(error.contains(stop), "{label}: expected {stop}: {error}");
+            let error = published_borrowed_argument_error(&text, argument);
+            assert!(
+                error.contains("[mir/callable-semantic-package/port] IncompleteOrdinaryNewCoverage"),
+                "{argument}: {error}"
+            );
         }
     });
 }

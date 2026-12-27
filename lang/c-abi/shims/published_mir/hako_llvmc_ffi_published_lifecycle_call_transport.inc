@@ -25,9 +25,9 @@ static int hako_physical_call_args(yyjson_val* function, yyjson_val* callee,
     if (!hako_physical_exact_keys(arg, keys, 2) ||
         !hako_physical_u32(yyjson_obj_get(arg, "value"), &value) ||
         !hako_physical_value_available_at(function, value, block, index)) return 0;
-    /* A dominated `new`-argument view spells "tagged" and is admitted only
-       against a kind/payload pair formal — the birth unit reads both lanes,
-       so any other representation is ABI drift, never a silent rewrap. */
+    /* A lent `new`-argument view spells "tagged": the pair goes to an
+       unannotated formal as it is, and to an `i64` formal after the call edge
+       proves it is an Integer. Any other representation is ABI drift. */
     {
       const char* arg_kind = yyjson_get_str(yyjson_obj_get(arg, "kind"));
       if (arg_kind && !strcmp(arg_kind, "nullable_typed_object")) {
@@ -36,8 +36,8 @@ static int hako_physical_call_args(yyjson_val* function, yyjson_val* callee,
         continue;
       }
       if (arg_kind && !strcmp(arg_kind, "tagged")) {
-        if (!hako_physical_string(yyjson_obj_get(param, "representation"),
-            "kind_payload_v1")) return 0;
+        if (!hako_physical_string(yyjson_obj_get(param, "representation"), "kind_payload_v1") &&
+            !hako_physical_string(yyjson_obj_get(param, "representation"), "i64")) return 0;
         continue;
       }
     }

@@ -72,6 +72,7 @@ for n in add_view get_view set_view borrowed_source checked_compare declared_bor
   HAKO_TEST_LLVMC_SHIM_DIR=$work/shims run published_lifecycle_v4_${n}_execution_test "$cap"
 done
 HAKO_TEST_LLVMC_SHIM_DIR=$work/shims run published_lifecycle_v4_stored_child_receiver_test "$cap"
+HAKO_TEST_LLVMC_SHIM_DIR=$work/shims run published_lifecycle_v4_birth_formal_execution_test "$cap"
 run published_lifecycle_v4_array_literal_test
 run published_lifecycle_v4_array_print_test
 run published_lifecycle_v4_carrier_borrow_test

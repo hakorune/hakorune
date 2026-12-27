@@ -80,37 +80,33 @@ pub(super) fn encode_parameters(
                             _ if birth_dynamic_object.is_some() => "nullable_kind_payload_v1",
                             _ if function.role().ordinary_target().is_some() => "i64",
                             _ => {
-                                // A birth formal the sealed contract proves
-                                // feeds only object-typed declared fields
-                                // carries the nullable kind/payload lane —
-                                // the rep is read from the compiled-entry
-                                // contract, never guessed from the type.
-                                let nullable = u32::try_from(index).ok().is_some_and(|formal_ordinal| {
-                                    abi_input
-                                        .and_then(|input| {
-                                            input.entry().births().iter().find(|birth| {
-                                                birth.function_index() == ordinal
-                                            })
-                                        })
-                                        .and_then(|birth| {
-                                            birth.formals().iter().find(|formal| {
-                                                formal.source_ordinal()
-                                                    == Some(formal_ordinal)
-                                            })
-                                        })
-                                        .and_then(|formal| formal.contract())
-                                        .is_some_and(|contract| {
-                                            matches!(
-                                                contract.uses(),
-                                                crate::mir::normal_callable_semantic_package
-                                                    ::BirthFormalUseCoverageV1::ObjectFieldStores { .. }
-                                            )
-                                        })
+                                // The rep is read from the compiled-entry
+                                // contract, never guessed from the type: a
+                                // declared `i64` formal receives only an
+                                // Integer (checked at the call edge), a
+                                // formal that feeds only object-typed fields
+                                // carries the nullable kind/payload lane, and
+                                // an unannotated formal takes any pair.
+                                use crate::mir::normal_callable_semantic_package::{
+                                    BirthFormalDeclarationClassV1 as Declared,
+                                    BirthFormalUseCoverageV1 as Uses,
+                                };
+                                let contract = u32::try_from(index).ok().and_then(|formal_ordinal| {
+                                    abi_input?
+                                        .entry()
+                                        .births()
+                                        .iter()
+                                        .find(|birth| birth.function_index() == ordinal)?
+                                        .formals()
+                                        .iter()
+                                        .find(|formal| formal.source_ordinal() == Some(formal_ordinal))?
+                                        .contract()
                                 });
-                                if nullable {
-                                    "nullable_kind_payload_v1"
-                                } else {
-                                    "kind_payload_v1"
+                                match contract {
+                                    Some(contract) if contract.declaration() == Declared::ExactI64 => "i64",
+                                    Some(contract) if matches!(contract.uses(), Uses::ObjectFieldStores { .. }) =>
+                                        "nullable_kind_payload_v1",
+                                    _ => "kind_payload_v1",
                                 }
                             }
                         };
@@ -176,7 +172,7 @@ fn published_scalar_view_v1(
     if domain.text_only() { Some("text_view") }
     // Completed Uses domains lend the same checked scalar entry view without
     // granting finite-expression use permissions.
-    else if domain.signed_only() { Some("integer_view") }
+    else if input.entry().lends_integer_view_v1(ordinal, param) { Some("integer_view") }
     else if input.entry().has_finite_borrowed_input_v1(ordinal) && domain.bool_only() { Some("bool_view") }
     else { None }
 }

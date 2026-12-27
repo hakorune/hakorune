@@ -111,6 +111,17 @@ before input issuance; selected host cutover remains separately gated. Local has
 Text/handle arguments are outside this bounded protocol. Source declarations
 remain unannotated and each definition has one unspecialized body.
 
+Amendment (2026-12-27): a lent pair forwarded into `new` needs no dominating
+compare. An unannotated `kind_payload_v1` formal now admits every correct
+borrowed pair at entry: kind 0 with payload 0, Integer, Bool 0/1, a nonzero
+object handle (in a program with dynamic dispatch, both the typed-store borrow
+and the lent host handle), and Text with its current pointer check. A broken
+pair stays InvalidContract. The FieldSet failure reports the actual kind. A
+declared `birth(x: i64)` formal uses the `i64` representation; a `tagged`
+actual is checked at the call edge and fails with `StringTypeError` (302)
+before the Birth runs. Forwarding or comparing the pair inside Birth, Float and
+ownership moves of immediate values stay outside this boundary.
+
 ### Selected Map literal store v1
 
 Decision (2026-09-08): the selected Map literal consumer uses one explicit-kind

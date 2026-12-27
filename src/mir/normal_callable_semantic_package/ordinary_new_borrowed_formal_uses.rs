@@ -686,7 +686,7 @@ fn classify_borrowed_formal_source_product_v1(
             kind = loop_condition_operand_kind_v1(input, site)?;
         }
         if kind.is_none() && numeric_origins.contains_key(binding) {
-            kind = new_argument::new_argument_kind(input, formal, &compare_guards, site)?;
+            kind = new_argument::new_argument_kind(input, site)?;
         }
         if kind.is_none() && numeric_origins.contains_key(binding) {
             kind = checked_compares.remove(site);
