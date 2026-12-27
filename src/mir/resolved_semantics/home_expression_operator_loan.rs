@@ -33,8 +33,6 @@ pub(super) enum CheckedExpressionOperationProofV1 {
     ObjectIdentity { left: usize, right: usize },
     /// Two source-fixed classes whose equality they alone decide (types.md 4.3).
     KnownEquality { left: usize, right: usize, equal: bool },
-    /// A direct live Home or stored-null read equals the original null literal.
-    DirectNull { reference: usize, null: usize },
 }
 impl CheckedExpressionOperationLoanV1 {
     pub(crate) fn scalar_copy_v1(&self) -> Option<(usize, super::super::SourceScalarKind)> {
@@ -85,7 +83,7 @@ impl CheckedExpressionOperationLoanV1 {
             CheckedExpressionOperationProofV1::NullableAliasNull { .. }
             | CheckedExpressionOperationProofV1::ObjectIdentity { .. }
             | CheckedExpressionOperationProofV1::KnownEquality { .. }
-            | CheckedExpressionOperationProofV1::DirectNull { .. } => Some(ResultKind::TrivialBool),
+ => Some(ResultKind::TrivialBool),
             CheckedExpressionOperationProofV1::NullableNull { .. }
             | CheckedExpressionOperationProofV1::NullableFieldNull { .. } => None,
         }
@@ -139,21 +137,6 @@ impl CheckedExpressionOperationLoanV1 {
             && self.plan.nodes().get(left)?.site() == binary.lhs()
             && self.plan.nodes().get(right)?.site() == binary.rhs())
             .then_some(([left, right], equal))
-    }
-    /// The read and the original null literal of a direct null equality.
-    pub(crate) fn direct_null_v1(&self) -> Option<(usize, usize)> {
-        let CheckedExpressionOperationProofV1::DirectNull { reference, null } = self.proof else {
-            return None;
-        };
-        let binary = self.plan.nodes().get(self.node)?.binary()?;
-        let read = self.plan.nodes().get(reference)?;
-        let empty = self.plan.nodes().get(null)?;
-        (binary.operator() == ResolvedBinaryOperatorV1::Equal
-            && matches!(read.source(), ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(_)))
-            && matches!(empty.source(), ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null))
-            && ((read.site() == binary.lhs() && empty.site() == binary.rhs())
-                || (read.site() == binary.rhs() && empty.site() == binary.lhs())))
-            .then_some((reference, null))
     }
     pub(crate) fn nullable_field_null_v1(
         &self,

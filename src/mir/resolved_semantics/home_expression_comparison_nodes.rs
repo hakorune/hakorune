@@ -100,7 +100,6 @@ impl CheckedExpressionEvaluationV1 {
         if loan.nullable_field_null_v1().is_some()
             || loan.nullable_null_v1().is_some()
             || loan.nullable_alias_null_v1().is_some()
-            || loan.direct_null_v1().is_some()
         {
             return Ok(plan(Kind::Null));
         }

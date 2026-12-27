@@ -349,7 +349,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             // A root `null` is the whole value Resolve admitted (a Local
             // initializer or an Array element).
             if index != 0 && !frame.is_compared_null_v1(index) && !frame.operations().iter().any(|loan| {
-                loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
+                loan.nullable_alias_null_v1()
                     .is_some_and(|(_, null)| null == index)
             }) {
                 return Err(freeze("expression/reference-source-node"));
