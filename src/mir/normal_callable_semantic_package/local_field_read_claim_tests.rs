@@ -52,7 +52,7 @@ fn field_access_site(
         .unwrap_or_else(|| panic!("field-access site for {name} not found"))
 }
 
-/// The `new` claim's prefix record — `Err(PrefixNotCovered(_))` is the
+/// The `new` claim's prefix record — `Err(PrefixNotCovered(..))` is the
 /// named unavailability an unclaimed statement leaves behind.
 fn new_claim_prefix_covered(
     package: &super::VerifiedNormalCallableSemanticPackageV1,

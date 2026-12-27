@@ -130,7 +130,7 @@ fn child_relation_real_page_heap_pins_all_sites_and_retains_prefix_failures() {
         if claim.home_prefix().is_ok() {
             covered += 1;
         } else {
-            let Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site)) = claim.home_prefix() else { panic!("same prefix boundary") };
+            let Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site, _)) = claim.home_prefix() else { panic!("same prefix boundary") };
             assert_eq!(site.node().segments(), &[P::Body(3)]);
             uncovered += 1;
         }

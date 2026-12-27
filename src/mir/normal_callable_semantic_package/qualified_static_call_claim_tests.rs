@@ -67,7 +67,7 @@ fn local_calls(
     calls
 }
 
-/// The `new Page()` claim's prefix record — `Err(PrefixNotCovered(_))`
+/// The `new Page()` claim's prefix record — `Err(PrefixNotCovered(..))`
 /// is the named unavailability an unclaimed call leaves behind.
 fn new_claim_prefix_covered(package: &super::VerifiedNormalCallableSemanticPackageV1) -> bool {
     package

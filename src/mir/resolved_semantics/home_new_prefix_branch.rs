@@ -255,10 +255,10 @@ pub(super) fn observe_if_statement<'a, E>(
         input, condition_site, locals, prefix_known, homes,
         |site| !observed.contains(site), &mut walk.borrowed_actuals,
     )?;
-    if matches!(
-        whole_condition,
-        super::condition::ConditionInstallationV1::Refused
-    ) {
+    if let super::condition::ConditionInstallationV1::Refused(reason) = &whole_condition {
+        unavailable.get_or_insert_with(|| {
+            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), *reason)
+        });
         return refuse_if_with_staged_calls(
             walk, statement, locals, prefix_known, homes, Some(condition_site), unavailable, line!(),
         );
@@ -582,7 +582,7 @@ fn refuse_if_with_staged_calls<'a, E>(
     line: u32,
 ) -> Result<bool, E> {
     unavailable.get_or_insert_with(|| {
-        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
     });
     stage_subtree_call_actuals(
         walk.input, statement.site().node(), locals, prefix_known, homes,

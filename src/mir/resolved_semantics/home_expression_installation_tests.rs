@@ -56,6 +56,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                     Ok(batch_succeeds)
                 },
             )
+            .unwrap()
             .unwrap();
         assert_eq!(batches, 1);
         assert_eq!(plan.is_some(), batch_succeeds);
@@ -128,6 +129,8 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         }
     )
     .unwrap()
+    .ok()
+    .flatten()
     .is_none());
     assert_eq!(
         batches, 0,

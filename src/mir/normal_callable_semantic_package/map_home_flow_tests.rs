@@ -908,7 +908,7 @@ fn new_map_box_home_refusal_names_the_uncovered_statement() {
         error,
         super::install::NormalCallableSemanticPackageInstallIssueV1::MapObligationDescribe(
             super::map_lifecycle_undertaking::MapObligationDescribeIssueV1::OwnerTerminalHomesUnavailable {
-                cause: Some(HomePrefixUnavailableV1::PrefixNotCovered(_)),
+                cause: Some(HomePrefixUnavailableV1::PrefixNotCovered(..)),
                 ..
             }
         )
@@ -951,7 +951,7 @@ fn set_outside_the_literal_key_i64_rule_is_refused_at_the_statement() {
                 error,
                 super::install::NormalCallableSemanticPackageInstallIssueV1::MapObligationDescribe(
                     super::map_lifecycle_undertaking::MapObligationDescribeIssueV1::OwnerTerminalHomesUnavailable {
-                        cause: Some(HomePrefixUnavailableV1::PrefixNotCovered(_)),
+                        cause: Some(HomePrefixUnavailableV1::PrefixNotCovered(..)),
                         ..
                     }
                 )

@@ -44,7 +44,7 @@ fn probe_covered(body: &str) -> bool {
     claims.iter().all(|claim| {
         !matches!(
             claim.home_prefix(),
-            Err(HomePrefixUnavailableV1::PrefixNotCovered(_))
+            Err(HomePrefixUnavailableV1::PrefixNotCovered(..))
         )
     })
 }

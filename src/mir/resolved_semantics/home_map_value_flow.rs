@@ -439,6 +439,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_field_get_loc
                 SourceBindingSiteV1::Local { statement, .. } => statement.clone(),
                 _ => unreachable!("Local declaration"),
             },
+            None,
         )))
     };
     let unavailable_because = |why: u32| {

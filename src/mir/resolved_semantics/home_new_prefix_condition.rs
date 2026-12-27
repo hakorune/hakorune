@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 pub(super) enum ConditionInstallationV1 {
     Unselected,
-    Refused,
+    Refused(Option<&'static str>),
     Installed(Rc<CheckedBoolConditionFrameV1>),
 }
 
@@ -364,7 +364,7 @@ pub(super) fn observe<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<ConditionInstallationV1, E> {
     let Some(source) = source else {
-        return Ok(ConditionInstallationV1::Refused);
+        return Ok(ConditionInstallationV1::Refused(None));
     };
     let dynamic_get = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
         locals.local_aggregate_read_source_v1(&source,
@@ -437,7 +437,7 @@ pub(super) fn observe<E>(
                         let Some(index) =
                             source.nodes().iter().position(|node| node.site() == read)
                         else {
-                            return Ok(ConditionInstallationV1::Refused);
+                            return Ok(ConditionInstallationV1::Refused(None));
                         };
                         entry_guard.push((
                             index,
@@ -484,7 +484,7 @@ pub(super) fn observe<E>(
         return Ok(ConditionInstallationV1::Unselected);
     }
     if !prefix_known {
-        return Ok(ConditionInstallationV1::Refused);
+        return Ok(ConditionInstallationV1::Refused(None));
     }
     let installed = install_source(
         input,
@@ -499,8 +499,9 @@ pub(super) fn observe<E>(
         actuals,
     )?;
     Ok(match installed {
-        Some(frame) => ConditionInstallationV1::Installed(frame),
-        None => ConditionInstallationV1::Refused,
+        Ok(Some(frame)) => ConditionInstallationV1::Installed(frame),
+        Ok(None) => ConditionInstallationV1::Refused(None),
+        Err(reason) => ConditionInstallationV1::Refused(Some(reason)),
     })
 }
 
@@ -516,12 +517,12 @@ pub(super) fn observe_loop<E>(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, E> {
+) -> Result<Result<Option<Rc<CheckedBoolConditionFrameV1>>, &'static str>, E> {
     if !locals.in_source_loop_v1() {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let Some(condition) = source.condition_source_v1(input) else {
-        return Ok(None);
+        return Ok(Ok(None));
     };
     // Lend original actuals at the verified Header before lending the Call
     // result. Effectful argument frames and path calls are committed only
@@ -534,7 +535,7 @@ pub(super) fn observe_loop<E>(
             )?;
         }
     }
-    let Some(frame) = install_source(
+    let frame = match install_source(
         input,
         Rc::clone(condition),
         &[],
@@ -545,9 +546,10 @@ pub(super) fn observe_loop<E>(
         path_calls,
         fields,
         actuals,
-    )?
-    else {
-        return Ok(None);
+    )? {
+        Ok(Some(frame)) => frame,
+        Ok(None) => return Ok(Ok(None)),
+        Err(reason) => return Ok(Err(reason)),
     };
 
     // A LoopCondition's call nodes are retained by its BoolCondition owner,
@@ -555,7 +557,7 @@ pub(super) fn observe_loop<E>(
     // frames. Stage those frames here so conditional calls can reuse them at
     // their original reach without asking the completed root-flow inventory.
     let Ok(statement) = input.source().exact_stmt(source.site()) else {
-        return Ok(None);
+        return Ok(Ok(None));
     };
     for call in frame.calls() {
         let root = OwnedExprSiteV1::new(input.owner(), call.site().site().clone());
@@ -572,7 +574,7 @@ pub(super) fn observe_loop<E>(
             actuals,
         )?;
     }
-    Ok(Some(frame))
+    Ok(Ok(Some(frame)))
 }
 
 fn install_source<E>(
@@ -589,16 +591,22 @@ fn install_source<E>(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, E> {
-    local_call_flow::select_condition_actuals_v1(
+) -> Result<Result<Option<Rc<CheckedBoolConditionFrameV1>>, &'static str>, E> {
+    let mut declined = None;
+    let frame = local_call_flow::select_condition_actuals_v1(
         input, &source, locals, local_calls, path_calls,
         |statement, local_calls, path_calls| {
-            qualify_source_v1(
+            Ok(qualify_source_v1(
                 input, &source, source_references, static_operand, locals, homes,
                 local_calls, path_calls, fields, actuals, statement,
-            )
+            )?
+            .unwrap_or_else(|reason| {
+                declined = Some(reason);
+                None
+            }))
         },
-    )
+    )?;
+    Ok(declined.map_or(Ok(frame), Err))
 }
 
 fn qualify_source_v1<E>(
@@ -616,7 +624,7 @@ fn qualify_source_v1<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
     statement: Option<&crate::mir::compiler::located::LocatedStmtV1<'_>>,
-) -> Result<Option<Rc<CheckedBoolConditionFrameV1>>, E> {
+) -> Result<Result<Option<Rc<CheckedBoolConditionFrameV1>>, &'static str>, E> {
     use crate::mir::resolved_value_profile::{expression_class::ExpressionValueClassV1, expression_projection::ExpressionLeafClassV1};
     use super::expression_plan::CheckedScalarReferenceV1 as Scalar;
     let Some(prepared) = super::expression_plan::prepare_expression_calls_v1(
@@ -694,7 +702,7 @@ fn qualify_source_v1<E>(
                 source.nodes()[0].site()
             );
         }
-        return Ok(None);
+        return Ok(Ok(None));
     };
     let mut initial_references = source_references.to_vec();
     let owned = OwnedExprSiteV1::new(input.owner(), source.nodes()[0].site().clone());
@@ -825,14 +833,18 @@ fn qualify_source_v1<E>(
                 }))
         },
     )?;
-    let Some(plan) = plan else {
-        if crate::config::env::builder_debug_enabled() {
-            eprintln!(
-                "[condition] qualification refused for {:?}",
-                source.nodes()[0].site()
-            );
+    let plan = match plan {
+        Ok(Some(plan)) => plan,
+        Ok(None) => {
+            if crate::config::env::builder_debug_enabled() {
+                eprintln!(
+                    "[condition] qualification refused for {:?}",
+                    source.nodes()[0].site()
+                );
+            }
+            return Ok(Ok(None));
         }
-        return Ok(None);
+        Err(reason) => return Ok(Err(reason)),
     };
     let frame = Rc::clone(
         plan.condition_frame()
@@ -845,5 +857,5 @@ fn qualify_source_v1<E>(
     drop(installation);
     path_calls.extend(frame.calls().iter().map(|call| call.site().clone()));
     local_calls.extend_from_slice(frame.calls());
-    Ok(Some(frame))
+    Ok(Ok(Some(frame)))
 }

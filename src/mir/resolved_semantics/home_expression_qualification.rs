@@ -116,8 +116,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
         Err(reason) => return Ok(Err(reason)),
     };
     reference_proofs.retain(|node, _| !transferred.contains(node));
-    let Some((operations, mut owned_results, logical)) =
-        super::operations::qualify_expression_operations_v1(
+    let (operations, mut owned_results, logical) =
+        match super::operations::qualify_expression_operations_v1(
             &source,
             &order,
             &classes,
@@ -126,10 +126,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
             &fields,
             &cores,
             coverage,
-        )
-    else {
-        return Ok(Err("arithmetic-operations-unproved"));
-    };
+        ) {
+            Some(Ok(operations)) => operations,
+            Some(Err(reason)) => return Ok(Err(reason)),
+            None => return Ok(Err("arithmetic-operations-unproved")),
+        };
     if materializes_text_fields {
         owned_results.extend(super::operations::owned_text_field_nodes_v1(
             &source,

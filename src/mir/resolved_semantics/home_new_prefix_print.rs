@@ -15,7 +15,7 @@ pub(super) fn observe<E>(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
-) -> Result<bool, E> {
+) -> Result<Result<bool, &'static str>, E> {
     // Facts are retained before taking the scoped expression-store borrow.
     super::branch::stage_unobserved_statement_actuals(
         input,
@@ -26,14 +26,14 @@ pub(super) fn observe<E>(
         actuals,
     )?;
     if !prefix_known {
-        return print_declined(statement.site(), 1);
+        return print_declined(statement.site(), 1).map(Ok);
     }
     let Some(shape) = input.body_shape() else {
-        return print_declined(statement.site(), 2);
+        return print_declined(statement.site(), 2).map(Ok);
     };
     // The statement's source is read the same way for any resolved owner.
     let Some(source_reads) = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner()) else {
-        return print_declined(statement.site(), 3);
+        return print_declined(statement.site(), 3).map(Ok);
     };
     let Ok(Some(source)) =
         crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
@@ -42,7 +42,7 @@ pub(super) fn observe<E>(
             statement.site(),
         )
     else {
-        return print_declined(statement.site(), 4);
+        return print_declined(statement.site(), 4).map(Ok);
     };
     if !local_call_flow::stage_expression_actuals_v1(
         input,
@@ -56,7 +56,7 @@ pub(super) fn observe<E>(
         fields,
         actuals,
     )? {
-        return print_declined(statement.site(), 5);
+        return print_declined(statement.site(), 5).map(Ok);
     }
     let mut installation = None;
     let field_seeds = super::field_read::text_field_seeds_v1(input, &source, locals, fields);
@@ -100,7 +100,11 @@ pub(super) fn observe<E>(
         },
         &mut |requests, demand| Ok(fields.local_field_read(requests, demand)?.is_some()),
     )?;
-    let Some(plan) = plan else { return print_declined(statement.site(), 99) };
+    let plan = match plan {
+        Ok(Some(plan)) => plan,
+        Ok(None) => return print_declined(statement.site(), 99).map(Ok),
+        Err(reason) => return Ok(Err(reason)),
+    };
     // The last atomic field batch succeeded. Publication of the exact approved
     // immutable frame and its original call observations cannot reject now.
     let calls = plan
@@ -112,9 +116,9 @@ pub(super) fn observe<E>(
     local_calls.extend_from_slice(calls);
     if let Err(issue) = locals.commit_expression_end_v1(plan.print_frame().expect("Print qualifier retains its frame").evaluation(), homes) {
         unavailable.get_or_insert(issue);
-        return Ok(true);
+        return Ok(Ok(true));
     }
-    Ok(true)
+    Ok(Ok(true))
 }
 
 /// Default-off: which gate left this statement expression uncovered.

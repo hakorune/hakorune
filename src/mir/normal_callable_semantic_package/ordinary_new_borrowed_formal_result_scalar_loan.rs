@@ -457,7 +457,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn source_scalar_result_arg
         return Err(freeze("scalar-loan/target-drift"));
     }
     use crate::mir::resolved_semantics::home_new_prefix::{BorrowedCallArgumentsV1, HomePrefixUnavailableV1};
-    if let Some((batch, HomePrefixUnavailableV1::PrefixNotCovered(failed))) = acquisition {
+    if let Some((batch, HomePrefixUnavailableV1::PrefixNotCovered(failed, _))) = acquisition {
         if receiver_acquisition_statement_v1(batch, target, classes)?.as_ref() == Some(failed) {
             exact_original_target(ingress, target)?;
             return Ok(Some(BorrowedCallArgumentsV1::SourceResultAcquisitionUnavailable));

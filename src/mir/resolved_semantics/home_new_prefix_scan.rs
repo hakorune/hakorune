@@ -273,7 +273,7 @@ pub(super) fn scan_statement_flow<'a, E>(
             continue;
         }
         if matches!(statement.node(), ASTNode::Print { .. }) {
-            if !super::print::observe(
+            let printed = super::print::observe(
                 input,
                 &statement,
                 locals,
@@ -284,12 +284,13 @@ pub(super) fn scan_statement_flow<'a, E>(
                 path_calls,
                 walk.scalar_field,
                 &mut walk.borrowed_actuals,
-            )? {
-                unavailable.get_or_insert_with(|| {
-                    HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
-                });
-            } else {
+            )?;
+            if matches!(printed, Ok(true)) {
                 locals.record_source_loop_expression_v1(statement.site(), None);
+            } else {
+                unavailable.get_or_insert_with(|| {
+                    HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), printed.err())
+                });
             }
             continue;
         }
@@ -383,6 +384,8 @@ pub(super) fn scan_statement_flow<'a, E>(
             )? {
                 continue;
             }
+            // Why a lane that owned this statement could not take it.
+            let mut declined = None;
             // An operator only needs a frame while something is held.
             if matches!(statement.node(), ASTNode::MethodCall { .. })
                 || matches!(statement.node(), ASTNode::BinaryOp { .. }) && !homes.is_empty()
@@ -402,21 +405,23 @@ pub(super) fn scan_statement_flow<'a, E>(
                     continue;
                 }
                 // A result-owning call or operator whose value is dropped at the statement end.
-                if super::print::observe(
+                let printed = super::print::observe(
                     input,
                     &statement,
                     locals,
                     homes,
                     unavailable.is_none(),
-                unavailable,
+                    unavailable,
                     walk.local_calls,
                     path_calls,
                     walk.scalar_field,
                     &mut walk.borrowed_actuals,
-                )? {
+                )?;
+                if matches!(printed, Ok(true)) {
                     locals.record_source_loop_expression_v1(statement.site(), None);
                     continue;
                 }
+                declined = printed.err();
             }
             // The source effect and its original RHS plan share this Home
             // walk. The existing raw writer remains the sole FieldSet emitter.
@@ -461,7 +466,7 @@ pub(super) fn scan_statement_flow<'a, E>(
             )? {
                 if !ready {
                     unavailable.get_or_insert_with(|| {
-                        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+                        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
                     });
                 }
                 continue;
@@ -495,13 +500,13 @@ pub(super) fn scan_statement_flow<'a, E>(
                             let Some(source) = row.observation_source_v1(input) else {
                                 unavailable.get_or_insert_with(|| {
                                     HomePrefixUnavailableV1::PrefixNotCovered(
-                                        statement.site().clone(),
+                                        statement.site().clone(), None,
                                     )
                                 });
                                 continue;
                             };
                             let plans = locals.expression_plan_mark_v1();
-                            let summary = super::source_loop::observe(
+                            let (summary, loop_reason) = super::source_loop::observe(
                                 walk,
                                 &statement,
                                 &source,
@@ -536,7 +541,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                             // its interior again using the pre-loop snapshot.
                             locals.rewind_expression_plans_v1(plans);
                             unavailable.get_or_insert_with(|| {
-                                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+                                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), loop_reason)
                             });
                             locals.note_source_loop_availability_v1(false);
                             continue;
@@ -558,7 +563,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &mut walk.borrowed_actuals,
             )?;
             unavailable.get_or_insert_with(|| {
-                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), declined)
             });
             // Expression statements still evaluate — contained map literals
             // under the subtree consume Homes and need one flow row each.

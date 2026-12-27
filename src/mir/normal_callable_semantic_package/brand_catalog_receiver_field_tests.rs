@@ -88,7 +88,7 @@ fn ordinary_new_receiver_field_write_stays_fail_closed() {
         assert!(
             claims.iter().any(|claim| matches!(
                 claim.home_prefix(),
-                Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(_))
+                Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(..))
             )),
             "{label}: a claim past the write keeps PrefixNotCovered, got {claims:?}"
         );
@@ -141,7 +141,7 @@ fn ordinary_new_receiver_field_call_stays_fail_closed() {
         assert!(
             claims.iter().any(|claim| matches!(
                 claim.home_prefix(),
-                Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(_))
+                Err(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(..))
             )),
             "{label}: a claim past the call keeps PrefixNotCovered, got {claims:?}"
         );

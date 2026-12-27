@@ -158,7 +158,7 @@ pub(super) fn observe_append<E>(
     if let (WriteStatementV1::Call(original), Some(requirement)) = (&write, fields.array_integer_append_source(&call)) {
         let original = *original;
         let Some(loop_site) = locals.current_source_loop_site_v1().cloned() else {
-            unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone()));
+            unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None));
             return Ok(true);
         };
         if unavailable.is_some() {
@@ -172,7 +172,7 @@ pub(super) fn observe_append<E>(
             locals.retain_named_array_observation(observation);
             return Ok(true);
         }
-        unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone()));
+        unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None));
         return Ok(true);
     }
     if !locals.is_named_array_holder(binding) {
@@ -234,7 +234,7 @@ pub(super) fn observe_append<E>(
                 }
             }
             None => {
-                unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone()));
+                unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None));
             }
         }
     }
@@ -280,7 +280,7 @@ pub(super) fn observe_append<E>(
     };
     if plain_value && value_evaluation.is_none() {
         unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(
-            statement.site().clone(),
+            statement.site().clone(), None,
         ));
     }
     let prior_homes = homes.to_vec().into_boxed_slice();

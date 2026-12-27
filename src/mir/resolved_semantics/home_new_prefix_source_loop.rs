@@ -13,10 +13,10 @@ pub(super) fn observe<'a, E>(
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-) -> Result<Option<super::local_flow::source_loop::SourceLoopScanSummaryV1>, E> {
+) -> Result<(Option<super::local_flow::source_loop::SourceLoopScanSummaryV1>, Option<&'static str>), E> {
     let input = walk.input;
     if unavailable.is_some() || source.owner() != input.owner() || source.site() != statement.site() {
-        return Ok(None);
+        return Ok((None, None));
     }
     let mut child_locals = locals.clone();
     let Some(checkpoint) =
@@ -29,10 +29,10 @@ pub(super) fn observe<'a, E>(
                 source.site()
             );
         }
-        return Ok(None);
+        return Ok((None, None));
     };
     let mut child_calls = path_calls.clone();
-    let Some(condition) = super::condition::observe_loop(
+    let condition = match super::condition::observe_loop(
         input,
         source,
         &child_locals,
@@ -41,22 +41,25 @@ pub(super) fn observe<'a, E>(
         &mut child_calls,
         walk.scalar_field,
         &mut walk.borrowed_actuals,
-    )?
-    else {
-        if crate::config::env::builder_debug_enabled() {
-            eprintln!(
-                "[source-loop] owner={:?} site={:?} original Loop condition unavailable",
-                input.owner(),
-                source.site()
-            );
+    )? {
+        Ok(Some(condition)) => condition,
+        Ok(None) => {
+            if crate::config::env::builder_debug_enabled() {
+                eprintln!(
+                    "[source-loop] owner={:?} site={:?} original Loop condition unavailable",
+                    input.owner(),
+                    source.site()
+                );
+            }
+            return Ok((None, None));
         }
-        return Ok(None);
+        Err(reason) => return Ok((None, Some(reason))),
     };
     let Ok(body) = input
         .source()
         .child_body_from_stmt(statement, BodyChildRoleV1::LoopBody)
     else {
-        return Ok(None);
+        return Ok((None, None));
     };
     let mut child_homes = homes.clone();
     let mut child_covered = covered_statements.clone();
@@ -89,7 +92,7 @@ pub(super) fn observe<'a, E>(
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[source-loop] owner={:?} site={:?} scoped Header finish unavailable path={child_issue:?}", input.owner(), source.site());
         }
-        return Ok(None);
+        return Ok((None, child_issue.as_ref().and_then(HomePrefixUnavailableV1::reason_v1)));
     };
     if let Err(reason) = summary.validate_for_recipe_v1(input) {
         if crate::config::env::builder_debug_enabled() {
@@ -102,5 +105,5 @@ pub(super) fn observe<'a, E>(
     }
     // Retain failed ports as well: the whole-loop verifier needs the complete
     // source census and must never turn an omitted failed path into success.
-    Ok(Some(summary))
+    Ok((Some(summary), child_issue.as_ref().and_then(HomePrefixUnavailableV1::reason_v1)))
 }

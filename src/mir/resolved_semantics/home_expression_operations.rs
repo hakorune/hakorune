@@ -145,11 +145,11 @@ pub(super) fn qualify_expression_operations_v1(
     fields: &[LocalFieldReadRequestV1],
     cores: &std::collections::BTreeMap<usize, crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1>,
     coverage: super::leaves::ExpressionLeafProfileV1,
-) -> Option<(
+) -> Option<Result<(
     Vec<Rc<CheckedExpressionOperationLoanV1>>,
     Vec<usize>,
     Vec<usize>,
-)> {
+), &'static str>> {
     use crate::mir::resolved_value_profile::expression_children::{
         ExpressionChildReachV1, ExpressionChildrenV1,
     };
@@ -405,13 +405,16 @@ pub(super) fn qualify_expression_operations_v1(
             } else {
                 None
             };
-            let scalar = ExpressionScalarOperationLoanV1::issue_node_v1(
+            let Some(scalar) = ExpressionScalarOperationLoanV1::issue_node_v1(
                 Rc::clone(source),
                 index,
                 binary,
                 divisor,
                 divisor.and(divisor_read),
-            )?;
+            ) else {
+                return (needs_divisor && divisor.is_none())
+                    .then_some(Err("scalar-original/divisor-unproven"));
+            };
             operations.push(Rc::new(CheckedExpressionOperationLoanV1 {
                 plan: Rc::clone(source),
                 node: index,
@@ -463,7 +466,7 @@ pub(super) fn qualify_expression_operations_v1(
             proof: CheckedExpressionOperationProofV1::Dynamic(envelopes.into_boxed_slice()),
         }));
     }
-    Some((operations, owned_results, logical))
+    Some(Ok((operations, owned_results, logical)))
 }
 
 /// A plain field read classified String materializes an owned copy: it is one more acquisition of the SAME ordered evaluation.
