@@ -186,9 +186,25 @@ pub(crate) fn encode_array_read(
     }
 }
 
+/// The one spelling of a Text comparison in both JSON documents.
+pub(crate) fn text_comparison_wire_v1(op: super::CompareOp) -> Option<&'static str> {
+    use super::CompareOp as Op;
+    Some(match op {
+        Op::Eq => "eq",
+        Op::Ne => "ne",
+        Op::Lt => "lt",
+        Op::Le => "le",
+        Op::Gt => "gt",
+        Op::Ge => "ge",
+        Op::DynamicScalarEquality { .. } => return None,
+    })
+}
+
 pub(crate) fn encode_string_read(row: &MirInstruction) -> Option<serde_json::Value> {
     use MirInstruction as I;
     Some(match row {
+        I::StringCompare { dst, op, left, right } => serde_json::json!({"op":"string_compare",
+            "dst":dst.as_u32(), "comparison":text_comparison_wire_v1(*op)?, "left":left, "right":right}),
         I::StringLength { dst, value } =>
             serde_json::json!({"op":"string_length", "dst":dst.as_u32(), "value":value}),
         I::StringIndexOf { dst, value, needle } =>

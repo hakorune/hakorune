@@ -634,15 +634,6 @@ fn encode_instruction(
         } => {
             json!({ "op": "array_length", "array": value(receiver), "dst": dst.map(|value| value.0) })
         }
-        MirInstruction::StringCompare {
-            dst,
-            op,
-            left,
-            right,
-        } => {
-            json!({"op":"string_compare", "dst":value(dst),
-                "comparison":operation::encode_text_comparison_v1(*op)?, "left":left, "right":right})
-        }
         MirInstruction::StringResidenceInstall {
             value: installed,
             replaces,

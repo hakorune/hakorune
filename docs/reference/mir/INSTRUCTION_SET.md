@@ -387,6 +387,14 @@ must have an actual i1 producer. A value-type hint alone cannot establish
 that correspondence. This addition grants document transport only. The
 execution and executable-seed admission rules stay in their existing profiles.
 
+V3 also carries `StringCompare` as
+`{"op":"string_compare","dst":<id>,"comparison":"eq"|"ne"|"lt"|"le"|"gt"|"ge","left":<text>,"right":<text>}`,
+the spelling of the physical program row, and an Invoke call whose result is a
+source Bool as `"result":"bool"` beside `"result":"i64"`. Both grant document
+transport only. The JSON readers refuse them by name
+(`instruction-outside-profile`, `invoke-outside-profile`) and refuse every
+other `result` value.
+
 `json_v1_bridge::parse_canonical_document_transport_v1` returns validated JSON
 data only. It checks unique keys/rows, bounded IDs, target/signature/carrier
 correspondence, spans, CFG/SSA, return-environment scope, Normal projection and Fault-frame structure.

@@ -134,7 +134,7 @@ fn emit_instruction(
         crate::mir::boxed_sum_abi_plan::BoxedSumSitePlan,
     >,
 ) -> Result<serde_json::Value, String> {
-    if transport.executable() || (transport.boxes() && matches!(inst, I::StringLength { .. })) {
+    if transport.executable() || (transport.boxes() && matches!(inst, I::StringLength { .. } | I::StringCompare { .. })) {
         if let Some(row) = invoke::string_row(inst) {
             return Ok(row);
         }
