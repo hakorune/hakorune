@@ -11,6 +11,21 @@ use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_expression_v1, RecursiveChildLoweringPortV1,
 };
 
+/// The builder's one `UnaryOp` emission: the row is returned for an owner that
+/// binds it.
+pub(in crate::mir::builder) fn emit_unary_row_v1(
+    builder: &mut crate::mir::builder::MirBuilder,
+    dst: ValueId,
+    op: crate::mir::UnaryOp,
+    operand: ValueId,
+    ty: MirType,
+) -> Result<MirInstruction, String> {
+    let row = MirInstruction::UnaryOp { dst, op, operand };
+    builder.emit_instruction(row.clone())?;
+    builder.function_state.type_ctx.value_types.insert(dst, ty);
+    Ok(row)
+}
+
 pub(in crate::mir::builder) struct PreparedRawUnaryV1 {
     route: PreparedRawUnaryRouteV1,
 }
@@ -131,16 +146,7 @@ where
     let operand_val = drive_legacy_expression_v1(builder, port, operand)?;
     let dst = builder.next_value_id();
     let mir_op = operator.mir_operator();
-    builder.emit_instruction(MirInstruction::UnaryOp {
-        dst,
-        op: mir_op,
-        operand: operand_val,
-    })?;
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(dst, return_type);
+    emit_unary_row_v1(builder, dst, mir_op, operand_val, return_type)?;
     Ok(dst)
 }
 

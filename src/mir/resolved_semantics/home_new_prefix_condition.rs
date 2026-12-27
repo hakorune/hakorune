@@ -141,6 +141,27 @@ fn contains_local_home_field(
     })
 }
 
+/// An arithmetic operation whose every leaf is a proven integer. Text `+`,
+/// Dynamic values and Calls are not: their condition keeps its own owner.
+fn integer_operation_v1(
+    source: &ExpressionSourcePlanV1,
+    locals: &PrefixLocalFlow<'_>,
+    index: usize,
+) -> bool {
+    let node = &source.nodes()[index];
+    let Some(binary) = node.binary() else {
+        return matches!(node.source(), Node::Literal(
+            crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(_)))
+            || matches!(locals.observe(node.site()), Some(OrdinaryObservation::Integer(_)
+                | OrdinaryObservation::TrivialLocal(_, Some(super::SourceScalarKind::Integer))));
+    };
+    super::scalar_expression::is_arithmetic_operator_v1(binary.operator())
+        && [binary.lhs(), binary.rhs()].into_iter().all(|site| {
+            source.nodes().iter().position(|node| node.site() == site)
+                .is_some_and(|child| child != index && integer_operation_v1(source, locals, child))
+        })
+}
+
 /// Calls and field receivers remain opaque to this morphology selector. Their
 /// exact original inputs are obligations of the shared leaf/Call/field owners.
 fn selects(
@@ -148,6 +169,7 @@ fn selects(
     source: &ExpressionSourcePlanV1,
     locals: &PrefixLocalFlow<'_>,
     local_calls: &[LocalCallObservationV1],
+    integer_root: bool,
 ) -> bool {
     use crate::mir::resolved_semantics::{
         ResolvedBinaryOperatorV1 as Op, ResolvedLiteralSourceV1 as Literal,
@@ -316,6 +338,7 @@ fn selects(
         || (plain_scalar
             && super::scalar_expression::is_comparison_operator_v1(binary.operator()))
         || super::scalar_expression::is_logical_operator_v1(binary.operator())
+        || integer_root
         || source.nodes_outside_calls().any(|(_, node)| {
             matches!(node.source(), Node::Literal(Literal::String(_)))
                 || matches!(node.source(), Node::Reference(_))
@@ -384,6 +407,7 @@ pub(super) fn observe<E>(
         let site = node.site();
         node.binary().is_some_and(|binary|
             super::scalar_expression::is_logical_operator_v1(binary.operator()))
+            || integer_operation_v1(&source, locals, operand)
             || matches!(node.source(), Node::Literal(
                 crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(_)
                     | crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Bool(_)))
@@ -393,8 +417,11 @@ pub(super) fn observe<E>(
             || dynamic_get(site)
     });
     // `<local array>.get(i)` as a whole condition is truth-tested.
+    let integer_root = source.nodes()[0].binary().is_some()
+        && integer_operation_v1(&source, locals, 0);
     let original_profile = requests_condition(input, source.nodes()[0].site())
         || negated_truth
+        || integer_root
         || dynamic_get(source.nodes()[0].site());
     let nested_call_profile = has_unconditional_nested_call_in_plan_v1(input, &source);
     // Original finite-input membership selects this owner before execution.
@@ -457,7 +484,7 @@ pub(super) fn observe<E>(
         (returned || formal) && super::argument_expression::scalar_dynamic_demand_v1(input, locals, local_calls, read, !returned)
     });
     let selected = (original_profile || nested_call_profile)
-        && (dynamic_scalar || selects(input, &source, locals, local_calls));
+        && (dynamic_scalar || selects(input, &source, locals, local_calls, integer_root));
     let known_scalar_reads = || {
         source.nodes_outside_calls().all(|(_, node)| {
             !matches!(node.source(), Node::Reference(_))
