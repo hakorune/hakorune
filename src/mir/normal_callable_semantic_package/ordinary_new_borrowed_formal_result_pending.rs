@@ -624,9 +624,7 @@ fn seal_one(
                     && initializer.initializer_site() == Some(row.reference.call_site.site()) => {}
             _ => return Err(freeze("borrowed-result/call-origin-identity")),
         }
-        // Zero-input result owners have no borrowed Uses draft. Their SAME
-        // retained declaration and Return census select original source rows;
-        // no empty definition or executable receiver is fabricated here.
+        // Zero-input result owners must match their retained declaration.
         let zero_input = if let Some((slot, key, original)) = parameterless.get(&row.reference.callee_owner) {
             if *slot != row.reference.target_batch_slot || key != &row.reference.target
                 || key.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::InstanceBoxMethod
@@ -634,20 +632,22 @@ fn seal_one(
                 || !original.matches(&row.reference) { return Err(freeze("borrowed-result/call-source-identity")); }
             true
         } else { false };
-        let originals = if zero_input {
-            Some(source.source_incoming.project_source_v1(&BTreeSet::from([row.reference.callee_owner]))
-                .map_err(|issue| format!("{}: {issue:?}", freeze("borrowed-result/call-source-identity")))?)
-        } else { None };
-        let mut incoming = originals.as_deref().unwrap_or(source.incoming.as_ref()).iter()
-            .filter(|actual| actual.call == row.reference.call_site);
+        // The SAME original source row names the callee, whichever draft owns
+        // its formals: handing a borrowed pair on asks nothing of their uses.
+        let originals = source.source_incoming.project_source_v1(&BTreeSet::from([row.reference.callee_owner]))
+            .map_err(|issue| format!("{}: {issue:?}", freeze("borrowed-result/call-source-identity")))?;
+        let mut incoming = originals.iter().filter(|actual| actual.call == row.reference.call_site);
         let actual = incoming
             .next()
             .ok_or_else(|| freeze("borrowed-result/source-not-i64"))?;
+        // A result dependency still needs a borrowed pair on the call or a
+        // callee whose formals are borrowed.
+        if !zero_input && actual.arguments.is_empty() && !source.definitions.contains_key(&actual.callee)
+        { return Err(freeze("borrowed-result/source-not-i64")); }
         let target = actual.source.require_instance()?;
         if incoming.next().is_some()
             || CallTargetReferenceV1::from_target(target) != row.reference
             || actual.callee != row.reference.callee_owner
-            || (!zero_input && !source.definitions.contains_key(&actual.callee))
         {
             return Err(freeze("borrowed-result/call-source-identity"));
         }
