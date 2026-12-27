@@ -244,10 +244,12 @@ pub(super) fn observe_append<E>(
     let value_evaluation = if plain_value && unavailable.is_none() {
         let evaluation = match write.value_plan(input, value_ordinal) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
-                let demand = super::expression_plan::ValueDemandV1::Element {
-                    carrier: source.append_carrier_producer_v1(&call).is_some(),
-                    appends: index.is_none(),
-                };
+                use super::expression_plan::{ElementValueV1, ValueDemandV1};
+                let demand = ValueDemandV1::Element(match (source.append_carrier_producer_v1(&call), &index) {
+                    (Some(_), _) => ElementValueV1::Carried,
+                    (None, None) => ElementValueV1::Appended,
+                    (None, Some(_)) => ElementValueV1::Written,
+                });
                 match super::expression_plan::prepare_value_evaluation_v1(
                     input, plan, demand, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,

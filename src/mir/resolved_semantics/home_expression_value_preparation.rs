@@ -6,10 +6,19 @@ use super::*;
 pub(in crate::mir::resolved_semantics::home_new_prefix) enum ValueDemandV1 {
     /// A value of exactly this class.
     Exact(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1),
-    /// The value of an Array write, whose class is the evaluation's answer. It
-    /// is a Dynamic carrier exactly when the source produces one. Only an
-    /// append reads an entry formal into the Text it builds.
-    Element { carrier: bool, appends: bool },
+    /// The value of an Array write, whose class is the evaluation's answer.
+    Element(ElementValueV1),
+}
+
+/// Which Array write takes the value.
+#[derive(Clone, Copy)]
+pub(in crate::mir::resolved_semantics::home_new_prefix) enum ElementValueV1 {
+    /// The source produces a Dynamic carrier, so the value must be one.
+    Carried,
+    /// An append, which reads an entry formal into the Text it builds.
+    Appended,
+    /// A Set or Insert.
+    Written,
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluation_v1<E>(
@@ -58,7 +67,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1;
     // The Dynamic source value must survive to the checked destination.
     let checked_dynamic = matches!(demand,
-        ValueDemandV1::Exact(ExpressionValueClassV1::Dynamic) | ValueDemandV1::Element { carrier: true, .. });
+        ValueDemandV1::Exact(ExpressionValueClassV1::Dynamic) | ValueDemandV1::Element(ElementValueV1::Carried));
     // The declaration's plan carries this exit's Text literal in its result.
     let text_exit = matches!(source.root(),
         crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { statement, .. }
@@ -96,7 +105,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         initial.push((0, CheckedExpressionReferenceV1::DynamicEntry(read)));
     }
     // A Text the write builds from an entry formal reads that formal as issued.
-    let text_append = matches!(demand, ValueDemandV1::Element { carrier: false, appends: true });
+    let text_append = matches!(demand, ValueDemandV1::Element(ElementValueV1::Appended));
     for (node, original) in source.nodes().iter().enumerate() {
         if !prepared.is_active_reference(node) || (node == 0 && !initial.is_empty()) {
             continue;
@@ -183,9 +192,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     let admitted = match (demand, evaluation.root_class()) {
         (ValueDemandV1::Exact(expected), ExpressionLeafClassV1::Value(class)) =>
             class == expected && (checked_dynamic || statement_value()),
-        (ValueDemandV1::Element { carrier: true, .. }, ExpressionLeafClassV1::Value(class)) => class == Class::Dynamic,
+        (ValueDemandV1::Element(ElementValueV1::Carried), ExpressionLeafClassV1::Value(class)) => class == Class::Dynamic,
         // An Array element may be a Bool or a missing value, as a printed one may.
-        (ValueDemandV1::Element { carrier: false, .. }, ExpressionLeafClassV1::Value(class)) => match class {
+        (ValueDemandV1::Element(_), ExpressionLeafClassV1::Value(class)) => match class {
             Class::Bool | Class::Null | Class::F64 => true,
             Class::I64 | Class::String => statement_value(),
             _ => false,

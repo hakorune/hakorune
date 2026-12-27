@@ -594,7 +594,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
 
 #[path = "home_expression_value_preparation.rs"]
 mod value_preparation;
-pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::{prepare_value_evaluation_v1, ValueDemandV1};
+pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::{prepare_value_evaluation_v1, ElementValueV1, ValueDemandV1};
 
 #[path = "home_expression_comparison_nodes.rs"]
 mod comparison_nodes;
