@@ -374,12 +374,35 @@ pub(super) fn observe<E>(
             &OwnedExprSiteV1::new(input.owner(), site.clone()), homes)
             .is_some_and(|core| core.is_array_dynamic_get_v1())
     };
+    // An integer operation is a truth test of its own value; a Text `+` is not.
+    let arithmetic = |node: usize| source.nodes()[node].binary().is_some_and(|binary|
+        super::scalar_expression::is_arithmetic_operator_v1(binary.operator()))
+        && !source.nodes().iter().any(|node| matches!(node.source(),
+            Node::Literal(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::String(_))));
+    // `not` is owned here when the truth of what it reads is known in this
+    // walk: a Bool, an Integer, an `and`/`or` over them, or a Dynamic value.
+    let mut negated = source.not_operand_node_v1(0);
+    while let Some(inner) = negated.and_then(|node| source.not_operand_node_v1(node)) {
+        negated = Some(inner);
+    }
+    let negated_truth = negated.is_some_and(|operand| {
+        let node = &source.nodes()[operand];
+        let site = node.site();
+        node.binary().is_some_and(|binary|
+            super::scalar_expression::is_logical_operator_v1(binary.operator()))
+            || arithmetic(operand)
+            || matches!(node.source(), Node::Literal(
+                crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(_)
+                    | crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Bool(_)))
+            || matches!(locals.observe(site), Some(OrdinaryObservation::TrivialLocal(_, Some(_))))
+            || locals.dynamic_invocation_result_reference_v1(site).is_some()
+            || locals.loop_dynamic_reference_v1(site).is_some()
+            || dynamic_get(site)
+    });
     // `<local array>.get(i)` as a whole condition is truth-tested.
     let original_profile = requests_condition(input, source.nodes()[0].site())
-        // A `not` or an integer operation is a truth test of its own value.
-        || source.not_operand_node_v1(0).is_some()
-        || source.nodes()[0].binary().is_some_and(|binary|
-            super::scalar_expression::is_arithmetic_operator_v1(binary.operator()))
+        || negated_truth
+        || arithmetic(0)
         || dynamic_get(source.nodes()[0].site());
     let nested_call_profile = has_unconditional_nested_call_in_plan_v1(input, &source);
     // Original finite-input membership selects this owner before execution.
