@@ -396,11 +396,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
-                use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
-                let mut release = vec![HomeCleanupActionV1::from(InvokeOperation::CountedBox(
-                    CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, *array, false),
-                ))];
-                release.extend(expected.iter().cloned());
+                let release = fresh_array::release_array_first_v1(*array, &expected);
                 for (ordinal, (_, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
                     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
                     let expected_value = match (row.source.literal_static_text_v1(ordinal), value) {

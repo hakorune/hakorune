@@ -107,11 +107,7 @@ pub(in crate::mir::builder) fn emit_literal_append(
         return Err(freeze("array-literal/value-source"));
       }
     }
-    use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
-    let mut unwind = vec![crate::mir::normal_callable_semantic_package::HomeCleanupActionV1::from(
-        InvokeOperation::CountedBox(CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, array, false)),
-    )];
-    unwind.extend(ledger.owned_array_construction_unwind(site)?);
+    let unwind = release_first(array, &ledger.owned_array_construction_unwind(site)?);
     let frame = frame_port.materialize(builder)?;
     let mut bindings = Vec::new();
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
