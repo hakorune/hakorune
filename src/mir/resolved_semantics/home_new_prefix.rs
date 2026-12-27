@@ -85,7 +85,9 @@ pub(crate) enum HomePrefixUnavailableV1 {
     MoveUnsupported(SourceExprSiteV1),
     SharedOperandUnsupported { site: SourceExprSiteV1, guidance: &'static str },
     UseAfterMove(SourceExprSiteV1),
-    PrefixNotCovered(SourceStmtSiteV1),
+    /// The first statement the walk could not cover, and why when an evaluator
+    /// said. Only the site and the kind select anything; the reason is text.
+    PrefixNotCovered(SourceStmtSiteV1, Option<&'static str>),
     ArgumentNotCovered(SourceExprSiteV1),
     OverridesNotCovered(SourceExprSiteV1),
     TerminalNotCovered,
@@ -102,6 +104,24 @@ pub(crate) enum HomePrefixUnavailableV1 {
         then_homes: Box<[LiveHomeV1]>,
         else_homes: Box<[LiveHomeV1]>,
     },
+}
+
+impl HomePrefixUnavailableV1 {
+    pub(crate) fn reason_v1(&self) -> Option<&'static str> {
+        match self {
+            Self::PrefixNotCovered(_, reason) => *reason,
+            _ => None,
+        }
+    }
+}
+
+/// The one way a later stage repeats an earlier refusal: its own name, then the
+/// cause. A name without a known cause stays as it is.
+pub(crate) fn refusal_with_cause_v1(refusal: String, issue: Option<&HomePrefixUnavailableV1>) -> String {
+    match issue.and_then(HomePrefixUnavailableV1::reason_v1) {
+        Some(reason) => format!("{refusal} cause={reason}"),
+        None => refusal,
+    }
 }
 
 /// Immutable source facts. Cloning preserves the same owner/site identities;

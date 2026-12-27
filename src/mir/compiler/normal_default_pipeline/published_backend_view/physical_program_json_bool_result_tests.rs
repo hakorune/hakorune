@@ -146,3 +146,18 @@ fn matching_and_uncalled_declared_returns_are_not_refused() {
         }
     }
 }
+
+/// A later stage keeps its own name and repeats why the walk of the callee first
+/// stopped, so the two can be told apart without a debug run.
+#[test]
+fn static_call_refusal_repeats_the_callees_first_reason() {
+    let error = compile_source(
+        "static box Main {\n  f(a: i64, b: i64) { if a / b == 1 { return 1 } return 2 }\n  \
+         main() {\n    local r = Main.f(7, 0)\n    print(r)\n    return 0\n  }\n}\n",
+    )
+    .expect_err("an unproved divisor stays refused");
+    assert!(
+        error.contains("[static-execution/completion-not-ready] cause=scalar-original/divisor-unproven"),
+        "{error}"
+    );
+}

@@ -113,7 +113,7 @@ pub(crate) fn qualify_bool_condition_v1<E>(
     else {
         return Ok(None);
     };
-    qualify_condition_expression_v1(
+    Ok(qualify_condition_expression_v1(
         prepared,
         &[],
         static_reference,
@@ -125,7 +125,9 @@ pub(crate) fn qualify_bool_condition_v1<E>(
         field_request,
         can_install,
         field_batch,
-    )
+    )?
+    .ok()
+    .flatten())
 }
 
 /// Preserve the genuine If/Loop purpose and exact original scalar proofs.
@@ -148,30 +150,30 @@ pub(crate) fn qualify_condition_expression_v1<E>(
         &[LocalFieldReadRequestV1],
         super::super::LocalFieldReadDemandV1,
     ) -> Result<bool, E>,
-) -> Result<Option<HomeExpressionPlanV1>, E> {
+) -> Result<Result<Option<HomeExpressionPlanV1>, &'static str>, E> {
     if !prepared.is_bool_condition() {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let source = Rc::clone(prepared.source());
     let prior_homes = prepared.prior_homes().to_vec();
     use ExpressionLeafClassV1 as Leaf;
     use ExpressionValueClassV1 as Class;
     if !source.admits_prior_homes_v1(&prior_homes) {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let condition = match source.root() {
         ExpressionPlanRootV1::IfCondition { condition, .. }
         | ExpressionPlanRootV1::LoopCondition { condition, .. } => condition,
-        _ => return Ok(None),
+        _ => return Ok(Ok(None)),
     };
     if source
         .nodes()
         .first()
         .is_none_or(|node| node.site() != condition)
     {
-        return Ok(None);
+        return Ok(Ok(None));
     }
-    let Ok((evaluation, fields, logical)) = super::qualification::qualify_expression_evaluation_v1(
+    let (evaluation, fields, logical) = match super::qualification::qualify_expression_evaluation_v1(
         prepared,
         initial_references.to_vec(),
         static_reference,
@@ -179,9 +181,9 @@ pub(crate) fn qualify_condition_expression_v1<E>(
         &mut |_| None,
         scalar_reference,
         field_request,
-    )?
-    else {
-        return Ok(None);
+    )? {
+        Ok(qualified) => qualified,
+        Err(reason) => return Ok(Err(reason)),
     };
     if (evaluation.root_class() != Leaf::Value(Class::Bool) && !evaluation.truth_node_v1(0))
         || evaluation.calls().iter().any(|call| {
@@ -193,7 +195,7 @@ pub(crate) fn qualify_condition_expression_v1<E>(
             )
         })
     {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let frame = Rc::new(CheckedBoolConditionFrameV1 {
         evaluation,
@@ -214,7 +216,7 @@ pub(crate) fn qualify_condition_expression_v1<E>(
         if required_carrier_comparison
             && !matches!(frame.evaluation().comparison_plan_v1(node), Ok(Some(_)))
         {
-            return Ok(None);
+            return Ok(Ok(None));
         }
         let truth = frame.evaluation().truth_node_v1(node);
         let scalar_core = frame.evaluation().cores().get(&node).is_some_and(|core| {
@@ -224,11 +226,11 @@ pub(crate) fn qualify_condition_expression_v1<E>(
             continue;
         }
         let Some(inputs) = frame.evaluation().scalar_invoke_input_order_v1(node) else {
-            return Ok(None);
+            return Ok(Ok(None));
         };
         for input in inputs {
             if input_owners.insert(input, node).is_some() {
-                return Ok(None);
+                return Ok(Ok(None));
             }
         }
     }
@@ -250,7 +252,7 @@ pub(crate) fn qualify_condition_expression_v1<E>(
         .iter()
         .any(|node| !input_owners.contains_key(node))
     {
-        return Ok(None);
+        return Ok(Ok(None));
     }
 
     let candidate = HomeExpressionPlanV1 {
@@ -258,5 +260,5 @@ pub(crate) fn qualify_condition_expression_v1<E>(
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)
-        .map(Result::ok)
+        .map(|installed| Ok(installed.ok()))
 }

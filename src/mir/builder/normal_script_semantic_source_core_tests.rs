@@ -116,7 +116,7 @@ fn script_root_home_walk_asks_for_the_array_holder_and_stays_unfinished_without_
         if has_array {
             assert!(matches!(
                 flow.first_exit_issue(),
-                Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site))
+                Some(crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::PrefixNotCovered(site, _))
                     if site == statement(0)
             ), "{text}: {:?}", flow.first_exit_issue());
         } else {

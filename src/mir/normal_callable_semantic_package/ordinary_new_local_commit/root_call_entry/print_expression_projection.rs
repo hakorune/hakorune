@@ -192,11 +192,12 @@ impl OrdinaryNewClaimLedgerV1 {
                 .filter(|frame| frame.source().root().statement() == statement)
                 .cloned()
         }, "print-expression/duplicate-source-frame")?;
-        if frame.is_none() && self.completion_for_owner(owner)
+        if let Some(issue) = self.completion_for_owner(owner).filter(|_| frame.is_none())
             .and_then(|completion| completion.cleanup().root_flow())
-            .is_some_and(|flow| flow.statement_prefix_unavailable(statement))
+            .and_then(|flow| flow.statement_prefix_issue(statement))
         {
-            return Err(freeze("print-expression/source-unavailable"));
+            return Err(crate::mir::resolved_semantics::home_new_prefix::refusal_with_cause_v1(
+                freeze("print-expression/source-unavailable"), Some(issue)));
         }
         Ok(frame)
     }

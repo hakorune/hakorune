@@ -155,10 +155,10 @@ impl RootHomeFlow {
     pub(crate) fn named_arrays(&self) -> &[super::NamedArrayHomeObservationV1] {
         &self.named_arrays
     }
-    pub(crate) fn statement_prefix_unavailable(&self, site: &SourceStmtSiteV1) -> bool {
-        self.exits.values().any(|row| {
-            matches!(row,
-            Err(HomePrefixUnavailableV1::PrefixNotCovered(first)) if first == site)
+    pub(crate) fn statement_prefix_issue(&self, site: &SourceStmtSiteV1) -> Option<&HomePrefixUnavailableV1> {
+        self.exits.values().find_map(|row| match row {
+            Err(issue @ HomePrefixUnavailableV1::PrefixNotCovered(first, _)) if first == site => Some(issue),
+            _ => None,
         })
     }
     /// The sole exit's homes — only when the flow observed exactly one

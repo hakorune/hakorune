@@ -549,7 +549,7 @@ fn scalar_expression_batch_duplicate_rejects_without_commit() {
                             stage_local_field_read_batch(staged, rows).map_err(|issue| format!("{issue:?}"))?;
                             Ok(true)
                         },
-                    )
+                    ).map(|qualified| qualified.ok().flatten())
                 };
                 let result = observe(&homes, true, &mut staged, &mut batches);
                 let frame = result.unwrap();

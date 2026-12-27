@@ -399,7 +399,7 @@ fn selected_unproved<E>(
     if !selected {
         return declined(statement, gate);
     }
-    unavailable.get_or_insert_with(|| HomePrefixUnavailableV1::PrefixNotCovered(statement.clone()));
+    unavailable.get_or_insert_with(|| HomePrefixUnavailableV1::PrefixNotCovered(statement.clone(), None));
     Ok(true)
 }
 

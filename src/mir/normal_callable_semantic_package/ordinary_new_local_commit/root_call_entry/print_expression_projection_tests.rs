@@ -952,7 +952,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
                     assert!(fields.is_empty());
                     Ok(true)
                 },
-            ).unwrap().unwrap();
+            ).unwrap().unwrap().unwrap();
             Rc::clone(plan.print_frame().unwrap())
         }).unwrap();
         assert!(frame.calls().is_empty());

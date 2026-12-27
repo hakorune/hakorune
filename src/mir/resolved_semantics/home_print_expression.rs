@@ -71,9 +71,9 @@ pub(crate) fn qualify_print_expression_v1<E>(
         &[LocalFieldReadRequestV1],
         super::super::LocalFieldReadDemandV1,
     ) -> Result<bool, E>,
-) -> Result<Option<HomeExpressionPlanV1>, E> {
+) -> Result<Result<Option<HomeExpressionPlanV1>, &'static str>, E> {
     if !source.admits_prior_homes_v1(prior_homes) {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let ExpressionPlanRootV1::Statement {
         role: StatementExpressionRoleV1::PrintValue | StatementExpressionRoleV1::DiscardValue,
@@ -81,16 +81,16 @@ pub(crate) fn qualify_print_expression_v1<E>(
         ..
     } = source.root()
     else {
-        return Ok(None);
+        return Ok(Ok(None));
     };
     let Some(root) = source.nodes().first() else {
-        return Ok(None);
+        return Ok(Ok(None));
     };
     if root.site() != value {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     if !source.children_always_known_v1() {
-        return Ok(None);
+        return Ok(Ok(None));
     }
 
     let Some(prepared) = super::leaves::prepare_expression_calls_v1(
@@ -101,13 +101,13 @@ pub(crate) fn qualify_print_expression_v1<E>(
         source_call,
     )?
     else {
-        return Ok(None);
+        return Ok(Ok(None));
     };
     let dynamic_reads = source.nodes().iter().enumerate()
         .filter(|(index, _)| prepared.is_active_reference(*index))
         .filter_map(|(index, node)| dynamic_reference(node.site()).map(|read| (index, read)))
         .collect();
-    let Ok((evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(
+    let (evaluation, fields, _) = match super::qualification::qualify_expression_evaluation_v1(
         prepared,
         dynamic_reads,
         static_reference,
@@ -117,23 +117,23 @@ pub(crate) fn qualify_print_expression_v1<E>(
             scalar_reference(site).map(super::evaluation::CheckedScalarReferenceV1::Original)
         },
         field_request,
-    )?
-    else {
-        return Ok(None);
+    )? {
+        Ok(qualified) => qualified,
+        Err(reason) => return Ok(Err(reason)),
     };
     if !super::qualification::admits_statement_value_v1(&evaluation) {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let frame = Rc::new(CheckedPrintExpressionFrameV1 { evaluation });
     if !frame.evaluation().reference_coverage_is_exact() {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     let candidate = HomeExpressionPlanV1 {
         print_frame: Some(frame),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
     };
-    Ok(
+    Ok(Ok(
         ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)?
             .ok(),
-    )
+    ))
 }

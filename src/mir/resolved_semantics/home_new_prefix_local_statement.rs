@@ -47,7 +47,7 @@ pub(super) fn observe<'a, E>(
     // multiple-initializer carriers a premature sequential-install meaning.
     if variables.len() != 1 && initial_values.iter().any(Option::is_some) {
         unavailable.get_or_insert_with(|| {
-            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
         });
     }
     for ordinal in 0..variables.len() {
@@ -377,7 +377,7 @@ pub(super) fn observe<'a, E>(
                         .expect("source issuer retains its loan");
                     if !locals.install_borrowed_nullable(loan.clone()) {
                         unavailable.get_or_insert_with(|| {
-                            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+                            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
                         });
                         continue;
                     }
@@ -657,7 +657,7 @@ pub(super) fn observe<'a, E>(
         } else {
             locals.install_inventoried_call_result(binding, site);
             unavailable.get_or_insert_with(|| {
-                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
+                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
             });
         }
     }

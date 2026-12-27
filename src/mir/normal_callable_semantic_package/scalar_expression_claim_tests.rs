@@ -404,7 +404,7 @@ fn scalar_expression_scope_keeps_whole_bool_and_outside_nested_conditions_distin
                                 .completion_for_owner(input.owner())
                                 .and_then(|completion| completion.cleanup().root_flow())
                                 .unwrap();
-                            assert!(flow.statement_prefix_unavailable(site));
+                            assert!(flow.statement_prefix_issue(site).is_some());
                             assert!(flow
                                 .expression_plans()
                                 .iter()

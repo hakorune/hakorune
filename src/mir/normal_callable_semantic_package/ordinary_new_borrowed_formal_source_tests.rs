@@ -78,7 +78,7 @@ fn real_bin_size_positive_literal_divide_advances_only_local_home() {
             let reached_return = first_uncovered == 11
                 && matches!(flow.exit_row(&exit), Some(Ok(_)));
             let stopped_in_prefix = first_uncovered == 4
-                && matches!(flow.exit_row(&exit), Some(Err(HomePrefixUnavailableV1::PrefixNotCovered(first)))
+                && matches!(flow.exit_row(&exit), Some(Err(HomePrefixUnavailableV1::PrefixNotCovered(first, _)))
                     if first.node().segments() == [Segment::Body(4)]);
             assert!(reached_return || stopped_in_prefix, "{source}");
         }).unwrap();
@@ -141,7 +141,7 @@ fn real_bin_size_nested_mul_proves_only_subtract_initializer_home() {
             let reached_return = first_uncovered == 11
                 && matches!(flow.exit_row(&exit), Some(Ok(_)));
             let stopped_in_prefix = first_uncovered == 5
-                && matches!(flow.exit_row(&exit), Some(Err(HomePrefixUnavailableV1::PrefixNotCovered(first)))
+                && matches!(flow.exit_row(&exit), Some(Err(HomePrefixUnavailableV1::PrefixNotCovered(first, _)))
                     if first.node().segments() == [Segment::Body(5)]);
             assert!(reached_return || stopped_in_prefix, "{source}");
         }).unwrap();

@@ -61,7 +61,7 @@ fn bin_size_words_root_mul_requires_ordered_integer_add_and_local() {
                 let reached_return = first_uncovered == 11
                     && matches!(flow.exit_row(&exit), Some(Ok(_)));
                 let stopped_in_prefix = first_uncovered == 10
-                    && matches!(flow.exit_row(&exit), Some(Err(HomePrefixUnavailableV1::PrefixNotCovered(first)))
+                    && matches!(flow.exit_row(&exit), Some(Err(HomePrefixUnavailableV1::PrefixNotCovered(first, _)))
                         if first.node().segments() == [Segment::Body(10)]);
                 assert!(reached_return || stopped_in_prefix, "{source}");
             }).unwrap();
