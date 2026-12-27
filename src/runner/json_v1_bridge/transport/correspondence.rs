@@ -30,6 +30,7 @@ pub(super) fn validate(
                     match operation.normal_result_kind()? {
                         InvokeNormalResultKind::I64 => MirType::Integer,
                         InvokeNormalResultKind::OwnedString => MirType::String,
+                        InvokeNormalResultKind::Bool => MirType::Bool,
                         _ => return None,
                     }
                 }
@@ -73,7 +74,7 @@ pub(super) fn validate(
         for row in array(block, "instructions")? {
             let producer_type = match row["op"].as_str() {
                 Some("const") => producer_types.get(&ValueId::new(id(row, "dst")?)).cloned(),
-                Some("compare") => Some(MirType::Bool),
+                Some("compare" | "string_compare") => Some(MirType::Bool),
                 Some("unop") => {
                     let definitions = boolean_origins.get_or_insert_with(|| {
                         crate::mir::value_origin::build_value_def_map(function)
