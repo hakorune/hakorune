@@ -24,29 +24,40 @@ pub(super) fn qualify_copy_operation_v1(
     }))
 }
 
-/// Equality of two source-fixed kinds: the classes alone answer it, so the
+/// Equality of two source-fixed kinds: the kinds alone answer it, so the
 /// comparison is a constant and reads neither operand. Ordering never asks.
 /// types.md 4.3: of the fixed classes only Integer and Float cross. Two
-/// known nulls are equal; a known null equals no other fixed kind.
+/// known nulls are equal; a known null equals no other fixed kind, and a
+/// direct read of a live Home is never null. Any other Box may be null.
 fn known_equality_v1(
     source: &Rc<ExpressionSourcePlanV1>,
     binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
     classes: &[Leaf],
+    references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
 ) -> Option<CheckedExpressionOperationProofV1> {
     if !matches!(binary.operator(), ResolvedBinaryOperatorV1::Equal | ResolvedBinaryOperatorV1::NotEqual) {
         return None;
     }
+    // `None` is the kind of a live Home: only a null answers it here.
     let fixed = |site| {
         let position = source.nodes().iter().position(|node| node.site() == site)?;
         match classes[position] {
-            Leaf::Value(class @ (Class::I64 | Class::F64 | Class::Bool | Class::String | Class::Null)) => Some((position, class)),
-            _ => None,
+            Leaf::Value(class @ (Class::I64 | Class::F64 | Class::Bool | Class::String | Class::Null)) =>
+                Some((position, Some(class))),
+            _ => matches!(references.get(&position),
+                Some(CheckedExpressionReferenceV1::Direct(read)) if read.acquisition.is_some())
+                .then_some((position, None)),
         }
     };
     let ((left, a), (right, b)) = (fixed(binary.lhs())?, fixed(binary.rhs())?);
-    let numbers = |class| matches!(class, Class::I64 | Class::F64);
-    let equal = a == Class::Null && b == Class::Null;
-    (equal || a != b && !(numbers(a) && numbers(b)))
+    let numbers = |class| matches!(class, Some(Class::I64 | Class::F64));
+    let null = Some(Class::Null);
+    let equal = a == null && b == null;
+    let differ = match (a, b) {
+        (Some(_), Some(_)) => a != b && !(numbers(a) && numbers(b)),
+        _ => a == null || b == null,
+    };
+    (equal || differ)
         .then_some(CheckedExpressionOperationProofV1::KnownEquality { left, right, equal })
 }
 
@@ -64,7 +75,7 @@ pub(super) fn qualify_comparison_operation_v1(
 ) -> Option<Rc<CheckedExpressionOperationLoanV1>> {
     let binary = source.nodes()[index].binary()?;
     let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator())?;
-    if let Some(proof) = known_equality_v1(source, binary, classes) {
+    if let Some(proof) = known_equality_v1(source, binary, classes, references) {
         return Some(Rc::new(CheckedExpressionOperationLoanV1 { plan: Rc::clone(source), node: index, proof }));
     }
     let class = |site| {
@@ -108,33 +119,19 @@ pub(super) fn qualify_comparison_operation_v1(
     }))
 }
 
-/// The one permission for a comparison of direct Local reads: two live Homes
-/// compare by object identity (`==`, `!=`; types.md BoxRef identity), and a
-/// live Home or the stored null equals the original null literal (`==`).
-fn direct_local_comparison_v1(
+/// Two live Homes read directly compare by object identity (`==`, `!=`;
+/// types.md BoxRef identity).
+fn direct_identity_v1(
     operator: ResolvedBinaryOperatorV1,
     left: usize,
     right: usize,
-    source: &Rc<ExpressionSourcePlanV1>,
     references: &std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
 ) -> Option<CheckedExpressionOperationProofV1> {
     use ResolvedBinaryOperatorV1 as Op;
-    let direct = |node| match references.get(&node) {
-        Some(CheckedExpressionReferenceV1::Direct(read)) => Some(read),
-        _ => None,
-    };
-    let null = |node: usize| matches!(source.nodes()[node].source(),
-        ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::Null));
-    match (direct(left), direct(right)) {
-        (Some(lhs), Some(rhs)) if lhs.acquisition.is_some() && rhs.acquisition.is_some()
-            && matches!(operator, Op::Equal | Op::NotEqual) =>
-            Some(CheckedExpressionOperationProofV1::ObjectIdentity { left, right }),
-        (Some(_), None) if operator == Op::Equal && null(right) =>
-            Some(CheckedExpressionOperationProofV1::DirectNull { reference: left, null: right }),
-        (None, Some(_)) if operator == Op::Equal && null(left) =>
-            Some(CheckedExpressionOperationProofV1::DirectNull { reference: right, null: left }),
-        _ => None,
-    }
+    let live = |node| matches!(references.get(&node),
+        Some(CheckedExpressionReferenceV1::Direct(read)) if read.acquisition.is_some());
+    (matches!(operator, Op::Equal | Op::NotEqual) && live(left) && live(right))
+        .then_some(CheckedExpressionOperationProofV1::ObjectIdentity { left, right })
 }
 
 /// One operation walk for all expression destinations. The immutable coverage
@@ -232,7 +229,7 @@ pub(super) fn qualify_expression_operations_v1(
                 binary.operator(),
             )
         {
-            if let Some(proof) = direct_local_comparison_v1(binary.operator(), left, right, source, references) {
+            if let Some(proof) = direct_identity_v1(binary.operator(), left, right, references) {
                 operations.push(Rc::new(CheckedExpressionOperationLoanV1 { plan: Rc::clone(source), node: index, proof }));
                 continue;
             }

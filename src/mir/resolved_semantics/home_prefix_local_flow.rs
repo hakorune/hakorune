@@ -311,12 +311,22 @@ impl<'source> PrefixLocalFlow<'source> {
         &self,
         prepare: impl FnOnce() -> Result<Option<T>, E>,
     ) -> Result<Option<T>, E> {
-        let before = self.expression_plans.borrow().len();
+        let mark = self.expression_plan_mark_v1();
         let result = prepare();
         if !matches!(result, Ok(Some(_))) {
-            self.expression_plans.borrow_mut().truncate(before);
+            self.rewind_expression_plans_v1(mark);
         }
         result
+    }
+
+    /// The plans staged so far. A refused walk rewinds to its mark: clones of
+    /// this flow share the plans.
+    pub(super) fn expression_plan_mark_v1(&self) -> usize {
+        self.expression_plans.borrow().len()
+    }
+
+    pub(super) fn rewind_expression_plans_v1(&self, mark: usize) {
+        self.expression_plans.borrow_mut().truncate(mark);
     }
 
     pub(super) fn expression_installation(

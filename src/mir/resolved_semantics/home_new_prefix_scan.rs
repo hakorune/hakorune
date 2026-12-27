@@ -500,6 +500,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 });
                                 continue;
                             };
+                            let plans = locals.expression_plan_mark_v1();
                             let summary = super::source_loop::observe(
                                 walk,
                                 &statement,
@@ -533,6 +534,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                             // must consume this summary before granting After.
                             // A selected source walk never retries or stages
                             // its interior again using the pre-loop snapshot.
+                            locals.rewind_expression_plans_v1(plans);
                             unavailable.get_or_insert_with(|| {
                                 HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone())
                             });

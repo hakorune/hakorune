@@ -292,7 +292,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 (node.source(), value)
             {
                 if index != 0 && !self.frame.is_compared_null_v1(index) && !self.frame.operations().iter().any(|loan| {
-                    loan.nullable_alias_null_v1().or_else(|| loan.direct_null_v1())
+                    loan.nullable_alias_null_v1()
                         .is_some_and(|(_, null)| null == index)
                 }) {
                     return Err(freeze("expression/reference-source-node"));
