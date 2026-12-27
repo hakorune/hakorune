@@ -148,7 +148,9 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
   if (birth) for (size_t i = 0; i < yyjson_arr_size(params); i++) {
     yyjson_val* param = yyjson_arr_get(params, i);
     uint32_t v = lv4_u(param, "value");
-    if (lv4_is(param, "representation", "borrowed_kind_payload_v1")) {
+    /* An unannotated formal takes any correct borrowed pair. */
+    if (lv4_is(param, "representation", "borrowed_kind_payload_v1") ||
+        lv4_is(param, "representation", "kind_payload_v1")) {
       lv4_emit_borrowed_parameter_guard(f, in, fn, param, i);
       continue;
     }
@@ -156,21 +158,11 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
       lv4_emit_object_residence_parameter_guard(f, v, in->index[fi].receiver_object_set && lv4_direct_layout(in, in->index[fi].receiver_object) != NULL);
       continue;
     }
-    if (lv4_is(param, "representation", "i64")) {
-      fprintf(f,
-          "  %%arg_i64%u = icmp eq i32 %%k%u, 1\n"
-          "  br i1 %%arg_i64%u, label %%arg_i64_next%u, label %%invalid\n"
-          "arg_i64_next%u:\n", v, v, v, v, v);
-      continue;
-    }
+    /* Formal transport admits only an `i64` representation past here. */
     fprintf(f,
-        "  %%arg_int%u = icmp eq i32 %%k%u, 1\n"
-        "  %%arg_bool%u = icmp eq i32 %%k%u, 2\n"
-        "  %%arg_bit%u = icmp ule i64 %%v%u, 1\n"
-        "  %%arg_valid_bool%u = and i1 %%arg_bool%u, %%arg_bit%u\n"
-        "  %%arg_ok%u = or i1 %%arg_int%u, %%arg_valid_bool%u\n"
-        "  br i1 %%arg_ok%u, label %%arg_next%u, label %%invalid\narg_next%u:\n",
-        v,v,v,v,v,v,v,v,v,v,v,v,v,v,v);
+        "  %%arg_i64%u = icmp eq i32 %%k%u, 1\n"
+        "  br i1 %%arg_i64%u, label %%arg_i64_next%u, label %%invalid\n"
+        "arg_i64_next%u:\n", v, v, v, v, v);
   }
   if (ordinary) for (size_t i = 0; i < yyjson_arr_size(params); i++)
     lv4_emit_borrowed_parameter_guard(f, in, fn, yyjson_arr_get(params, i), i);
@@ -490,9 +482,10 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         fprintf(f,
             "  %%store_int%u = icmp eq i32 %%k%u, %u\n"
             "  br i1 %%store_int%u, label %%store%u, label %%type_fault%u\ntype_fault%u:\n"
-            "  %%type_status%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 1, i64 2)\n"
+            "  %%type_tag%u = zext i32 %%k%u to i64\n"
+            "  %%type_status%u = call i32 @\"nyash.fault.record_static_v1\"(ptr %%frame, i32 %u, i64 %llu, i64 1, i64 %%type_tag%u)\n"
             "  switch i32 %%type_status%u, label %%invalid [ i32 " HAKO_IR_DECIMAL(NYRT_FAULT_FAULT_VALUE_V1) ", label %%%s ]\nstore%u:\n",
-            b,value,NYRT_DYNAMIC_TAG_I64_V1,b,b,b,b,b,NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1,site,
+            b,value,NYRT_DYNAMIC_TAG_I64_V1,b,b,b,b,b,value,b,NYRT_FAULT_REASON_FIELD_TYPE_MISMATCH_V1,site,b,
             b,fault_label,b);
       }
       if (lv4_is(op, "kind", "field_set") &&
@@ -632,15 +625,14 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
           snprintf(outcome, sizeof(outcome), "birth_outcome%u_%zu", b, i);
           if (!lv4_emit_object_value_outcome(f, in, fn, lv4_u(yyjson_arr_get(args, i), "value"), outcome)) return 0;
         }
-        /* A dominated `new`-argument view spells "tagged": the caller
-           proves the lent Integer lane (kind==1) at this exact call edge —
-           any other kind is a semantic Fault at the use site, uniform with
-           the checked-compare and dominated-`+` lanes — and the callee
-           still sees the proven pair through its own prologue. */
+        /* A lent "tagged" view going to a declared `i64` formal is checked at
+           this call edge: any other kind is a semantic Fault before the callee
+           runs. An unannotated formal receives the pair as it is. */
         for (size_t i = 0; i < yyjson_arr_size(args); i++) {
           yyjson_val* arg = yyjson_arr_get(args, i);
           uint32_t value = lv4_u(arg, "value");
-          if (lv4_is(arg, "kind", "tagged"))
+          if (lv4_is(arg, "kind", "tagged") &&
+              lv4_is(yyjson_arr_get(formals, i), "representation", "i64"))
             lv4_emit_tagged_integer_check(f, value, b, yyjson_arr_size(rows), i, fault_label, 1);
         }
       }

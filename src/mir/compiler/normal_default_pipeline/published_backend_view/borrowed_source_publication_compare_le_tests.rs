@@ -97,6 +97,7 @@ fn borrowed_less_equal_publishes_both_sides_shared_carrier_and_original_alias() 
 
 #[test]
 fn borrowed_less_equal_normal_consumers_require_executed_dominating_guard() {
+    // A `new` argument owes no guard: its receiving formal keeps the pair.
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for consumer in [
@@ -130,11 +131,16 @@ fn borrowed_less_equal_normal_consumers_require_executed_dominating_guard() {
                     request(&text),
                     |view, verification| -> Result<(), String> {
                         require_artifact_verification(verification);
-                        view.issue_lifecycle_physical_abi_input()?;
+                        let input = view.issue_lifecycle_physical_abi_input()?;
+                        if consumer.contains("new Item") {
+                            let (_, json) = crate::mir::test_support::lifecycle_json(&input)?;
+                            super::new_argument_tests::assert_item_birth_rows(
+                                &json, serde_json::json!(1), "kind_payload_v1", consumer);
+                        }
                         Ok(())
                     },
                 );
-                if bypass {
+                if bypass && !consumer.contains("new Item") {
                     assert!(result.is_err(), "unexecuted guard: {consumer}");
                 } else {
                     result.unwrap_or_else(|error| panic!("Normal Le guard: {consumer}: {error}"));

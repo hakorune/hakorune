@@ -95,9 +95,9 @@ rg -q 'array_read_peek_v1' "$LANE_A_PREPASS"
 test -f "$LANE_A_NY_MAIN_ENTRY"
 rg -q 'static_v2_ny_main_entry' "$LANE_A_READ_EXE_TEST"
 # MIRBUILDER-APP-MIMALLOC-LITE-OPAQUE-CHECKED-COMPARE-TASK4-CTORARG-S0: the
-# lent view extends to the dominated `new`-argument ordinal; non-literal i64
-# birth actuals (local/bound/entry-receiver field) ride the same kind==1
-# lane, the caller re-proves kind==1 at the call edge, and non-borrowed
+# lent view extends to the `new`-argument ordinal; non-literal i64 birth
+# actuals (local/bound/entry-receiver field) ride the same kind==1 lane, the
+# call edge checks kind==1 for a declared `i64` formal, and non-borrowed
 # callers publish through ordinary scalar validation only.
 CTOR_VIEW_EXE_TEST="$ROOT_DIR/lang/c-abi/tests/published_lifecycle_v4_new_argument_execution_test.py"
 NEW_ARGUMENT_DRAFT="$ROOT_DIR/src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_use_new_argument.rs"
@@ -106,12 +106,13 @@ BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS="$ROOT_DIR/src/mir/compiler/norma
 rg -q 'NewArgument' "$BORROWED_FORMAL_USE_SRC"
 rg -q 'new_argument_kind' "$NEW_ARGUMENT_DRAFT"
 rg -q 'dominated_new_argument_admits_exact_site_and_ordinal' "$BORROWED_FORMAL_USE_TESTS"
-rg -q 'new_argument_rejects_unguarded_and_inside_arm_uses' "$BORROWED_FORMAL_USE_TESTS"
+rg -q 'new_argument_admits_unguarded_and_inside_arm_uses' "$BORROWED_FORMAL_USE_TESTS"
+rg -q 'new_argument_rejects_unproved_compare_and_keeps_source_child_borrow' "$BORROWED_FORMAL_USE_TESTS"
 rg -q 'borrowed_ordinary_new_argument_uses_v1' "$FINISHED_SOURCE_PROJECTION"
 rg -q 'has_borrowed_ordinary_entry_v1' "$FINISHED_SOURCE_PROJECTION"
 rg -q 'ctor-coverage' "$BORROWED_CALL_USES"
 rg -q 'borrowed_use_dominated_ctor_view_passes' "$BORROWED_CALL_USES_CTOR_VIEW_TESTS"
-rg -q 'borrowed_use_rejects_undominated_and_drifting_ctor_view' "$BORROWED_CALL_USES_CTOR_VIEW_TESTS"
+rg -q 'borrowed_use_rejects_drifting_ctor_view' "$BORROWED_CALL_USES_CTOR_VIEW_TESTS"
 rg -q dominated_new_argument_preserves_checked_caller_representation "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'nonliteral_i64_birth_actuals_publish_integer_payload_tag' "$BORROWED_SOURCE_PUBLICATION_NEW_ARGUMENT_TESTS"
 rg -q 'scalar_actual_kind' "$PHYS_ABI"

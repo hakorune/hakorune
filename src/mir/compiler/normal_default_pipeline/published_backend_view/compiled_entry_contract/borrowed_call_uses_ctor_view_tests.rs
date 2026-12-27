@@ -1,5 +1,5 @@
-//! Dominated constructor-argument view closure: the lent tagged view may
-//! reach a `new` argument ordinal only through the admitted source site.
+//! Constructor-argument view closure: the lent tagged view may reach a `new`
+//! argument ordinal only through the admitted source site.
 use super::*;
 
 fn ctor_call(receiver: ValueId, args: Vec<ValueId>) -> MirInstruction {
@@ -58,11 +58,30 @@ fn borrowed_use_dominated_ctor_view_passes() {
     verify(&mut state, &function).unwrap();
 }
 
+/// The `new` argument uses one accepted scan observed, as (call, position).
+fn observed_ctor_uses(state: &FunctionUses, function: &MirFunction) -> Vec<(Coordinate, usize)> {
+    let tracked = state.tracked().unwrap();
+    let indexed: Vec<_> = function.blocks[&BasicBlockId(0)]
+        .all_instructions()
+        .enumerate()
+        .map(|(index, instruction)| ((BasicBlockId(0), index), instruction))
+        .collect();
+    let views = state.scan_views(&tracked, &indexed).unwrap();
+    let mut scan = Scan::default();
+    for (coordinate, instruction) in &indexed {
+        state
+            .instruction(&tracked, &views, *coordinate, instruction, &mut scan, &|_, _| true)
+            .unwrap();
+    }
+    scan.ctor_uses.into_values().flatten().collect()
+}
+
 #[test]
-fn borrowed_use_rejects_undominated_and_drifting_ctor_view() {
-    // Ordered `new` before the compare's site check in the same block.
+fn borrowed_use_rejects_drifting_ctor_view() {
+    // A `new` ordered before the compare owes it nothing.
     let (mut state, mut function, view, formal) = compare_fixture();
     state.ctor_admissions.insert(formal, 1);
+    let at = function.blocks[&BasicBlockId(0)].instructions.len();
     function
         .blocks
         .get_mut(&BasicBlockId(0))
@@ -77,9 +96,42 @@ fn borrowed_use_rejects_undominated_and_drifting_ctor_view() {
                 rhs: ValueId(800),
             },
         ]);
-    assert!(verify(&mut state, &function)
-        .unwrap_err()
-        .contains("undominated-view"));
+    verify(&mut state, &function).unwrap();
+    assert_eq!(
+        observed_ctor_uses(&state, &function),
+        [((BasicBlockId(0), at), 0)]
+    );
+
+    // One value in two positions is two uses: the unit is (call, position).
+    for admitted in [2, 1] {
+        let (mut state, mut function, view, formal) = compare_fixture();
+        state.ctor_admissions.insert(formal, admitted);
+        let at = function.blocks[&BasicBlockId(0)].instructions.len();
+        function
+            .blocks
+            .get_mut(&BasicBlockId(0))
+            .unwrap()
+            .instructions
+            .extend([
+                MirInstruction::Compare {
+                    dst: ValueId(701),
+                    op: CompareOp::Gt,
+                    lhs: view,
+                    rhs: ValueId(800),
+                },
+                ctor_call(ValueId(820), vec![view, view]),
+            ]);
+        let result = verify(&mut state, &function);
+        if admitted == 2 {
+            result.unwrap();
+            assert_eq!(
+                observed_ctor_uses(&state, &function),
+                [((BasicBlockId(0), at + 1), 0), ((BasicBlockId(0), at + 1), 1)]
+            );
+        } else {
+            assert!(result.unwrap_err().contains("ctor-coverage"));
+        }
+    }
 
     // The admitted `new` use never observed: coverage stays per admission.
     let (mut state, mut function, view, formal) = compare_fixture();

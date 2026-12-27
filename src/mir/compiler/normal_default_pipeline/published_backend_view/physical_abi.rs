@@ -336,7 +336,7 @@ pub(crate) struct PublishedLifecyclePhysicalAbiInputV1<'module> {
     diagnostic_sites: Box<[PublishedLifecycleOperationDiagnosticSiteV1]>,
     exact_numeric_checks: Box<[PublishedLifecycleExactNumericCheckV1]>,
     usize_returns: Box<[PublishedUsizeReturnV1<'module>]>,
-    /// Dominated `new`-argument uses admitted by the finalized draft, keyed
+    /// `new`-argument uses admitted by the finalized draft, keyed
     /// by the argument's own (new site, ordinal) identity. Each admitted
     /// row retains the receiver's exact pair/i64 transport for that same view.
     borrowed_birth_actuals: BTreeMap<(OwnedExprSiteV1, u32), BorrowedBirthActualTransportV1>,

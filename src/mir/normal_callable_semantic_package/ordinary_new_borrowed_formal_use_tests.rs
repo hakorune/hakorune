@@ -424,21 +424,41 @@ fn dominated_new_argument_admits_exact_site_and_ordinal() {
 }
 
 #[test]
-fn new_argument_rejects_unguarded_and_inside_arm_uses() {
-    for body in [
-        "local h = new Child(p, 0) if p > 5 { return 1 } return 0",
-        "local h = new Child(p, 0) return 0",
-        "if p > 5 { local h = new Child(p, 0) return 1 } return 0",
-        "if p >= false { return 1 } local h = new Child(p, 0) return 0",
+fn new_argument_admits_unguarded_and_inside_arm_uses() {
+    for (body, compared) in [
+        ("local h = new Child(p, 0) if p > 5 { return 1 } return 0", true),
+        ("local h = new Child(p, 0) return 0", false),
+        ("if p > 5 { local h = new Child(p, 0) return 1 } return 0", true),
     ] {
+        let row = draft_with_child(body).expect("admitted new argument");
         assert!(
-            matches!(
-                draft_with_child(body),
-                Err(BorrowedFormalUseDraftErrorV1::UnsupportedUse(_))
-            ),
-            "rejected new-argument use: {body}"
+            row.uses.iter().any(|row| matches!(
+                row.kind,
+                BorrowedFormalUseDraftKindV1::NewArgument { ordinal: 0, .. }
+            )),
+            "new argument admitted: {body}"
+        );
+        assert_eq!(
+            row.uses.iter().any(|row| matches!(
+                row.kind,
+                BorrowedFormalUseDraftKindV1::CompareOperand { .. }
+            )),
+            compared,
+            "compare use: {body}"
         );
     }
+}
+
+#[test]
+fn new_argument_rejects_unproved_compare_and_keeps_source_child_borrow() {
+    let body = "if p >= false { return 1 } local h = new Child(p, 0) return 0";
+    assert!(
+        matches!(
+            draft_with_child(body),
+            Err(BorrowedFormalUseDraftErrorV1::UnsupportedUse(_))
+        ),
+        "rejected compare use: {body}"
+    );
     let package = issue_fixture("box Token {} box Holder { child: Token birth(child) { me.child = child } } box Maker { make(h: Token) { return new Holder(h) } relay(h: Token) { return me.make(h) } bad() { local h = new Token() return me.make(h) } } static box Main { main() { return 0 } }");
     let ledger = &package.ordinary_new_claim_ledger;
     let source = ledger.ingress_for_test();

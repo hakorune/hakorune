@@ -326,6 +326,11 @@ impl<'module> CompiledEntryContractV1<'module> {
     pub(super) fn borrowed_formal_set_v1(&self, function: u32, param: u32) -> Option<&ClosedFormalSetV1> {
         self.borrowed_entries.get(&function)?.formal_sets.get(&param)
     }
+    /// The uses close this pair as Integers only, so the entry lends it as I64.
+    pub(super) fn lends_integer_view_v1(&self, function: u32, param: u32) -> bool {
+        matches!(self.borrowed_formal_set_v1(function, param),
+            Some(ClosedFormalSetV1::Used(domain)) if domain.signed_only())
+    }
     pub(crate) fn has_finite_borrowed_input_v1(&self, function: u32) -> bool {
         self.borrowed_entries.get(&function).is_some_and(|entry| entry.finite_input)
     }

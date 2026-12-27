@@ -148,10 +148,11 @@ static void lv4_emit_finite_parameter_guard(FILE* f, yyjson_val* param, uint32_t
   fprintf(f, "  br i1 %%arg_domain%u_%u, label %%arg_next%u, label %%invalid\narg_next%u:\n", v,step,v,v);
 }
 
-/* Every borrowed pair uses the same source-issued entry domain before effects. */
+/* Every borrowed or unannotated Birth pair is checked before any effect. */
 static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
     yyjson_val* fn, yyjson_val* param, size_t i) {
-    if (!lv4_is(param, "representation", "borrowed_kind_payload_v1")) return;
+    if (!lv4_is(param, "representation", "borrowed_kind_payload_v1") &&
+        !lv4_is(param, "representation", "kind_payload_v1")) return;
     uint32_t v = lv4_u(param, "value");
     yyjson_val* object_view = yyjson_obj_get(param, "object_view");
     if (yyjson_obj_get(param, "finite_domain")) {
@@ -219,7 +220,10 @@ static void lv4_emit_borrowed_parameter_guard(FILE* f, const hako_lv4_input* in,
           v,v, NYRT_DYNAMIC_TAG_TEXT_V1, v,v, v,v,v, v,v,v);
       return;
     }
-    int dispatched = lv4_dispatch_borrowed_parameter(in, fn, i);
+    /* A Birth has no dispatch row, but in a dispatch program a caller can
+       forward a handle the dispatch kernel lent to it. */
+    int dispatched = lv4_is(fn, "role", "birth_unit") ? in->dispatch != NULL
+        : lv4_dispatch_borrowed_parameter(in, fn, i);
     /* Nonzero supplements the closed incoming/live proof; it is not that
        proof. The null pair (kind 0, payload 0) is the third admitted
        shape — every other kind/payload mix is ABI drift, never a
