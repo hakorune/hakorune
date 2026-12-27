@@ -308,6 +308,9 @@ impl NamedArrayAppendOnlySourceV1 {
     ) -> Result<Vec<NamedArrayHolderSourceLoanV1>, String> {
         let mut loans = Vec::new();
         for group in local_groups::closed_groups(ledger, body_shape, ordinary, brands, eligible) {
+            if let Some(refusal) = array_literal::index_refusal(ledger, body_shape, &group) {
+                return Err(refusal);
+            }
             let issued = group.iter().cloned().map(|(construction, uses, shares)| {
                     let source = Self::issue_for_construction_with_read_v1(
                         ledger, construction, ordinary, brands, None, Some(body_shape),
