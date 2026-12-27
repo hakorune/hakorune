@@ -455,14 +455,6 @@ fn original_object_input_context_v1<'a>(
                 {
                     return Ok(ObjectInputActualContextV1::Pending);
                 }
-                // The mixed frame already checked its own incoming mode.
-                if !prepared
-                    .guarded_actuals
-                    .contains_key(&(call.call.clone(), actual.ordinal))
-                {
-                    guarded_definition = Some(draft);
-                    continue;
-                }
                 let incoming = prepared
                     .source_incoming
                     .project_declaration_v1(call.call.owner())

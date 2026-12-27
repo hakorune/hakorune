@@ -376,8 +376,9 @@ impl OrdinaryNewClaimLedgerV1 {
 impl PreparedBorrowedFormalIngressV1 {
     /// The one proof that a caller formal may be forwarded at this argument of
     /// an Instance caller. It borrows the payload as it is: it neither narrows
-    /// it to Integer nor invents a call guard. `None` stays unfulfilled; a
-    /// guard fact that exists must still match its original use.
+    /// it to Integer nor asks for a call guard or a callee-side entry frame.
+    /// `None` stays unfulfilled; a guard fact that exists must still match its
+    /// original use.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_instance_caller_forward_v1<'a>(
         &self, catalog: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
         draft: &'a BorrowedFormalUsesDraftV1,
@@ -393,14 +394,8 @@ impl PreparedBorrowedFormalIngressV1 {
             }
             return Ok(Some(draft));
         }
-        // Without a guard the existing selected mixed frame carries the forward.
-        let Some(view) = checked_mixed_instance_entry_source_v1(self, catalog, call.owner())?
-            else { return Ok(None); };
-        if !std::ptr::eq(view.definition, draft) {
-            return Err(freeze("mixed-forward/draft-drift"));
-        }
         let mut originals = self.source_incoming.exact_rows_for_site_v1(call);
-        let original = originals.next().ok_or_else(|| freeze("mixed-forward/original-missing"))?;
+        let Some(original) = originals.next() else { return Ok(None); };
         let target = original.source.require_instance()?;
         let contract = original.original_contract_v1(
             catalog, "mixed-forward/callee-missing", "mixed-forward/original-identity", "mixed-forward/callee-formal",
