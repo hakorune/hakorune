@@ -163,25 +163,28 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         if !source.same_inventory(fields) || source.field().object() != payload.payload_object_v1() { return None; }
         Some(OriginalFormalActualSeedV1::MapField { read: OwnedExprSiteV1::new(input.owner(), site.clone()), get, source: Rc::clone(source) })
     };
+    // A field read under the entry premise: a nominal declared read stays,
+    // otherwise the receiver's entry premise wins over the declared read.
+    let entry_field_value = |input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
+        receiver: Option<(BindingRefV1, &crate::parser::ParserOrdinaryBoxSourceRowV1)>,
+        site: &SourceExprSiteV1, read: Option<OriginalFormalActualSeedV1>| -> Result<Option<OriginalFormalActualSeedV1>, String> {
+        if matches!(read, Some(OriginalFormalActualSeedV1::FieldRead { nominal: Some(_), .. })) { return Ok(read); }
+        use super::super::actual_seed::{exact_entry_i64_field_seed_v1, exact_entry_object_field_seed_v1};
+        let entry = match exact_entry_object_field_seed_v1(input, batch.ordinary_box_coverage(), constructors, site, receiver)? {
+            Some(seed) => Some(seed),
+            None => exact_entry_i64_field_seed_v1(input, constructors, site, receiver)?,
+        };
+        Ok(entry.or(read))
+    };
     // A Return also reads its own receiver's fields inside an expression. Actuals
     // and flow points keep the declared read: the entry premise is not theirs.
     let return_read_value = |input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         caller: &CanonicalSameModuleCallableKeyV1, site: &SourceExprSiteV1| -> Option<OriginalFormalActualSeedV1> {
         let read = read_value(input, caller, site);
-        if matches!(read, Some(OriginalFormalActualSeedV1::FieldRead { nominal: Some(_), .. })) { return read; }
         let slot = batch.unique_declaration_for_owner(input.owner()).ok().flatten()?.batch_slot();
         let receiver = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::entry_receiver_box_proof(
             selected, batch, entry_home_loans.for_batch_slot(slot), slot);
-        use super::super::actual_seed::{exact_entry_i64_field_seed_v1, exact_entry_object_field_seed_v1};
-        let entry = exact_entry_object_field_seed_v1(input, batch.ordinary_box_coverage(), constructors, site, receiver)
-            .and_then(|seed| match seed {
-                Some(seed) => Ok(Some(seed)),
-                None => exact_entry_i64_field_seed_v1(input, constructors, site, receiver),
-            });
-        match entry {
-            Ok(entry) => entry.or(read),
-            Err(_) => Some(OriginalFormalActualSeedV1::Conflict),
-        }
+        entry_field_value(input, receiver, site, read).unwrap_or(Some(OriginalFormalActualSeedV1::Conflict))
     };
     let instance_source_inputs = |slot: Option<u32>, owner| {
         let locals = slot.and_then(|slot| candidates.get(&slot))
@@ -624,16 +627,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
         if let Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. }) =
             input.body_shape().and_then(|shape| shape.expression_shape(site))
         {
-            let read = match source_context.as_ref().and_then(|context| context.read_value_seed_v1(input, site)) {
-                Some(seed @ OriginalFormalActualSeedV1::FieldRead { nominal: Some(_), .. }) => return Ok(Some(seed)),
-                read => read,
-            };
-            use super::super::actual_seed::{exact_entry_i64_field_seed_v1, exact_entry_object_field_seed_v1};
-            let entry = match exact_entry_object_field_seed_v1(input, batch.ordinary_box_coverage(), constructors, site, receiver)? {
-                Some(seed) => Some(seed),
-                None => exact_entry_i64_field_seed_v1(input, constructors, site, receiver)?,
-            };
-            return Ok(Some(entry.or(read).unwrap_or(OriginalFormalActualSeedV1::Conflict)));
+            let read = source_context.as_ref().and_then(|context| context.read_value_seed_v1(input, site));
+            return Ok(Some(entry_field_value(input, receiver, site, read)?.unwrap_or(OriginalFormalActualSeedV1::Conflict)));
         }
         Ok(Some(classify_original_actual_seed_in_scope(input, batch, selected, results, owner,
             local_candidates, receiver, definitions, contracts, site, None, Some(inventory), source_context.as_ref())))
