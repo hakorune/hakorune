@@ -4484,6 +4484,7 @@ runner::mir_json_emit::tests::thin_entry::build_mir_json_root_emits_thin_entry_c
 runner::mir_json_emit::tests::thin_entry::build_mir_json_root_emits_thin_entry_selections
 runner::mir_json_emit::tests::typed_object_exact_slot_routes::build_mir_json_root_emits_typed_object_exact_slot_route_decisions
 runner::mir_json_emit::tests::v3_boxes::box_field_writes_are_written_as_v3_and_read_again_from_their_bytes
+runner::mir_json_emit::tests::v3_boxes::string_compare_and_a_bool_call_result_are_document_transport_only
 runner::mir_json_emit::tests::weak_field_contracts::export_contains_refreshed_weak_field_spec_carrier_and_operation
 runner::mir_json_v0::checked_callout::tests::checked_callout_effect_overflow_and_unknown_bits_are_rejected
 runner::mir_json_v0::checked_callout::tests::missing_checked_callout_landing_is_rejected

@@ -4,15 +4,6 @@ use crate::mir::instruction::counted_wire::{
     encode_array_new, encode_counted_box, encode_end, encode_map_new, encode_slot_row,
 };
 
-pub(super) fn encode_text_comparison_v1(op: crate::mir::CompareOp) -> Result<&'static str, String> {
-    Ok(match op {
-        crate::mir::CompareOp::Eq => "eq", crate::mir::CompareOp::Ne => "ne",
-        crate::mir::CompareOp::Lt => "lt", crate::mir::CompareOp::Le => "le",
-        crate::mir::CompareOp::Gt => "gt", crate::mir::CompareOp::Ge => "ge",
-        crate::mir::CompareOp::DynamicScalarEquality { .. } => return Err(fault("string-comparison/operator")),
-    })
-}
-
 pub(super) fn encode_invoke(
     operation: &InvokeOperation,
     births: &BTreeMap<hakorune_mir_defs::CanonicalSameModuleCallableKeyV1, u32>,
@@ -89,7 +80,10 @@ pub(super) fn encode_invoke(
             use crate::mir::instruction::StringInvokeOperation as Op;
             let operand = encode_string_operand_v1;
             let encoded = match operation {
-                Op::Compare { op, left, right } => json!({"kind":"string_compare", "comparison":encode_text_comparison_v1(*op)?, "left":operand(left), "right":operand(right)}),
+                Op::Compare { op, left, right } => json!({"kind":"string_compare",
+                    "comparison":crate::mir::public_seed_profile::text_comparison_wire_v1(*op)
+                        .ok_or_else(|| fault("string-comparison/operator"))?,
+                    "left":operand(left), "right":operand(right)}),
                 Op::Materialize { value } => json!({"kind":"string_materialize", "value":operand(value)}),
                 Op::FieldMaterialize { field, base } => json!({"kind":"string_field_materialize",
                     "object_id":field.object().declaration_index(), "field_ordinal":field.declaration_ordinal(),

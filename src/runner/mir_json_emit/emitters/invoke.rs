@@ -38,11 +38,14 @@ pub(super) fn emit(
         MirInstruction::Invoke { operation, fault_frame, normal_landing, fault_landing } => {
             let outside = "[freeze:contract][mir-json/invoke-operation-outside-profile]";
             let operation = match operation {
-                InvokeOperation::Call { call, result: InvokeCallResultKind::I64 } => {
+                InvokeOperation::Call {
+                    call,
+                    result: result @ (InvokeCallResultKind::I64 | InvokeCallResultKind::Bool),
+                } => {
                     if call.dst.is_some() {
                         return Err("[freeze:contract][mir-json/invoke-embedded-result]".into());
                     }
-                    json!({"kind":"call","result":"i64","call":call_payload(call)?})
+                    json!({"kind":"call","result":result.wire_name_v1(),"call":call_payload(call)?})
                 }
                 InvokeOperation::PluginInvoke(call) => plugin_declarations.ok_or(outside)?.operation(call)?,
                 operation => super::super::canonical_transport::spelled_operation(operation, transport)

@@ -2346,17 +2346,17 @@
     },
     {
       "evidence": "value: ConstValue::Void | ConstValue::Null,",
-      "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Null",
+      "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:48:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 47,
+      "line": 48,
       "source_path": "src/runner/json_v1_bridge/transport/correspondence.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "value: ConstValue::Void | ConstValue::Null,",
-      "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
+      "evidence_id": "src/runner/json_v1_bridge/transport/correspondence.rs:48:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 47,
+      "line": 48,
       "source_path": "src/runner/json_v1_bridge/transport/correspondence.rs",
       "token": "ConstValue::Void"
     },
@@ -2386,17 +2386,17 @@
     },
     {
       "evidence": "MirInstruction::Const { value: crate::mir::ConstValue::Null, .. }",
-      "evidence_id": "src/runner/mir_json_emit/canonical_transport.rs:238:ConstValue::Null",
+      "evidence_id": "src/runner/mir_json_emit/canonical_transport.rs:239:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 238,
+      "line": 239,
       "source_path": "src/runner/mir_json_emit/canonical_transport.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "| crate::mir::ConstValue::Void,",
-      "evidence_id": "src/runner/mir_json_emit/canonical_transport.rs:244:ConstValue::Void",
+      "evidence_id": "src/runner/mir_json_emit/canonical_transport.rs:245:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 244,
+      "line": 245,
       "source_path": "src/runner/mir_json_emit/canonical_transport.rs",
       "token": "ConstValue::Void"
     },
@@ -2538,17 +2538,17 @@
     },
     {
       "evidence": "for (dst, value) in [(1, ConstValue::Null), (2, ConstValue::Void), (3, ConstValue::Bool(true))] {",
-      "evidence_id": "src/runner/mir_json_emit/tests/v3_boxes.rs:92:ConstValue::Null",
+      "evidence_id": "src/runner/mir_json_emit/tests/v3_boxes.rs:97:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 92,
+      "line": 97,
       "source_path": "src/runner/mir_json_emit/tests/v3_boxes.rs",
       "token": "ConstValue::Null"
     },
     {
       "evidence": "for (dst, value) in [(1, ConstValue::Null), (2, ConstValue::Void), (3, ConstValue::Bool(true))] {",
-      "evidence_id": "src/runner/mir_json_emit/tests/v3_boxes.rs:92:ConstValue::Void",
+      "evidence_id": "src/runner/mir_json_emit/tests/v3_boxes.rs:97:ConstValue::Void",
       "evidence_kind": "mir_constant_carrier",
-      "line": 92,
+      "line": 97,
       "source_path": "src/runner/mir_json_emit/tests/v3_boxes.rs",
       "token": "ConstValue::Void"
     },
@@ -2867,9 +2867,9 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Null",
       "evidence_refs": [
-        "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Null",
+        "src/runner/json_v1_bridge/transport/correspondence.rs:48:ConstValue::Null",
         "src/runner/json_v1_bridge/transport/instruction.rs:34:ConstValue::Null",
-        "src/runner/mir_json_emit/canonical_transport.rs:238:ConstValue::Null",
+        "src/runner/mir_json_emit/canonical_transport.rs:239:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:56:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:59:ConstValue::Null",
         "src/runner/mir_json_emit/tests.rs:188:ConstValue::Null"
@@ -2892,13 +2892,13 @@
       "backend_policy": "",
       "current_carrier": "mixed",
       "evidence_refs": [
-        "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Null",
-        "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
+        "src/runner/json_v1_bridge/transport/correspondence.rs:48:ConstValue::Null",
+        "src/runner/json_v1_bridge/transport/correspondence.rs:48:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:33:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:34:ConstValue::Null",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
-        "src/runner/mir_json_emit/canonical_transport.rs:238:ConstValue::Null",
-        "src/runner/mir_json_emit/canonical_transport.rs:244:ConstValue::Void",
+        "src/runner/mir_json_emit/canonical_transport.rs:239:ConstValue::Null",
+        "src/runner/mir_json_emit/canonical_transport.rs:245:ConstValue::Void",
         "src/runner/mir_json_emit/emitters/basic.rs:56:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:59:ConstValue::Null",
         "src/runner/mir_json_emit/emitters/basic.rs:59:ConstValue::Void",
@@ -2921,10 +2921,10 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Void",
       "evidence_refs": [
-        "src/runner/json_v1_bridge/transport/correspondence.rs:47:ConstValue::Void",
+        "src/runner/json_v1_bridge/transport/correspondence.rs:48:ConstValue::Void",
         "src/runner/json_v1_bridge/transport/instruction.rs:33:ConstValue::Void",
         "src/runner/mir_json/common.rs:43:ConstValue::Void",
-        "src/runner/mir_json_emit/canonical_transport.rs:244:ConstValue::Void",
+        "src/runner/mir_json_emit/canonical_transport.rs:245:ConstValue::Void",
         "src/runner/mir_json_emit/emitters/basic.rs:59:ConstValue::Void"
       ],
       "layer": "implementation",
@@ -3824,7 +3824,7 @@
         "src/mir/verification/invoke_owned_array_tests.rs:223:ConstValue::Null",
         "src/runner/json_v1_bridge/transport/box_tests.rs:259:ConstValue::Null",
         "src/runner/mir_json_emit/tests/global_call_routes/pattern_util_local_value_probe.rs:68:ConstValue::Null",
-        "src/runner/mir_json_emit/tests/v3_boxes.rs:92:ConstValue::Null",
+        "src/runner/mir_json_emit/tests/v3_boxes.rs:97:ConstValue::Null",
         "src/tests/mir_locals_ssa.rs:136:ConstValue::Null"
       ],
       "layer": "test",
@@ -3902,8 +3902,8 @@
         "src/runner/mir_json_emit/tests/global_call_routes/pattern_util_local_value_probe.rs:68:ConstValue::Null",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:199:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:54:ConstValue::Void",
-        "src/runner/mir_json_emit/tests/v3_boxes.rs:92:ConstValue::Null",
-        "src/runner/mir_json_emit/tests/v3_boxes.rs:92:ConstValue::Void",
+        "src/runner/mir_json_emit/tests/v3_boxes.rs:97:ConstValue::Null",
+        "src/runner/mir_json_emit/tests/v3_boxes.rs:97:ConstValue::Void",
         "src/runner/mir_json_emit/tests/weak_field_contracts.rs:42:ConstValue::Void",
         "src/tests/mir_locals_ssa.rs:136:ConstValue::Null",
         "src/tests/mir_outbox_contract.rs:46:ConstValue::Void"
@@ -3963,7 +3963,7 @@
         "src/runner/json_v1_bridge/transport/box_tests.rs:260:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:199:ConstValue::Void",
         "src/runner/mir_json_emit/tests/global_call_routes/void_sentinel.rs:54:ConstValue::Void",
-        "src/runner/mir_json_emit/tests/v3_boxes.rs:92:ConstValue::Void",
+        "src/runner/mir_json_emit/tests/v3_boxes.rs:97:ConstValue::Void",
         "src/runner/mir_json_emit/tests/weak_field_contracts.rs:42:ConstValue::Void",
         "src/tests/mir_outbox_contract.rs:46:ConstValue::Void"
       ],

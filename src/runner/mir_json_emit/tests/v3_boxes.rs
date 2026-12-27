@@ -11,11 +11,16 @@ const SOURCE: &str = "lang/src/hako_alloc/memory/segment_allocation_modeled_ledg
 /// materialization (macros on, which generate `equals` and `toString`) and
 /// the same public route.
 fn written_bytes() -> String {
+    written_bytes_of(
+        std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SOURCE)).unwrap(),
+    )
+}
+
+fn written_bytes_of(text: String) -> String {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1 as Outcome,
     };
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SOURCE)).unwrap();
     let request = match materialize_normal_callable_program_v1(text, Default::default()).unwrap() {
         Outcome::SourceBacked(source) =>
             NormalCompileRequestV1::for_mir_mode_callable_source(source, Some(SOURCE), Default::default()),
@@ -136,4 +141,45 @@ fn check_written_string_length() {
         [serde_json::json!({"op": "string_length", "dst": 1, "value": {"kind": "static_text", "utf8": utf8}})],
     );
     assert!(emit(TransportV1::CANONICAL).unwrap_err().contains("/instruction-outside-profile]"));
+}
+
+fn rows(document: &Value) -> impl Iterator<Item = &Value> {
+    document["functions"].as_array().unwrap().iter()
+        .flat_map(|function| function["blocks"].as_array().unwrap())
+        .flat_map(|block| block["instructions"].as_array().unwrap())
+}
+
+/// v3 carries `string_compare` and a Bool call result as document rows. The
+/// executable entry takes neither, and no other result spelling is read.
+#[test]
+fn string_compare_and_a_bool_call_result_are_document_transport_only() {
+    use crate::runner::json_v1_bridge::{decode_string_seed, parse_canonical_document_transport_v1 as read};
+    let compare = written_bytes_of(
+        r#"static box Main { main() { if "a" == "b" { print(1) } return 0 } }"#.to_owned(),
+    );
+    let document = read(&compare).unwrap();
+    assert!(rows(&document).any(|row| row["op"] == "string_compare" && row["comparison"] == "eq"));
+    let refusal = decode_string_seed(&document).err().unwrap();
+    assert!(refusal.contains("string-program-profile"), "{refusal}");
+
+    let call = written_bytes_of(
+        "static box Main { f() { print(3)\n return true }\n main() { local v = Main.f()\n \
+         if v { print(1) }\n return 0 } }"
+            .to_owned(),
+    );
+    let mut document = read(&call).unwrap();
+    assert!(rows(&document).any(|row| row["operation"]["result"] == "bool"));
+    let refusal = decode_string_seed(&document).err().unwrap();
+    assert!(refusal.contains("string-program-root"), "{refusal}");
+    for function in document["functions"].as_array_mut().unwrap() {
+        for block in function["blocks"].as_array_mut().unwrap() {
+            for row in block["instructions"].as_array_mut().unwrap() {
+                if row["operation"]["result"] == "bool" {
+                    row["operation"]["result"] = "u8".into();
+                }
+            }
+        }
+    }
+    let refusal = read(&document.to_string()).unwrap_err();
+    assert!(refusal.contains("invoke-outside-profile"), "{refusal}");
 }
