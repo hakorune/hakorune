@@ -570,8 +570,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
     let (evaluation, fields) = match prepare_value_evaluation_v1(
         input,
         source,
-        crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String,
-        false,
+        ValueDemandV1::Exact(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String),
         purpose_site,
         locals,
         homes,
@@ -595,7 +594,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
 
 #[path = "home_expression_value_preparation.rs"]
 mod value_preparation;
-pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::prepare_value_evaluation_v1;
+pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::{prepare_value_evaluation_v1, ElementValueV1, ValueDemandV1};
 
 #[path = "home_expression_comparison_nodes.rs"]
 mod comparison_nodes;

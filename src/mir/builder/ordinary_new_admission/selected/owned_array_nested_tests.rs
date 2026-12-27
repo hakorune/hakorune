@@ -147,3 +147,23 @@ fn array_element_uses_of_a_later_round_are_refused_by_name() {
         assert!(issue.contains(&format!("[array-element/{name}]")), "{body}: {issue}");
     }
 }
+
+#[test]
+fn an_array_index_known_not_to_be_an_integer_is_refused() {
+    for body in [
+        "local q = [7] q.set(\"0\", 9)",
+        "local q = [7] q.insert(true, 9)",
+        "local q = [7] q[null] = 9",
+        "local q = [7] q[\"0\"] += 3",
+        "local q = [7] print(q.get(1.5))",
+        "local q = [7] print(q[false])",
+        "local q = [7] local i: String = \"0\" q.set(i, 9)",
+    ] {
+        let issue = compile(body).err().unwrap_or_else(|| panic!("accepted: {body}"));
+        assert!(issue.contains("[array-element/index-not-integer]"), "{body}: {issue}");
+    }
+    // A Dynamic index is checked at run time, not here.
+    for body in ["local q = [7] q.set(0, 9)", "local q = [7] local i = \"0\" q.set(i, 9)"] {
+        compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+    }
+}

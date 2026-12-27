@@ -278,14 +278,14 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let prepared = prepare_value_evaluation_v1(
         input,
         std::rc::Rc::clone(&source),
+        crate::mir::resolved_semantics::home_new_prefix::expression_plan::ValueDemandV1::Exact(
         planned_class.or_else(|| dynamic_return.then_some(Class::Dynamic)).or(core_result_class)
             .or(root_call_class.map(|class| if class == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::OwnedDynamic { Class::Dynamic } else { Class::I64 }))
             .unwrap_or(if bool_root {
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool
             } else {
                 crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64
-            }),
-        false,
+            })),
         &purpose,
         locals,
         homes,

@@ -613,24 +613,23 @@ impl EmittedExpressionValueV1 {
         builder: &mut MirBuilder,
         receiver: ValueId,
         borrow_carrier: bool,
-        scalar: Option<crate::mir::resolved_semantics::CallableScalarKindV1>,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
         (kind, producer): (crate::mir::ArrayElementWriteKind, crate::mir::ArrayWriteProducerKind),
         index: Option<ValueId>,
     ) -> Result<(Binding, Binding), String> {
         use crate::mir::instruction::ArrayElementWriteValueV1 as Value;
-        use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
-        // Resolve decided the element kind once; the operand only has to agree.
-        let value = match (borrow_carrier, scalar, &self.value) {
-            (false, Some(Scalar::Bool), EvaluatedExpressionValueV1::Bool(value)) => Value::Bool(*value),
-            (false, Some(Scalar::Null), EvaluatedExpressionValueV1::Null(value)) => Value::Null(*value),
-            (false, Some(Scalar::Float), EvaluatedExpressionValueV1::Float(value)) => Value::F64(*value),
-            (false, Some(Scalar::Bool), EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value))) => Value::Bool(*value),
-            (borrow_carrier, scalar, evaluated) => match (borrow_carrier, scalar,
-                frame.borrowed_carrier_operand_v1(0, evaluated.as_operand()?)) {
-                (true, None, Operand::DynamicCarrier(value)) => Value::DynamicCarrier(value),
-                (false, Some(Scalar::Integer), Operand::NormalInteger(value)) => Value::Scalar(value),
-                (false, None, text) if text.is_text() => Value::Text(text),
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
+        // The evaluation says what kind of value it made; that decides the store.
+        let value = match (frame.root_class(), &self.value) {
+            (Leaf::Value(Class::Bool), EvaluatedExpressionValueV1::Bool(value)) => Value::Bool(*value),
+            (Leaf::Value(Class::Bool), EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value))) => Value::Bool(*value),
+            (Leaf::Value(Class::Null), EvaluatedExpressionValueV1::Null(value)) => Value::Null(*value),
+            (Leaf::Value(Class::F64), EvaluatedExpressionValueV1::Float(value)) => Value::F64(*value),
+            (class, evaluated) => match (class, frame.borrowed_carrier_operand_v1(0, evaluated.as_operand()?)) {
+                (Leaf::Value(Class::Dynamic), Operand::DynamicCarrier(value)) if borrow_carrier => Value::DynamicCarrier(value),
+                (Leaf::Value(Class::I64), Operand::NormalInteger(value)) if !borrow_carrier => Value::Scalar(value),
+                (Leaf::Value(Class::String), text) if !borrow_carrier && text.is_text() => Value::Text(text),
                 _ => return Err(freeze("array-append/value-source")),
             },
         };

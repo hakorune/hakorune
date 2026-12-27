@@ -346,21 +346,23 @@ impl EmittedOwnedArrayAppendV1 {
             }
             let evaluated = packet.values.first().and_then(Option::as_ref)
                 .ok_or_else(|| freeze("array-append/value-result-missing"))?;
-            use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
+            use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+            use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
             let carrier = |operand| packet.contract.borrowed_carrier_operand_v1(0, operand);
-            let agrees = match (value, source.borrows_value_carrier_v1(), source.append_scalar_v1()) {
-                (Value::Bool(expected), false, Some(Scalar::Bool)) => matches!(evaluated,
+            let borrowed = source.borrows_value_carrier_v1();
+            let agrees = match (value, packet.contract.root_class()) {
+                (Value::Bool(expected), Leaf::Value(Class::Bool)) => matches!(evaluated,
                     EvaluatedExpressionValueV1::Bool(actual)
                     | EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(actual)) if actual == expected),
-                (Value::Null(expected), false, Some(Scalar::Null)) =>
+                (Value::Null(expected), Leaf::Value(Class::Null)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Null(actual) if actual == expected),
-                (Value::F64(expected), false, Some(Scalar::Float)) =>
+                (Value::F64(expected), Leaf::Value(Class::F64)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Float(actual) if actual == expected),
-                (Value::DynamicCarrier(expected), true, None) =>
+                (Value::DynamicCarrier(expected), Leaf::Value(Class::Dynamic)) if borrowed =>
                     matches!(carrier(evaluated.as_operand()?), Operand::DynamicCarrier(actual) if actual == *expected),
-                (Value::Scalar(expected), false, Some(Scalar::Integer)) =>
+                (Value::Scalar(expected), Leaf::Value(Class::I64)) if !borrowed =>
                     matches!(carrier(evaluated.as_operand()?), Operand::NormalInteger(actual) if actual == *expected),
-                (Value::Text(expected), false, None) =>
+                (Value::Text(expected), Leaf::Value(Class::String)) if !borrowed =>
                     expected.is_text() && *expected == carrier(evaluated.as_operand()?),
                 _ => false,
             };
