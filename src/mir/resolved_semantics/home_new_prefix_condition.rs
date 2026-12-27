@@ -167,7 +167,6 @@ fn null_or_identity_v1(
     node: usize,
     locals: &PrefixLocalFlow<'_>,
     homes: &[super::LiveHomeV1],
-    local_calls: &[LocalCallObservationV1],
 ) -> bool {
     use crate::mir::resolved_semantics::{
         ResolvedBinaryOperatorV1 as Op, ResolvedLiteralSourceV1 as Literal,
@@ -178,7 +177,6 @@ fn null_or_identity_v1(
     let null = |site| matches!(input.core().expression_source().literal(site), Some(Literal::Null));
     let direct = |site| locals.direct_local_read_v1(input.owner(), site, homes).is_some();
     let known = |site| null(site) || direct(site)
-        || locals.current_scalar_read_v1(site, local_calls).is_some()
         // A nullable value answers `==` with a null at run time.
         || binary.operator() == Op::Equal
             && (locals.nullable_result_reference_v1(site).is_some()
@@ -328,7 +326,7 @@ fn selects(
         .nodes()
         .iter()
         .any(|node| matches!(node.source(), Node::Reference(_)));
-    let selected = null_or_identity_v1(input, source, 0, locals, homes, local_calls)
+    let selected = null_or_identity_v1(input, source, 0, locals, homes)
         || locals.in_source_loop_v1()
             && super::scalar_expression::is_comparison_operator_v1(binary.operator())
         || (plain_scalar
@@ -403,7 +401,7 @@ pub(super) fn observe<E>(
         let site = node.site();
         node.binary().is_some_and(|binary|
             super::scalar_expression::is_logical_operator_v1(binary.operator()))
-            || null_or_identity_v1(input, &source, operand, locals, homes, local_calls)
+            || null_or_identity_v1(input, &source, operand, locals, homes)
             || integer_operation_v1(&source, locals, operand)
             || matches!(node.source(), Node::Literal(
                 crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(_)
