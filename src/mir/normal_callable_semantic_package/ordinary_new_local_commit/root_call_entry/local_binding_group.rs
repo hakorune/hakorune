@@ -383,6 +383,11 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
     }
 
+    /// A write to an Array keeps the producers of the value it stores.
+    pub(in crate::mir) fn writes_array_element_v1(&self) -> bool {
+        matches!(self.proof, PrefixPhysicalProofV1::OwnedArrayAppend(_))
+    }
+
     /// A Call, direct scalar Call or Print group retains its argument frames'
     /// exact auxiliary producers after a LocalSSA adapter supplied the operand.
     pub(in crate::mir) fn retains_argument_frames_v1(&self) -> bool {

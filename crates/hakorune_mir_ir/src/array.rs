@@ -198,9 +198,8 @@ impl ArrayElementWriteValueV1 {
             }
             Self::Text(value) => {
                 (borrowing_write(kind, producer)
-                    || matches!((kind, producer, value),
-                        (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal,
-                            StringInvokeOperand::StaticText { .. })))
+                    || matches!((kind, producer),
+                        (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal)))
                     && kind.accepts_index(index)
                     && value.is_text()
             }

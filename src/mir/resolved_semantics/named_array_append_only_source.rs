@@ -67,24 +67,48 @@ pub(crate) enum NamedArrayHolderUseV1 {
     Value,
 }
 
-use super::callable_source_ledger::CallableScalarKindV1 as ElementScalarV1;
-
-/// How one element value is written: a Text copy, a borrowed Dynamic carrier,
-/// or a plain scalar of its own kind.
-struct ElementProofV1 {
+/// How one written value is carried: a Text copy or a borrowed Dynamic
+/// carrier. Its kind otherwise is its evaluation's.
+#[derive(Default)]
+struct ElementCarryV1 {
     text: bool,
     carrier_producer: Option<SourceExprSiteV1>,
-    scalar: Option<ElementScalarV1>,
 }
 
-impl ElementProofV1 {
-    fn of(proof: Option<&super::callable_source_ledger::CallableValueSourceV1<'_, '_, '_>>) -> Option<Self> {
-        let proof = proof?;
-        let text = proof.is_text();
-        let carrier_producer = proof.is_plain_carrier().then(|| proof.producer.clone());
-        let scalar = proof.scalar_kind().filter(|_| !text && carrier_producer.is_none());
-        (text || carrier_producer.is_some() || scalar.is_some())
-            .then_some(Self { text, carrier_producer, scalar })
+/// A value the element evaluation does not take: an allocation (`new`, an
+/// Array or a Map) or a Local given another kind. Its group
+/// keeps its own routes.
+fn keeps_own_route_v1(ledger: &OwnerSourceReadsV1<'_>, body_shape: Option<&super::VerifiedResolvedBodyShapeInventoryV1>, value: &SourceExprSiteV1) -> bool {
+    use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
+    let binding = match ledger.variable_ref(value) {
+        Some(ResolvedLexicalRefV1::Local(binding)) => Some(binding),
+        _ => None,
+    };
+    let origin = match binding {
+        Some(binding) => {
+            let Some(origin) = ledger.lexical_read_origins_v1(value, binding)
+                .and_then(|origins| SourceValueOriginV1::single_expression_v1(&origins).cloned()) else { return false };
+            origin
+        }
+        None => value.clone(),
+    };
+    let collection = ledger.array_literal_source(&origin).is_some()
+        || body_shape.is_some_and(|shape| matches!(shape.expression_shape(&origin),
+            Some(super::BodyExpressionShapeV1::MapLiteral { .. })));
+    let retyped = binding.and_then(|binding| {
+        let declared = ledger.initializer_relations().find(|row| row.binding() == binding)?.initializer_site()?;
+        Some(std::mem::discriminant(ledger.literal_source(declared)?)
+            != std::mem::discriminant(ledger.literal_source(&origin)?))
+    }).unwrap_or(false);
+    ledger.construction_source(&origin).is_some() || collection || retyped
+}
+
+impl ElementCarryV1 {
+    fn of(proof: Option<&super::callable_source_ledger::CallableValueSourceV1<'_, '_, '_>>) -> Self {
+        proof.map(|proof| Self {
+            text: proof.is_text(),
+            carrier_producer: proof.is_plain_carrier().then(|| proof.producer.clone()),
+        }).unwrap_or_default()
     }
 }
 
@@ -98,8 +122,6 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     /// An Array literal's Text element, written as that static text.
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
-    /// A plain scalar element, of the kind the argument's own proof shows.
-    scalar: Option<ElementScalarV1>,
     map_binding: Option<super::BindingRefV1>,
     /// The write's own surface: a Push, or a Set or Insert at `index` (a
     /// method call's argument 0 or an index target's subscript).
@@ -118,7 +140,7 @@ impl NamedArrayAppendSourceV1 {
         Self {
             call, receiver, candidate, kind, producer, index: None, null_candidate: false,
             text_copy: false, has_text_marker: false, carrier_producer: None,
-            scalar: None, map_binding: None, child: None,
+            map_binding: None, child: None,
         }
     }
     pub(crate) fn call(&self) -> &SourceExprSiteV1 {
@@ -234,16 +256,12 @@ impl NamedArrayAppendOnlySourceV1 {
 
     pub(crate) fn is_value_append(&self) -> bool {
         self.has_appends()
-            && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some() || append.scalar.is_some())
+            && self.appends.iter().all(|append| append.text_copy || append.carrier_producer.is_some())
     }
 
     /// The write row of `call`: its surface and, for Set and Insert, its index.
     pub(crate) fn write_row_v1(&self, call: &SourceExprSiteV1) -> Option<&NamedArrayAppendSourceV1> {
         self.appends.iter().find(|append| append.call() == call)
-    }
-
-    pub(crate) fn append_scalar_v1(&self, call: &SourceExprSiteV1) -> Option<ElementScalarV1> {
-        self.appends.iter().find(|append| append.call() == call)?.scalar
     }
 
     pub(crate) fn is_counted_local_v1(&self) -> bool { self.counted_local }
@@ -411,19 +429,6 @@ impl NamedArrayAppendOnlySourceV1 {
                     == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
             }
         });
-        // An element read back into the holder is borrowed as a value only when
-        // some other element is not an I64; an I64 Array keeps its own lane.
-        let not_i64 = |site: &SourceExprSiteV1| ledger
-            .value_source_at(site, core_result, result_sources)
-            .is_some_and(|proof| proof.is_text() || proof.is_plain_carrier()
-                || proof.scalar_kind().is_some_and(|kind| kind != ElementScalarV1::Integer));
-        let holds_text = construction.literal_elements().into_iter().flatten().any(not_i64)
-            || direct_calls().any(|(_, call)| call.arguments().last()
-                .is_some_and(|argument| not_i64(argument.site())))
-            || body_shape.is_some_and(|shape| shape.assignment_sources().iter()
-                .any(|assignment| not_i64(assignment.value_site())));
-        let result_sources = super::CallableValueResultSourcesV1 {
-            array_holder: holds_text.then_some(binding), ..result_sources };
         let original_values: std::collections::BTreeMap<_, _> = direct_calls()
             .filter(|(_, call)| {
                 body_shape.is_some() && named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)
@@ -475,17 +480,14 @@ impl NamedArrayAppendOnlySourceV1 {
                 // Which text it is, the element's evaluation says.
                 let text = matches!(ledger.literal_source(definition.unwrap_or(element)),
                     Some(super::ResolvedLiteralSourceV1::String(_)));
-                let scalar = ElementProofV1::of(value.as_ref())
-                    .and_then(|element| element.scalar)
-                    .filter(|_| !text);
-                if !text && scalar.is_none() {
+                // Which values a slot takes, the element's evaluation decides.
+                if keeps_own_route_v1(ledger, body_shape, element) {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
                     });
                 }
                 appends.push(NamedArrayAppendSourceV1 {
                     text_copy: text,
-                    scalar,
                     ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
                         crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal)
                 });
@@ -597,21 +599,19 @@ impl NamedArrayAppendOnlySourceV1 {
                     let text_copy = has_text_marker || proof.is_some_and(|proof| proof.is_text());
                     let carrier_producer = proof.filter(|proof| proof.is_plain_carrier())
                         .map(|proof| proof.producer.clone());
-                    let scalar = ElementProofV1::of(proof)
-                        .and_then(|element| element.scalar)
-                        .filter(|_| local_uses.is_some() && !text_copy && carrier_producer.is_none());
-                    if local_uses.is_some() && !text_copy && carrier_producer.is_none() && scalar.is_none() {
-                        return Err(E::ValueSourceMissing {
-                            push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
-                        });
-                    }
                     let map_binding = if map_holder {
                         proof.and_then(|proof| proof.builtin_map_lender(ledger))
                     } else {
                         None
                     };
+                    if local_uses.is_some() && map_binding.is_none() && keeps_own_route_v1(ledger, body_shape, argument.site()) {
+                        return Err(E::ValueSourceMissing {
+                            push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
+                        });
+                    }
+                    // A counted local takes any value its evaluation accepts.
                     let null_candidate =
-                        match (text_copy || carrier_producer.is_some() || scalar.is_some() || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
+                        match (local_uses.is_some() || text_copy || carrier_producer.is_some() || map_binding.is_some(), direct_null, ledger.method_call(argument.site())) {
                             (true, _, _) => false,
                             (false, true, None) => true,
                             (false, false, Some(child)) if child.receiver() != call.receiver() => {
@@ -629,7 +629,6 @@ impl NamedArrayAppendOnlySourceV1 {
                         text_copy,
                         has_text_marker,
                         carrier_producer,
-                        scalar,
                         map_binding,
                         ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), argument.site().clone(),
                             crate::mir::ArrayElementWriteKind::Push, crate::mir::ArrayWriteProducerKind::MethodCall)
@@ -651,20 +650,19 @@ impl NamedArrayAppendOnlySourceV1 {
                     // same element classes as a Push; Insert stays I64.
                     let proof = |operand: &SourceExprSiteV1| ledger
                         .value_source_at(operand, core_result, result_sources);
-                    let element = ElementProofV1::of(proof(value.site()).as_ref())
-                        .filter(|element| op == CoreMethodOp::ArraySet || element.scalar == Some(ElementScalarV1::Integer));
-                    let Some(element) = element
-                        .filter(|_| proof(index.site()).is_some_and(|proof| proof.is_integer()))
-                    else {
+                    let element = ElementCarryV1::of(proof(value.site()).as_ref());
+                    if !proof(index.site()).is_some_and(|proof| proof.is_integer())
+                        || (op == CoreMethodOp::ArrayInsert && !proof(value.site()).is_some_and(|proof| proof.is_integer()))
+                        || keeps_own_route_v1(ledger, body_shape, value.site())
+                    {
                         return Err(E::ValueSourceMissing {
                             push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
                         });
-                    };
+                    }
                     let kind = named_array_write_kind_v1(op).ok_or(E::UnsupportedUse)?;
                     appends.push(NamedArrayAppendSourceV1 {
                         text_copy: element.text,
                         carrier_producer: element.carrier_producer,
-                        scalar: element.scalar,
                         index: Some(index.site().clone()),
                         ..NamedArrayAppendSourceV1::write(site.clone(), call.receiver_site().clone(), value.site().clone(),
                             kind, crate::mir::ArrayWriteProducerKind::MethodCall)
@@ -749,17 +747,20 @@ impl NamedArrayAppendOnlySourceV1 {
                 let site = SourceExprSiteV1::from_node(assignment.statement_site().node().clone());
                 let proof = |operand: &SourceExprSiteV1| ledger
                     .value_source_at(operand, core_result, result_sources);
-                let Some(element) = ElementProofV1::of(proof(assignment.value_site()).as_ref())
-                    .filter(|_| proof(&index).is_some_and(|proof| proof.is_integer()))
-                else {
+                let element = ElementCarryV1::of(proof(assignment.value_site()).as_ref());
+                if !proof(&index).is_some_and(|proof| proof.is_integer())
+                    || keeps_own_route_v1(ledger, body_shape, assignment.value_site())
+                    // An indexed assignment does not yet evaluate a call.
+                    || ledger.method_calls().any(|(call, _)|
+                        call.node().segments().starts_with(assignment.value_site().node().segments()))
+                {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), site),
                     });
-                };
+                }
                 appends.push(NamedArrayAppendSourceV1 {
                     text_copy: element.text,
                     carrier_producer: element.carrier_producer,
-                    scalar: element.scalar,
                     index: Some(index),
                     ..NamedArrayAppendSourceV1::write(site, receiver.clone(), assignment.value_site().clone(),
                         crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)

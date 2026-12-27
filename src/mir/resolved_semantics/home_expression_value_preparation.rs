@@ -110,10 +110,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         if !prepared.is_active_reference(node) || (node == 0 && !initial.is_empty()) {
             continue;
         }
-        // A literal element takes a Local's stored null or Float as `print` does.
-        if node == 0 && matches!(source.root(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::ArrayElement { .. })
-        {
+        // An Array element takes a Local's stored null or Float as `print` does.
+        if node == 0 && !checked_dynamic && matches!(demand, ValueDemandV1::Element(_)) {
             use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
             if let Some(read) = locals.float_local_read_v1(original.site()) {
                 initial.push((node, Reference::FloatLocal(read)));

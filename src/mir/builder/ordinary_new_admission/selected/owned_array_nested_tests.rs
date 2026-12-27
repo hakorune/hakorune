@@ -164,6 +164,44 @@ fn an_element_whose_only_definition_is_one_string_constant_is_that_text() {
     assert!(compile("local a = \"x\" local c = 1 if c == 1 { a = \"y\" } local q = [a] print(q.get(0))").is_err());
 }
 
+/// The bits of every Float constant a LiteralAppend of `main` writes.
+fn appended_floats(result: &MirCompileResult) -> Vec<u64> {
+    use crate::mir::instruction::ArrayElementWriteValueV1 as Value;
+    let function = main_function(result);
+    let constants: std::collections::BTreeMap<_, _> = function.blocks.values()
+        .flat_map(|block| block.instructions.iter())
+        .filter_map(|instruction| match instruction {
+            I::Const { dst, value: crate::mir::ConstValue::Float(value) } => Some((*dst, value.to_bits())),
+            _ => None,
+        })
+        .collect();
+    let mut blocks: Vec<_> = function.blocks.keys().copied().collect();
+    blocks.sort();
+    blocks.iter().filter_map(|id| match function.blocks[id].terminator.as_ref() {
+        Some(I::Invoke { operation: InvokeOperation::ArrayElementWrite {
+            value: Value::F64(value), ..
+        }, .. }) => constants.get(value).copied(),
+        _ => None,
+    }).collect()
+}
+
+#[test]
+fn a_negative_float_literal_element_is_a_float_of_that_value() {
+    let result = compile("local q = [-2.25, -0.0] print(q.get(0))").unwrap_or_else(|issue| panic!("{issue}"));
+    assert_eq!(appended_floats(&result), [(-2.25f64).to_bits(), (-0.0f64).to_bits()]);
+}
+
+#[test]
+fn a_computed_element_and_a_stored_null_are_written_as_values() {
+    for body in [
+        "local a = 7 local q = [a - 1, a / 2, a % 2, a < 2, not (a == 1)] print(q.get(0))",
+        "local s = \"x\" local a = 5 local t = \"n\" + a local q = [\"n\" + 5, \"a\" + s, t] print(q.get(0))",
+        "local z = null local q = [z] q.push(z) q.set(0, z) q[1] = z print(q.get(0))",
+    ] {
+        compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+    }
+}
+
 #[test]
 fn array_element_uses_of_a_later_round_are_refused_by_name() {
     for (body, name) in [

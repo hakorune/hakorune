@@ -355,7 +355,11 @@ impl EmittedOwnedArrayAppendV1 {
                     EvaluatedExpressionValueV1::Bool(actual)
                     | EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(actual)) if actual == expected),
                 (Value::Null(expected), Leaf::Value(Class::Null)) =>
-                    matches!(evaluated, EvaluatedExpressionValueV1::Null(actual) if actual == expected),
+                    // Every `null` is the same value: what is written is the
+                    // constant, whichever copy of one the evaluation read.
+                    matches!(evaluated, EvaluatedExpressionValueV1::Null(_))
+                        && function.blocks.values().flat_map(|block| &block.instructions).any(|instruction|
+                            matches!(instruction, MirInstruction::Const { dst, value: crate::mir::ConstValue::Null } if dst == expected)),
                 (Value::F64(expected), Leaf::Value(Class::F64)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Float(actual) if actual == expected),
                 (Value::DynamicCarrier(expected), Leaf::Value(Class::Dynamic)) if borrowed =>

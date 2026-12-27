@@ -91,6 +91,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if group.initializer().is_some()
                 || group.rebind().is_some()
                 || group.retains_argument_frames_v1()
+                || group.writes_array_element_v1()
             {
                 // Call argument packets also retain exact auxiliary producers
                 // after a LocalSSA adapter has supplied the consumed operand.
@@ -106,6 +107,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        expressions.extend(self.owned_array_construction_bindings_v1(owner));
         let mut retain = |originals| {
             required.extend(validated_roots_with_auxiliary(&projected, originals, true)?);
             Ok::<(), String>(())

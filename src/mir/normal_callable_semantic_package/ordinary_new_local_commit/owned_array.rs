@@ -309,6 +309,18 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(())
     }
+    /// The recorded values of this owner's Array literals.
+    pub(super) fn owned_array_construction_bindings_v1(
+        &self, owner: FunctionOwnerIdV1,
+    ) -> Vec<(BasicBlockId, MirInstruction)> {
+        self.local_commits.borrow().values().filter_map(|commit| match commit {
+            LocalCommitV1::OwnedArray(row) if row.source.site().owner() == owner => Some(row),
+            _ => None,
+        }).flat_map(|row| match &row.progress {
+            Progress::Emitted { bindings, .. } => bindings.clone(),
+            _ => Vec::new(),
+        }).collect()
+    }
     pub(super) fn validate_owned_array_construction(
         &self,
         site: &OwnedExprSiteV1,
@@ -396,8 +408,8 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
         check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
-        // Each element of an Array literal is one LiteralAppend of its I64
-        // Scalar or its static Text to this Array; its Fault edge ends the incomplete Array, then unwinds.
+        // Each element of an Array literal is one LiteralAppend of the value its
+        // evaluation made to this Array; its Fault edge ends the incomplete Array, then unwinds.
         // Child literals are checked as trees, each slot by its own shape.
         let children = row.source.literal_child_elements_v1();
         let appends = if children.is_some() { Vec::new() } else { literal_appends(bindings) };
@@ -410,11 +422,17 @@ impl OrdinaryNewClaimLedgerV1 {
                 let release = fresh_array::release_array_first_v1(*array, &expected);
                 for (ordinal, (_, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
                     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
-                    let text = row.source.literal_elements_v1().get(ordinal)
-                        .ok_or_else(|| freeze("owned-array-literal-append-drift"))?.constant_text_v1();
-                    let expected_value = match (text, value) {
-                        (None, Value::Scalar(_) | Value::Bool(_) | Value::Null(_) | Value::F64(_)) => true,
-                        (Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
+                    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+                    use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
+                    let element = row.source.literal_elements_v1().get(ordinal)
+                        .ok_or_else(|| freeze("owned-array-literal-append-drift"))?;
+                    let expected_value = match (element.root_class(), element.constant_text_v1(), value) {
+                        (Leaf::Value(Class::I64), None, Value::Scalar(_))
+                        | (Leaf::Value(Class::Bool), None, Value::Bool(_))
+                        | (Leaf::Value(Class::Null), None, Value::Null(_))
+                        | (Leaf::Value(Class::F64), None, Value::F64(_)) => true,
+                        (Leaf::Value(Class::String), Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
+                        (Leaf::Value(Class::String), None, Value::Text(operand)) => operand.is_text(),
                         _ => false,
                     };
                     if receiver != *array || !expected_value
@@ -422,7 +440,15 @@ impl OrdinaryNewClaimLedgerV1 {
                     {
                         return Err(freeze("owned-array-literal-append-drift"));
                     }
-                    check_fault_chain(bindings, fault, frame, None, &release)?;
+                    // A computed Text ends before the incomplete Array does; a
+                    // Local's Text is one of the Homes unwound after it.
+                    let text_end = match value {
+                        Value::Text(StringInvokeOperand::OwnedString(value)) => Some(HomeCleanupActionV1::from(
+                            InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: *value }))),
+                        _ => None,
+                    }.filter(|end| !release.contains(end));
+                    let expected: Vec<_> = text_end.into_iter().chain(release.iter().cloned()).collect();
+                    check_fault_chain(bindings, fault, frame, None, &expected)?;
                 }
             }
             None if appends.is_empty() || children.is_some() => {}
