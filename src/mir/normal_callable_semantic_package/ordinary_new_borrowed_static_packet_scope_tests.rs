@@ -216,11 +216,28 @@ fn static_execution_scope_preserves_unrelated_object_source_integrity() {
                         .unwrap_err()
                         // Correct this name to the real reason when F removes the double entry.
                         .contains("borrowed-static/forward-source-drift"));
-                    assert!(ledger
-                        .checked_borrowed_entry_incoming(source, owner)
-                        .unwrap_err()
-                        .contains("source-only-object-actuals"));
-                    assert!(actuals.require_executable_v1().is_err());
+                    // The unguarded Object forward owes no proof, so it no
+                    // longer blocks the unrelated Static entry.
+                    let rows = ledger.checked_borrowed_entry_incoming(source, owner).unwrap();
+                    let calls: std::collections::BTreeSet<_> = source.incoming.iter()
+                        .filter(|row| row.callee == owner).map(|row| &row.call).collect();
+                    assert_eq!((rows.len(), calls.len()), (2, 2));
+                    assert!(calls.contains(&executable_site));
+                    assert_eq!(rows.iter().map(|(call, _)| *call).collect::<std::collections::BTreeSet<_>>(), calls);
+                    assert!(rows.iter().all(|(_, actuals)| matches!(&**actuals,
+                        [actual] if actual.ordinal == 0 && actual.formal.owner() == owner)));
+                    // Its own actual is the caller formal handed on as it is,
+                    // with no Integer guard and no value kind attached.
+                    actuals.require_executable_v1().unwrap();
+                    let (ordinal, site, formal) = &passive_argument;
+                    assert!(matches!(&*actuals.opaque_actuals, [actual]
+                        if actual.ordinal == *ordinal && actual.site == *site && actual.formal == *formal
+                            && matches!(actual.source, BorrowedFormalActualSourceV1::Forwarded { binding, formal }
+                                if binding == passive_root && formal == passive_root)));
+                    assert!(matches!(&*actuals.ordered_arguments,
+                        [crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1::BorrowedActual {
+                            ordinal: handed, site: passed }] if handed == ordinal && passed == site));
+                    assert!(!source.guarded_actuals.contains_key(&(passive_site.clone(), *ordinal)));
                 }
                 continue;
             }
@@ -296,8 +313,7 @@ fn static_execution_scope_preserves_unrelated_object_source_integrity() {
                 1 => "actuals-missing",
                 2 => "unrelated-source-refusal",
                 3 => "source-phase-drift",
-                4 if guarded => "reconstructed-input-drift",
-                4 => "source-snapshot-drift",
+                4 => "reconstructed-input-drift",
                 5 => "object-view-drift",
                 6 => "[ordinary-new/borrowed-object/source-contract]",
                 _ => unreachable!(),
