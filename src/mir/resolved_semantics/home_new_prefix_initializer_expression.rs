@@ -264,9 +264,7 @@ pub(super) fn observe<E>(
     let lexical_carrier = |site: &SourceExprSiteV1| locals.current_dynamic_argument_read_v1(site, homes)
         .filter(CheckedExpressionReferenceV1::is_lexical_dynamic_carrier_v1);
     let root_carrier = root_reference.then(|| lexical_carrier(site)).flatten();
-    let direct_reads = (!locals.in_source_loop_v1())
-        .then(|| direct_comparison_reads_v1(&source, |read| locals.direct_local_read_v1(input.owner(), read, homes)))
-        .flatten()
+    let direct_reads = direct_comparison_reads_v1(&source, |read| locals.direct_local_read_v1(input.owner(), read, homes))
         .unwrap_or_default();
     if !prepared.has_core()
         && !prepared.has_owned_text_call()

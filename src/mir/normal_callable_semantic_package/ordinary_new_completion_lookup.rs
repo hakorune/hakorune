@@ -226,32 +226,6 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(sources)
     }
-    pub(in crate::mir) fn raw_null_condition_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        site: &SourceExprSiteV1,
-    ) -> Result<
-        Option<crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionPlanV1>,
-        String,
-    > {
-        let Some(flow) = self
-            .completion_for_owner(owner)
-            .and_then(|completion| completion.cleanup().root_flow())
-        else {
-            return Ok(None);
-        };
-        let mut plans = flow
-            .expression_plans()
-            .iter()
-            .filter(|plan| plan.source().nodes()[0].site() == site)
-            .filter_map(|plan| plan.raw_null_condition_v1());
-        let plan = plans.next();
-        if plans.next().is_some() {
-            return Err("[freeze:contract][bool-condition/duplicate-source-frame]".to_owned());
-        }
-        Ok(plan)
-    }
-
     /// The Local class the walk observed at the comparison operand `site`.
     pub(in crate::mir) fn observed_comparison_operand_class_v1(
         &self,

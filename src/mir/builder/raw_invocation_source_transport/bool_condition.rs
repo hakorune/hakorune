@@ -62,13 +62,6 @@ impl RawInvocationChildPortV1<'_, '_> {
                 .map_err(|reason| format!("[freeze:contract][{reason}]"));
         }
         let site = SourceExprSiteV1::from_node(site);
-        if let (Some(ledger), Some(owner)) =
-            (&self.ordinary_new_claim_ledger, self.callable_owner_v1())
-        {
-            if let Some(plan) = ledger.raw_null_condition_v1(owner, &site)? {
-                return Ok(Some(plan));
-            }
-        }
         let Some(input) = self.source_input else {
             return Ok(None);
         };

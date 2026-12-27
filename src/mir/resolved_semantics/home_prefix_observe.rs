@@ -1,5 +1,5 @@
 //! Read-only observation of stored locals: what a source site is allowed to read or move.
-use super::super::{ComparisonExecutionPlanV1, LiveHomeV1, LocalCallObservationV1, LocalCallResultClassV1};
+use super::super::{LiveHomeV1, LocalCallObservationV1};
 use super::*;
 use crate::mir::resolved_value_profile::expression_plan::{
     ExpressionNodeSourceV1 as Node, ExpressionSourcePlanV1,
@@ -49,7 +49,7 @@ impl NonNullScalarOperandV1 {
 
 /// The operands of a comparison with the literal `null`, by node index: the
 /// side that holds null and the other operand. Neither or both null is none.
-/// The plan observation and the evidence record read this one answer.
+/// The evidence record reads this answer.
 #[derive(Clone, Copy)]
 struct NullOperandsV1 {
     left: usize,
@@ -77,47 +77,6 @@ impl NullOperandsV1 {
 }
 
 impl<'source> PrefixLocalFlow<'source> {
-    /// Observe original operands for a raw Null comparison at this prefix.
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_raw_null_condition_v1(
-        &self,
-        source: &ExpressionSourcePlanV1,
-        homes: &[LiveHomeV1],
-        calls: &[LocalCallObservationV1],
-        path_calls: &BTreeSet<OwnedExprSiteV1>,
-    ) -> Option<ComparisonExecutionPlanV1> {
-        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
-        let binary = source.nodes().first()?.binary()?;
-        let operands = NullOperandsV1::of(source)?;
-        let (left, right) = (operands.left, operands.right);
-        let node = (operands.other(), source.nodes()[operands.other()].source());
-        match node.1 {
-            Node::Literal(Literal::Integer(_) | Literal::Bool(_)) => {}
-            Node::Reference(ResolvedLexicalRefV1::Local(binding))
-                if self
-                    .direct_local_read_v1(source.owner(), source.nodes()[node.0].site(), homes)
-                    .is_some_and(|read| read.acquisition.is_none() || read.binding == *binding) => {}
-            Node::Reference(ResolvedLexicalRefV1::Local(binding)) => {
-                let nullable = self
-                    .received_call_observation(*binding, calls, path_calls)
-                    .is_some_and(|call| call.result() == LocalCallResultClassV1::Nullable);
-                if !nullable
-                    || homes
-                        .iter()
-                        .filter(|home| home.is_stable_binding(*binding))
-                        .count()
-                        != 1
-                {
-                    return None;
-                }
-            }
-            _ => return None,
-        }
-        ComparisonExecutionPlanV1::observed_null_v1(
-            binary.operator().compare_op()?,
-            [left, right],
-        )
-    }
-
     /// Record the null-equality evidence of a whole condition at this
     /// prefix. A site walked again under a different ground keeps none.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_null_comparison_evidence_v1(

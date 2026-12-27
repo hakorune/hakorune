@@ -94,9 +94,6 @@ fn has_unconditional_nested_call_in_plan_v1(
     source: &ExpressionSourcePlanV1,
 ) -> bool {
     use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
-    if !source.children_always_known_v1() {
-        return false;
-    }
     source.nodes().iter().any(|outer| {
         if !matches!(outer.source(), ExpressionNodeSourceV1::MethodCall) {
             return false;
@@ -177,29 +174,12 @@ fn selects(
     if source.contains_copy_v1() {
         return true;
     }
-    let divisor_proven = |binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1| {
-        super::ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(
-            source,
-            binary,
-            locals.current_scalar_read_v1(binary.rhs(), local_calls).as_ref(),
-        )
-        .is_some()
-    };
-    // An arithmetic node follows the original integer operator law; a node
-    // the law makes need a divisor is selected only with its positive proof.
-    fn supported(
-        source: &ExpressionSourcePlanV1,
-        index: usize,
-        divisor_proven: &dyn Fn(&crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1) -> bool,
-    ) -> bool {
+    // Which operators are evaluated is the one operator table's answer; a
+    // divisor or an operand domain is the evaluator's own check.
+    fn supported(source: &ExpressionSourcePlanV1, index: usize) -> bool {
         let node = &source.nodes()[index];
         if let Some(binary) = node.binary() {
-            let operator = binary.operator();
-            let admitted = super::scalar_expression::is_logical_operator_v1(operator)
-                || super::scalar_expression::is_comparison_operator_v1(operator)
-                || super::ExpressionScalarOperationLoanV1::original_integer_operator_law_v1(operator)
-                    .is_some_and(|(_, needs_divisor)| !needs_divisor || divisor_proven(binary));
-            if !admitted {
+            if super::scalar_expression::scalar_operator_kinds_v1(binary.operator()).is_none() {
                 return false;
             }
             return [binary.lhs(), binary.rhs()].into_iter().all(|site| {
@@ -207,7 +187,7 @@ fn selects(
                     .nodes()
                     .iter()
                     .position(|node| node.site() == site)
-                    .is_some_and(|child| child != index && supported(source, child, divisor_proven))
+                    .is_some_and(|child| child != index && supported(source, child))
             });
         }
         if let Node::Shape(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess {
@@ -236,7 +216,7 @@ fn selects(
                 });
         }
         if let Some(operand) = source.not_operand_node_v1(index) {
-            return supported(source, operand, divisor_proven);
+            return supported(source, operand);
         }
         matches!(
             node.source(),
@@ -289,7 +269,6 @@ fn selects(
     }
     let Some(binary) = source.nodes().first().and_then(|node| node.binary()) else {
         // The caller already checked the original or nested-call profile.
-        // A bare local still needs the existing outside-Loop selection rule.
         if source
             .nodes()
             .first()
@@ -298,12 +277,8 @@ fn selects(
         {
             return true;
         }
-        // A held Dynamic value is truth-tested inside a Loop body as well.
-        let root = source.nodes()[0].site();
-        return (!locals.in_source_loop_v1()
-            || locals.dynamic_invocation_result_reference_v1(root).is_some()
-            || locals.loop_dynamic_reference_v1(root).is_some())
-            && source.nodes().len() == 1
+        // A bare held value is truth-tested inside a Loop body as well.
+        return source.nodes().len() == 1
             && matches!(
                 source.nodes()[0].source(),
                 Node::Reference(ResolvedLexicalRefV1::Local(_))
@@ -369,9 +344,9 @@ fn selects(
             && source.nodes().iter().any(|node| matches!(node.source(),
                 Node::Shape(BodyExpressionShapeV1::FieldAccess { .. }))));
     if crate::config::env::builder_debug_enabled() {
-        eprintln!("[condition-select] owner={:?} statement={:?} selected={selected} supported={}", input.owner(), source.root().statement(), supported(source, 0, &divisor_proven));
+        eprintln!("[condition-select] owner={:?} statement={:?} selected={selected} supported={}", input.owner(), source.root().statement(), supported(source, 0));
     }
-    selected && supported(source, 0, &divisor_proven)
+    selected && supported(source, 0)
 }
 
 pub(super) fn observe<E>(
@@ -505,17 +480,6 @@ pub(super) fn observe<E>(
     {
         if prefix_known {
             locals.record_null_comparison_evidence_v1(&source, local_calls);
-            if let Some(plan) =
-                locals.observe_raw_null_condition_v1(&source, homes, local_calls, path_calls)
-            {
-                let candidate =
-                    super::HomeExpressionPlanV1::observed_null_condition_v1(source, plan);
-                let mut pending = locals.expression_installation();
-                if !pending.approve(&candidate) {
-                    return Ok(ConditionInstallationV1::Refused);
-                }
-                pending.commit();
-            }
         }
         return Ok(ConditionInstallationV1::Unselected);
     }
@@ -585,10 +549,6 @@ pub(super) fn observe_loop<E>(
     else {
         return Ok(None);
     };
-
-    if condition.has_conditional_children_v1() {
-        return Ok(Some(frame));
-    }
 
     // A LoopCondition's call nodes are retained by its BoolCondition owner,
     // while their argument purposes live as separate checked expression

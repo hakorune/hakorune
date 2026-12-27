@@ -254,7 +254,7 @@ pub(crate) fn qualify_condition_expression_v1<E>(
     }
 
     let candidate = HomeExpressionPlanV1 {
-        condition_frame: Some(super::ConditionSourceV1::Frame(frame)),
+        condition_frame: Some(frame),
         ..HomeExpressionPlanV1::for_source(Rc::clone(&source))
     };
     ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)

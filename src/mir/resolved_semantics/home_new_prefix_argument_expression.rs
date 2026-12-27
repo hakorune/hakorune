@@ -74,9 +74,6 @@ pub(super) fn observe<E>(
     let mut computed = Vec::new();
     if prefix_known {
         for actual in actuals {
-            if !matches!(actual.value, BorrowedCallActualValueV1::MethodCall(_) | BorrowedCallActualValueV1::Expression) {
-                continue;
-            }
             let Some(BorrowedCallArgumentsV1::ArgumentExpressionSource(loan)) = port(
                 call_site, BorrowedCallActualRequestV1::ProspectiveComputedArgumentSource(input, actual),
             )? else { continue };
