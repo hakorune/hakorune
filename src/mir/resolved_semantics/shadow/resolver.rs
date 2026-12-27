@@ -57,6 +57,8 @@ pub(in crate::mir::resolved_semantics) struct ShadowResolverV0<'ast, 'schema> {
     receiver: Option<ShadowBindingOrdinalV0>,
     scope_stack: Vec<ResolverScopeFrameV0>,
     region_stack: Vec<ShadowRegionIdV0>,
+    /// Enclosing `FastMemRegion`s: an index there is a table access, not a call.
+    pub(in crate::mir::resolved_semantics) fastmem_depth: u32,
     loop_stack: Vec<ShadowRegionIdV0>,
     bindings: BTreeMap<ShadowBindingOrdinalV0, ShadowBindingRecordV0>,
     scopes: BTreeMap<ShadowScopeIdV0, ShadowScopeRecordV0>,
@@ -237,6 +239,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             function_scope,
             function_region,
             next_binding: 0,
+            fastmem_depth: 0,
             next_scope: 1,
             next_region: 1,
             receiver: None,
