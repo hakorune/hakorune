@@ -242,23 +242,16 @@ pub(super) fn observe_append<E>(
     // A fresh child Array is its own construction; it has no value to evaluate.
     let plain_value = source.owns_plain_values_v1() && source.child_literal_v1(call.site()).is_none();
     let value_evaluation = if plain_value && unavailable.is_none() {
-        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
         let evaluation = match write.value_plan(input, value_ordinal) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
-                let class = if source.append_carrier_producer_v1(&call).is_some() {
-                    Class::Dynamic
-                } else {
-                    use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
-                    match source.append_scalar_v1(&call) {
-                        Some(Scalar::Integer) => Class::I64,
-                        Some(Scalar::Bool) => Class::Bool,
-                        Some(Scalar::Float) => Class::F64,
-                        Some(Scalar::Null) => Class::Null,
-                        None => Class::String,
-                    }
-                };
+                use super::expression_plan::{ElementValueV1, ValueDemandV1};
+                let demand = ValueDemandV1::Element(match (source.append_carrier_producer_v1(&call), &index) {
+                    (Some(_), _) => ElementValueV1::Carried,
+                    (None, None) => ElementValueV1::Appended,
+                    (None, Some(_)) => ElementValueV1::Written,
+                });
                 match super::expression_plan::prepare_value_evaluation_v1(
-                    input, plan, class, true, &call, locals, homes, calls, borrow, None,
+                    input, plan, demand, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,
                 )? {
                     Ok((evaluation, fields)) if fields.is_empty() => Ok(evaluation),
@@ -393,7 +386,8 @@ fn passive_integer_evaluation<E>(
         return Ok(None);
     }
     let result = super::expression_plan::prepare_value_evaluation_v1(
-        input, plan, ExpressionValueClassV1::I64, false, call, locals, homes, calls, borrow, None,
+        input, plan, super::expression_plan::ValueDemandV1::Exact(ExpressionValueClassV1::I64),
+        call, locals, homes, calls, borrow, None,
         &std::collections::BTreeMap::new(), None, None, &mut |_| None,
     )?;
     Ok(result.ok().and_then(|(evaluation, fields)| {

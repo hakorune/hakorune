@@ -66,6 +66,7 @@ pub(crate) enum ArrayElementRefusalV1 {
     SelfAppend,
     ElementRead,
     IndexedWrite,
+    IndexKind,
 }
 
 impl ArrayElementRefusalV1 {
@@ -75,8 +76,54 @@ impl ArrayElementRefusalV1 {
             Self::SelfAppend => "self-append",
             Self::ElementRead => "element-read-unbuilt",
             Self::IndexedWrite => "indexed-write-unbuilt",
+            Self::IndexKind => "index-not-integer",
         }
     }
+}
+
+/// The one Integer requirement of an Array index, for `get`, `set`, `insert`,
+/// both bracket forms and compound assignment: an index whose statically known type (types.md,
+/// static contract checks) is not an Integer is refused. A Dynamic index keeps
+/// its run-time check.
+pub(super) fn index_refusal(
+    ledger: &OwnerSourceReadsV1<'_>,
+    body_shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
+    group: &[(NamedArrayConstructionSourceV1, BTreeSet<SourceExprSiteV1>, BTreeSet<SourceExprSiteV1>)],
+) -> Option<String> {
+    use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, SourcePathSegmentV1, SourcePathV1};
+    let holds = |receiver: &SourceExprSiteV1| group.iter().any(|(_, uses, _)| uses.contains(receiver));
+    let calls = ledger.method_calls()
+        .filter(|(_, call)| holds(call.receiver_site()) && matches!(named_array_core_method_op_v1(call),
+            Some(CoreMethodOp::ArrayGet | CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert)))
+        .filter_map(|(_, call)| call.arguments().first().map(|index| index.site().clone()));
+    // `a[i] = v` and `a[i] += v` are assignments, not calls.
+    let writes = body_shape.assignment_sources().iter()
+        .filter(|row| matches!(ledger.assignment_target(row.target_site()),
+            Some(ResolvedAssignmentTargetV1::IndexWrite { receiver }) if holds(receiver)))
+        .map(|row| SourcePathV1::from_node(row.target_site().node())
+            .child(SourcePathSegmentV1::Argument(0)).expr());
+    calls.chain(writes).any(|index| statically_not_integer(ledger, &index))
+        .then(|| format!("[freeze:contract][array-element/{}]", ArrayElementRefusalV1::IndexKind.name()))
+}
+
+fn statically_not_integer(ledger: &OwnerSourceReadsV1<'_>, site: &SourceExprSiteV1) -> bool {
+    use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+    if let Some(literal) = ledger.literal_source(site) {
+        return !matches!(literal, Literal::Integer(_) | Literal::TypedInteger { .. });
+    }
+    if ledger.negative_float_immediate(site).is_some() {
+        return true;
+    }
+    if let Some(construction) = ledger.construction_source(site) {
+        return construction.class() != "IntegerBox";
+    }
+    let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(site) else { return false };
+    ledger.initializer_relations()
+        .find(|row| row.binding() == binding)
+        .and_then(|row| row.declared_type_name())
+        .is_some_and(|name| matches!(name.trim_end_matches('?'),
+            "String" | "StringBox" | "Bool" | "BoolBox" | "Float" | "FloatBox" | "f64" | "f32"
+                | "ArrayBox" | "MapBox"))
 }
 
 /// The named refusal of a group whose uses could not be issued: a holder put
