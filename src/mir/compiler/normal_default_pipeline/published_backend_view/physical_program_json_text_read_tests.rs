@@ -56,6 +56,26 @@ fn text_field_reads_outside_the_listed_shapes_are_refused_by_name() {
     }
 }
 
+/// A `main` without `return` prints integers only, and `+` with a Text side is Text:
+/// an element written by it would print as a number.
+#[test]
+fn an_element_written_by_text_addition_is_not_printed_as_an_integer() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    for element in ["\"n\" + 5", "\"n\" + 5 + 1", "\"n\" + \"m\""] {
+        let source = format!(
+            "static box Main {{\n  main() {{\n    local q = [{element}]\n    print(q.get(0))\n  }}\n}}\n");
+        let error = hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+            MirCompiler::with_options(false)
+                .compile_normal_with_published(request(&source), |view, _| {
+                    view.issue_lifecycle_physical_abi_input().map(|_| ())
+                })
+                .map(|_| ())
+        })
+        .expect_err(element);
+        assert!(error.contains("print-expression/source-unavailable"), "{element}: {error}");
+    }
+}
+
 /// A nullable `String?` field has no connected read: the null arm is refused by name, not read as Text.
 #[test]
 fn nullable_text_field_read_is_refused_by_name() {
