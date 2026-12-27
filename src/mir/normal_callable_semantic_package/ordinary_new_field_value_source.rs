@@ -278,10 +278,8 @@ impl TextFieldValueSourceV1 {
     ) -> bool {
         use crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1 as Role;
         match plan.root() {
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { role: Role::PrintValue, .. } => true,
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { role: Role::ReturnValue, .. } =>
-                plan.nodes().first().is_some_and(|node| node.site() == read),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. } => true,
+            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { role: Role::PrintValue | Role::ReturnValue, .. }
+            | crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. } => true,
             _ => false,
         }
     }

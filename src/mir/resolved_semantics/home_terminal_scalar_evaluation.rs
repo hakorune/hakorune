@@ -1,9 +1,10 @@
-//! Scalar and owned Dynamic destinations of the shared original Return evaluation.
+//! The one evaluation of an original Return expression and the exit its kind selects.
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1;
 
-/// A selected scalar operation borrows the existing ReturnValue evaluator.
-/// Selection is original source morphology; unavailable never retries a terminal.
+/// The value is evaluated once; its class and the function's exit contract then
+/// select the Text, Dynamic or scalar exit. `None` leaves the Return to the
+/// terminals that hand on an existing value or call.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expression_v1<
     E,
 >(
@@ -36,26 +37,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. })
         )
     });
-    let binary = input
-        .core()
-        .expression_source()
-        .binary(value.site())
-        .map(|row| row.operator());
-    let copy = input
-        .core()
-        .expression_source()
-        .unary(value.site())
-        .is_some_and(|unary| unary.is_explicit_copy_v1());
-    // R16: a comparison or logic root names Bool by the expression-class table.
-    let bool_root = binary.is_some_and(
-        crate::mir::resolved_value_profile::expression_class::binary_operator_yields_bool_v1,
-    ) || input
-        .core()
-        .expression_source()
-        .unary(value.site())
-        .is_some_and(|unary| {
-            unary.operator() == crate::mir::resolved_semantics::ResolvedUnaryOperatorV1::Not
-        });
     let purpose = OwnedExprSiteV1::new(input.owner(), value.site().clone());
     let owns_inputs = matches!(actuals(
         &purpose,
@@ -79,30 +60,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
                 .is_some_and(|row| matches!(row.kind(), BindingKindV1::Parameter { .. }))
                 && homes.iter().any(|home| home.is_stable_binding(binding))
         });
-    let integer_source = input.body_shape().and_then(|shape| {
-        let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
-        let source = crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
-            &ledger, shape, statement.site()).ok()??;
-        use crate::mir::resolved_value_profile::{
-            expression_class::ExpressionValueClassV1 as Class,
-            expression_projection::{project_expression_class_v1, ExpressionLeafClassV1 as Leaf},
-        };
-        project_expression_class_v1(&source, |index| {
-            let node = &source.nodes()[index];
-            match locals.current_scalar_read_v1(node.site(), calls) {
-                Some(read) if read.kind() == crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer =>
-                    Leaf::Value(Class::I64),
-                _ => Leaf::Unresolved,
-            }
-        })
-    }) == Some(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64);
-    let previous_scalar_candidate = stored_field
-        || owned_parameter_receiver
-        || integer_source
-        || binary.is_some()
-        || copy
-        || bool_root
-        || owns_inputs;
+    // A call that takes a Home of this frame is evaluated here, whoever else
+    // could name its result.
+    let moves_inputs = owned_parameter_receiver || owns_inputs;
+    let root_is_call = input.core().method_call_source_v1(value.site()).is_some();
     let unannotated = input.has_unannotated_result_v1();
     let borrowed_return = unannotated
         .then(|| {
@@ -111,31 +72,16 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             )
         })
         .flatten();
-    if planned.is_none() && !previous_scalar_candidate && borrowed_return.is_none()
-        && input
-            .core()
-            .method_call_source_v1(value.site())
-            .is_none()
-    {
-        return Ok(None);
-    }
     let refused = || {
         Some(Err(
             super::super::HomePrefixUnavailableV1::ReturnValueNotCovered(statement.site().clone()),
         ))
     };
-    let preselection_unavailable = || {
-        if planned.is_some() || previous_scalar_candidate {
-            refused()
-        } else {
-            None
-        }
-    };
     let Some(shape) = input.body_shape() else {
-        return Ok(preselection_unavailable());
+        return Ok(planned.and_then(|_| refused()));
     };
     let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
-        return Ok(preselection_unavailable());
+        return Ok(planned.and_then(|_| refused()));
     };
     let Ok(Some(source)) =
         crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
@@ -144,7 +90,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             statement.site(),
         )
     else {
-        return Ok(preselection_unavailable());
+        return Ok(planned.and_then(|_| refused()));
     };
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
     let borrowed_materialization = if let Some((binding, root)) = borrowed_return {
@@ -171,7 +117,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     );
     let checked_i64 = declares_i64 && dynamic_source;
     let mut root_argument_evaluation = false;
-    if !previous_scalar_candidate {
+    if !moves_inputs {
         if let Some(call) = input.core().method_call_source_v1(value.site()) {
             use crate::mir::resolved_semantics::home_new_prefix::{
                 BorrowedCallActualRequestV1, BorrowedCallArgumentsV1,
@@ -204,7 +150,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     }
     let aggregate = locals.local_aggregate_read_source_v1(&source, &purpose, homes)
         .and_then(|core| core.scalar_read_result_class_v1().map(|class| (core, class)));
-    let root_call_class = if previous_scalar_candidate || aggregate.is_some() {
+    let root_call_class = if !root_is_call || moves_inputs || aggregate.is_some() {
         None
     } else {
         match actuals(
@@ -225,8 +171,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             _ => None,
         }
     };
-    let root_core = if aggregate.is_some() || materializes_dynamic || checked_i64
-        || previous_scalar_candidate || root_call_class.is_some() {
+    let root_core = if !root_is_call || moves_inputs || aggregate.is_some() || materializes_dynamic
+        || checked_i64 || root_call_class.is_some() {
         aggregate
     } else {
         use crate::mir::resolved_semantics::home_new_prefix::{
@@ -240,13 +186,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             },
         )? {
             Some(BorrowedCallArgumentsV1::ExpressionCoreSource(core)) => {
-                let Some(class) = core.scalar_read_result_class_v1() else {
-                    return Ok(None);
-                };
-                Some((core, class))
+                core.scalar_read_result_class_v1().map(|class| (core, class))
             }
-            None if planned.is_some() || root_argument_evaluation || (unannotated && dynamic_source) => None,
-            _ => return Ok(None),
+            _ => None,
         }
     };
     let core_result_class = root_core.as_ref().map(|(_, class)| *class);
@@ -258,14 +200,33 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let dynamic_return = materializes_dynamic
         || checked_i64
         || returns_owned_carrier
-        || (unannotated && dynamic_source && !previous_scalar_candidate
+        || (unannotated && dynamic_source && root_is_call && !moves_inputs
             && root_call_class.is_none() && core_result_class.is_none());
     let root_core = root_core.map(|(core, _)| core);
-    let field_seeds = if root_core.is_some() {
-        super::super::super::field_read::text_field_seeds_v1(input, &source, locals, fields)
-    } else {
-        Default::default()
-    };
+    let mut field_seeds =
+        super::super::super::field_read::text_field_seeds_v1(input, &source, locals, fields);
+    // The field a Return names itself: an element of a stored Map is read
+    // through its checked get, and only this object's own field is its text.
+    let mut root = 0;
+    while let Some(tail) = source.transparent_tail_node_v1(root) {
+        root = tail;
+    }
+    let mut foreign_root_field = false;
+    if matches!(source.nodes()[root].source(), crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Shape(
+        crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. })) {
+        if let Some(request) = super::super::super::field_read::expression_field_read_request(
+            input, &source, source.nodes()[root].site(), locals)
+        {
+            if matches!(request.received, Some(crate::mir::resolved_semantics::home_new_prefix::ReceivedFieldReadRequestV1::StoredMapGet { .. })) {
+                if let Some(seed) = super::super::super::field_read::probed_text_field_seed_v1(&source, &request, fields)? {
+                    field_seeds.insert(root, seed);
+                }
+            } else {
+                foreign_root_field = input.core().binding(request.receiver).is_none_or(|binding|
+                    binding.kind() != crate::mir::resolved_semantics::BindingKindV1::Receiver);
+            }
+        }
+    }
     // The complete Return evaluation borrows its Call and field leaves from
     // their existing source issuers and retains their ordered cleanup proof.
     let planned_class = planned.and_then(|value| match value {
@@ -275,17 +236,15 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         ReturnValue::Borrowed | ReturnValue::TextLiteral => Some(Class::Dynamic),
         ReturnValue::Unknown => None,
     });
+    let carried = match planned_class {
+        Some(class) => class == Class::Dynamic,
+        None => dynamic_return || core_result_class == Some(Class::Dynamic)
+            || root_call_class == Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::OwnedDynamic),
+    };
     let prepared = prepare_value_evaluation_v1(
         input,
         std::rc::Rc::clone(&source),
-        crate::mir::resolved_semantics::home_new_prefix::expression_plan::ValueDemandV1::Exact(
-        planned_class.or_else(|| dynamic_return.then_some(Class::Dynamic)).or(core_result_class)
-            .or(root_call_class.map(|class| if class == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::OwnedDynamic { Class::Dynamic } else { Class::I64 }))
-            .unwrap_or(if bool_root {
-                crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool
-            } else {
-                crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64
-            })),
+        crate::mir::resolved_semantics::home_new_prefix::expression_plan::ValueDemandV1::Return { carried },
         &purpose,
         locals,
         homes,
@@ -304,28 +263,49 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let (mut evaluation, requests) = match prepared {
         Ok(prepared) => prepared,
         Err(reason) => {
-            // Add may return Text, and a comparison may compare Text. This is a passive
-            // source classification, before field installation or terminal issuance;
-            // its existing owner decides.
             if crate::config::env::builder_debug_enabled() {
                 eprintln!(
                     "[scalar-return] owner={:?} declined: {reason}",
                     input.owner()
                 );
             }
+            // An all-Integer expression has no other terminal to go to.
+            use crate::mir::resolved_value_profile::{
+                expression_class::ExpressionValueClassV1 as Operand,
+                expression_projection::{project_expression_class_v1, ExpressionLeafClassV1 as Leaf},
+            };
+            let integer_source = project_expression_class_v1(&source, |index| {
+                match locals.current_scalar_read_v1(source.nodes()[index].site(), calls) {
+                    Some(read) if read.kind() == crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer =>
+                        Leaf::Value(Operand::I64),
+                    _ => Leaf::Unresolved,
+                }
+            }) == Some(Operand::I64);
             return Ok(if planned.is_some() || integer_source { refused() } else { None });
         }
     };
-    if let Some(scalar) = materialize_scalar {
-        use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
-        if Some(evaluation.root_class()) != planned_class.map(Leaf::Value) {
+    use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
+    if planned_class.is_some_and(|class| evaluation.root_class() != Leaf::Value(class)) {
+        return Ok(refused());
+    }
+    let text = planned.is_none() && !dynamic_return && evaluation.root_class() == Leaf::Value(Class::String);
+    if text {
+        if declares_i64 {
             return Ok(refused());
         }
+        // A Text the locals already hold leaves with the caller as it is.
+        if foreign_root_field || locals.text_reference(value.site()).is_some()
+            || !source.children_always_known_v1()
+        {
+            return Ok(None);
+        }
+    }
+    if let Some(scalar) = materialize_scalar {
         std::rc::Rc::make_mut(&mut evaluation).scalar_carrier_return = Some(scalar);
     }
     // Qualified scalar Core operands keep their acquisition and Fault duties
     // in the shared evaluation; other terminal owners retain their boundary.
-    if planned.is_none() && !dynamic_return && !previous_scalar_candidate
+    if !text && root_is_call && !moves_inputs && planned.is_none() && !dynamic_return
         && !root_argument_evaluation
         && core_result_class.is_none()
         && root_call_class.is_none()
@@ -335,7 +315,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     }
     // A value already available at this point needs no new evaluation.
     // Every computation uses the shared expression writer.
-    if planned.is_none() && !materializes_dynamic
+    if !text && planned.is_none() && !materializes_dynamic
         && evaluation.operations().is_empty()
         && evaluation.calls().is_empty()
         && evaluation.cores().is_empty()
@@ -348,7 +328,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         return Ok(None);
     }
 
-    if stored_field {
+    if !text && stored_field {
         // Only an integer field belongs to this scalar lane; Text and others keep theirs.
         let probed = fields.local_field_read(
             &requests,
@@ -405,6 +385,14 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             ))
         };
         return Ok(Some(relation));
+    }
+    if text {
+        return Ok(Some(Ok(TerminalRelationV1::Value(TerminalValueReturnV1::issue(
+            input.owner(),
+            statement.site().clone(),
+            value.site().clone(),
+            TerminalReturnedSourceV1::TextExpression(evaluation),
+        )))));
     }
     Ok(Some(
         TerminalScalarReturnV1::issue(
