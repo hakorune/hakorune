@@ -56,6 +56,24 @@ fn text_field_reads_outside_the_listed_shapes_are_refused_by_name() {
     }
 }
 
+/// A method's Return is read like a Local initializer. A forwarded formal keeps
+/// its carrier even when every caller passes Text, and mixed classes stay refused.
+#[test]
+fn a_method_returns_the_value_of_any_expression() {
+    for (members, body) in [
+        ("  get() { return \"n\" + me.n }", "local r = t.get()  print(r)  return 0"),
+        ("  get(a) { return a + \"!\" }", "local r = t.get(\"k\")  print(r)  return 0"),
+        ("  get(a) { return a }", "print(t.get(\"z\"))  return 0"),
+    ] {
+        compile("String", members, body)
+            .unwrap_or_else(|error| panic!("{members} / {body}: {error}"));
+    }
+    let members = "  get(a: i64) { if a > 0 { return 1 }  return \"a\" }";
+    let error = compile("String", members, "local r = t.get(1)  print(r)  return 0")
+        .expect_err("mixed Return classes");
+    assert!(error.contains("artifact-source-unavailable"), "{error}");
+}
+
 /// A `main` without `return` prints integers only, and `+` with a Text side is Text:
 /// an element written by it would print as a number.
 #[test]

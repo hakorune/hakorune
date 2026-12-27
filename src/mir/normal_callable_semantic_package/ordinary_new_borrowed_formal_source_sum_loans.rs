@@ -32,6 +32,15 @@ impl PreparedBorrowedFormalIngressV1 {
     ) -> Option<Rc<SourceValueSumV1>> {
         lend_original_declared_field_sum(&self.original_formal_seeds, &self.source_incoming, class, name)
     }
+    /// The class the source SUM proves for a box method's value Returns.
+    pub(in crate::mir::normal_callable_semantic_package) fn method_return_sum_v1(&self, owner: FunctionOwnerIdV1)
+        -> Option<&SourceValueSumV1> {
+        lend_original_return_sums(&self.original_formal_seeds, &self.source_incoming)?.method_return_v1(owner)
+    }
+    pub(in crate::mir::normal_callable_semantic_package) fn owned_return_sum_v1(&self, owner: FunctionOwnerIdV1)
+        -> Option<&SourceValueSumV1> {
+        lend_original_return_sums(&self.original_formal_seeds, &self.source_incoming)?.owned_return_v1(owner)
+    }
     /// Select an original computed argument purpose, never a legacy literal
     /// caller or an executable entry. The whole source SUM stays independent.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn original_signed_expression_argument_request_v1(
@@ -492,24 +501,15 @@ impl OriginalBorrowedFormalSourceV1 {
         let (original, sum) = self.seeds.source_sums.as_ref()?.fields.get(&source.field())?;
         Rc::ptr_eq(original, source).then(|| Rc::clone(sum))
     }
-    /// Retained source facts before ingress; these grant no result execution.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn lend_original_read_sum_v1(
-        &self,
-        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
-        site: &SourceExprSiteV1, binding: BindingRefV1,
-    ) -> Option<Rc<SourceValueSumV1>> {
-        flow.origin(flow.read(site, binding)?)?;
-        lend_original_point_sum(&self.seeds, &self.inventory, flow, site, binding)
-    }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call)
     fn receiver_sums_v1(&self) -> Option<OriginalReceiverSumsV1<'_>> {
         self.seeds.corroborate_original_v1(&self.inventory).then_some(())?;
         self.seeds.source_sums.as_ref().map(OriginalReceiverSumsV1)
     }
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn source_declared_field_sum_v1(
-        &self, class: &str, name: &str,
-    ) -> Option<Rc<SourceValueSumV1>> {
-        lend_original_declared_field_sum(&self.seeds, &self.inventory, class, name)
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn owned_return_sum_v1(
+        &self, owner: FunctionOwnerIdV1,
+    ) -> Option<&SourceValueSumV1> {
+        lend_original_return_sums(&self.seeds, &self.inventory)?.owned_return_v1(owner)
     }
     /// Source agreement plus the original stable use, not entry agreement alone.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn integer_origin_at_v1(
@@ -574,6 +574,14 @@ impl OriginalBorrowedFormalSourceV1 {
 
 /// One source-only lender for original field bases and current scalar reads.
 /// The original flow/read and incoming census stay bound to the SAME solver.
+fn lend_original_return_sums<'a>(
+    product: &'a OriginalFormalSeedProductV1,
+    inventory: &BorrowedIncomingInventoryV1,
+) -> Option<&'a OriginalSourceSumsV1> {
+    product.corroborate_original_v1(inventory).then_some(())?;
+    product.source_sums.as_ref()
+}
+
 fn lend_original_declared_field_sum(
     product: &OriginalFormalSeedProductV1,
     inventory: &BorrowedIncomingInventoryV1,

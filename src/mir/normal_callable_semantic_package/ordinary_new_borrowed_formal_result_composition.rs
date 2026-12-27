@@ -605,6 +605,19 @@ pub(super) fn ground_source_results(
         {
             *proof = Err(freeze("borrowed-result/source-not-i64"));
         }
+        // An open source SUM has no answer to compare with; object and null
+        // results stay with the result-class witness.
+        if let (Ok(row), Some(&body), Some(sum)) = (&*proof, grounded.get(owner), source.method_return_sum_v1(*owner)) {
+            let agrees = match body {
+                BorrowedResultClassV1::I64 => sum.signed_only(),
+                BorrowedResultClassV1::Bool => sum.bool_only(),
+                BorrowedResultClassV1::Nullable | BorrowedResultClassV1::UnresolvedScalar => true,
+            };
+            if !agrees {
+                *proof = Err(format!("{}: returns={:?} body={body:?} source={:?}",
+                    freeze("borrowed-result/kind-mismatch"), row.returns, sum.alternatives()));
+            }
+        }
         if let Ok(row) = proof {
             let field_user = row
                 .expressions
