@@ -116,6 +116,11 @@ impl CheckedExpressionEvaluationV1 {
         if self.owned_results.contains(&index) {
             return true;
         }
+        // Testing the truth of a tagged value asks the runtime.
+        if self.truth_node_v1(index) && self.class(index) == Some(ExpressionLeafClassV1::Value(
+            crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic)) {
+            return true;
+        }
         if let Some(loan) = self.operations.iter().find(|loan| loan.node() == index) {
             return loan.scalar_copy_v1().is_none()
                 && loan.integer_operator_v1().is_none()

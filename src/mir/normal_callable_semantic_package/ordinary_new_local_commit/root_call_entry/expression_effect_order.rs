@@ -118,6 +118,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         *value,
                         self.original,
                     )?);
+                } else if let Some(operand) = source.not_operand_node_v1(index) {
+                    ordered.extend(self.not_bindings_v1(operand, *value)?);
                 } else {
                     ordered.push(
                         self.require_unique(|row| row.dst_value() == Some(*value))?
@@ -209,6 +211,23 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             ordered.extend(pair);
         }
         Ok(ordered)
+    }
+
+    /// The rows of one `not`: its operand's truth test, when the operand is
+    /// not already a Bool, then the negation itself.
+    pub(super) fn not_bindings_v1(&self, operand: usize, result: ValueId) -> Result<Vec<Binding>, String> {
+        let row = self.require_unique(|row| matches!(row, MirInstruction::UnaryOp {
+            dst, op: crate::mir::UnaryOp::Not, .. } if *dst == result))?;
+        let MirInstruction::UnaryOp { operand: truth, .. } = row.1 else { unreachable!() };
+        let mut rows = if self.frame.truth_node_v1(operand) {
+            scalar_condition_bindings_v1(self.frame, operand, self.values, None, truth, self.original)?
+        } else if self.values[operand].as_ref().and_then(|value| value.value()) == Some(truth) {
+            Vec::new()
+        } else {
+            return Err(freeze("expression/not-operand"));
+        };
+        rows.push(row.clone());
+        Ok(rows)
     }
 
     /// One source-owned scope checker. The source query chooses an original
