@@ -146,7 +146,7 @@ fn script_root_completion_holds_each_array_until_the_body_end() {
             .child(SourcePathSegmentV1::Initializer(0))
             .expr();
         let arrays: Vec<_> = flow.named_arrays().iter().map(|observation| match observation {
-            crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer { source, prefix } => {
+            crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer { source, prefix, .. } => {
                 assert!(prefix.as_ref().is_ok_and(|prefix| prefix.prior_homes().is_empty()), "{text}");
                 (source.construction().site().clone(), source.binding())
             }

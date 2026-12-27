@@ -545,6 +545,7 @@ pub(super) fn observe<'a, E>(
             locals,
             homes,
             unavailable,
+            local_calls,
             borrowed_actuals,
         )? {
             // Source obligation retained; no producer execution is inferred.

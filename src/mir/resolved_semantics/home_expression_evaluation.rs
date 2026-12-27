@@ -182,6 +182,21 @@ impl CheckedExpressionEvaluationV1 {
     }
 
     /// The root literal is emitted as a recorded constant of its own.
+    /// The one string constant this value is: a String literal, or a read whose
+    /// only reaching definition is one. Lowering and its check both read this.
+    pub(crate) fn constant_text_v1(&self) -> Option<&str> {
+        use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
+        use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
+        match self.source().nodes().first()?.source() {
+            Node::Literal(Literal::String(text)) => Some(text),
+            Node::Reference(_) => match self.references().get(&0)? {
+                crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::StaticText(read) => Some(read.utf8()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     pub(crate) fn records_root_literal_v1(&self) -> bool {
         self.literal_carrier || self.text_constant
     }

@@ -96,7 +96,6 @@ pub(crate) struct NamedArrayAppendSourceV1 {
     null_candidate: bool,
     text_copy: bool,
     /// An Array literal's Text element, written as that static text.
-    pub(super) static_text: Option<Box<str>>,
     has_text_marker: bool,
     carrier_producer: Option<SourceExprSiteV1>,
     /// A plain scalar element, of the kind the argument's own proof shows.
@@ -118,7 +117,7 @@ impl NamedArrayAppendSourceV1 {
     ) -> Self {
         Self {
             call, receiver, candidate, kind, producer, index: None, null_candidate: false,
-            text_copy: false, static_text: None, has_text_marker: false, carrier_producer: None,
+            text_copy: false, has_text_marker: false, carrier_producer: None,
             scalar: None, map_binding: None, child: None,
         }
     }
@@ -473,21 +472,19 @@ impl NamedArrayAppendOnlySourceV1 {
                 // A Local that holds a String constant lends that constant: the
                 // element is the text of the definition its value came from.
                 let definition = value.as_ref().filter(|proof| proof.is_text()).map(|proof| &proof.producer);
-                let static_text: Option<Box<str>> = match ledger.literal_source(definition.unwrap_or(element)) {
-                    Some(super::ResolvedLiteralSourceV1::String(text)) => Some(text.as_ref().into()),
-                    _ => None,
-                };
+                // Which text it is, the element's evaluation says.
+                let text = matches!(ledger.literal_source(definition.unwrap_or(element)),
+                    Some(super::ResolvedLiteralSourceV1::String(_)));
                 let scalar = ElementProofV1::of(value.as_ref())
                     .and_then(|element| element.scalar)
-                    .filter(|_| static_text.is_none());
-                if static_text.is_none() && scalar.is_none() {
+                    .filter(|_| !text);
+                if !text && scalar.is_none() {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), element.clone()),
                     });
                 }
                 appends.push(NamedArrayAppendSourceV1 {
-                    text_copy: static_text.is_some(),
-                    static_text,
+                    text_copy: text,
                     scalar,
                     ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
                         crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal)
