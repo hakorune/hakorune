@@ -105,7 +105,12 @@ pub(super) fn observe<E>(
         return declined(statement.site(), 5);
     };
     let copy_requested = source.contains_copy_v1();
-    let unary_root = matches!(source.nodes()[0].source(), ExpressionNodeSourceV1::Unary(_));
+    // A `not` over literals and locals is this frame's own value. A member
+    // read or a Call under it keeps the road it had on its own.
+    let unary_root = source.not_operand_node_v1(0).is_some()
+        && source.nodes().iter().all(|node| matches!(node.source(),
+            ExpressionNodeSourceV1::Unary(_) | ExpressionNodeSourceV1::Binary(_)
+                | ExpressionNodeSourceV1::Literal(_) | ExpressionNodeSourceV1::Reference(_)));
     let root_reference = matches!(
         source.nodes()[0].source(),
         ExpressionNodeSourceV1::Reference(_)
