@@ -30,21 +30,6 @@ pub(crate) struct ComparisonExecutionPlanV1 {
     kind: ComparisonExecutionKindV1,
 }
 impl ComparisonExecutionPlanV1 {
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn observed_null_v1(
-        operator: crate::mir::CompareOp,
-        operands: [usize; 2],
-    ) -> Option<Self> {
-        matches!(
-            operator,
-            crate::mir::CompareOp::Eq | crate::mir::CompareOp::Ne
-        )
-        .then_some(Self {
-            operator,
-            operands: Some(operands),
-            kind: ComparisonExecutionKindV1::Null,
-        })
-    }
-
     pub(crate) fn operator(self) -> crate::mir::CompareOp {
         self.operator
     }
