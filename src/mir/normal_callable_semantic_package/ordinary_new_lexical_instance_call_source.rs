@@ -558,6 +558,10 @@ pub(super) fn prepare_lexical_source_targets_v1(
                     None
                 };
                 for (site, call) in input.core().method_calls() {
+                    // A read `a[i]` is never a call of a user method.
+                    if call.is_index_read_v1() {
+                        continue;
+                    }
                     // A checked Dynamic result already owns this site.
                     // Incoming classes can still prove a loan, not a target.
                     if checked_returns.as_ref().is_some_and(|sites| sites.contains(site))
