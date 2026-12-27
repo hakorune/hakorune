@@ -71,7 +71,7 @@ impl ArrayElementSourceLoanV1 {
         let mut appends = Vec::new();
         for observation in flow.named_arrays() {
             match observation {
-                NamedArrayHomeObservationV1::Initializer { source, prefix }
+                NamedArrayHomeObservationV1::Initializer { source, prefix, .. }
                     if source.binding() == binding =>
                 {
                     if source != &loan || initializer.is_some() {
@@ -256,7 +256,7 @@ impl ArrayHolderLifecycleRecipeV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn initializer_prefix_v1(&self) -> Result<&CallerNewHomePrefixV1, String> {
         let flow = self.completion.cleanup().root_flow().ok_or_else(|| freeze("array-lifecycle/root-flow-missing"))?;
         let mut matches = flow.named_arrays().iter().filter_map(|row| match row {
-            NamedArrayHomeObservationV1::Initializer { source, prefix } if source.binding() == self.holder() => Some((source, prefix)),
+            NamedArrayHomeObservationV1::Initializer { source, prefix, .. } if source.binding() == self.holder() => Some((source, prefix)),
             _ => None,
         });
         let (source, prefix) = matches.next().ok_or_else(|| freeze("array-lifecycle/initializer-missing"))?;

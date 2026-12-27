@@ -47,6 +47,11 @@ pub(crate) enum ExpressionPlanRootV1 {
         assignment: ResolvedAssignmentSourceV1,
         subscript: SourceExprSiteV1,
     },
+    /// One element of an Array literal, evaluated before it is appended.
+    ArrayElement {
+        statement: SourceStmtSiteV1,
+        element: SourceExprSiteV1,
+    },
     IfCondition {
         statement: SourceStmtSiteV1,
         condition: SourceExprSiteV1,
@@ -90,6 +95,7 @@ impl ExpressionPlanRootV1 {
             Self::LocalInitializer { initializer, .. } => initializer.initializer_site(),
             Self::Assignment { assignment } => Some(assignment.value_site()),
             Self::IndexSubscript { subscript, .. } => Some(subscript),
+            Self::ArrayElement { element, .. } => Some(element),
             Self::IfCondition { condition, .. } | Self::LoopCondition { condition, .. } => Some(condition),
             Self::Statement { value, .. } => Some(value),
         }
@@ -97,7 +103,7 @@ impl ExpressionPlanRootV1 {
     pub(crate) fn statement(&self) -> &SourceStmtSiteV1 {
         match self {
             Self::CallArgument { statement, .. } | Self::NewArgument { statement, .. } | Self::LocalInitializer { statement, .. } | Self::Statement { statement, .. }
-            | Self::IfCondition { statement, .. } | Self::LoopCondition { statement, .. } => {
+            | Self::IfCondition { statement, .. } | Self::LoopCondition { statement, .. } | Self::ArrayElement { statement, .. } => {
                 statement
             }
             Self::Assignment { assignment } | Self::IndexSubscript { assignment, .. } => assignment.statement_site(),
@@ -107,7 +113,7 @@ impl ExpressionPlanRootV1 {
         match self {
             Self::LocalInitializer { initializer, .. } => Some(initializer),
             Self::CallArgument { .. } | Self::NewArgument { .. } | Self::Statement { .. } | Self::Assignment { .. }
-            | Self::IndexSubscript { .. } | Self::IfCondition { .. } | Self::LoopCondition { .. } => None,
+            | Self::IndexSubscript { .. } | Self::IfCondition { .. } | Self::LoopCondition { .. } | Self::ArrayElement { .. } => None,
         }
     }
 }
@@ -489,6 +495,24 @@ pub(crate) fn index_write_subscript_expression_source_plan_v1(
         ExpressionPlanRootV1::IndexSubscript { assignment: assignment.clone(), subscript: subscript.clone() },
         &subscript,
     )
+}
+
+/// One element of the Array literal at `literal`, in source order.
+pub(crate) fn array_element_expression_source_plan_v1(
+    ledger: &CallableSemanticSourceLedgerView<'_>,
+    shape: &VerifiedResolvedBodyShapeInventoryV1,
+    literal: &SourceExprSiteV1,
+    element: &SourceExprSiteV1,
+) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
+    use ExpressionChildIssueV1 as Issue;
+    if shape.owner() != ledger.owner() {
+        return Err(Issue::ForeignOwner);
+    }
+    let statement = ledger.source_site_inventory().containing_statement(element)
+        .filter(|_| ledger.array_literal_source(literal).is_some_and(|elements| elements.contains(element)))
+        .ok_or(Issue::ChildIdentity)?
+        .clone();
+    build_plan(ledger, Some(shape), ExpressionPlanRootV1::ArrayElement { statement, element: element.clone() }, element)
 }
 
 pub(crate) fn statement_expression_source_plan_v1(

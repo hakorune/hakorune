@@ -6,7 +6,7 @@ use crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstruction
 pub(in crate::mir::builder) fn emit_construction(
     builder: &mut MirBuilder,
     owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    frame_port: &mut impl RootExitFramePortV1,
+    state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: PreparedOwnedArrayConstructionV1,
 ) -> Result<ValueId, String> {
@@ -18,9 +18,10 @@ pub(in crate::mir::builder) fn emit_construction(
     let allocation = source.allocation_operation_v1();
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
     let descriptor = source.uses_owned_slots_v1().then(|| source.descriptor());
+    let elements = source.literal_elements_v1().to_vec();
     ledger.begin_owned_array_construction(source)?;
-    let frame = frame_port.materialize(builder)?;
-    let mut bindings = vec![fault_frame_binding_with_port(builder, frame_port, frame)?];
+    let frame = state.materialize(builder)?;
+    let mut bindings = vec![fault_frame_binding_with_port(builder, state, frame)?];
     let allocation_fault = fault_landing_for(
         builder,
         frame,
@@ -83,44 +84,17 @@ pub(in crate::mir::builder) fn emit_construction(
         .value_types
         .insert(array, MirType::Box("ArrayBox".into()));
     ledger.record_owned_array_construction(&site, array, bindings)?;
+    // Each element is evaluated, then written once as a checked LiteralAppend.
+    // Its Fault edge ends the unfinished Array, then unwinds the prior Homes.
+    for evaluation in &elements {
+        let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, None, None,
+            &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-literal/value-source")))?;
+        element.body.homes = release_first(array, &ledger.owned_array_construction_unwind(&site)?);
+        element.finish_array_append(builder, array, false, evaluation,
+            (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
+        ledger.record_owned_array_construction(&site, array, element.body.bindings)?;
+    }
     Ok(array)
-}
-
-/// One element of an Array literal acquisition: the already lowered child is
-/// written once as a checked LiteralAppend. Its Fault edge ends the
-/// incomplete Array, then unwinds the construction's prior Homes; the Array is
-/// not yet a local.
-pub(in crate::mir::builder) fn emit_literal_append(
-    builder: &mut MirBuilder,
-    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    frame_port: &mut impl RootExitFramePortV1,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-    array: ValueId,
-    value: crate::mir::instruction::ArrayElementWriteValueV1,
-) -> Result<(), String> {
-    if owner != site.owner() {
-        return Err(freeze("owned-array-owner-drift"));
-    }
-    if let crate::mir::instruction::ArrayElementWriteValueV1::Scalar(value) = &value {
-      if builder.function_state.type_ctx.value_types.get(value) != Some(&MirType::Integer) {
-        return Err(freeze("array-literal/value-source"));
-      }
-    }
-    let unwind = release_first(array, &ledger.owned_array_construction_unwind(site)?);
-    let frame = frame_port.materialize(builder)?;
-    let mut bindings = Vec::new();
-    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
-    let operation = InvokeOperation::ArrayElementWrite {
-        site_id: builder.next_array_write_site_id(),
-        kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
-        producer: crate::mir::ArrayWriteProducerKind::Literal,
-        receiver: array,
-        index: None,
-        value,
-    };
-    super::invoke_operation::emit(builder, frame, operation, fault, &mut bindings)?;
-    ledger.record_owned_array_construction(site, array, bindings)
 }
 
 /// The child literals of an Array literal acquisition: each is built as a fresh

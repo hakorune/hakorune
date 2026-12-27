@@ -516,52 +516,8 @@ impl super::MirBuilder {
                     port.emit_owned_array_literal_children(self, &site, array, &children)?;
                     return Ok(array);
                 }
-                // A Text element is the holder row's static text; only the I64
-                // elements are lowered as children.
-                let texts: Vec<Option<String>> = (0..element_count)
-                    .map(|index| prepared.literal_static_text_v1(index).map(str::to_owned))
-                    .collect();
-                let scalars: Vec<_> = (0..element_count).map(|index| prepared.literal_scalar_v1(index)).collect();
-                // A Text element naming a Local is still read once; only a
-                // String literal has nothing to read.
-                let reads: Vec<bool> = elements.iter().zip(&texts)
-                    .map(|(element, text)| text.is_none() || !matches!(element, ASTNode::Literal { .. }))
-                    .collect();
-                let sources = sources.into_iter().zip(&reads)
-                    .filter_map(|(source, read)| read.then_some(source))
-                    .collect();
-                let site = prepared.site();
-                let array = port.emit_owned_array_construction(self, prepared)?;
-                let mut scoped =
-                    super::raw_structured_child_scope::RawStructuredChildScopePortV1::new(
-                        port,
-                        sources,
-                        Vec::new(),
-                    );
-                for (((element, text), scalar), read) in elements.into_iter().zip(texts).zip(scalars).zip(reads) {
-                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
-                    use crate::mir::resolved_semantics::CallableScalarKindV1 as Scalar;
-                    let value = match text {
-                        Some(utf8) => {
-                            if read {
-                                drive_legacy_expression_v1(self, &mut scoped, element)?;
-                            }
-                            Value::Text(StringInvokeOperand::StaticText { utf8 })
-                        }
-                        None => {
-                            let lowered = drive_legacy_expression_v1(self, &mut scoped, element)?;
-                            match scalar {
-                                Some(Scalar::Bool) => Value::Bool(lowered),
-                                Some(Scalar::Null) => Value::Null(lowered),
-                                Some(Scalar::Float) => Value::F64(lowered),
-                                _ => Value::Scalar(lowered),
-                            }
-                        }
-                    };
-                    scoped.child_mut().emit_owned_array_literal_append(self, &site, array, value)?;
-                }
-                scoped.complete_exact_demands_v1()?;
-                Ok(array)
+                // The construction evaluates and appends its own elements.
+                port.emit_owned_array_construction(self, prepared)
             }
             node @ ASTNode::MapLiteral { .. } => {
                 let entry_count = match &node {

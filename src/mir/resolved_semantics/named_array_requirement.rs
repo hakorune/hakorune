@@ -343,21 +343,17 @@ impl NamedArrayHolderSourceLoanV1 {
             .filter(|elements| !elements.is_empty())
     }
 
+    /// An Array literal's elements which are values rather than child literals.
+    pub(crate) fn literal_value_elements_v1(&self) -> &[SourceExprSiteV1] {
+        match self.literal_child_elements_v1() {
+            Some(_) => &[],
+            None => self.construction.literal_elements().unwrap_or_default(),
+        }
+    }
+
     /// The Array literal's element count when this holder's acquisition is a literal.
     pub(crate) fn literal_element_count_v1(&self) -> Option<usize> {
         self.construction.literal_elements().map(<[_]>::len)
-    }
-
-    /// The static text of a literal's element `index`; `None` for an I64 element.
-    pub(crate) fn literal_static_text_v1(&self, index: usize) -> Option<&str> {
-        let element = self.construction.literal_elements()?.get(index)?;
-        self.append_only.as_ref()?.write_row_v1(element)?.static_text.as_deref()
-    }
-
-    /// The scalar kind of an Array literal's element.
-    pub(crate) fn literal_scalar_v1(&self, index: usize) -> Option<super::CallableScalarKindV1> {
-        let element = self.construction.literal_elements()?.get(index)?;
-        self.append_only.as_ref()?.append_scalar_v1(element)
     }
 
     pub(super) fn with_share_v1(&self, binding: BindingRefV1, site: OwnedExprSiteV1) -> Option<Self> {

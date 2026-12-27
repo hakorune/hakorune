@@ -16,6 +16,9 @@ pub(crate) enum NamedArrayHomeObservationV1 {
     Initializer {
         source: NamedArrayHolderSourceLoanV1,
         prefix: Result<CallerNewHomePrefixV1, HomePrefixUnavailableV1>,
+        /// A literal's element values, evaluated in source order before the
+        /// holder is bound. Child Array literals are built from their trees.
+        elements: Box<[std::rc::Rc<super::CheckedExpressionEvaluationV1>]>,
     },
     Append {
         source: NamedArrayHolderSourceLoanV1,
@@ -48,6 +51,7 @@ pub(super) fn observe_initializer<E>(
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
+    calls: &[LocalCallObservationV1],
     borrow: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -82,6 +86,21 @@ pub(super) fn observe_initializer<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     }
+    let mut elements = Vec::new();
+    if unavailable.is_none() {
+        for element in source.literal_value_elements_v1() {
+            match element_evaluation(input, site, element, locals, homes, calls, borrow)? {
+                Ok(evaluation) => elements.push(evaluation),
+                // The group stays selected: the first element refused says why.
+                Err(reason) => {
+                    *unavailable = input.core().source_site_inventory().containing_statement(element)
+                        .map(|statement| HomePrefixUnavailableV1::PrefixNotCovered(statement.clone(), Some(reason)))
+                        .or(Some(HomePrefixUnavailableV1::SourceMismatch));
+                    break;
+                }
+            }
+        }
+    }
     let prefix = match unavailable.as_ref() {
         Some(issue) => Err(issue.clone()),
         None => if source.owns_counted_maps_v1() {
@@ -99,8 +118,35 @@ pub(super) fn observe_initializer<E>(
     locals.retain_named_array_observation(NamedArrayHomeObservationV1::Initializer {
         source,
         prefix,
+        elements: elements.into_boxed_slice(),
     });
     Ok(true)
+}
+
+/// One literal element through the same value evaluation an Array write uses.
+fn element_evaluation<E>(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    literal: &OwnedExprSiteV1,
+    element: &SourceExprSiteV1,
+    locals: &PrefixLocalFlow<'_>,
+    homes: &HomesV1,
+    calls: &[LocalCallObservationV1],
+    borrow: &mut impl FnMut(
+        &OwnedExprSiteV1,
+        BorrowedCallActualRequestV1<'_>,
+    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+) -> Result<Result<std::rc::Rc<super::CheckedExpressionEvaluationV1>, &'static str>, E> {
+    use super::expression_plan::{prepare_value_evaluation_v1, ElementValueV1, ValueDemandV1};
+    let Some(plan) = input.forest().callable_source_ledger(input.owner()).ok().zip(input.body_shape())
+        .and_then(|(ledger, shape)| crate::mir::resolved_value_profile::expression_plan
+            ::array_element_expression_source_plan_v1(&ledger, shape, literal.site(), element).ok())
+    else {
+        return Ok(Err("array-element-source"));
+    };
+    let at = OwnedExprSiteV1::new(literal.owner(), element.clone());
+    Ok(prepare_value_evaluation_v1(input, plan, ValueDemandV1::Element(ElementValueV1::Written), &at,
+        locals, homes, calls, borrow, None, &std::collections::BTreeMap::new(), None, None, &mut |_| None)?
+        .map(|(evaluation, _)| evaluation))
 }
 
 pub(super) fn observe_append<E>(

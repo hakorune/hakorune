@@ -88,6 +88,11 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
     ) -> Result<bool, String> {
+        // Appending an element can Fault and ends the unfinished Array.
+        if matches!(frame.source().root(),
+            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::ArrayElement { .. }) {
+            return Ok(true);
+        }
         if let Some(call) = frame.source().root().call_argument_at(0) {
             let site = OwnedExprSiteV1::new(call.owner(), call.site().clone());
             if self.named_append_array_observation_v1(&site).ok().flatten().is_some_and(|original|
