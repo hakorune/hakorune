@@ -50,6 +50,11 @@ impl SourceValueSumV1 {
     pub(in crate::mir) fn text_only(&self) -> bool {
         self.0.len() == 1 && self.0.contains(&SourceValueAlternativeV1::Text)
     }
+    /// Text or null, with both present.
+    pub(in crate::mir) fn nullable_text(&self) -> bool {
+        self.0.len() == 2 && self.0.contains(&SourceValueAlternativeV1::Text)
+            && self.0.contains(&SourceValueAlternativeV1::Null)
+    }
     pub(in crate::mir) fn tagged_dynamic_only(&self) -> bool {
         self.0.len() == 1 && self.0.contains(&SourceValueAlternativeV1::TaggedDynamic)
     }

@@ -46,6 +46,11 @@ pub(super) struct OriginalSourceSumsV1 {
     pub(super) core_calls: BTreeMap<OwnedExprSiteV1, Rc<ClosedOriginalCoreSourceV1>>,
     pub(super) static_sources: BTreeMap<OwnedExprSiteV1, Rc<StaticSource>>,
     pub(super) return_sites: BTreeMap<FunctionOwnerIdV1, Box<[OwnedExprSiteV1]>>,
+    /// The solved union of each box method's value Returns; absent while open.
+    return_nodes: BTreeMap<FunctionOwnerIdV1, usize>,
+    method_returns: BTreeMap<FunctionOwnerIdV1, SourceValueSumV1>,
+    /// Methods with a Return which forwards an entry value.
+    forwarding_returns: BTreeSet<FunctionOwnerIdV1>,
     pub(super) points: BTreeMap<(FunctionOwnerIdV1, SourceValueRefV1), Rc<SourceValueSumV1>>,
     pub(super) flows: BTreeMap<
         FunctionOwnerIdV1,
@@ -56,7 +61,20 @@ pub(super) struct OriginalSourceSumsV1 {
     carrier_points: BTreeSet<(FunctionOwnerIdV1, SourceValueRefV1)>,
     graph: OriginalSourceSumGraphV1,
 }
+fn method_returns_v1(nodes: &BTreeMap<FunctionOwnerIdV1, usize>, all: &[Option<SourceValueSumV1>])
+    -> BTreeMap<FunctionOwnerIdV1, SourceValueSumV1> {
+    nodes.iter().filter_map(|(owner, node)| all[*node].clone().map(|sum| (*owner, sum))).collect()
+}
+
 impl OriginalSourceSumsV1 {
+    pub(super) fn method_return_v1(&self, owner: FunctionOwnerIdV1) -> Option<&SourceValueSumV1> {
+        self.method_returns.get(&owner)
+    }
+    /// The same class for a method which returns its own values only. A forwarded
+    /// entry value keeps its carrier whatever class the callers pass into it.
+    pub(super) fn owned_return_v1(&self, owner: FunctionOwnerIdV1) -> Option<&SourceValueSumV1> {
+        self.method_return_v1(owner).filter(|_| !self.forwarding_returns.contains(&owner))
+    }
     /// Close only the graph's original Object-result demands. This reuses the
     /// result owner's exact call/root loan before live input eligibility exists.
     pub(super) fn join_original_object_results_v1(
@@ -155,6 +173,7 @@ impl OriginalSourceSumsV1 {
         if original_roots {
             self.graph.nodes = nodes;
         }
+        self.method_returns = method_returns_v1(&self.return_nodes, &all);
         self.fields = project_field_sums_v1(&self.graph, &all, Some(&self.fields));
         self.values = formals;
         self.points = points;
@@ -357,6 +376,7 @@ pub(super) fn resolve_original_source_sums_v1(
     expand: &mut PointExpander<'_>,
     expand_returns: &mut ReturnExpander<'_>,
     map_receiver: &mut MapReceiverLender<'_>,
+    return_roots: &[(FunctionOwnerIdV1, bool, Vec<OriginalFormalActualSeedV1>)],
 ) -> Result<OriginalSourceSumsV1, String> {
     let mut graph = Graph {
         points: BTreeMap::new(),
@@ -471,6 +491,12 @@ pub(super) fn resolve_original_source_sums_v1(
     for root in initializer_roots {
         graph.seed(root);
     }
+    let return_nodes: BTreeMap<_, _> = return_roots.iter().map(|(owner, _, seeds)| {
+        let union = seeds.iter().map(|seed| graph.seed(seed)).collect();
+        let node = graph.nodes.len();
+        graph.nodes.push(Node { union, ..Node::default() });
+        (*owner, node)
+    }).collect();
     for (source, seeds) in field_roots {
         let node = graph.fields.get(&source.field())
             .filter(|(original, _)| Rc::ptr_eq(original, source))
@@ -559,6 +585,9 @@ pub(super) fn resolve_original_source_sums_v1(
         .filter_map(|(field, node)| all[*node].as_ref().map(|sum| (*field, Rc::new(sum.clone()))))
         .collect();
     Ok(OriginalSourceSumsV1 {
+        method_returns: method_returns_v1(&return_nodes, &all),
+        return_nodes,
+        forwarding_returns: return_roots.iter().filter(|row| row.1).map(|row| row.0).collect(),
         fields,
         array_elements,
         new_calls: Rc::clone(&source.new_calls),

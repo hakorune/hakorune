@@ -45,6 +45,7 @@ impl SourceBinaryTransferV1 {
         let class = |value: &Value| match value {
             Value::SignedI64 => Some(Class::I64),
             Value::Text => Some(Class::String),
+            Value::Bool => Some(Class::Bool),
             _ => None,
         };
         let dynamic_class = |value: &Value| match value {
@@ -110,6 +111,7 @@ impl SourceBinaryTransferV1 {
                     match binary_expression_class_v1(self.source.operator(), left, right).ok()? {
                         Class::I64 => Value::SignedI64,
                         Class::String => Value::Text,
+                        Class::Bool => Value::Bool,
                         _ => return None,
                     },
                 );
