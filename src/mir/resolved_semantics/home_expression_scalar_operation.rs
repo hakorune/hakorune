@@ -10,8 +10,7 @@ pub(crate) struct ExpressionScalarOperationLoanV1 {
 }
 impl ExpressionScalarOperationLoanV1 {
     /// Retain the existing scalar integer law for one exact operation node in
-    /// a complete expression. The expression root remains anchored to its
-    /// original purpose; nested nodes never create a new source root.
+    /// a complete expression, wherever that expression sits.
     pub(super) fn issue_node_v1(
         source: Rc<ExpressionSourcePlanV1>,
         node_index: usize,
@@ -22,29 +21,9 @@ impl ExpressionScalarOperationLoanV1 {
         if source.has_opaque_obligations() {
             return None;
         }
-        let root = source.nodes().first()?;
         let node = source.nodes().get(node_index)?;
-        let original_value = match source.root() {
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                statement, call, ordinal,
-            } if call.owner() == source.owner()
-                && call.arguments().get(*ordinal as usize).is_some_and(|argument|
-                    argument.ordinal() == *ordinal && argument.site() == root.site())
-                && call.site().node().segments().starts_with(statement.node().segments()) => root.site(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { initializer, .. } => initializer.initializer_site()?,
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Assignment { assignment }
-                if assignment.form() == crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain => assignment.value_site(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
-                role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, value, ..
-            } => value,
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::IfCondition { condition, .. }
-            | crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LoopCondition { condition, .. }
-                => condition,
-            _ => return None,
-        };
         // Only an operator that owes a scalar source (Sub, Div, Mod) is issued.
         if node.binary()? != binary
-            || original_value != root.site()
             || !Self::operator_owes_scalar_source_v1(binary.operator())
         {
             return None;
