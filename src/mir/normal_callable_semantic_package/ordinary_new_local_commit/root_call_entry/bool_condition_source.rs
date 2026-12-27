@@ -440,6 +440,7 @@ impl EmittedBoolConditionProjectionV1 {
                             return Err(freeze("bool-condition/operator-source"));
                         }
                     } else if loan.single_envelope().is_none() && loan.scalar_source_v1().is_none()
+                        && loan.object_identity_v1().is_none()
                     {
                         return Err(freeze("bool-condition/operator-loan"));
                     }
