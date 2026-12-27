@@ -317,6 +317,12 @@ impl ResolvedQualifiedReceiverIdentityV1 {
 }
 
 impl VerifiedResolvedMethodCallSourceV1 {
+    /// The call was written `a[i]`; its receiver child is the index target.
+    /// Only an Array or a Map answers it, never a user Box's `get`.
+    pub(crate) fn is_index_read_v1(&self) -> bool {
+        matches!(self.receiver_site.node().segments().last(), Some(SourcePathSegmentV1::Target))
+    }
+
     pub(crate) const fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
     }
@@ -511,7 +517,9 @@ fn issue_resolved_method_call_sources_from_rows_v1(
 
         let receiver_rows = relations
             .iter()
-            .filter(|row| row.parent == *site.node() && row.role == SourcePathSegmentV1::Receiver)
+            // A call written `a.get(i)` has a receiver; `a[i]` has its index target.
+            .filter(|row| row.parent == *site.node()
+                && matches!(row.role, SourcePathSegmentV1::Receiver | SourcePathSegmentV1::Target))
             .collect::<Vec<_>>();
         let receiver = match receiver_rows.as_slice() {
             [] => {

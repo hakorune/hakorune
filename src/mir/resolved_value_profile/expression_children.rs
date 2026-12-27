@@ -174,7 +174,8 @@ pub(crate) fn expression_children_v1(
             }
             // This preserves a syntactic receiver. Its actual evaluation or
             // qualification is still decided by the original receiver issuer.
-            add(Role::Receiver, row.receiver_site(), Always)?;
+            let receiver = if row.is_index_read_v1() { Role::Target } else { Role::Receiver };
+            add(receiver, row.receiver_site(), Always)?;
             for (ordinal, argument) in row.arguments().iter().enumerate() {
                 if argument.ordinal() as usize != ordinal {
                     return Err(Issue::ChildIdentity);

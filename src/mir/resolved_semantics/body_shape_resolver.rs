@@ -109,6 +109,32 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
         }
     }
 
+    /// A read `a[i]` is the `get` call of `a.get(i)`: one call record, whose
+    /// receiver child is the index target. A write place is not a call, and
+    /// inside `FastMemRegion` an index is a table access.
+    pub(super) fn record_index_read_call(
+        &mut self,
+        site: SourceExprSiteV1,
+        target: SourceExprSiteV1,
+        index: SourceExprSiteV1,
+    ) {
+        if self.fastmem_depth != 0 {
+            return;
+        }
+        self.record_effect(site.clone(), BodyEffectKindV1::Call);
+        self.record_relation(site.node().clone(), SourcePathSegmentV1::Target, target.clone());
+        self.record_relation(site.node().clone(), SourcePathSegmentV1::Argument(0), index);
+        self.body_shape.expressions.insert(
+            site.clone(),
+            ShadowExpressionShapeV0::MethodCall {
+                site,
+                object: target,
+                method: "get".into(),
+                arity: 1,
+            },
+        );
+    }
+
     pub(super) fn record_effect(&mut self, site: SourceExprSiteV1, kind: BodyEffectKindV1) {
         self.body_shape.effects.insert((site, kind));
     }

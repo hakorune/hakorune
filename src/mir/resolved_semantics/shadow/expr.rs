@@ -251,14 +251,12 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 self.resolve_expr(object, &receiver_path)
             }
             ASTNode::Index { target, index, .. } => {
-                self.resolve_expr(
-                    target,
-                    &Self::expr_child_path(expr, path, ExprChildRoleV1::IndexTarget),
-                )?;
-                self.resolve_expr(
-                    index,
-                    &Self::expr_child_path(expr, path, ExprChildRoleV1::IndexSubscript),
-                )
+                let target_path = Self::expr_child_path(expr, path, ExprChildRoleV1::IndexTarget);
+                let index_path =
+                    Self::expr_child_path(expr, path, ExprChildRoleV1::IndexSubscript);
+                self.record_index_read_call(path.expr(), target_path.expr(), index_path.expr());
+                self.resolve_expr(target, &target_path)?;
+                self.resolve_expr(index, &index_path)
             }
             ASTNode::FunctionCall {
                 name, arguments, ..

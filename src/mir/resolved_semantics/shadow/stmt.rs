@@ -468,9 +468,11 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             ShadowScopeKindV0::LexicalBlock,
             &body_path,
         );
+        self.fastmem_depth += 1;
         let result = self.resolve_body(body, |index| {
             Self::stmt_body_item_path(statement, path, BodyChildRoleV1::FastMemBody, index)
         });
+        self.fastmem_depth -= 1;
         self.leave_region_scope(region);
         result
     }
