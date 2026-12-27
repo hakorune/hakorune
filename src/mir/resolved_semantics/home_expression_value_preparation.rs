@@ -110,6 +110,22 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         if !prepared.is_active_reference(node) || (node == 0 && !initial.is_empty()) {
             continue;
         }
+        // A literal element takes a Local's stored null or Float as `print` does.
+        if node == 0 && matches!(source.root(),
+            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::ArrayElement { .. })
+        {
+            use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1 as Reference;
+            if let Some(read) = locals.float_local_read_v1(original.site()) {
+                initial.push((node, Reference::FloatLocal(read)));
+                continue;
+            }
+            if let Some(read) = locals.direct_local_read_v1(input.owner(), original.site(), homes)
+                .filter(|read| read.acquisition.is_none())
+            {
+                initial.push((node, Reference::Direct(read)));
+                continue;
+            }
+        }
         if checked_dynamic {
             if let Some(frame) = locals.dynamic_invocation_result_reference_v1(original.site()) {
                 initial.push((node, crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));

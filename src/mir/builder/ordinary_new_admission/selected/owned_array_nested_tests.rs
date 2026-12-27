@@ -132,6 +132,38 @@ fn the_walk_sees_a_missing_and_a_repeated_child_end() {
     assert!(walk(&repeated).err().is_some_and(|issue| issue.starts_with("double End")));
 }
 
+/// The text of every LiteralAppend of a static Text in `main`.
+fn appended_static_texts(result: &MirCompileResult) -> Vec<String> {
+    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand as Operand};
+    let function = main_function(result);
+    let mut blocks: Vec<_> = function.blocks.keys().copied().collect();
+    blocks.sort();
+    blocks.iter().filter_map(|id| match function.blocks[id].terminator.as_ref() {
+        Some(I::Invoke { operation: InvokeOperation::ArrayElementWrite {
+            value: Value::Text(Operand::StaticText { utf8 }), ..
+        }, .. }) => Some(utf8.to_string()),
+        _ => None,
+    }).collect()
+}
+
+#[test]
+fn an_element_whose_only_definition_is_one_string_constant_is_that_text() {
+    for (body, texts) in [
+        ("local a = \"x\" local q = [a] a = \"y\" print(q.get(0))", vec!["x"]),
+        ("local a = \"x\" a = \"y\" local q = [a] print(q.get(0))", vec!["y"]),
+        ("local a = \"x\" local b = a local q = [b, a, \"z\"] print(q.get(0))", vec!["x", "x", "z"]),
+    ] {
+        let result = compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+        assert_eq!(appended_static_texts(&result), texts, "{body}");
+    }
+    // A stored null or Float is read as it is.
+    for body in ["local a = 1.5 local q = [a] print(q.get(0))", "local a = null local q = [1, a] return 0"] {
+        compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+    }
+    // Two definitions reach the read after the arm, so it is no constant.
+    assert!(compile("local a = \"x\" local c = 1 if c == 1 { a = \"y\" } local q = [a] print(q.get(0))").is_err());
+}
+
 #[test]
 fn array_element_uses_of_a_later_round_are_refused_by_name() {
     for (body, name) in [

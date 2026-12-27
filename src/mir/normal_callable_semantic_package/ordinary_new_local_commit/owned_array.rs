@@ -166,7 +166,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let flow = self.completion_for_owner(site.owner())?.cleanup().root_flow()?;
         let mut sources = flow.named_arrays().iter().filter_map(|observation| match observation {
             crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer {
-                source, prefix,
+                source, prefix, ..
             } if source.binding().owner() == site.owner()
                 && source.construction() == *site && accepts(source) =>
                 prefix.as_ref().ok().map(|prefix| (source, prefix)),
@@ -196,9 +196,20 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Option<PreparedOwnedArrayConstructionV1>, String> {
-        self.named_construction_source_v1(site)
-            .map(|(source, _)| PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation))
-            .transpose()
+        let Some((source, _)) = self.named_construction_source_v1(site) else {
+            return Ok(None);
+        };
+        let elements = self.completion_for_owner(site.owner())
+            .and_then(|completion| completion.cleanup().root_flow())
+            .and_then(|flow| flow.named_arrays().iter().find_map(|observation| match observation {
+                crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer {
+                    source: original, elements, ..
+                } if *original == source => Some(elements.clone()),
+                _ => None,
+            }))
+            .ok_or_else(|| freeze("owned-array-foreign-source"))?;
+        PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation)
+            .map(|prepared| Some(prepared.with_literal_elements_v1(elements)))
     }
 
     pub(crate) fn begin_owned_array_construction(
@@ -396,14 +407,12 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
-                use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
-                let mut release = vec![HomeCleanupActionV1::from(InvokeOperation::CountedBox(
-                    CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, *array, false),
-                ))];
-                release.extend(expected.iter().cloned());
+                let release = fresh_array::release_array_first_v1(*array, &expected);
                 for (ordinal, (_, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
                     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
-                    let expected_value = match (row.source.literal_static_text_v1(ordinal), value) {
+                    let text = row.source.literal_elements_v1().get(ordinal)
+                        .ok_or_else(|| freeze("owned-array-literal-append-drift"))?.constant_text_v1();
+                    let expected_value = match (text, value) {
                         (None, Value::Scalar(_) | Value::Bool(_) | Value::Null(_) | Value::F64(_)) => true,
                         (Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
                         _ => false,

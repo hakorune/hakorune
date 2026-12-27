@@ -37,6 +37,8 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
 pub(crate) struct PreparedOwnedArrayConstructionV1 {
     authority: ArrayConstructionAuthorityV1,
     relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+    /// A literal's element evaluations, in source order.
+    elements: Box<[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>]>,
 }
 #[derive(Debug)]
 enum ArrayConstructionAuthorityV1 {
@@ -44,6 +46,16 @@ enum ArrayConstructionAuthorityV1 {
     Named(super::super::NamedArrayHolderSourceLoanV1),
 }
 impl PreparedOwnedArrayConstructionV1 {
+    pub(crate) fn literal_elements_v1(&self) -> &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>] {
+        &self.elements
+    }
+    pub(crate) fn with_literal_elements_v1(
+        mut self,
+        elements: Box<[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>]>,
+    ) -> Self {
+        self.elements = elements;
+        self
+    }
     pub(crate) fn site(&self) -> crate::mir::resolved_semantics::OwnedExprSiteV1 {
         crate::mir::resolved_semantics::OwnedExprSiteV1::new(
             self.relation.binding().owner(),
@@ -113,14 +125,6 @@ impl PreparedOwnedArrayConstructionV1 {
         self.named_holder_source().and_then(|holder| holder.literal_element_count_v1())
     }
 
-    pub(crate) fn literal_scalar_v1(&self, index: usize) -> Option<crate::mir::resolved_semantics::CallableScalarKindV1> {
-        self.named_holder_source().and_then(|holder| holder.literal_scalar_v1(index))
-    }
-
-    pub(crate) fn literal_static_text_v1(&self, index: usize) -> Option<&str> {
-        self.named_holder_source().and_then(|holder| holder.literal_static_text_v1(index))
-    }
-
     /// The child literals of an Array literal acquisition which owns them.
     pub(crate) fn literal_child_elements_v1(&self) -> Option<Vec<crate::mir::resolved_semantics::ArrayLiteralElementV1>> {
         self.named_holder_source().and_then(|holder| holder.literal_child_elements_v1())
@@ -145,7 +149,7 @@ impl PreparedOwnedArrayConstructionV1 {
         {
             return Err(format!("[freeze:contract][{drift}]"));
         }
-        Ok(Self { authority: ArrayConstructionAuthorityV1::Named(source), relation })
+        Ok(Self { authority: ArrayConstructionAuthorityV1::Named(source), relation, elements: Box::default() })
     }
 
     pub(crate) fn uses_dynamic_carrier_array_abi(&self) -> bool {
@@ -178,6 +182,7 @@ impl OwnedArrayLifecycleSourceLoanV1<'_> {
         }
         Ok(found.map(|recipe| PreparedOwnedArrayConstructionV1 {
             authority: ArrayConstructionAuthorityV1::Typed(recipe),
+            elements: Box::default(),
             relation,
         }))
     }
