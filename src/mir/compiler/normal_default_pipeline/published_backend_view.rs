@@ -838,7 +838,7 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: boo
     }
     #[derive(Clone, Copy, PartialEq)]
     enum Shown { Text, Other, Container }
-    let non_integer = |owner: &MirFunction, defs: &ValueDefMap, value: ValueId| {
+    fn non_integer(owner: &MirFunction, defs: &ValueDefMap, value: ValueId) -> Option<Shown> {
         let (origin, instruction) = source(owner, defs, value);
         if let Some(MirInstruction::Const { value, .. }) = instruction {
             return match value {
@@ -847,15 +847,22 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: boo
                 _ => Some(Shown::Other),
             };
         }
-        match owner.metadata.value_types.get(&origin)? {
-            MirType::String => Some(Shown::Text),
-            MirType::Box(name) if name == "StringBox" => Some(Shown::Text),
-            MirType::Float | MirType::Bool => Some(Shown::Other),
-            MirType::Array(_) => Some(Shown::Container),
-            MirType::Box(name) if name == "ArrayBox" || name == "MapBox" => Some(Shown::Container),
-            _ => None,
+        match owner.metadata.value_types.get(&origin) {
+            Some(MirType::String) => Some(Shown::Text),
+            Some(MirType::Box(name)) if name == "StringBox" => Some(Shown::Text),
+            Some(MirType::Float | MirType::Bool) => Some(Shown::Other),
+            Some(MirType::Array(_)) => Some(Shown::Container),
+            Some(MirType::Box(name)) if name == "ArrayBox" || name == "MapBox" => Some(Shown::Container),
+            // `+` with a Text side is Text, whether or not a type says so.
+            _ => match instruction {
+                Some(MirInstruction::BinOp { op: crate::mir::BinaryOp::Add, lhs, rhs, .. }) => [*lhs, *rhs]
+                    .into_iter()
+                    .any(|side| non_integer(owner, defs, side) == Some(Shown::Text))
+                    .then_some(Shown::Text),
+                _ => None,
+            },
         }
-    };
+    }
     let function = |name: &str| &view.module.functions[name];
     // Each element write: its function, its Array, and what it puts there.
     let written = view.array_element_writes.iter().map(|write| {
