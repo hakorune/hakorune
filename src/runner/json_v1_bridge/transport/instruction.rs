@@ -154,6 +154,22 @@ pub(super) fn parse(
             fields(row, &keys[..4 + usize::from(search.from().is_some())], &[])?;
             I::StringSearch { dst: dst()?, value: string_operand(&row["value"])?, needle: string_operand(&row["needle"])?, search }
         }
+        // v3 document transport only: no executable admission takes this row.
+        "string_compare" if profile.objects.is_some() => {
+            use crate::mir::CompareOp as C;
+            fields(row, &["op", "dst", "comparison", "left", "right"], &[])?;
+            let spelled = string(row, "comparison")?;
+            let comparison = [C::Eq, C::Ne, C::Lt, C::Le, C::Gt, C::Ge]
+                .into_iter()
+                .find(|op| crate::mir::public_seed_profile::text_comparison_wire_v1(*op) == Some(spelled))
+                .ok_or_else(|| error("instruction-outside-profile"))?;
+            I::StringCompare {
+                dst: dst()?,
+                op: comparison,
+                left: string_operand(&row["left"])?,
+                right: string_operand(&row["right"])?,
+            }
+        }
         // v3's Array reads: pure rows with the site Lower gave them. A
         // read always gives a value; the count's is an i64 by the row.
         "array_element_read" | "array_count_read" if profile.objects.is_some() => {
@@ -199,17 +215,17 @@ pub(super) fn parse(
                     return Err(error("invoke-outside-profile"));
                 }
                 fields(value, &["kind", "result", "call"], &[])?;
-                if value["result"] != "i64" {
-                    return Err(error("invoke-outside-profile"));
-                }
-                let call = parse_call(&value["call"], definitions, &["i64"])?;
+                // A Bool result is v3 document transport only.
+                let (result, returns) = match value["result"].as_str() {
+                    Some("i64") => (InvokeCallResultKind::I64, "i64"),
+                    Some("bool") if profile.objects.is_some() => (InvokeCallResultKind::Bool, "i1"),
+                    _ => return Err(error("invoke-outside-profile")),
+                };
+                let call = parse_call(&value["call"], definitions, &[returns])?;
                 if call.dst.is_some() {
                     return Err(error("embedded-result"));
                 }
-                InvokeOperation::Call {
-                    call,
-                    result: InvokeCallResultKind::I64,
-                }
+                InvokeOperation::Call { call, result }
             };
             I::Invoke {
                 operation,

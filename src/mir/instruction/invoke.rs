@@ -284,6 +284,23 @@ pub enum InvokeCallResultKind {
 }
 
 impl InvokeCallResultKind {
+    /// The result's spelling in both JSON documents.
+    pub(crate) fn wire_name_v1(self) -> &'static str {
+        match self {
+            Self::BorrowedNullableHandle { .. } => "borrowed_nullable_handle",
+            Self::MixedHandle { .. } => "mixed_handle",
+            Self::Bool => "bool",
+            Self::Map => "map",
+            Self::OwnedString => "text",
+            Self::NullableText => "nullable_text",
+            Self::OwnedDynamicCarrier => "dynamic_carrier",
+            Self::Handle => "handle",
+            Self::NullableHandle => "nullable_handle",
+            Self::I64 => "i64",
+            Self::Unit => "unit",
+        }
+    }
+
     pub(crate) const fn yields_carrier(self) -> bool {
         matches!(self, Self::NullableText | Self::OwnedDynamicCarrier)
     }

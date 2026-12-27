@@ -216,7 +216,8 @@ pub(super) fn validate_source(function: &MirFunction, transport: TransportV1) ->
             .any(|instruction| {
                 matches!(instruction, MirInstruction::Invoke { operation, .. }
                 if !matches!(operation, crate::mir::instruction::InvokeOperation::Call {
-                    result: crate::mir::instruction::InvokeCallResultKind::I64, ..
+                    result: crate::mir::instruction::InvokeCallResultKind::I64
+                        | crate::mir::instruction::InvokeCallResultKind::Bool, ..
                 }) && spelled_operation(operation, transport).is_none())
             })
     }) {
@@ -264,6 +265,7 @@ pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) 
         } => {}
         MirInstruction::BinOp { op: crate::mir::BinaryOp::Mod, .. }
         | MirInstruction::StringLength { .. }
+        | MirInstruction::StringCompare { .. }
         | MirInstruction::ArrayRead { dst: Some(_), .. } if transport.boxes() => {}
         MirInstruction::Phi { .. } => {}
         _ => return Err(

@@ -337,19 +337,7 @@ pub(super) fn encode_ordinary_call(
     let mut wire = json!({
         "kind": "ordinary_call",
         "call": call,
-        "result": match result_kind {
-            InvokeCallResultKind::BorrowedNullableHandle { .. } => "borrowed_nullable_handle",
-            InvokeCallResultKind::MixedHandle { .. } => "mixed_handle",
-            InvokeCallResultKind::Bool => "bool",
-            InvokeCallResultKind::Map => "map",
-            InvokeCallResultKind::OwnedString => "text",
-            InvokeCallResultKind::NullableText => "nullable_text",
-            InvokeCallResultKind::OwnedDynamicCarrier => "dynamic_carrier",
-            InvokeCallResultKind::Handle => "handle",
-            InvokeCallResultKind::NullableHandle => "nullable_handle",
-            InvokeCallResultKind::I64 => "i64",
-            InvokeCallResultKind::Unit => "unit",
-        },
+        "result": result_kind.wire_name_v1(),
     });
     if !text_argument_cleanup.is_empty() {
         if result_kind != InvokeCallResultKind::OwnedString { return Err(fault("ordinary-argument-kind")); }
