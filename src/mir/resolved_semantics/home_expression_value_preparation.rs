@@ -1,14 +1,23 @@
 //! Prepare one checked value evaluation independently of its destination.
 use super::*;
 
+/// What the destination asks of one value evaluation.
+#[derive(Clone, Copy)]
+pub(in crate::mir::resolved_semantics::home_new_prefix) enum ValueDemandV1 {
+    /// A value of exactly this class.
+    Exact(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1),
+    /// The value of an Array write, whose class is the evaluation's answer. It
+    /// is a Dynamic carrier exactly when the source produces one. Only an
+    /// append reads an entry formal into the Text it builds.
+    Element { carrier: bool, appends: bool },
+}
+
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluation_v1<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
     source: std::rc::Rc<
         crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
-    expected: crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1,
-    // An Array element may be a Bool or a missing value, as a printed one may.
-    element: bool,
+    demand: ValueDemandV1,
     purpose_site: &OwnedExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
@@ -48,7 +57,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1;
     // The Dynamic source value must survive to the checked destination.
-    let checked_dynamic = expected == ExpressionValueClassV1::Dynamic;
+    let checked_dynamic = matches!(demand,
+        ValueDemandV1::Exact(ExpressionValueClassV1::Dynamic) | ValueDemandV1::Element { carrier: true, .. });
     // The declaration's plan carries this exit's Text literal in its result.
     let text_exit = matches!(source.root(),
         crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { statement, .. }
@@ -85,14 +95,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
         use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1;
         initial.push((0, CheckedExpressionReferenceV1::DynamicEntry(read)));
     }
-    let text_append = match source.root() {
-        crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal: 0, .. } =>
-            locals.available_named_array_holder(call.receiver_site()).is_some_and(|holder|
-                holder.owns_plain_values_v1() && holder.append_carrier_producer_v1(purpose_site).is_none()
-                    && holder.append_candidate(purpose_site).is_some_and(|candidate|
-                    source.nodes().first().is_some_and(|root| root.site() == candidate.site()))),
-        _ => false,
-    };
+    // A Text the write builds from an entry formal reads that formal as issued.
+    let text_append = matches!(demand, ValueDemandV1::Element { carrier: false, appends: true });
     for (node, original) in source.nodes().iter().enumerate() {
         if !prepared.is_active_reference(node) || (node == 0 && !initial.is_empty()) {
             continue;
@@ -172,13 +176,23 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     if text_exit && !evaluation.carry_text_literal_v1() {
         return Ok(Err("return-text-literal-root"));
     }
-    if evaluation.root_class() != ExpressionLeafClassV1::Value(expected)
-        || (!checked_dynamic
-            && !(element && matches!(expected, ExpressionValueClassV1::Bool | ExpressionValueClassV1::Null | ExpressionValueClassV1::F64))
-            && !crate::mir::resolved_semantics::home_new_prefix::expression_plan::admits_statement_value_v1(
-                &evaluation,
-            ))
-    {
+    use ExpressionValueClassV1 as Class;
+    let statement_value = || crate::mir::resolved_semantics::home_new_prefix::expression_plan::admits_statement_value_v1(
+        &evaluation,
+    );
+    let admitted = match (demand, evaluation.root_class()) {
+        (ValueDemandV1::Exact(expected), ExpressionLeafClassV1::Value(class)) =>
+            class == expected && (checked_dynamic || statement_value()),
+        (ValueDemandV1::Element { carrier: true, .. }, ExpressionLeafClassV1::Value(class)) => class == Class::Dynamic,
+        // An Array element may be a Bool or a missing value, as a printed one may.
+        (ValueDemandV1::Element { carrier: false, .. }, ExpressionLeafClassV1::Value(class)) => match class {
+            Class::Bool | Class::Null | Class::F64 => true,
+            Class::I64 | Class::String => statement_value(),
+            _ => false,
+        },
+        _ => false,
+    };
+    if !admitted {
         return Ok(Err("root-class-mismatch"));
     }
     Ok(Ok((std::rc::Rc::new(evaluation), fields)))

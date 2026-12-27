@@ -69,7 +69,7 @@ pub(crate) use evaluation::{
     ComparisonExecutionPlanV1, DirectLocalReadV1, ExpressionCallEntryFactsV1, ExpressionOwnershipStateV1,
     AcquireBoxShareV1, CountedArrayMapReadV1, ExpressionOwnershipV1,
 };
-pub(super) use evaluation::{prepare_value_evaluation_v1, qualify_text_evaluation_v1};
+pub(super) use evaluation::{prepare_value_evaluation_v1, qualify_text_evaluation_v1, ValueDemandV1};
 #[path = "home_print_expression.rs"]
 mod print_expression;
 #[path = "home_expression_qualification.rs"]
