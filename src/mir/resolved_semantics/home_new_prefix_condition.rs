@@ -159,12 +159,41 @@ fn integer_operation_v1(
         })
 }
 
+/// `==` / `!=` against a null, or between two directly read Locals, whose
+/// operands the one expression evaluation already knows how to read.
+fn null_or_identity_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    source: &ExpressionSourcePlanV1,
+    node: usize,
+    locals: &PrefixLocalFlow<'_>,
+    homes: &[super::LiveHomeV1],
+) -> bool {
+    use crate::mir::resolved_semantics::{
+        ResolvedBinaryOperatorV1 as Op, ResolvedLiteralSourceV1 as Literal,
+    };
+    let Some(binary) = source.nodes()[node].binary() else {
+        return false;
+    };
+    let null = |site| matches!(input.core().expression_source().literal(site), Some(Literal::Null));
+    let direct = |site| locals.direct_local_read_v1(input.owner(), site, homes).is_some();
+    let known = |site| null(site) || direct(site)
+        // A nullable value answers `==` with a null at run time.
+        || binary.operator() == Op::Equal
+            && (locals.nullable_result_reference_v1(site).is_some()
+                || super::field_read::field_read_request(input, site, locals).is_some());
+    let (lhs, rhs) = (binary.lhs(), binary.rhs());
+    matches!(binary.operator(), Op::Equal | Op::NotEqual)
+        && known(lhs) && known(rhs)
+        && (null(lhs) || null(rhs) || direct(lhs) && direct(rhs))
+}
+
 /// Calls and field receivers remain opaque to this morphology selector. Their
 /// exact original inputs are obligations of the shared leaf/Call/field owners.
 fn selects(
     input: ResolvedOwnerLoweringInputV1<'_>,
     source: &ExpressionSourcePlanV1,
     locals: &PrefixLocalFlow<'_>,
+    homes: &[super::LiveHomeV1],
     local_calls: &[LocalCallObservationV1],
     integer_root: bool,
 ) -> bool {
@@ -297,17 +326,7 @@ fn selects(
         .nodes()
         .iter()
         .any(|node| matches!(node.source(), Node::Reference(_)));
-    let nullable_null = binary.operator() == Op::Equal
-        && [(binary.lhs(), binary.rhs()), (binary.rhs(), binary.lhs())]
-            .into_iter()
-            .any(|(read, null)| {
-                (locals.nullable_result_reference_v1(read).is_some()
-                    || super::field_read::field_read_request(input, read, locals).is_some())
-                    && source.nodes().iter().any(|node| {
-                        node.site() == null && matches!(node.source(), Node::Literal(Literal::Null))
-                    })
-            });
-    let selected = nullable_null
+    let selected = null_or_identity_v1(input, source, 0, locals, homes)
         || locals.in_source_loop_v1()
             && super::scalar_expression::is_comparison_operator_v1(binary.operator())
         || (plain_scalar
@@ -382,6 +401,7 @@ pub(super) fn observe<E>(
         let site = node.site();
         node.binary().is_some_and(|binary|
             super::scalar_expression::is_logical_operator_v1(binary.operator()))
+            || null_or_identity_v1(input, &source, operand, locals, homes)
             || integer_operation_v1(&source, locals, operand)
             || matches!(node.source(), Node::Literal(
                 crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Integer(_)
@@ -459,7 +479,7 @@ pub(super) fn observe<E>(
         (returned || formal) && super::argument_expression::scalar_dynamic_demand_v1(input, locals, local_calls, read, !returned)
     });
     let selected = (original_profile || nested_call_profile)
-        && (dynamic_scalar || selects(input, &source, locals, local_calls, integer_root));
+        && (dynamic_scalar || selects(input, &source, locals, homes, local_calls, integer_root));
     let known_scalar_reads = || {
         source.nodes_outside_calls().all(|(_, node)| {
             !matches!(node.source(), Node::Reference(_))
@@ -731,6 +751,10 @@ fn qualify_source_v1<E>(
         }
         if let Some(read) = locals.loop_dynamic_reference_v1(node.site()) {
             initial_references.push((index, CheckedExpressionReferenceV1::LoopDynamic(read)));
+            continue;
+        }
+        if let Some(read) = locals.compared_direct_read_v1(input.owner(), source, node.site(), homes) {
+            initial_references.push((index, CheckedExpressionReferenceV1::Direct(read)));
             continue;
         }
         let Some((binding, root)) =

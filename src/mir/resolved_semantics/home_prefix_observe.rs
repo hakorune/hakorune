@@ -357,6 +357,22 @@ impl<'source> PrefixLocalFlow<'source> {
         Some(super::super::DirectLocalReadV1 { site: site.clone(), binding, acquisition })
     }
 
+    /// The direct read lent to an `==` / `!=` operand, at any depth of the
+    /// expression. Every destination of an expression asks this one place.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn compared_direct_read_v1(
+        &self,
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        source: &crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
+        site: &SourceExprSiteV1,
+        homes: &[LiveHomeV1],
+    ) -> Option<super::super::DirectLocalReadV1> {
+        use crate::mir::resolved_semantics::ResolvedBinaryOperatorV1 as Op;
+        source.nodes().iter().filter_map(|node| node.binary()).any(|binary|
+            matches!(binary.operator(), Op::Equal | Op::NotEqual)
+                && (binary.lhs() == site || binary.rhs() == site))
+            .then(|| self.direct_local_read_v1(owner, site, homes))?
+    }
+
     /// `print(x)` of a Local that holds a Float.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn float_local_read_v1(
         &self,

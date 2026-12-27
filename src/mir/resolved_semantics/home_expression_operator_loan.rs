@@ -82,8 +82,7 @@ impl CheckedExpressionOperationLoanV1 {
             }
             CheckedExpressionOperationProofV1::NullableAliasNull { .. }
             | CheckedExpressionOperationProofV1::ObjectIdentity { .. }
-            | CheckedExpressionOperationProofV1::KnownEquality { .. }
- => Some(ResultKind::TrivialBool),
+            | CheckedExpressionOperationProofV1::KnownEquality { .. } => Some(ResultKind::TrivialBool),
             CheckedExpressionOperationProofV1::NullableNull { .. }
             | CheckedExpressionOperationProofV1::NullableFieldNull { .. } => None,
         }
