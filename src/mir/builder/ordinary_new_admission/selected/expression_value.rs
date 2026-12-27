@@ -319,10 +319,8 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             };
             let result = builder.next_value_id();
             let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
-            let instruction = MirInstruction::UnaryOp { dst: result, op: crate::mir::UnaryOp::Not, operand: truth };
-            builder.emit_instruction(instruction.clone())?;
-            builder.function_state.type_ctx.value_types.insert(result, MirType::Bool);
-            bindings.push((block, instruction));
+            bindings.push((block, crate::mir::builder::ops::unary::emit_unary_row_v1(
+                builder, result, crate::mir::UnaryOp::Not, truth, MirType::Bool)?));
             values[index] = Some(EvaluatedExpressionValueV1::Bool(result));
             continue;
         }
