@@ -394,11 +394,6 @@ impl NamedArrayHolderSourceLoanV1 {
             && self.append_only.as_ref().is_some_and(|source| source.has_text_marker_v1(call.site()))
     }
 
-    pub(crate) fn append_scalar_v1(&self, call: &OwnedExprSiteV1) -> Option<super::CallableScalarKindV1> {
-        self.append_only.as_ref().filter(|_| call.owner() == self.binding().owner())?
-            .append_scalar_v1(call.site())
-    }
-
     /// The original write row of `call`: its surface (Push, Set, Insert) and index.
     pub(crate) fn write_row_v1(
         &self,
