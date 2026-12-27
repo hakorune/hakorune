@@ -410,23 +410,19 @@ pub(super) fn encode_birth_call(
             }
             // The source-admitted Integer view retains the exact receiving ABI:
             // an i64 formal consumes its payload, a pair formal both lanes.
-            if let Some(transport) = input.borrowed_birth_actual(argument.source().new_site(), argument.source().ordinal()) {
-                return Ok(json!({ "kind": transport.wire_kind(), "value": argument.value_only_v1()?.0 }));
-            }
             // An `ObjectFieldStores` formal rides the nullable pair lane:
             // the sealed source kind selects (0,0) for `null` or
             // (3,payload) for an owned handle move — the flow layer
             // admits the live lease and discharges it at the call edge.
-            if let Some(transport) = input.object_birth_actual(
-                argument.source().new_site(), argument.source().ordinal(),
-            ) {
-                return Ok(json!({ "kind": transport.wire_kind(), "value": argument.value_only_v1()?.0 }));
-            }
-            Ok(
-                json!({ "kind": super::super::physical_abi::scalar_actual_kind(
-                    argument.source().kind(), argument.value_only_v1()?, caller.value_types())?,
-            "value": argument.value_only_v1()?.0 }),
-            )
+            let (source, operand) = (argument.source(), argument.value_only_v1()?);
+            let kind = if let Some(transport) = input.borrowed_birth_actual(source.new_site(), source.ordinal()) {
+                transport.wire_kind()
+            } else if let Some(transport) = input.object_birth_actual(source.new_site(), source.ordinal()) {
+                transport.wire_kind()
+            } else {
+                json!(super::super::physical_abi::scalar_actual_kind(source.kind(), operand, caller.value_types())?)
+            };
+            Ok(json!({ "kind": kind, "value": operand.0 }))
         })
         .collect::<Result<Vec<Value>, String>>()?;
     Ok(json!({ "target": target, "receiver": value(receiver),
