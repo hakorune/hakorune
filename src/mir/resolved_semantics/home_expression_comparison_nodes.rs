@@ -275,17 +275,97 @@ impl CheckedExpressionEvaluationV1 {
     ) -> Option<Vec<usize>> {
         use ComparisonExecutionKindV1 as Kind;
         let plan = self.comparison_plan_v1(comparison).ok()??;
+        if condition && matches!(plan.kind(), Kind::Scalar(_)) {
+            return self.computed_scalar_comparison_input_order_v1(comparison);
+        }
         let order = self.eager_subtree_order_v1(comparison, false)?;
         let needs_scoped_inputs = match plan.kind() {
             Kind::Text | Kind::KnownEquality { .. } => true,
             Kind::Checked { .. } => condition,
-            Kind::Scalar(_) => condition && order.iter().filter_map(|node| self.cores.get(node))
-                .any(|core| core.scalar_read_result_class_v1().is_some()),
             Kind::DynamicScalarEquality { .. } | Kind::Null =>
                 plan.operands()?.iter().any(|node| self.owned_result_nodes().contains(node)),
             _ => false,
         };
         (needs_scoped_inputs && !order.is_empty()).then_some(order)
+    }
+
+    /// Keep the existing Core-read condition route and its published MIR.
+    fn computed_scalar_comparison_input_order_v1(&self, comparison: usize) -> Option<Vec<usize>> {
+        use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1;
+        use crate::mir::resolved_value_profile::expression_children::{
+            ExpressionChildReachV1, ExpressionChildrenV1,
+        };
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        use super::super::super::ResolvedLiteralSourceV1 as Literal;
+
+        let nodes = self.source.nodes();
+        let prefix = nodes[comparison].site().node().segments();
+        let is_input = |node: usize| nodes[node].site().node().segments().starts_with(prefix);
+        if !self.cores.iter().any(|(&node, core)| {
+            is_input(node) && core.matches_plan(&self.source, node)
+                && core.scalar_read_result_class_v1().is_some()
+        }) {
+            return None;
+        }
+
+        let checked_path_read = |core: &crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1| {
+            core.local_receiver_v1().is_some() && core.source().target().frame_free_read_law_v1().is_none()
+        };
+        let checked_receiver = |node: usize| self.cores.iter().any(|(&call, core)| {
+            core.matches_plan(&self.source, call) && checked_path_read(core)
+                && core.source().source().receiver_site() == nodes[node].site()
+        });
+        let order: Vec<_> = self.order.iter().copied().filter(|&node| {
+            node != comparison && is_input(node)
+                && (!self.transfers_node(node) || checked_receiver(node))
+        }).collect();
+
+        if order.iter().filter_map(|node| self.cores.get(node)).any(|core| {
+            !checked_path_read(core) && nodes.iter().position(|node| {
+                node.site() == core.source().source().receiver_site()
+            }).is_none_or(|receiver| self.node_is_identity(receiver)
+                || self.transfers_node(receiver) || !order.contains(&receiver))
+        }) {
+            return None;
+        }
+
+        let mut saw_dynamic_call = false;
+        for &node in &order {
+            let original = &nodes[node];
+            let passive = matches!(original.source(), ExpressionNodeSourceV1::Reference(_)
+                | ExpressionNodeSourceV1::Literal(Literal::String(_) | Literal::Integer(_)
+                    | Literal::Bool(_) | Literal::Null));
+            let dynamic_call = self.calls.iter().any(|call| {
+                call.site().site() == original.site() && call.dynamic_invocation_result_lifecycle_v1().is_some()
+            });
+            if saw_dynamic_call && (!passive || dynamic_call) {
+                return None;
+            }
+            saw_dynamic_call |= dynamic_call;
+            if checked_receiver(node) {
+                continue;
+            }
+            if self.transfers_node(node) || self.node_is_identity(node)
+                || !matches!(original.children(), ExpressionChildrenV1::Known(children)
+                    if children.iter().all(|child| child.reach == ExpressionChildReachV1::Always))
+            {
+                return None;
+            }
+            match original.source() {
+                _ if passive => {}
+                ExpressionNodeSourceV1::MethodCall if dynamic_call
+                    || self.cores.get(&node).is_some_and(|core| core.matches_plan(&self.source, node)) => {}
+                ExpressionNodeSourceV1::Binary(binary) if binary.operator() == ResolvedBinaryOperatorV1::Add
+                    && (self.class(node) == Some(ExpressionLeafClassV1::Value(Class::I64))
+                        || self.operations().iter().any(|loan| loan.node() == node
+                            && Rc::ptr_eq(loan.source(), self.source())
+                            && matches!(loan.normal_result_v1(), Some(
+                                DynamicOperatorNormalResultV1::OwnedStringValue
+                                | DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier)))) => {}
+                _ => return None,
+            }
+        }
+        (!order.is_empty()).then_some(order)
     }
 }
 
