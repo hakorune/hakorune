@@ -78,28 +78,6 @@ impl OrdinaryNewClaimLedgerV1 {
         if let Some((prior, ends)) = recorded.get(&(owner, exit.clone())) {
             order.insert_text_carrier_ends(prior, ends)?;
         }
-        let Some(completion) = self.completion_for_owner(owner) else {
-            return Ok(());
-        };
-        let Some(flow) = completion.cleanup().root_flow() else {
-            return Ok(());
-        };
-        let site = match exit.explicit_site() {
-            Some(site) => site.node().clone(),
-            None => match completion.implicit_body_end() {
-                Some((body, _)) => body.root(),
-                None => return Ok(()),
-            },
-        };
-        for end in flow.branch_text_ends_at_v1(&site).iter().rev() {
-            let prior: Vec<_> = end.older.iter().map(|home| home.binding()).collect();
-            let origin = RootHomeReleaseOriginV1 {
-                subject: RootHomeReleaseSubjectV1::TextCarrier(end.source.binding()),
-                exit: exit.clone(),
-                operation: self.lexical_text_end_operation_v1(end)?,
-            };
-            order.insert_text_carrier_ends(&prior, &[origin])?;
-        }
         Ok(())
     }
 
@@ -150,13 +128,6 @@ impl OrdinaryNewClaimLedgerV1 {
             self.with_loop_call_text_ends_at_state_v1(
                 &site,
                 frame.prior_homes(),
-                current,
-                &mut unwind,
-            )?;
-        } else {
-            self.with_lexical_text_ends_at_state_v1(
-                frame.source().owner(),
-                frame.source().root().statement().node(),
                 current,
                 &mut unwind,
             )?;

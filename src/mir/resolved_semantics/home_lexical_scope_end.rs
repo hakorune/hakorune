@@ -18,21 +18,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) struct TailTextRetiremen
 pub(crate) type LexicalBodyEndsV1 =
     BTreeMap<SourceNodeSiteV1, Result<std::rc::Rc<LexicalBodyEndV1>, HomePrefixUnavailableV1>>;
 
-pub(crate) type BranchTextEndsV1 =
-    BTreeMap<SourceNodeSiteV1, std::rc::Rc<[BranchTextEndV1]>>;
-
 impl super::super::RootHomeFlow {
-    pub(crate) fn branch_text_ends_at_v1(&self, site: &SourceNodeSiteV1) -> &[BranchTextEndV1] {
-        self.branch_text_ends.get(site).map_or(&[], |rows| rows.as_ref())
-    }
-
-    pub(crate) fn branch_text_ends_v1(&self) -> impl Iterator<Item = &BranchTextEndV1> {
-        self.branch_text_ends.values().flat_map(|rows| rows.iter()).chain(
-            self.lexical_ends.values().filter_map(|row| row.as_ref().ok())
-                .flat_map(|end| end.text_ends_v1()),
-        )
-    }
-
     pub(crate) fn lexical_body_ends(&self) -> &LexicalBodyEndsV1 {
         &self.lexical_ends
     }
@@ -43,8 +29,6 @@ pub(crate) struct LexicalBodyEndV1 {
     scope: ScopeId,
     homes: Box<[LiveHomeV1]>,
     normal: Box<[usize]>,
-    text: Box<[BranchTextEndV1]>,
-    normal_text: Box<[BindingRefV1]>,
 }
 
 impl LexicalBodyEndV1 {
@@ -54,14 +38,6 @@ impl LexicalBodyEndV1 {
 
     pub(crate) fn normal_homes(&self) -> impl Iterator<Item = &LiveHomeV1> {
         self.normal.iter().map(|&index| &self.homes[index])
-    }
-
-    pub(crate) fn text_ends_v1(&self) -> &[BranchTextEndV1] {
-        &self.text
-    }
-
-    pub(crate) fn normal_text_v1(&self) -> &[BindingRefV1] {
-        &self.normal_text
     }
 
     pub(crate) fn homes(&self) -> &[LiveHomeV1] {
@@ -83,12 +59,12 @@ impl<'source> PrefixLocalFlow<'source> {
             return None;
         }
         let function = self.input.core();
-        let LiveHomeV1::Text(prior) = homes.last()? else { return None };
+        let LiveHomeV1::Text(prior) = homes.iter().rev()
+            .find(|home| !matches!(home, LiveHomeV1::TextBranch(_)))? else { return None };
         let declarations = function.scope(scope)?.declarations();
         let old = prior.binding();
         if !declarations.contains(&old)
             || homes.iter().filter(|home| declarations.contains(&home.binding())).count() != 1
-            || homes.text_ends_v1().iter().any(|end| declarations.contains(&end.source.binding()))
             || self.locals.iter().any(|(binding, local)| *binding != old
                 && matches!(local, StoredLocal::Text { root, .. } if *root == old))
         {
@@ -147,20 +123,17 @@ impl<'source> PrefixLocalFlow<'source> {
     ) -> bool {
         use crate::mir::resolved_semantics::{SourcePathSegmentV1, SourcePathV1};
         let old = retirement.prior.binding();
-        if homes.last() != Some(&LiveHomeV1::Text(retirement.prior.clone())) {
+        let full = homes.fault_order();
+        let last_ordinary = full.iter().enumerate().find(|(_, home)| !matches!(home, LiveHomeV1::TextBranch(_)));
+        let Some((index, LiveHomeV1::Text(prior))) = last_ordinary else { return false };
+        if prior != &retirement.prior || self.has_conditional_text_end_v1(&[retirement.scope], true, homes) {
             return false;
         }
         let site = SourcePathV1::from_node(statement.node()).child(SourcePathSegmentV1::IfElseBody).node();
-        let text = homes.text_ends_v1();
-        if self.has_conditional_text_end_v1(&[retirement.scope], true, &text) {
-            return false;
-        }
         let plan = LexicalBodyEndV1 {
             scope: retirement.scope,
-            homes: homes.fault_order(),
-            normal: vec![0].into_boxed_slice(),
-            text: text.into_boxed_slice(),
-            normal_text: Box::new([]),
+            homes: full,
+            normal: Box::new([index]),
         };
         let mut ends = self.lexical_ends.borrow_mut();
         let std::collections::btree_map::Entry::Vacant(exit) = ends.entry(site) else {
@@ -195,10 +168,7 @@ impl<'source> PrefixLocalFlow<'source> {
             .filter(|(_, home)| declarations.contains(&home.binding()))
             .map(|(index, _)| index)
             .collect();
-        let text = homes.text_ends_v1();
-        let normal_text: Box<_> = text.iter().map(|end| end.source.binding())
-            .filter(|binding| declarations.contains(binding)).collect();
-        if self.has_conditional_text_end_v1(&[scope], !normal.is_empty() || !normal_text.is_empty(), &text) {
+        if self.has_conditional_text_end_v1(&[scope], !normal.is_empty(), homes) {
             unavailable.get_or_insert(HomePrefixUnavailableV1::LexicalCarrierEndUnproved);
         }
         let end = match unavailable {
@@ -207,8 +177,6 @@ impl<'source> PrefixLocalFlow<'source> {
                 scope,
                 homes: full,
                 normal,
-                text: text.into_boxed_slice(),
-                normal_text,
             })),
         };
         let normal = end.as_ref().ok().cloned();
@@ -227,18 +195,18 @@ impl<'source> PrefixLocalFlow<'source> {
         normal
     }
 
-    /// A conditional Text owner without a Home needs a separate source
-    /// producer proof. It matters if its scope closes or a new End can Fault.
+    /// A conditional Text owner must have a corresponding obligation when
+    /// its scope closes or a new End can Fault.
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn has_conditional_text_end_v1(
         &self,
         scopes: &[ScopeId],
         cleanup_can_fault: bool,
-        selected: &[BranchTextEndV1],
+        selected: &[LiveHomeV1],
     ) -> bool {
         self.locals.iter().any(|(binding, stored)| {
             let unproved = match stored {
                 StoredLocal::LoopText { .. } => true,
-                StoredLocal::TextBranch { source } => !selected.iter().any(|end| end.source == *source),
+                StoredLocal::TextBranch { source } => !selected.contains(&LiveHomeV1::TextBranch(source.clone())),
                 _ => false,
             };
             unproved && (cleanup_can_fault
@@ -248,37 +216,6 @@ impl<'source> PrefixLocalFlow<'source> {
                     .binding(*binding)
                     .is_some_and(|record| scopes.contains(&record.owner_scope())))
         })
-    }
-
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_branch_text_ends_v1(
-        &self, statement: &SourceStmtSiteV1, homes: &HomesV1,
-    ) {
-        let Some(ends) = self.record_branch_text_ends_v1(statement.node().clone(), homes) else {
-            return;
-        };
-        let mut points = self.branch_text_ends.borrow_mut();
-        let function = self.input.core();
-        for (site, _) in function.method_calls() {
-            if function.source_site_inventory().containing_statement(site) == Some(statement) {
-                points.insert(site.node().clone(), ends.clone());
-            }
-        }
-    }
-
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_branch_text_ends_v1(
-        &self, site: SourceNodeSiteV1, homes: &HomesV1,
-    ) -> Option<std::rc::Rc<[BranchTextEndV1]>> {
-        let ends = homes.text_ends_v1();
-        if ends.is_empty() {
-            return None;
-        }
-        let ends: std::rc::Rc<[_]> = ends.into();
-        self.branch_text_ends.borrow_mut().insert(site, ends.clone());
-        Some(ends)
-    }
-
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn branch_text_ends_v1(&self) -> BranchTextEndsV1 {
-        self.branch_text_ends.borrow().clone()
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn has_preceding_branch_text_end_v1(
@@ -300,8 +237,7 @@ impl<'source> PrefixLocalFlow<'source> {
             parent == current_parent
                 && SourceNodeSiteV1::from_segments(branch.to_vec()).precedes_in_sequence(statement.node())
                 && end.as_ref().is_ok_and(|end| {
-                    end.normal_homes().any(|home| matches!(home, LiveHomeV1::Text(_)))
-                        || !end.normal_text_v1().is_empty()
+                    end.normal_homes().any(|home| matches!(home, LiveHomeV1::Text(_) | LiveHomeV1::TextBranch(_)))
                 })
         })
     }

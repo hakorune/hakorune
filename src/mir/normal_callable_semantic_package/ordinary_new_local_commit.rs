@@ -471,7 +471,7 @@ pub(super) fn installed_source_home<'a>(
             }
             Ok(row)
         }
-        LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
+        LiveHomeV1::TextBranch(_) | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
         | LiveHomeV1::DynamicLoopAfter { .. } => Err(HomeLookupError::Missing),
         LiveHomeV1::Text(acquisition) => {
             let source = acquisition.source();

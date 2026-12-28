@@ -16,6 +16,9 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         super::super::super::super::BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<super::super::super::super::BorrowedCallArgumentsV1>, E>,
 ) {
+    if expected_control {
+        assert_text_join_home_is_decided_at_the_join_even_during_a_loop_read();
+    }
     let mut locals = PrefixLocalFlow::new(input);
     for initializer in input.core().expression_source().initializers().take(3) {
         let site = initializer.initializer_site().unwrap();
@@ -601,4 +604,77 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     let error = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(input, candidate)
         .unwrap_err();
     assert!(error.contains("source Loop predecessor census mismatch"), "{error}");
+}
+
+fn assert_text_join_home_is_decided_at_the_join_even_during_a_loop_read() {
+    let ast = crate::tests::helpers::parser::parse_fixture_method(
+        r#"static box Fixture { probe(flag) {
+            local s = "a"
+            if flag { if flag { s = "b" } else { s = "c" } }
+            local t = "x"
+            local i = 0
+            loop(i < 1) {
+                print(s)
+                if flag { t = "y" } else { t = "z" }
+                print(t)
+                i = i + 1
+            }
+            return t
+        } }"#,
+        "Fixture",
+        "probe",
+    );
+    let unit = crate::mir::compiler::VerifiedResolvedSourceUnitV1::resolve_function(ast).unwrap();
+    let input = unit.root_function_input().unwrap();
+    let expressions = input.core().expression_source();
+    let flow = expressions.value_flow().unwrap();
+    let mut locals = PrefixLocalFlow::new(input);
+    let mut initializers = expressions.initializers();
+    let s = initializers.next().unwrap().binding();
+    let t = initializers.next().unwrap();
+    locals.install_static_text(t.binding(), t.initializer_site().unwrap().clone());
+    let i = initializers.next().unwrap();
+    locals.install_observed(i.binding(), locals.observe(i.initializer_site().unwrap()).unwrap());
+
+    let lexical = SourcePathV1::root_body(1);
+    let loop_path = SourcePathV1::root_body(4);
+    let loop_join = loop_path.child(P::LoopBody(1)).stmt();
+    let literal = |binding, value| {
+        let Some(SourceValueOriginV1::Expression(definition)) = flow.origin(value) else { return None };
+        let Some(ResolvedLiteralSourceV1::String(utf8)) = expressions.literal(definition) else { return None };
+        Some(SourceLoopTextProducerV1::Static {
+            binding,
+            definition: definition.clone(),
+            utf8: utf8.as_ref().into(),
+        })
+    };
+    let inner = BranchNormalTextSourceV1::prepare(
+        flow, input.owner(), s, &lexical.child(P::IfThen(0)).stmt(),
+        |value| literal(s, value), |value| literal(s, value),
+    ).ok().expect("inner static join");
+    let outer = BranchNormalTextSourceV1::prepare(
+        flow, input.owner(), s, &lexical.stmt(),
+        |value| (value == inner.value()).then(|| SourceLoopTextProducerV1::BranchNormal(Rc::clone(&inner))),
+        |value| literal(s, value),
+    ).ok().expect("outer lexical join with a branch producer");
+    let loop_text = BranchNormalTextSourceV1::prepare(
+        flow, input.owner(), t.binding(), &loop_join,
+        |value| literal(t.binding(), value), |value| literal(t.binding(), value),
+    ).ok().expect("loop-local join");
+
+    locals.locals.insert(s, StoredLocal::TextBranch { source: Rc::clone(&outer) });
+    let homes = [LiveHomeV1::TextBranch(Rc::clone(&outer))];
+    let policy = crate::mir::builder::LoopFactsPolicyFrameV1::from_values(false, false, false, false, false, true);
+    let plan = crate::mir::builder::issue_preissued_callable_loop_source_plan_v1(input, &loop_path.stmt(), policy).unwrap();
+    let _checkpoint = locals.stage_source_loop_headers_v1(Rc::clone(plan.original_source_v1()), &homes, &[]).unwrap();
+    locals.locals.insert(t.binding(), StoredLocal::TextBranch { source: Rc::clone(&loop_text) });
+
+    assert_eq!(locals.lexical_text_joins_v1(&lexical.stmt()), vec![Rc::clone(&outer)]);
+    assert!(locals.lexical_text_joins_v1(&loop_join).is_empty());
+    let s_read = loop_path.child(P::LoopBody(0)).child(P::Value).expr();
+    assert!(locals.loop_text_reference_v1(&s_read, &homes).is_some());
+    assert!(locals.loop_text_reference_v1(&s_read, &[]).is_none());
+    let t_read = loop_path.child(P::LoopBody(2)).child(P::Value).expr();
+    assert!(locals.loop_text_reference_v1(&t_read, &homes).is_some());
+    assert!(locals.loop_text_reference_v1(&t_read, &[LiveHomeV1::TextBranch(loop_text)]).is_none());
 }

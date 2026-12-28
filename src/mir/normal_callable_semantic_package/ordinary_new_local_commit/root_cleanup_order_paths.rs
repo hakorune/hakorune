@@ -335,6 +335,48 @@ fn pending(
 
 /// Reused by body-expression prefixes, whose source includes String End before
 /// the same prior-Home unwind. Expected operations never come from MIR census.
+/// A source-issued Fault order checked on the physical edges of a retained
+/// emission. Only the original writer's bindings may be lent for those edges.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn prove_recorded_fault_order_v1(
+    function: &MirFunction,
+    projection: &FinishedBindings,
+    fault: BasicBlockId,
+    frame: ValueId,
+    expected: &[HomeCleanupActionV1],
+    array_releases: &BTreeSet<ValueId>,
+) -> Result<BTreeSet<BasicBlockId>, String> {
+    let fault = projection.destination(fault).ok_or_else(|| freeze("emission-binding-drift"))?;
+    pending_operations(
+        function, fault, expected, Some(frame), array_releases,
+    )
+}
+
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn lend_recorded_text_ends_v1(
+    projection: &FinishedBindings,
+    bindings: &[(BasicBlockId, MirInstruction)],
+    covered: &BTreeSet<BasicBlockId>,
+    originals: &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<(), String> {
+    for binding in bindings.iter().filter(|binding| is_recorded_text_end_v1(binding)) {
+        let finished = projection.required_binding(binding, || freeze("emission-binding-drift"))?;
+        if covered.contains(&finished.0) && !originals.contains(binding) {
+            originals.push(binding.clone());
+        }
+    }
+    Ok(())
+}
+
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn is_recorded_text_end_v1((_, instruction): &(BasicBlockId, MirInstruction)) -> bool {
+    if let MirInstruction::Invoke { operation, .. } = instruction {
+        return is_conditional_text_end_v1(operation);
+    }
+    false
+}
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn is_conditional_text_end_v1(operation: &InvokeOperation) -> bool {
+    use crate::mir::instruction::StringInvokeOperation;
+    matches!(operation, InvokeOperation::String(StringInvokeOperation::EndIfOwned { .. }))
+}
+
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn pending_operations(
     function: &MirFunction,
     id: BasicBlockId,

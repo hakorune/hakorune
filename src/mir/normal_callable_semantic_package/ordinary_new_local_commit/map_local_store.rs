@@ -1,7 +1,8 @@
 //! Physical progress of the stores a named-local Map receives after its
 //! construction, and the Map value a later checked read names. A store is an entry of the Map's own `MapHomeFlow` row, so its
 //! emitted blocks join that same Map progress row; no second ledger exists.
-use super::map::MapProgress;
+use super::map::{map_cleanup, map_entry_install_v1, MapLocalProgress, MapProgress};
+use crate::mir::instruction::MapInvokeOperation as Map;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::{MapHomeObservation, MapLocalStoreV1};
 
@@ -138,4 +139,115 @@ fn map_receiver_value(row: &LocalCommitV1, binding: BindingRefV1) -> Option<Valu
             && share.effect.object == crate::mir::instruction::CountedBoxTargetV1::Map => row.local(),
         _ => None,
     }
+}
+
+impl OrdinaryNewClaimLedgerV1 {
+    /// Replay allocation and entry Faults from the Map's existing emission
+    /// and its source installation cursor, including later named stores.
+    pub(super) fn lend_map_fault_ends_v1(
+        &self,
+        site: &OwnedExprSiteV1,
+        row: &MapLocalProgress,
+        function: &MirFunction,
+        projection: &super::physical_boundary::FinishedBindings,
+        originals: &mut Vec<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(), String> {
+        use super::root_cleanup_graph::ordered_paths::{lend_recorded_text_ends_v1, prove_recorded_fault_order_v1};
+        use crate::mir::instruction::{CountedBoxInvokeOperation as Counted, CountedBoxTargetV1};
+        self.validate_map_emission(site, function, Some(projection))?;
+        let Some(map) = row.emitted_value() else { return Err(freeze("map-emission-incomplete")) };
+        let MapProgress::Emitted { bindings, detail: stores, .. } = &row.progress else {
+            return Err(freeze("map-emission-incomplete"));
+        };
+        let flow = self.map_flow(site)?;
+        let construction_end = stores.values().map(|range| range.start).min().unwrap_or(bindings.len());
+        let construction = &bindings[..construction_end];
+        let mut allocation = construction.iter().filter_map(|(block, instruction)| {
+            let MirInstruction::Invoke { operation: InvokeOperation::Map(Map::New { placement }),
+                normal_landing, fault_landing, fault_frame } = instruction else { return None };
+            (*placement == flow.placement() && construction.iter().any(|(id, instruction)| {
+                id == normal_landing
+                    && matches!(instruction, MirInstruction::InvokeNormalResult { invoke_block, dst }
+                        if invoke_block == block && *dst == map)
+            }))
+                .then_some((*fault_landing, *fault_frame))
+        });
+        let (fault, frame) = allocation.next().ok_or_else(|| freeze("map-emission-binding-drift"))?;
+        if allocation.next().is_some() { return Err(freeze("map-emission-binding-drift")); }
+        let array_releases = self.planned_text_array_releases(site.owner());
+        let check = |fault, frame, expected: &[HomeCleanupActionV1]| {
+            prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &array_releases)
+        };
+        let mut covered = check(fault, frame, &self.map_outer_operations(site, 0)?)?;
+        let release = map_cleanup(flow.placement(), map);
+        let entries = map_entry_faults(construction, flow.entries().len())?;
+        for (index, entry) in entries.into_iter().enumerate() {
+            for (offset, (fault, frame)) in entry.into_iter().enumerate() {
+                let mut expected = vec![release.clone()];
+                expected.extend(self.map_outer_operations(site, index + usize::from(offset == 2))?);
+                covered.extend(check(fault, frame, &expected)?);
+            }
+        }
+        for store in flow.stores() {
+            let group = stores.get(store.call()).and_then(|range| bindings.get(range.clone()))
+                .ok_or_else(|| freeze("map-store-receipt-missing"))?;
+            let entry = map_entry_faults(group, 1)?[0];
+            let homes = self.prior_home_unwind_for(store.homes())?;
+            let mut before = Vec::new();
+            if let Some(lender) = store.entry().counted_share() {
+                let source = self.map_value_at_home_v1(lender).ok_or_else(|| freeze("map-install-counted-lender"))?;
+                let retain = group.iter().find_map(|(_, instruction)| match instruction {
+                    MirInstruction::Invoke {
+                        operation: InvokeOperation::CountedBox(Counted::Retain {
+                            object: CountedBoxTargetV1::Map, value, nullable: false,
+                        }), fault_landing, fault_frame, ..
+                    } if *value == source => Some((*fault_landing, *fault_frame)),
+                    _ => None,
+                }).ok_or_else(|| freeze("map-install-counted-origin"))?;
+                covered.extend(check(retain.0, retain.1, &homes)?);
+                let share = group.iter().find_map(|(_, instruction)| match instruction {
+                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallCounted { value, .. }), .. } =>
+                        Some(*value),
+                    _ => None,
+                }).ok_or_else(|| freeze("map-install-counted-origin"))?;
+                before.push(InvokeOperation::CountedBox(
+                    Counted::release_share(CountedBoxTargetV1::Map, share, false),
+                ).into());
+            }
+            before.extend_from_slice(&homes);
+            for (offset, (fault, frame)) in entry.into_iter().enumerate() {
+                covered.extend(check(fault, frame, if offset == 2 { &homes } else { &before })?);
+            }
+        }
+        lend_recorded_text_ends_v1(projection, bindings, &covered, originals)
+    }
+
+}
+
+type MapEntryFaults = [(BasicBlockId, ValueId); 3];
+
+fn map_entry_faults(
+    bindings: &[(BasicBlockId, MirInstruction)],
+    count: usize,
+) -> Result<Vec<MapEntryFaults>, String> {
+    let mut phases = bindings.iter().filter_map(|(_, instruction)| match instruction {
+        MirInstruction::Invoke { operation: InvokeOperation::Map(operation), fault_landing, fault_frame, .. } => {
+            let phase = match operation {
+                Map::PrepareKey { .. } => 0,
+                Map::EndOutcome { .. } => 2,
+                op if map_entry_install_v1(op).is_some() => 1,
+                _ => return None,
+            };
+            Some((phase, (*fault_landing, *fault_frame)))
+        }
+        _ => None,
+    });
+    let mut entries = Vec::with_capacity(count);
+    for _ in 0..count {
+        let (Some((0, key)), Some((1, install)), Some((2, end))) =
+            (phases.next(), phases.next(), phases.next()) else { return Err(freeze("map-install-count")) };
+        entries.push([key, install, end]);
+    }
+    if phases.next().is_some() { return Err(freeze("map-install-count")); }
+    Ok(entries)
 }

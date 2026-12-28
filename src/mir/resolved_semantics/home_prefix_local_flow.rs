@@ -39,7 +39,7 @@ pub(crate) use source_loop::{
 mod text;
 #[path = "home_ownership_transition.rs"]
 mod transition;
-pub(crate) use transition::{BranchTextEndV1, HomesV1};
+pub(crate) use transition::HomesV1;
 #[path = "home_prefix_tagged_dynamic.rs"]
 mod tagged_dynamic;
 pub(crate) use tagged_dynamic::{TaggedDynamicReadV1, TaggedDynamicValueV1};
@@ -130,7 +130,6 @@ pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
     opaque_formals: BTreeSet<BindingRefV1>,
     source_loop: Option<std::rc::Rc<source_loop::SourceLoopHeaderEnvironmentV1>>,
     lexical_ends: std::rc::Rc<std::cell::RefCell<LexicalBodyEndsV1>>,
-    branch_text_ends: std::rc::Rc<std::cell::RefCell<BranchTextEndsV1>>,
     pub(super) tail_text_retirement: Option<lexical_scope_end::TailTextRetirementV1>,
     pub(super) plugin_calls: std::rc::Rc<std::cell::RefCell<super::PluginHomeCallsV1>>,
     named_arrays:
@@ -193,7 +192,6 @@ impl<'source> PrefixLocalFlow<'source> {
             named_arrays: Default::default(),
             plugin_calls: Default::default(),
             lexical_ends: Default::default(),
-            branch_text_ends: Default::default(),
             tail_text_retirement: None,
             input,
             locals: BTreeMap::new(),
@@ -737,4 +735,4 @@ impl super::RootHomeFlow {
 
 #[path = "home_lexical_scope_end.rs"]
 mod lexical_scope_end;
-pub(crate) use lexical_scope_end::{BranchTextEndsV1, LexicalBodyEndV1, LexicalBodyEndsV1};
+pub(crate) use lexical_scope_end::{LexicalBodyEndV1, LexicalBodyEndsV1};

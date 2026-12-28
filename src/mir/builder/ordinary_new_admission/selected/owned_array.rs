@@ -91,9 +91,11 @@ pub(in crate::mir::builder) fn emit_construction(
         let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, Some(&unwind), None,
             &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-literal/value-source")))?;
         element.body.homes = unwind;
-        element.finish_array_append(builder, array, false, evaluation,
+        let (invoke, continuation) = element.finish_array_append(builder, array, false, evaluation,
             (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
-        ledger.record_owned_array_construction(&site, array, element.body.bindings)?;
+        ledger.record_owned_array_literal_element_v1(
+            &site, array, std::rc::Rc::clone(evaluation), element.body, invoke, continuation,
+        )?;
     }
     Ok(array)
 }

@@ -14,8 +14,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(|completion| completion.cleanup().root_flow())
             .and_then(|flow| flow.lexical_body_ends().get(site))
             .and_then(|row| row.as_ref().ok())
-            .map(|end| end.normal_homes().map(|home| home.binding())
-                .chain(end.normal_text_v1().iter().copied()).collect())
+            .map(|end| end.normal_homes().map(|home| home.binding()).collect())
             .unwrap_or_default()
     }
 
@@ -38,7 +37,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("lexical-end/foreign-scope"));
         }
         let normal: Vec<_> = end.normal_homes().cloned().collect();
-        let (full, mut normal) = if normal.is_empty() && end.normal_text_v1().is_empty() {
+        let (full, normal) = if normal.is_empty() {
             (Vec::new(), Vec::new())
         } else {
             super::super::super::source_home_end_selection_v2(
@@ -49,21 +48,8 @@ impl OrdinaryNewClaimLedgerV1 {
             )?
             .ok_or_else(|| freeze("lexical-end/home-not-installed"))?
         };
-        let mut full: Vec<_> = full.into_iter()
+        let full = full.into_iter()
             .map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
-        if !normal.is_empty() || !end.normal_text_v1().is_empty() {
-            for carrier in end.text_ends_v1().iter().rev() {
-                let binding = carrier.source.binding();
-                let index = full.iter().position(|(home, _, _)| {
-                    home.as_ref().is_some_and(|home| carrier.older.contains(home))
-                }).unwrap_or(full.len());
-                let operation = self.lexical_text_end_operation_v1(carrier)?;
-                full.insert(index, (None, super::super::super::RootHomeReleaseSubjectV1::TextCarrier(binding), operation));
-                super::super::super::root_home::splice_cleanup_indices_v2(
-                    &mut normal, index, 1, end.normal_text_v1().contains(&binding),
-                );
-            }
-        }
         SourceCleanupPlanV2::new(site.clone(), owner, full, normal).map(Some)
     }
 
@@ -166,7 +152,7 @@ impl OrdinaryNewClaimLedgerV1 {
             for (site, end) in flow.lexical_body_ends() {
                 if end
                     .as_ref()
-                    .is_ok_and(|end| end.normal_homes().next().is_some() || !end.normal_text_v1().is_empty())
+                    .is_ok_and(|end| end.normal_homes().next().is_some())
                     && !rows.iter().any(|row| &row.plan.exit == site)
                 {
                     return Err(freeze("lexical-end/cleanup-missing"));

@@ -516,8 +516,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let source = observed.source();
         let selected = self.completion_for_owner(source.binding().owner())
             .and_then(|completion| completion.cleanup().root_flow())
-            .is_some_and(|flow| flow.branch_text_ends_v1()
-                .any(|end| end.source.includes_branch_v1(source)));
+            .is_some_and(|flow| flow.retained_text_joins_v1()
+                .any(|root| root.includes_branch_v1(source)));
         if selected && self.branch_text_phis.borrow_mut()
             .insert((source.site().clone(), source.binding()), observed.clone()).is_some()
         {
@@ -563,63 +563,14 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(in crate::mir::normal_callable_semantic_package) fn lexical_text_end_operation_v1(
         &self,
-        end: &crate::mir::resolved_semantics::home_new_prefix::BranchTextEndV1,
+        source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,
     ) -> Result<HomeCleanupActionV1, String> {
-        self.require_branch_text_source_v1(&end.source)?;
+        self.require_branch_text_source_v1(source)?;
         let phis = self.branch_text_phis.borrow();
-        let observation = phis.get(&(end.source.site().clone(), end.source.binding()))
-            .filter(|observation| observation.source() == &end.source)
+        let observation = phis.get(&(source.site().clone(), source.binding()))
+            .filter(|observation| observation.source() == source)
             .ok_or_else(|| freeze("expression/text-producer-kind"))?;
         Ok(observation.end_operation_v1().into())
-    }
-
-    fn insert_lexical_text_ends_v1<'a, Older>(
-        &self,
-        unwind: &mut Vec<HomeCleanupActionV1>,
-        ends: impl Iterator<Item = (&'a crate::mir::resolved_semantics::home_new_prefix::BranchTextEndV1, Older)>,
-    ) -> Result<(), String>
-    where
-        Older: Iterator<Item = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1>,
-    {
-        let mut insertions = Vec::new();
-        for (end, older) in ends {
-            let at = self.text_end_insertion_v1(unwind, older, "root-exit-origin-order")?;
-            insertions.push((at, self.lexical_text_end_operation_v1(end)?));
-        }
-        // Insert oldest first so entries at one boundary run youngest first.
-        for (at, operation) in insertions {
-            unwind.insert(at, operation);
-        }
-        Ok(())
-    }
-
-    pub(in crate::mir) fn branch_acquisition_unwind_v1(
-        &self,
-        prior: &crate::mir::resolved_semantics::home_new_prefix::HomesV1,
-    ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        let mut unwind = self.prior_home_unwind_for(prior)?;
-        let ends = prior.text_ends_v1();
-        self.insert_lexical_text_ends_v1(
-            &mut unwind, ends.iter().map(|end| (end, end.older.iter().cloned())),
-        )?;
-        Ok(unwind)
-    }
-
-    fn with_lexical_text_ends_at_state_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-        site: &SourceNodeSiteV1,
-        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        unwind: &mut Vec<HomeCleanupActionV1>,
-    ) -> Result<(), String> {
-        let Some(flow) = self.completion_for_owner(owner)
-            .and_then(|completion| completion.cleanup().root_flow()) else {
-            return Ok(());
-        };
-        let ends = flow.branch_text_ends_at_v1(site).iter().map(|end| {
-            (end, current.iter().filter(|home| end.older.contains(home)).cloned())
-        });
-        self.insert_lexical_text_ends_v1(unwind, ends)
     }
 
     /// The recorded prefix identifies the loop boundary, while only the
@@ -633,7 +584,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let recorded = self.loop_call_text_ends.borrow();
         let Some((prior_len, ends)) = recorded.get(call) else {
-            return self.with_lexical_text_ends_at_state_v1(call.owner(), call.site().node(), current, unwind);
+            return Ok(());
         };
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[loop-call-ends] apply call={call:?} unwind={unwind:?}");
@@ -641,8 +592,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let prefix = original
             .get(..*prior_len)
             .ok_or_else(|| freeze("loop-call-text-ends/homes"))?;
-        let retained = current.iter().filter(|home| prefix.contains(home)).cloned();
-        let at = self.text_end_insertion_v1(unwind, retained, "loop-call-text-ends/suffix")?;
+        let retained: Vec<_> = current.iter().filter(|home| prefix.contains(home)).cloned().collect();
+        let at = self.loop_entry_cleanup_boundary_v1(unwind, current, &retained, "loop-call-text-ends/suffix")?;
         let mut additions = Vec::new();
         for (entry, end) in ends {
             if let Some(home) = entry {

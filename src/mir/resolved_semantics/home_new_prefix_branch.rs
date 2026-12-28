@@ -390,7 +390,7 @@ pub(super) fn observe_if_statement<'a, E>(
     then_path.locals.tail_text_retirement = None;
     if let Some(retirement) = tail_retirement {
         let applied = !then_path.terminated && then_path.unavailable.is_none()
-            && then_path.homes.last().is_some_and(|home| matches!(home, LiveHomeV1::Text(current)
+            && then_path.homes.iter().rev().find(|home| !matches!(home, LiveHomeV1::TextBranch(_))).is_some_and(|home| matches!(home, LiveHomeV1::Text(current)
                 if current.binding() == retirement.target
                     && current.source().root().statement() == &retirement.assignment));
         if applied && !else_path.locals.close_tail_text_other_arm_v1(
@@ -446,8 +446,7 @@ pub(super) fn observe_if_statement<'a, E>(
             let text_joins = join_locals.lexical_text_joins_v1(statement.site());
             let dynamic_joins = join_locals.lexical_dynamic_joins_v1(statement.site());
             let joined = if locals_match && both_paths_available
-                && (!dynamic_joins.is_empty() || !text_joins.is_empty() || !then_path.homes.text_ends_v1().is_empty()
-                    || !else_path.homes.text_ends_v1().is_empty())
+                && (!dynamic_joins.is_empty() || !text_joins.is_empty())
             {
                 HomesV1::join_branch_v1(&then_path.homes, &else_path.homes, &text_joins, &dynamic_joins)
             } else if same_homes && locals_match {

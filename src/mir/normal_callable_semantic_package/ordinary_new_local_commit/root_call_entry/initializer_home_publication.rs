@@ -512,7 +512,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     if let Some(displaced) = product.displaced_dynamic_entry_home_v2(*binding) {
                         self.replace_loop_entry_end_v2(&displaced, &mut unwind, end)?;
                     } else {
-                        let at = self.text_end_insertion_v1(&unwind, prior.iter().cloned(), reason)?;
+                        let at = self.loop_entry_cleanup_boundary_v1(&unwind, current, prior, reason)?;
                         unwind.insert(at, end);
                     }
                 }
@@ -661,8 +661,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 if !current.starts_with(&prior) {
                     return Err(freeze("rebind-expression/old-home-missing"));
                 }
-                let at = self.text_end_insertion_v1(
-                    unwind, prior.into_iter(), "rebind-expression/old-home-missing",
+                let at = self.loop_entry_cleanup_boundary_v1(
+                    unwind, current, &prior, "rebind-expression/old-home-missing",
                 )?;
                 result.insert(at, end.clone().into());
                 Ok(result)

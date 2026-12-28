@@ -1,6 +1,7 @@
 //! Validation of recorded physical New emission remains owned by local commit.
 
 use super::*;
+
 use crate::mir::instruction::InvokeCallResultKind;
 #[path = "ordinary_new_emission_row.rs"]
 mod ordinary_row;

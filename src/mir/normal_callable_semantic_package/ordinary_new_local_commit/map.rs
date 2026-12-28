@@ -10,6 +10,14 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 use crate::mir::resolved_semantics::ResolvedInitializerRelationV1;
 use std::rc::Rc;
 
+pub(super) fn map_entry_install_v1(op: &Map) -> Option<&Map> {
+    match op {
+        Map::InstallIndexed { .. } | Map::InstallCounted { .. } | Map::InstallValue { .. }
+        | Map::InstallText { .. } | Map::InstallEmptyArray { .. } | Map::InstallBorrowedArray { .. } => Some(op),
+        _ => None,
+    }
+}
+
 #[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package) struct MapLocalProgress {
     pub(super) owner: FunctionOwnerIdV1,
@@ -370,15 +378,14 @@ impl OrdinaryNewClaimLedgerV1 {
         local: Option<(BindingRefV1, &SourceBindingSiteV1)>,
         covers: impl Fn(&MapHomeEntry) -> bool,
     ) -> Result<(), String> {
-        let mut rows = self.local_commits.borrow_mut();
+        let rows = self.local_commits.borrow();
         if rows.contains_key(site) {
             return Err(freeze("map-duplicate-emission"));
         }
-        for binding in flow.allocation_fault() {
-            if !installed_source_home(&rows, &binding).is_ok_and(LocalCommitV1::end_available) {
-                return Err(freeze("map-prior-home-unavailable"));
-            }
-        }
+        let prior: Vec<_> = flow.allocation_fault().collect();
+        root_home::prior_home_end_operations_v2(self, &rows, &prior)
+            .map_err(|_| freeze("map-prior-home-unavailable"))?
+            .ok_or_else(|| freeze("map-prior-home-unavailable"))?;
         for entry in flow.entries() {
             let Some((acquisition, binding)) = entry.transfer_home() else {
                 if !covers(entry) {
@@ -395,7 +402,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("map-candidate-end-unavailable"));
             }
         }
-        rows.insert(
+        drop(rows);
+        self.local_commits.borrow_mut().insert(
             site.clone(),
             LocalCommitV1::Map(MapLocalProgress {
                 owner: site.owner(),
@@ -431,16 +439,13 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let flow = self.map_flow(site)?;
         let rows = self.local_commits.borrow();
-        let mut operations = Vec::new();
-        for binding in flow
+        let homes: Vec<_> = flow
             .outer_after_installs(installed)
             .ok_or_else(|| freeze("map-prefix-range"))?
-        {
-            let row =
-                installed_source_home(&rows, &binding).map_err(|_| freeze("map-outer-home-missing"))?;
-            operations.extend(row.end_operations());
-        }
-        Ok(operations)
+            .collect();
+        root_home::prior_home_end_operations_v2(self, &rows, &homes)
+            .map_err(|_| freeze("map-outer-home-missing"))?
+            .ok_or_else(|| freeze("map-outer-home-missing"))
     }
     pub(crate) fn record_map_emission(
         &self,
@@ -538,18 +543,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let installs: Vec<_> = bindings
             .iter()
             .filter_map(|(_, i)| match i {
-                MirInstruction::Invoke {
-                    operation:
-                        InvokeOperation::Map(
-                            op @ (Map::InstallIndexed { .. }
-                            | Map::InstallCounted { .. }
-                            | Map::InstallValue { .. }
-                            | Map::InstallText { .. }
-                            | Map::InstallEmptyArray { .. }
-                            | Map::InstallBorrowedArray { .. }),
-                        ),
-                    ..
-                } => Some(op),
+                MirInstruction::Invoke { operation: InvokeOperation::Map(op), .. } => map_entry_install_v1(op),
                 _ => None,
             })
             .collect();

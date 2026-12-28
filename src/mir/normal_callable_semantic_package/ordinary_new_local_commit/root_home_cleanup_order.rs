@@ -102,7 +102,12 @@ fn source_home_end_plans_v1(
     let mut result = Vec::new();
     let mut unavailable = Vec::new();
     for binding in homes {
-        let plans = if let Some(plan) = ledger.lexical_dynamic_home_end_v1(binding)? {
+        let plans = if let LiveHomeV1::TextBranch(source) = binding {
+            vec![(
+                super::RootHomeReleaseSubjectV1::TextCarrier(source.binding()),
+                ledger.lexical_text_end_operation_v1(source)?,
+            )]
+        } else if let Some(plan) = ledger.lexical_dynamic_home_end_v1(binding)? {
             vec![(super::RootHomeReleaseSubjectV1::Binding(binding.binding()), plan)]
         } else if let LiveHomeV1::DynamicLoopAfter { product, binding } = binding {
             let (carrier, condition) = ledger.dynamic_loop_after_home_v2(product, *binding)?
@@ -150,7 +155,7 @@ fn source_home_end_plans_v1(
                 }
                 LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. }
                 | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
-                | LiveHomeV1::DynamicLoopAfter { .. } => subject,
+                | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::TextBranch(_) => subject,
                 LiveHomeV1::Moved { binding, .. } => match subject {
                     super::RootHomeReleaseSubjectV1::Binding(_) => {
                         super::RootHomeReleaseSubjectV1::Binding(*binding)
@@ -611,15 +616,27 @@ impl super::RootHomeFaultSequencesV1 {
 // Entry values are the same once-recorded parameter correspondence used by
 // reads. Only the original take declaration grants this Home and complete End.
 impl super::OrdinaryNewClaimLedgerV1 {
-    /// Find the original Home suffix before inserting any carrier cleanup.
-    pub(super) fn text_end_insertion_v1(
+    /// A Loop's existing carrier transport borrows the boundary between the
+    /// live entry prefix and the Homes acquired in the body.
+    pub(super) fn loop_entry_cleanup_boundary_v1(
         &self,
         unwind: &[HomeCleanupActionV1],
-        older: impl Iterator<Item = LiveHomeV1>,
+        current: &[LiveHomeV1],
+        entry: &[LiveHomeV1],
         reason: &str,
     ) -> Result<usize, String> {
-        let suffix = self.prior_home_unwind_for(&older.collect::<Vec<_>>())?;
-        unwind.strip_suffix(suffix.as_slice())
+        if !current.starts_with(entry) {
+            return Err(freeze(reason));
+        }
+        let newest_first: Vec<_> = current.iter().rev().cloned().collect();
+        let rows = self.local_commits.borrow();
+        let (plans, _) = source_home_end_selection_v2(self, &rows, &newest_first, &newest_first)?
+            .ok_or_else(|| freeze(reason))?;
+        let suffix: Vec<_> = plans.into_iter()
+            .filter(|(home, _, _)| entry.contains(home))
+            .map(|(_, _, action)| action)
+            .collect();
+        unwind.strip_suffix(&suffix[..])
             .map(|prefix| prefix.len())
             .ok_or_else(|| freeze(reason))
     }
@@ -645,6 +662,9 @@ impl super::OrdinaryNewClaimLedgerV1 {
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
         home: &LiveHomeV1,
     ) -> Result<bool, String> {
+        if let LiveHomeV1::TextBranch(source) = home {
+            return self.lexical_text_end_operation_v1(source).map(|_| true);
+        }
         if matches!(home, LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)) {
             return Ok(self.lexical_dynamic_home_end_v1(home)?.is_some());
         }

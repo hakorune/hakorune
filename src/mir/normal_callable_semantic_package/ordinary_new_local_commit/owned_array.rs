@@ -10,6 +10,14 @@ use std::collections::BTreeMap;
 #[path = "owned_array_fresh.rs"]
 pub(in crate::mir::normal_callable_semantic_package) mod fresh_array;
 pub(crate) use fresh_array::release_array_first_v1;
+pub(super) use fresh_array::check_fault_chain;
+
+fn is_conditional_text_end_v1(operation: &HomeCleanupActionV1) -> bool {
+    if let HomeCleanupActionV1::Invoke(operation) = operation {
+        return super::root_cleanup_graph::ordered_paths::is_conditional_text_end_v1(operation);
+    }
+    false
+}
 
 struct NamedArrayConstructionKind {
     accepts: fn(&NamedArrayHolderSourceLoanV1) -> bool,
@@ -56,7 +64,10 @@ pub(in crate::mir::normal_callable_semantic_package) struct OwnedArrayLocalProgr
     progress: Progress,
     reads: BTreeMap<OwnedExprSiteV1, Rc<super::owned_array_read::EmittedOwnedArrayReadV1>>,
 }
-type Progress = progress::EmittedValueProgress<()>;
+type ElementEmission = root_home::ExpressionEmissionV1<Rc<
+    crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+>>;
+type Progress = progress::EmittedValueProgress<Vec<ElementEmission>>;
 impl OwnedArrayLocalProgress {
     /// The recorded values of this Array literal, when `owner` declares it.
     pub(super) fn construction_bindings_v1(&self, owner: FunctionOwnerIdV1) -> &[(BasicBlockId, MirInstruction)] {
@@ -300,7 +311,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("owned-array-progress-missing"));
         };
         if matches!(row.progress, Progress::Emitting) {
-            row.progress = Progress::emitted(array, bindings, ());
+            row.progress = Progress::emitted(array, bindings, Vec::new());
             return Ok(());
         }
         // An Array literal's LiteralAppends join the same construction record,
@@ -321,7 +332,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         function: &MirFunction,
         projection: Option<&super::physical_boundary::FinishedBindings>,
-    ) -> Result<(), String> {
+    ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let rows = self.local_commits.borrow();
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(site) else {
             return Err(freeze("owned-array-progress-missing"));
@@ -333,7 +344,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("owned-array-installation-drift"));
         }
         let Progress::Emitted {
-            result: array, bindings, ..
+            result: array, bindings, detail: elements, ..
         } = &row.progress
         else {
             return Err(freeze("owned-array-not-emitted"));
@@ -402,7 +413,21 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("owned-array-normal-projection-drift"));
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
-        check_fault_chain(bindings, allocation_fault, frame, None, &expected)?;
+        let mut covered = std::collections::BTreeSet::new();
+        let mut check = |fault, frame, unclaimed, expected: &[HomeCleanupActionV1]| {
+            check_fault_chain(bindings, fault, frame, unclaimed, expected)?;
+            if let Some(projection) = projection.filter(|_| expected.iter().any(is_conditional_text_end_v1)) {
+                let mut arrays = self.planned_text_array_releases(site.owner());
+                arrays.insert(*array);
+                let plan: Vec<_> = unclaimed.into_iter().map(HomeCleanupActionV1::ArrayRelease)
+                    .chain(expected.iter().cloned()).collect();
+                covered.extend(super::root_cleanup_graph::ordered_paths::prove_recorded_fault_order_v1(
+                    function, projection, fault, frame, &plan, &arrays,
+                )?);
+            }
+            Ok::<_, String>(())
+        };
+        check(allocation_fault, frame, None, &expected)?;
         // Each element of an Array literal is one LiteralAppend of the value its
         // evaluation made to this Array; its Fault edge ends the incomplete Array, then unwinds.
         // Child literals are checked as trees, each slot by its own shape.
@@ -410,7 +435,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let appends = if children.is_some() { Vec::new() } else { literal_appends(bindings) };
         if let Some(children) = &children {
             let release = fresh_array::release_array_first_v1(*array, &expected);
-            fresh_array::check_elements(bindings, frame, children, *array, &release)?;
+            fresh_array::check_elements(bindings, frame, children, *array, &release, &mut check)?;
         }
         match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
@@ -452,7 +477,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         }
                     }
                     expected.extend(release.iter().cloned());
-                    check_fault_chain(bindings, fault, frame, None, &expected)?;
+                    check(fault, frame, None, &expected)?;
                 }
             }
             None if appends.is_empty() || children.is_some() => {}
@@ -469,12 +494,27 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("owned-array-normal-projection-drift"));
             }
             if holds_arrays {
-                check_fault_chain(bindings, claim_fault, frame, None, &fresh_array::release_array_first_v1(*array, &expected))?;
+                check(claim_fault, frame, None, &fresh_array::release_array_first_v1(*array, &expected))?;
             } else {
-                check_fault_chain(bindings, claim_fault, frame, Some(*array), &expected)?;
+                check(claim_fault, frame, Some(*array), &expected)?;
             }
         }
-        Ok(())
+        if elements.len() != row.source.literal_elements_v1().len() {
+            return Err(freeze("owned-array-literal-append-drift"));
+        }
+        let release = fresh_array::release_array_first_v1(*array, &expected);
+        for (element, source) in elements.iter().zip(row.source.literal_elements_v1()) {
+            if !Rc::ptr_eq(&element.contract, source) {
+                return Err(freeze("owned-array-literal-append-drift"));
+            }
+            if !release.iter().any(is_conditional_text_end_v1) || element.inline_range.is_some() { continue; }
+            let context = CallValidationContextV1::Lowering(self);
+            covered.extend(element.expression().with_prior_home_unwind(&release).validate_continuation_v1(
+                context, function, projection, &element.terminal, &element.continuation,
+                root_home::ExpressionContinuationPolicyV1::default(),
+            )?);
+        }
+        Ok(covered)
     }
 }
 /// The literal's LiteralAppend Invokes in recorded order: receiver, value,
@@ -517,101 +557,6 @@ fn text_ends_after_v1(bindings: &[(BasicBlockId, MirInstruction)], mut at: Basic
 }
 /// Validate both outcomes of each cleanup step against the original release
 /// sequence; a pre-Claim storage release is allowed only before that sequence.
-pub(super) fn check_fault_chain(
-    bindings: &[(BasicBlockId, MirInstruction)],
-    mut at: BasicBlockId,
-    frame: ValueId,
-    unclaimed: Option<ValueId>,
-    expected: &[HomeCleanupActionV1],
-) -> Result<(), String> {
-    // The common root writer gives each cleanup outcome its own Jump landing.
-    // Follow only recorded empty forwarding blocks, then compare the common
-    // successor. Distinct landing ids do not mean distinct cleanup outcomes.
-    let skip = |mut block| -> Result<BasicBlockId, String> {
-        let mut seen = std::collections::BTreeSet::new();
-        loop {
-            if !seen.insert(block) {
-                return Err(freeze("owned-array-unwind-jump-cycle"));
-            }
-            let rows: Vec<_> = bindings
-                .iter()
-                .filter(|(id, _)| *id == block)
-                .map(|(_, instruction)| instruction)
-                .collect();
-            match rows.as_slice() {
-                [MirInstruction::Jump {
-                    target,
-                    edge_args: None,
-                }] => block = *target,
-                _ => return Ok(block),
-            }
-        }
-    };
-    if let Some(array) = unclaimed {
-        let block: Vec<_> = bindings
-            .iter()
-            .filter(|(b, _)| *b == at)
-            .map(|(_, i)| i)
-            .collect();
-        let [MirInstruction::ArrayResidenceRelease { value }, MirInstruction::Jump { target, .. }] =
-            block.as_slice()
-        else {
-            return Err(freeze("owned-array-unclaimed-release-missing"));
-        };
-        if *value != array {
-            return Err(freeze("owned-array-unclaimed-value-drift"));
-        }
-        at = *target;
-    }
-    let mut visited = std::collections::BTreeSet::new();
-    for expected in expected {
-        if !visited.insert(at) {
-            return Err(freeze("owned-array-unwind-cycle"));
-        }
-        let block: Vec<_> = bindings
-            .iter()
-            .filter(|(b, _)| *b == at)
-            .map(|(_, i)| i)
-            .collect();
-        if let [release @ MirInstruction::ArrayResidenceRelease { .. }, MirInstruction::Jump {
-            target,
-            edge_args: None,
-        }] = block.as_slice()
-        {
-            if !expected.matches_instruction(release) {
-                return Err(freeze("owned-array-unwind-step"));
-            }
-            at = *target;
-            continue;
-        }
-        let [invoke @ MirInstruction::Invoke {
-            fault_frame,
-            normal_landing,
-            fault_landing,
-            ..
-        }] = block.as_slice()
-        else {
-            return Err(freeze("owned-array-unwind-step"));
-        };
-        if !expected.matches_instruction(invoke)
-            || *fault_frame != frame
-            || skip(*normal_landing)? != skip(*fault_landing)?
-        {
-            return Err(freeze("owned-array-unwind-order"));
-        }
-        at = skip(*normal_landing)?;
-    }
-    let block: Vec<_> = bindings
-        .iter()
-        .filter(|(b, _)| *b == at)
-        .map(|(_, i)| i)
-        .collect();
-    if !matches!(block.as_slice(), [MirInstruction::ReturnFault { fault_frame }] if *fault_frame == frame)
-    {
-        return Err(freeze("owned-array-unwind-outward"));
-    }
-    Ok(())
-}
 
 impl OrdinaryNewClaimLedgerV1 {
     /// The physical holder comes only from its exact source-selected Claim and
