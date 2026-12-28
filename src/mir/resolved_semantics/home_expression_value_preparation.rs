@@ -157,10 +157,13 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
                 }
             }
         }
-        // A Return operand reads any entry formal, as a Local initializer does.
-        // A bare `return a` stays with the terminal that hands the formal on.
+        // A Return operand with no known scalar value reads its entry formal,
+        // as a Local initializer does. A bare `return a` stays with the
+        // terminal that hands the formal on.
         use crate::mir::resolved_semantics::home_new_prefix::argument_expression;
-        let formal = if node != 0 && matches!(demand, ValueDemandV1::Return { .. }) {
+        let formal = if node != 0 && matches!(demand, ValueDemandV1::Return { .. })
+            && locals.current_scalar_read_v1(original.site(), calls).is_none()
+        {
             argument_expression::entry_formal_reference(input, locals, original.site())
         } else {
             argument_expression::text_reference(input, locals, original.site())

@@ -601,13 +601,11 @@ impl PreparedBorrowedFormalIngressV1 {
                     if self.requires_static_forwarding_return_walk_v1(input, batch, &plan, contracts) {
                         return true;
                     }
-                    if is_artifact_root && self.requires_text_expression_plan_v1(input, &plan) {
-                        return true;
-                    }
-                    // A computation over signed formals is evaluated in any owner,
-                    // as the same computation in a Local initializer is.
-                    if !is_artifact_root && !matches!(plan.nodes().first().map(|node| node.source()), Some(Node::Binary(_))) {
+                    if !is_artifact_root {
                         return false;
+                    }
+                    if self.requires_text_expression_plan_v1(input, &plan) {
+                        return true;
                     }
                     let Some(flow) = input.core().expression_source().value_flow() else {
                         return false;
@@ -622,14 +620,8 @@ impl PreparedBorrowedFormalIngressV1 {
                     project_expression_class_v1(&plan, |index| {
                         let node = &plan.nodes()[index];
                         match node.source() {
-                            // Outside the artifact root no read point is solved
-                            // for a Return operand; its entry formal answers.
                             Node::Reference(ResolvedLexicalRefV1::Local(binding))
                                 if self.lend_original_read_sum_v1(flow, node.site(), *binding)
-                                    .or_else(|| flow.read(node.site(), *binding)
-                                        .filter(|_| !is_artifact_root)
-                                        .and_then(|value| flow.alias_entry_origin(value, |site| input.core().variable_ref(site)))
-                                        .and_then(|root| self.source_value_sum_v1(root)))
                                     .is_some_and(|sum| sum.signed_only()) => Leaf::Value(Class::I64),
                             _ => Leaf::Unresolved,
                         }

@@ -171,6 +171,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             _ => None,
         }
     };
+    // A Core call names its own result even when it is not a scalar one.
+    let mut core_call = aggregate.is_some();
     let root_core = if !root_is_call || moves_inputs || aggregate.is_some() || materializes_dynamic
         || checked_i64 || root_call_class.is_some() {
         aggregate
@@ -186,6 +188,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             },
         )? {
             Some(BorrowedCallArgumentsV1::ExpressionCoreSource(core)) => {
+                core_call = true;
                 core.scalar_read_result_class_v1().map(|class| (core, class))
             }
             _ => None,
@@ -201,7 +204,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         || checked_i64
         || returns_owned_carrier
         || (unannotated && dynamic_source && root_is_call && !moves_inputs
-            && root_call_class.is_none() && core_result_class.is_none());
+            && root_call_class.is_none() && !core_call);
     let root_core = root_core.map(|(core, _)| core);
     let mut field_seeds =
         super::super::super::field_read::text_field_seeds_v1(input, &source, locals, fields);
@@ -289,16 +292,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         return Ok(refused());
     }
     let text = planned.is_none() && !dynamic_return && evaluation.root_class() == Leaf::Value(Class::String);
-    if text {
-        if declares_i64 {
-            return Ok(refused());
-        }
-        // A Text the locals already hold leaves with the caller as it is.
-        if foreign_root_field || locals.text_reference(value.site()).is_some()
-            || !source.children_always_known_v1()
-        {
-            return Ok(None);
-        }
+    // A Text the locals already hold leaves with the caller as it is.
+    if text && (foreign_root_field || locals.text_reference(value.site()).is_some()
+        || !source.children_always_known_v1())
+    {
+        return Ok(None);
     }
     if let Some(scalar) = materialize_scalar {
         std::rc::Rc::make_mut(&mut evaluation).scalar_carrier_return = Some(scalar);
