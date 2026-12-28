@@ -855,3 +855,232 @@ fn publish_nullable_owned_receiver_cases() {
         }
     });
 }
+
+#[test]
+fn condition_call_keeps_the_checked_field_argument() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let env = [
+        ("NYASH_ALLOW_USING_FILE", Some("1")),
+        ("NYASH_ENABLE_USING", Some("1")),
+        ("NYASH_MACRO_DISABLE", Some("1")),
+    ];
+    hakorune_runtime::test_support::with_env_vars(&env, || {
+        // Keep the Map lookup, its null guard, and the field read inside the
+        // release call. The reduced caller uses the same allocator imports.
+        let code = r#"
+using selfhost.hako_alloc.memory.page_heap_box as HakoAllocPageHeap
+
+static box ContentHash {
+    digest(text) {
+        local acc = 17
+        local n = text.length()
+
+        return "bt-" + n + "-" + acc
+    }
+}
+
+box ContentChunk {
+    init { cid, data, ref_count, alloc_handle }
+
+    birth(cid, data, alloc_handle) {
+        me.cid = cid
+        me.data = data
+        me.ref_count = 1
+        me.alloc_handle = alloc_handle
+    }
+
+    release() {
+        return me.ref_count
+    }
+}
+
+box BoxTorrentStore {
+    init { chunks, insertion_order, dedupe_hits, allocator, allocator_releases }
+
+    birth() {
+        me.chunks = new MapBox()
+        me.insertion_order = new ArrayBox()
+        me.dedupe_hits = 0
+        me.allocator = new HakoAllocHeap()
+        me.allocator_releases = 0
+    }
+
+    put(data) {
+        local cid = ContentHash.digest(data)
+
+        local alloc_handle = me.allocator.allocate(data.length())
+
+        local chunk = new ContentChunk(cid, data, alloc_handle)
+        me.chunks.set(cid, chunk)
+        me.insertion_order.push(cid)
+        return cid
+    }
+
+    refCount(cid) {
+        local chunk = me.chunks.get(cid)
+        if chunk == null {
+            return 0
+        }
+        return chunk.ref_count
+    }
+
+    release(cid) {
+        local chunk = me.chunks.get(cid)
+        if chunk == null {
+            return 0
+        }
+
+        local remain = chunk.release()
+        if remain == 0 {
+            if me.allocator.release(chunk.alloc_handle) {
+                me.allocator_releases = me.allocator_releases + 1
+            }
+            me.chunks.delete(cid)
+        }
+        return remain
+    }
+
+    chunkCount() {
+        return me.chunks.keys().length()
+    }
+
+    allocatorBlocks() {
+        return me.allocator.outstandingBlocks()
+    }
+
+    allocatorRequestedBytes() {
+        return me.allocator.requestedBytes()
+    }
+}
+
+box BoxTorrentManifest {
+    init { name, chunk_ids, total_bytes, root_id }
+
+    birth(name) {
+        me.name = name
+        me.chunk_ids = new ArrayBox()
+        me.total_bytes = 0
+        me.root_id = ""
+    }
+
+    addChunk(cid, byte_count) {
+        me.chunk_ids.push(cid)
+        me.total_bytes = me.total_bytes + byte_count
+    }
+
+    seal() {
+        me.root_id = ContentHash.digest(me.chunkListText())
+        return me.root_id
+    }
+
+    rootId() {
+        return me.root_id
+    }
+
+    firstChunkId() {
+        if me.chunk_ids.length() == 0 {
+            return ""
+        }
+        return me.chunk_ids.get(0)
+    }
+
+    chunkListText() {
+        local out = ""
+        local ids = me.chunk_ids
+        local i = 0
+        local n = ids.length()
+        return out
+    }
+
+    materialize(store) {
+        local out = ""
+        local ids = me.chunk_ids
+        local i = 0
+        local n = ids.length()
+        return out
+    }
+
+    releaseFrom(store) {
+        local ids = me.chunk_ids
+        local i = 0
+        local n = ids.length()
+        loop(i < n) {
+            store.release(ids.get(i))
+            i = i + 1
+        }
+    }
+}
+
+box BoxTorrentChunker {
+    ingest(store, name, data, chunk_size) {
+        local manifest = new BoxTorrentManifest(name)
+        local i = 0
+        local n = data.length()
+
+        loop(i < n) {
+            local end = i + chunk_size
+
+            local chunk_data = data.substring(i, end)
+            local cid = store.put(chunk_data)
+            manifest.addChunk(cid, chunk_data.length())
+            i = end
+        }
+
+        manifest.seal()
+        return manifest
+    }
+}
+
+static box Main {
+    main(args) {
+        local store = new BoxTorrentStore()
+        local chunker = new BoxTorrentChunker()
+        local source = Main.samplePayload()
+
+        local first = chunker.ingest(store, "payload-a", source, 8)
+        local second = chunker.ingest(store, "payload-a-copy", source, 8)
+
+        local restored = first.materialize(store)
+        local root_equal = first.rootId() == second.rootId()
+        local roundtrip = restored == source
+        local first_chunk = first.firstChunkId()
+        local ref_before_release = store.refCount(first_chunk)
+
+        second.releaseFrom(store)
+        local ref_after_release = store.refCount(first_chunk)
+        local chunks_before_final_release = store.chunkCount()
+        local allocator_before_final_release = store.allocatorBlocks()
+        local allocator_requested_bytes = store.allocatorRequestedBytes()
+
+        first.releaseFrom(store)
+        local allocator_after_final_release = store.allocatorBlocks()
+
+        return 0
+    }
+
+    samplePayload() {
+        return "chunk001chunk002chunk003chunk004chunk005"
+    }
+}
+"#;
+        let source_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("apps/boxtorrent-mini/main.hako");
+        let source_path = source_path.to_str().unwrap();
+        let runner = crate::runner::NyashRunner::new(Default::default());
+        use crate::runner::modes::common_util::{normal_callable, source_hint};
+        let prepared = source_hint::prepare_normal_source_with_imports(&runner, source_path, code)
+            .expect("allocator imports");
+        let materialized = normal_callable::materialize_normal_callable_program_with_identity_and_lineage_v1(
+            &prepared.code, runner.parser_build_config(), source_path, prepared.lineage,
+        ).expect("reduced source");
+        let normal_callable::NormalCallableMaterializationOutcomeV1::SourceBacked(source) = materialized
+        else { panic!("expected source-backed compilation"); };
+        let request = NormalCompileRequestV1::for_mir_mode_callable_source(
+            source, Some(source_path), prepared.imports,
+        ).for_closed_app_executable();
+        MirCompiler::with_options(false).compile_normal_with_published(request, |view, verification| {
+            require_artifact_verification(verification);
+            view.issue_lifecycle_physical_abi_input().map(drop)
+        }).expect("the checked field argument reaches the condition call in the closed program");
+    });
+}

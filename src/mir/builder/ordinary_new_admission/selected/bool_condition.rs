@@ -201,6 +201,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
     builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedBoolConditionFrameV1, node: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
+    static_source: &super::terminal_call::StaticExpressionCallIssuerV1<'_>,
     retained_argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
     source_loop: Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
 ) -> Result<(ValueId, Proof), String> {
@@ -224,7 +225,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
         ledger.prepare_loop_expression_carrier_unwind_v2(frame.evaluation(), product, reads, function)
     }).transpose()?;
     let mut body = super::expression_value::emit_comparison_inputs_v1(
-        builder, state, ledger, frame.evaluation(), node, consume_receiver, retained_argument_frames,
+        builder, state, ledger, frame.evaluation(), node, consume_receiver, static_source, retained_argument_frames,
         unwind.as_deref(),
     )?;
     let normal_temporaries = super::expression_value::bool_condition_temporary_operations_v1(

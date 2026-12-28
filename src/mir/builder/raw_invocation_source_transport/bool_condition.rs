@@ -173,6 +173,31 @@ impl RawInvocationChildPortV1<'_, '_> {
         }
         Ok(())
     }
+    fn emit_scalar_condition_inputs_v1(
+        &mut self,
+        builder: &mut MirBuilder,
+        state: &std::cell::RefCell<crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState>,
+        ledger: &crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1,
+        index: usize,
+        argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
+    ) -> Result<(ValueId, Proof), String> {
+        let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
+        let source_loop = self.active_source_loop_product.clone();
+        let port = std::cell::RefCell::new(self);
+        let issue_static = |builder: &mut MirBuilder,
+            original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
+            evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+            call: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
+            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
+                &mut port.borrow_mut(), builder, original, evaluation, call, ledger)
+        };
+        physical::emit_scalar_condition_v1(
+            builder, &mut state.borrow_mut(), ledger, frame, index, &consume_receiver, &issue_static,
+            argument_frames, source_loop.as_ref(),
+        )
+    }
+
     pub(super) fn lower_with_bool_condition_v1(
         &mut self,
         builder: &mut MirBuilder,
@@ -209,16 +234,9 @@ impl RawInvocationChildPortV1<'_, '_> {
         let (value, proof) = match source.nodes()[index].source() {
             node if frame.evaluation().truth_node_v1(index)
                 || matches!(node, Node::Binary(_)) && frame.comparison_input_children_v1(index).is_some() => {
-                let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
-                physical::emit_scalar_condition_v1(
-                    builder,
-                    &mut state.borrow_mut(),
-                    &ledger,
-                    &frame,
-                    index,
-                    &consume_receiver,
+                self.emit_scalar_condition_inputs_v1(
+                    builder, &state, &ledger, &frame, index,
                     &retained_argument_frames,
-                    self.active_source_loop_product.as_ref(),
                 )?
             }
             Node::Reference(_) => {
@@ -342,16 +360,9 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .get(&index)
                     .is_some_and(|core| core.field_map().is_some()) =>
             {
-                let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
-                physical::emit_scalar_condition_v1(
-                    builder,
-                    &mut state.borrow_mut(),
-                    &ledger,
-                    &frame,
-                    index,
-                    &consume_receiver,
+                self.emit_scalar_condition_inputs_v1(
+                    builder, &state, &ledger, &frame, index,
                     &retained_argument_frames,
-                    self.active_source_loop_product.as_ref(),
                 )?
             }
             Node::MethodCall
@@ -446,6 +457,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                         &consume_receiver,
                         Some(&issue_static),
                     )?);
+                    bindings.extend(packet.copy_dependencies(&ledger)?.into_iter().map(|(_, binding)| binding));
                     let value = packet.value_with_ledger(
                         source.owner(),
                         observation.arguments(),

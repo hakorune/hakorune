@@ -162,6 +162,11 @@ impl StaticIncomingSourceV1 {
             && self.parameters().iter()
                 .all(|formal| formal.kind.is_i64_actual_v1())
     }
+    /// These formals are evaluated in the original expression argument frames.
+    /// They carry no opaque input that needs a borrowed-entry packet.
+    pub(in crate::mir::normal_callable_semantic_package) fn has_exact_scalar_expression_signature_v1(&self) -> bool {
+        self.has_exact_i64_inputs_v1() && self.source_scalar_result_v1().is_some()
+    }
     /// K21: i64 input does not require a borrowed domain for a Text result.
     pub(in crate::mir::normal_callable_semantic_package) fn is_i64_input_text_v1(&self) -> bool {
         self.has_exact_i64_inputs_v1()
