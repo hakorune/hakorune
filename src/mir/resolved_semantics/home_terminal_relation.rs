@@ -15,7 +15,7 @@ use crate::mir::resolved_semantics::BodyExpressionShapeV1;
 mod returned_value;
 pub(super) use returned_value::{
     finite_entry_return, observe_return_expression_v1,
-    observe_stored_return_v1, observe_text_return_expression_v1, observe_receiver_field_return_v1,
+    observe_stored_return_v1, observe_receiver_field_return_v1,
     terminal_returned_source, observe_borrowed_call_return_v1,
 };
 pub(crate) use returned_value::{

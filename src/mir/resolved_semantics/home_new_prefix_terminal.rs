@@ -82,7 +82,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
     } else {
         None
     };
-    let scalar_terminal = if object_terminal.is_none() && unavailable.is_none() {
+    let evaluated_terminal = if object_terminal.is_none() && unavailable.is_none() {
         super::terminal_relation::observe_return_expression_v1(
             input,
             statement,
@@ -96,40 +96,25 @@ pub(super) fn observe_terminal_statement<'a, E>(
         None
     };
     let value_terminal =
-        if object_terminal.is_none() && scalar_terminal.is_none() && unavailable.is_none() {
-            if let Some(returned) = super::terminal_relation::observe_receiver_field_return_v1(
+        if object_terminal.is_none() && evaluated_terminal.is_none() && unavailable.is_none() {
+            super::terminal_relation::observe_receiver_field_return_v1(
                 input,
                 statement,
                 locals,
                 homes,
                 field_source,
-            )? {
-                Some(returned)
-            } else {
-                observe_text_return_expression_v1(
-                    input,
-                    statement,
-                    locals,
-                    homes,
-                    local_calls,
-                    borrowed_actuals,
-                    field_source,
-                )?
-            }
+            )?
         } else {
             None
         };
-    let committed_expression = scalar_terminal.as_ref().and_then(|row| row.as_ref().ok())
-        .and_then(TerminalRelationV1::evaluation_v1)
-        .or_else(|| value_terminal.as_ref().and_then(|value| match value.returned() {
-            TerminalReturnedSourceV1::TextExpression(evaluation) => Some(evaluation), _ => None,
-        })).map(std::rc::Rc::clone);
+    let committed_expression = evaluated_terminal.as_ref().and_then(|row| row.as_ref().ok())
+        .and_then(TerminalRelationV1::evaluation_v1).map(std::rc::Rc::clone);
     if let Some(evaluation) = &committed_expression {
         path_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
         local_calls.extend_from_slice(evaluation.calls());
     }
     let mut static_terminal = None;
-    if object_terminal.is_none() && scalar_terminal.is_none() && value_terminal.is_none() {
+    if object_terminal.is_none() && evaluated_terminal.is_none() && value_terminal.is_none() {
         if let Ok(value) = input
             .source()
             .child_expr_from_stmt(statement, ExprChildRoleV1::ReturnValue)
@@ -225,17 +210,17 @@ pub(super) fn observe_terminal_statement<'a, E>(
     }
     if crate::config::env::builder_debug_enabled() {
         eprintln!(
-            "[terminal-relation] owner={:?} statement={:?} object={} scalar={} text={} static={}",
+            "[terminal-relation] owner={:?} statement={:?} object={} evaluated={} field={} static={}",
             input.owner(),
             statement.site(),
             object_terminal.is_some(),
-            scalar_terminal.is_some(),
+            evaluated_terminal.is_some(),
             value_terminal.is_some(),
             static_terminal.is_some()
         );
     }
     let borrowed_terminal = if object_terminal.is_none()
-        && scalar_terminal.is_none()
+        && evaluated_terminal.is_none()
         && value_terminal.is_none()
         && static_terminal.is_none()
     {
@@ -263,14 +248,14 @@ pub(super) fn observe_terminal_statement<'a, E>(
                 false
             }
         }
-    } else if let Some(terminal) = scalar_terminal {
+    } else if let Some(terminal) = evaluated_terminal {
         match terminal {
             Ok(value) => {
                 relation = Some(value);
                 true
             }
             Err(issue) => {
-                note_terminal_unavailable(input.owner(), statement, "scalar terminal", &issue);
+                note_terminal_unavailable(input.owner(), statement, "evaluated terminal", &issue);
                 unavailable.get_or_insert(issue);
                 false
             }

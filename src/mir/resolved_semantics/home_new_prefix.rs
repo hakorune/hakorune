@@ -321,7 +321,7 @@ pub(crate) use map_flow::{
 };
 pub(crate) use terminal_relation::issue_terminal_integer_literal_return_from_completion_v1;
 use terminal_relation::{
-    finite_entry_return, map_literal_keys, observe_text_return_expression_v1, return_scalar,
+    finite_entry_return, map_literal_keys, return_scalar,
     terminal_map_get, terminal_returned_source, ReturnScalar,
 };
 pub(crate) use terminal_relation::{
