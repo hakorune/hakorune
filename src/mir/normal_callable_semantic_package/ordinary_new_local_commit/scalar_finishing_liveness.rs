@@ -107,7 +107,11 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
-        expressions.extend(self.owned_array_construction_bindings_v1(owner));
+        for commit in self.local_commits.borrow().values() {
+            if let LocalCommitV1::OwnedArray(array) = commit {
+                expressions.extend_from_slice(array.construction_bindings_v1(owner));
+            }
+        }
         let mut retain = |originals| {
             required.extend(validated_roots_with_auxiliary(&projected, originals, true)?);
             Ok::<(), String>(())

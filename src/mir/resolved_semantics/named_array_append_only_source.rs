@@ -76,8 +76,8 @@ struct ElementCarryV1 {
 }
 
 /// A value the element evaluation does not take: an allocation (`new`, an
-/// Array or a Map) or a Local given another kind. Its group
-/// keeps its own routes.
+/// Array or a Map), a Local given another kind, or a value computed over a
+/// call. Its group keeps its own routes.
 fn keeps_own_route_v1(ledger: &OwnerSourceReadsV1<'_>, body_shape: Option<&super::VerifiedResolvedBodyShapeInventoryV1>, value: &SourceExprSiteV1) -> bool {
     use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
     let binding = match ledger.variable_ref(value) {
@@ -100,7 +100,11 @@ fn keeps_own_route_v1(ledger: &OwnerSourceReadsV1<'_>, body_shape: Option<&super
         Some(std::mem::discriminant(ledger.literal_source(declared)?)
             != std::mem::discriminant(ledger.literal_source(&origin)?))
     }).unwrap_or(false);
-    ledger.construction_source(&origin).is_some() || collection || retyped
+    let over_call = ledger.method_calls().any(|(call, _)| {
+        let (call, value) = (call.node().segments(), value.node().segments());
+        call.len() > value.len() && call.starts_with(value)
+    });
+    ledger.construction_source(&origin).is_some() || collection || retyped || over_call
 }
 
 impl ElementCarryV1 {
@@ -429,6 +433,10 @@ impl NamedArrayAppendOnlySourceV1 {
                     == ResolvedMethodCallReceiverSourceV1::Lexical(ResolvedLexicalRefV1::Local(binding))
             }
         });
+        // What a slot holds, only the write's own evaluation says: a value
+        // read back out of the holder is borrowed.
+        let result_sources = super::CallableValueResultSourcesV1 {
+            array_holder: Some(binding), ..result_sources };
         let original_values: std::collections::BTreeMap<_, _> = direct_calls()
             .filter(|(_, call)| {
                 body_shape.is_some() && named_array_core_method_op_v1(call) == Some(CoreMethodOp::ArrayPush)
@@ -604,7 +612,9 @@ impl NamedArrayAppendOnlySourceV1 {
                     } else {
                         None
                     };
-                    if local_uses.is_some() && map_binding.is_none() && keeps_own_route_v1(ledger, body_shape, argument.site()) {
+                    if local_uses.is_some() && !text_copy && carrier_producer.is_none()
+                        && keeps_own_route_v1(ledger, body_shape, argument.site())
+                    {
                         return Err(E::ValueSourceMissing {
                             push: super::OwnedExprSiteV1::new(ledger.owner(), site.clone()),
                         });
@@ -750,9 +760,9 @@ impl NamedArrayAppendOnlySourceV1 {
                 let element = ElementCarryV1::of(proof(assignment.value_site()).as_ref());
                 if !proof(&index).is_some_and(|proof| proof.is_integer())
                     || keeps_own_route_v1(ledger, body_shape, assignment.value_site())
-                    // An indexed assignment does not yet evaluate a call.
-                    || ledger.method_calls().any(|(call, _)|
-                        call.node().segments().starts_with(assignment.value_site().node().segments()))
+                    // Of calls, an indexed assignment takes only an element read.
+                    || ledger.method_call(assignment.value_site()).is_some()
+                        && proof(assignment.value_site()).is_none()
                 {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), site),

@@ -58,6 +58,13 @@ pub(in crate::mir::normal_callable_semantic_package) struct OwnedArrayLocalProgr
 }
 type Progress = progress::EmittedValueProgress<()>;
 impl OwnedArrayLocalProgress {
+    /// The recorded values of this Array literal, when `owner` declares it.
+    pub(super) fn construction_bindings_v1(&self, owner: FunctionOwnerIdV1) -> &[(BasicBlockId, MirInstruction)] {
+        match &self.progress {
+            Progress::Emitted { bindings, .. } if self.source.site().owner() == owner => bindings,
+            _ => &[],
+        }
+    }
     pub(super) fn binding(&self) -> BindingRefV1 {
         self.source.relation().binding()
     }
@@ -309,18 +316,6 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(())
     }
-    /// The recorded values of this owner's Array literals.
-    pub(super) fn owned_array_construction_bindings_v1(
-        &self, owner: FunctionOwnerIdV1,
-    ) -> Vec<(BasicBlockId, MirInstruction)> {
-        self.local_commits.borrow().values().filter_map(|commit| match commit {
-            LocalCommitV1::OwnedArray(row) if row.source.site().owner() == owner => Some(row),
-            _ => None,
-        }).flat_map(|row| match &row.progress {
-            Progress::Emitted { bindings, .. } => bindings.clone(),
-            _ => Vec::new(),
-        }).collect()
-    }
     pub(super) fn validate_owned_array_construction(
         &self,
         site: &OwnedExprSiteV1,
@@ -420,8 +415,12 @@ impl OrdinaryNewClaimLedgerV1 {
         match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
                 let release = fresh_array::release_array_first_v1(*array, &expected);
-                for (ordinal, (_, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
-                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+                for (ordinal, (append, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
+                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand,
+                        StringInvokeOperation as StringInvoke};
+                    let MirInstruction::Invoke { normal_landing: normal, .. } = append.1 else {
+                        return Err(freeze("owned-array-literal-append-drift"));
+                    };
                     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
                     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
                     let element = row.source.literal_elements_v1().get(ordinal)
@@ -440,14 +439,19 @@ impl OrdinaryNewClaimLedgerV1 {
                     {
                         return Err(freeze("owned-array-literal-append-drift"));
                     }
-                    // A computed Text ends before the incomplete Array does; a
-                    // Local's Text is one of the Homes unwound after it.
-                    let text_end = match value {
-                        Value::Text(StringInvokeOperand::OwnedString(value)) => Some(HomeCleanupActionV1::from(
-                            InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: *value }))),
-                        _ => None,
-                    }.filter(|end| !release.contains(end));
-                    let expected: Vec<_> = text_end.into_iter().chain(release.iter().cloned()).collect();
+                    // The element's temporary Texts end before the incomplete
+                    // Array does, on either outcome of the write; a Local's
+                    // Text is one of the Homes unwound after it.
+                    let mut expected: Vec<HomeCleanupActionV1> = text_ends_after_v1(bindings, normal).into_iter()
+                        .map(|value| InvokeOperation::String(StringInvoke::End { value }).into())
+                        .filter(|end| !release.contains(end)).collect();
+                    if let Value::Text(StringInvokeOperand::OwnedString(value)) = value {
+                        let end = InvokeOperation::String(StringInvoke::End { value: *value }).into();
+                        if !expected.contains(&end) && !release.contains(&end) {
+                            return Err(freeze("owned-array-literal-append-drift"));
+                        }
+                    }
+                    expected.extend(release.iter().cloned());
                     check_fault_chain(bindings, fault, frame, None, &expected)?;
                 }
             }
@@ -491,6 +495,25 @@ fn literal_appends(
         } => Some((binding, *receiver, value, *fault_frame, *fault_landing)),
         _ => None,
     }).collect()
+}
+/// The temporary Texts ended on the straight path from `at`, in order.
+fn text_ends_after_v1(bindings: &[(BasicBlockId, MirInstruction)], mut at: BasicBlockId) -> Vec<ValueId> {
+    let mut ends = Vec::new();
+    for _ in 0..bindings.len() {
+        let mut rows = bindings.iter().filter(|(block, _)| *block == at).map(|(_, instruction)| instruction);
+        match (rows.next(), rows.next()) {
+            (Some(MirInstruction::Jump { target, edge_args: None }), None) => at = *target,
+            (Some(MirInstruction::Invoke {
+                operation: InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value }),
+                normal_landing, ..
+            }), None) => {
+                ends.push(*value);
+                at = *normal_landing;
+            }
+            _ => break,
+        }
+    }
+    ends
 }
 /// Validate both outcomes of each cleanup step against the original release
 /// sequence; a pre-Claim storage release is allowed only before that sequence.

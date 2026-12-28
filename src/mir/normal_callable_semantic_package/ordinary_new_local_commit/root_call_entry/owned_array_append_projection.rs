@@ -358,8 +358,9 @@ impl EmittedOwnedArrayAppendV1 {
                     // Every `null` is the same value: what is written is the
                     // constant, whichever copy of one the evaluation read.
                     matches!(evaluated, EvaluatedExpressionValueV1::Null(_))
-                        && function.blocks.values().flat_map(|block| &block.instructions).any(|instruction|
-                            matches!(instruction, MirInstruction::Const { dst, value: crate::mir::ConstValue::Null } if dst == expected)),
+                        && crate::mir::value_origin::build_value_def_map(function).get(expected).is_some_and(|&(block, at)|
+                            matches!(function.blocks[&block].instructions[at],
+                                MirInstruction::Const { value: crate::mir::ConstValue::Null, .. })),
                 (Value::F64(expected), Leaf::Value(Class::F64)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Float(actual) if actual == expected),
                 (Value::DynamicCarrier(expected), Leaf::Value(Class::Dynamic)) if borrowed =>

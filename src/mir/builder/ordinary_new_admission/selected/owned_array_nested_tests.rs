@@ -160,8 +160,11 @@ fn an_element_whose_only_definition_is_one_string_constant_is_that_text() {
     for body in ["local a = 1.5 local q = [a] print(q.get(0))", "local a = null local q = [1, a] return 0"] {
         compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
     }
-    // Two definitions reach the read after the arm, so it is no constant.
-    assert!(compile("local a = \"x\" local c = 1 if c == 1 { a = \"y\" } local q = [a] print(q.get(0))").is_err());
+    // Two definitions reach the read after the arm, so it is no constant: the
+    // element is the Local's Text of that moment.
+    let body = "local a = \"x\" local c = 1 if c == 1 { a = \"y\" } local q = [a] print(q.get(0))";
+    let result = compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
+    assert!(appended_static_texts(&result).is_empty());
 }
 
 /// The bits of every Float constant a LiteralAppend of `main` writes.
@@ -197,6 +200,9 @@ fn a_computed_element_and_a_stored_null_are_written_as_values() {
         "local a = 7 local q = [a - 1, a / 2, a % 2, a < 2, not (a == 1)] print(q.get(0))",
         "local s = \"x\" local a = 5 local t = \"n\" + a local q = [\"n\" + 5, \"a\" + s, t] print(q.get(0))",
         "local z = null local q = [z] q.push(z) q.set(0, z) q[1] = z print(q.get(0))",
+        "local q = [\"n\" + 5 + 1, \"n\" + (\"m\" + 2), (\"n\" + 5) == \"n5\"] print(q.get(0))",
+        // What a slot holds is read back as a value of its own kind.
+        "local s = \"x\" local q = [\"a\" + s, 1] local t = q.get(0) q.push(t) q.set(1, q.get(0)) print(q.get(2))",
     ] {
         compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
     }
