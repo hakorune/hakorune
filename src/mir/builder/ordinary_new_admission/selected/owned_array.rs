@@ -343,16 +343,21 @@ pub(in crate::mir::builder) fn emit_append(
             }
             (emission.text_append_receiver_v1()?, Some(emission))
         };
-        // A Set or Insert evaluates its passive integer index before the value.
         let index = match source.index_evaluation_v1() {
             Some(frame) => {
-                let mut emitted = super::expression_value::emit(builder, state, ledger, frame, None, None, None,
-                    &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-write/index-source")))?;
-                let crate::mir::instruction::StringInvokeOperand::NormalInteger(value) = *emitted.value.as_operand()? else {
+                let mut emitted = super::expression_value::emit_with_text_root_v1(
+                    builder, state, ledger, frame, super::expression_value::TextMaterialization::None,
+                    None, None, consume_receiver, static_source, nested_argument_frames,
+                )?;
+                use crate::mir::instruction::StringInvokeOperand as Operand;
+                if matches!(emitted.value.as_operand()?, Operand::DynamicCarrier(_)) {
+                    super::expression_value::check_i64_destination_v1(builder, &mut emitted)?;
+                }
+                let Operand::NormalInteger(value) = *emitted.value.as_operand()? else {
                     return Err(freeze("array-write/index-source"));
                 };
                 let end = super::expression_value::finish_value_continuation_v1(builder, &mut emitted.body)?;
-                Some((emitted.body, value, end))
+                Some((emitted.body, value, end, emitted.purpose_acquisition))
             }
             None => None,
         };
@@ -369,7 +374,7 @@ pub(in crate::mir::builder) fn emit_append(
         };
         let (invoke, continuation) = expression.finish_array_append(
             builder, array, borrow_carrier, evaluation,
-            source.write_surface_v1(), index.as_ref().map(|(_, value, _)| *value),
+            source.write_surface_v1(), index.as_ref().map(|(_, value, _, _)| *value),
         )?;
         let function = builder
             .function_state
@@ -378,7 +383,7 @@ pub(in crate::mir::builder) fn emit_append(
             .ok_or_else(|| freeze("no-function"))?;
         let packet = Rc::new(EmittedOwnedArrayAppendV1::new_value(
             source, receiver, expression.body, invoke, continuation, ledger, function,
-            index.map(|(body, _, end)| (body, end)),
+            index.map(|(body, _, end, check)| (body, end, check)),
         )?);
         if let Some(emission) = text_emission {
             function.metadata.named_array_write_obligations.push(emission.record_text_append_v1(Rc::clone(&packet))?);

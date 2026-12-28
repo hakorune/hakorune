@@ -92,8 +92,8 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
 
 /// Set, Insert and a plain index assignment on a counted local holder lower
 /// once each as a checked indexed write of the original surface, in source
-/// order, and the closed executable issues its V4 input. An escaping holder,
-/// an unproved index or value, and a Text value are not acquired.
+/// order, and the closed executable issues its V4 input. A non-Integer index
+/// is refused. Escapes, unproved Insert values, and Text yield no scalar write.
 #[test]
 fn counted_local_indexed_writes_lower_as_checked_set_and_insert() {
     use crate::mir::instruction::{ArrayElementWriteValueV1, InvokeOperation};
@@ -135,10 +135,17 @@ fn counted_local_indexed_writes_lower_as_checked_set_and_insert() {
     let local = writes("local i = 0 local v = 9 local a = new ArrayBox() a.insert(i, v) a[i] = v print(a.length()) return 0", "")
         .expect("integer locals");
     assert_eq!(local.0.iter().filter(|(_, _, indexed)| *indexed).count(), 2, "{local:?}");
+    let call_body = "local a = [1] a.set(me.make(), 2) return 0";
+    let from_call = writes(call_body, "make() { return 0 }").expect("Integer index from a call");
+    assert_eq!(from_call, (vec![
+        (Kind::LiteralAppend, Producer::Literal, false),
+        (Kind::Set, Producer::MethodCall, true),
+    ], true));
+    let wrong_kind = writes(call_body, "make() { return true }").unwrap_err();
+    assert!(format!("{wrong_kind:?}").contains("[array-element/index-not-integer]"), "{wrong_kind:?}");
     for (body, methods) in [
         ("local a = [1] a.set(0, 2) me.take(a) return 0", "take(a) { return 0 }"),
         ("local a = [1] local b = a a.set(0, 2) me.take(b) return 0", "take(a) { return 0 }"),
-        ("local a = [1] a.set(me.make(), 2) return 0", "make() { return 0 }"),
         ("local a = [1] a.insert(0, me.make()) return 0", "make() { return 0 }"),
         ("local a = [1] a[0] = \"x\" return 0", ""),
         ("local a = [1] a.set(0, \"x\") return 0", ""),

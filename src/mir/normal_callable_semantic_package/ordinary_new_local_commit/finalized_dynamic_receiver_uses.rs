@@ -84,6 +84,9 @@ impl FinalizedRootSourceHandoffV1 {
                     let mut direct = group.initializer().into_iter()
                         .flat_map(|initializer| initializer.dynamic_calls_v1())
                         .chain(group.rebind().into_iter().flat_map(|rebind| rebind.dynamic_calls_v1()))
+                        .chain(group.owned_array_append().into_iter().flat_map(|append| {
+                            append.expressions_v1().flat_map(|expression| expression.dynamic_calls_v1())
+                        }))
                         .peekable();
                     let mut computed = Vec::new();
                     for packet in group.lexical_packets() {

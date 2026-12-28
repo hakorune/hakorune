@@ -81,6 +81,11 @@ impl OrdinaryNewClaimLedgerV1 {
                         }
                     }
                 }
+                if let NamedArrayHomeObservationV1::Append { index_evaluation: Some(index), .. } = original {
+                    if !lend(index)? {
+                        return Ok(false);
+                    }
+                }
                 let evaluation = match original {
                     NamedArrayHomeObservationV1::FieldTextAppend(frame) => frame.evaluation(),
                     NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. }

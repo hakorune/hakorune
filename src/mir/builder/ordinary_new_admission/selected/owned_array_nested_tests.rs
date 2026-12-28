@@ -235,6 +235,8 @@ fn array_element_uses_of_a_later_round_are_refused_by_name() {
 fn an_array_index_known_not_to_be_an_integer_is_refused() {
     for body in [
         "local q = [7] q.set(\"0\", 9)",
+        "local q = [7] q.set(0.5 + 0.5, 9)",
+        "local q = [7] local i = \"0\" q.set(i, 9)",
         "local q = [7] q.insert(true, 9)",
         "local q = [7] q[null] = 9",
         "local q = [7] q[\"0\"] += 3",
@@ -246,7 +248,7 @@ fn an_array_index_known_not_to_be_an_integer_is_refused() {
         assert!(issue.contains("[array-element/index-not-integer]"), "{body}: {issue}");
     }
     // A Dynamic index is checked at run time, not here.
-    for body in ["local q = [7] q.set(0, 9)", "local q = [7] local i = \"0\" q.set(i, 9)"] {
+    for body in ["local q = [7] q.set(0, 9)", "local q = [0] q.set(q.get(0), 9)"] {
         compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
     }
 }

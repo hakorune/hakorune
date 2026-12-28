@@ -251,7 +251,9 @@ impl FinalizedRootSourceHandoffV1 {
                 |groups| {
                     for group in groups {
                         for packet in group.lexical_packets() {
-                            if let Some(append) = group.owned_array_append() {
+                            if let Some(append) = group.owned_array_append().filter(|append| {
+                                append.candidate_packet().is_some_and(|candidate| std::ptr::eq(candidate, packet))
+                            }) {
                                 if append.source().site() != group.site()
                                     || append.source().candidate() != *packet.call_site()
                                 {

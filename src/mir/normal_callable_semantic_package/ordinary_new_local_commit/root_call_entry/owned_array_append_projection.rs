@@ -31,8 +31,9 @@ pub(crate) struct EmittedOwnedArrayAppendV1 {
     invoke: Binding,
     continuation: Binding,
     original: Vec<Binding>,
-    /// A Set or Insert's passive integer index, evaluated before the value.
+    /// A Set or Insert's index, evaluated before the value.
     index: Option<Box<ExpressionEmissionV1<Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>>>>,
+    index_check: Option<[Binding; 2]>,
 }
 impl EmittedOwnedArrayAppendV1 {
     pub(crate) fn source(&self) -> &OwnedArrayAppendSourceLoanV1 {
@@ -93,6 +94,7 @@ impl EmittedOwnedArrayAppendV1 {
             continuation,
             original,
             index: None,
+            index_check: None,
         };
         packet.check_raw_v1(ledger, function)?;
         Ok(packet)
@@ -105,7 +107,11 @@ impl EmittedOwnedArrayAppendV1 {
         continuation: Binding,
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &MirFunction,
-        index: Option<(crate::mir::builder::EmittedExpressionBodyV1, (Option<Binding>, Option<Binding>))>,
+        index: Option<(
+            crate::mir::builder::EmittedExpressionBodyV1,
+            (Option<Binding>, Option<Binding>),
+            Option<[Binding; 2]>,
+        )>,
     ) -> Result<Self, String> {
         let frame = Rc::clone(
             source
@@ -114,15 +120,15 @@ impl EmittedOwnedArrayAppendV1 {
         );
         // The index's bindings come first: it is evaluated before the value.
         let mut original = Vec::new();
-        let index = match (index, source.index_evaluation_v1()) {
-            (Some((body, end)), Some(contract)) => {
+        let (index, index_check) = match (index, source.index_evaluation_v1()) {
+            (Some((body, end, check)), Some(contract)) => {
                 original.extend(super::ExpressionReferenceReadV1::without_borrowed_phis_v2(
                     body.bindings.clone(),
                     body.reference_reads.values(),
                 )?);
-                Some(Box::new(ExpressionEmissionV1::from_body(Rc::clone(contract), body, end.0, end.1)))
+                (Some(Box::new(ExpressionEmissionV1::from_body(Rc::clone(contract), body, end.0, end.1))), check)
             }
-            (None, None) => None,
+            (None, None) => (None, None),
             _ => return Err(freeze("array-write/index-source")),
         };
         for row in super::ExpressionReferenceReadV1::without_borrowed_phis_v2(
@@ -147,6 +153,7 @@ impl EmittedOwnedArrayAppendV1 {
             original,
             candidate: OwnedArrayAppendCandidateV1::ValueExpression(candidate),
             index,
+            index_check,
         };
         packet.check_raw_v1(ledger, function)?;
         Ok(packet)
@@ -210,13 +217,14 @@ impl EmittedOwnedArrayAppendV1 {
         ], freeze)
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn value_expression_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn expressions_v1(
         &self,
-    ) -> Option<&ExpressionEmissionV1<Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>>> {
-        match &self.candidate {
-            OwnedArrayAppendCandidateV1::ValueExpression(packet) => Some(packet),
+    ) -> impl Iterator<Item = &ExpressionEmissionV1<Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>>> {
+        let value = match &self.candidate {
+            OwnedArrayAppendCandidateV1::ValueExpression(packet) => Some(packet.as_ref()),
             _ => None,
-        }
+        };
+        self.index.as_deref().into_iter().chain(value)
     }
 
     pub(crate) fn original_bindings_v1(&self) -> &[Binding] {
@@ -314,8 +322,7 @@ impl EmittedOwnedArrayAppendV1 {
             let InvokeOperation::ArrayElementWrite { kind, producer, receiver, index, value, .. } = operation else {
                 return Err(freeze("array-append/value-operation-drift"));
             };
-            // The original row issued the surface; a Set or Insert's index is
-            // its own passive integer evaluation, completed before the value.
+            // The original row issued the write surface.
             if (*kind, *producer) != source.write_surface_v1() {
                 return Err(freeze("array-append/value-operation-drift"));
             }
@@ -324,22 +331,42 @@ impl EmittedOwnedArrayAppendV1 {
                 (Some(argument), Some(index)) => {
                     let same_source = source.index_evaluation_v1()
                         .is_some_and(|contract| Rc::ptr_eq(contract, &argument.contract));
-                    if !same_source || !matches!(argument.values.first(),
-                        Some(Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value)))) if value == index)
-                    {
+                    if !same_source {
                         return Err(freeze("array-write/index-source"));
                     }
                     let expression = argument.expression();
+                    expression.validate_effective_root_v1(*index, false, false, self.index_check.as_ref())?;
                     let covered = expression.validate_continuation_v1(
                         context,
                         function,
                         projection,
                         &argument.terminal,
                         &argument.continuation,
-                        ExpressionContinuationPolicyV1 { entry: Some(&argument.entry), ..Default::default() },
+                        ExpressionContinuationPolicyV1 {
+                            entry: Some(&argument.entry),
+                            purpose_acquisition: self.index_check.as_ref(),
+                            ..Default::default()
+                        },
                     )?;
                     if projection.is_none() {
-                        argument.validate_binding_write_scope_v1(context, function, &covered, None, None)?;
+                        argument.validate_binding_write_scope_v1(
+                            context, function, &covered, self.index_check.as_ref(), None,
+                        )?;
+                    }
+                    let mut ordered_index = expression.ordered_bindings_in_context(context)?;
+                    ordered_index.extend(self.index_check.iter().flatten().cloned());
+                    ordered_index.extend(argument.terminal.iter().cloned());
+                    ordered_index.extend(argument.continuation.iter().cloned());
+                    let ordered_value = packet.expression().ordered_bindings_in_context(context)?;
+                    let exact = |binding: &Binding| match projection {
+                        Some(projection) => projection.binding(binding.0, &binding.1),
+                        None => Ok(Some(binding.clone())),
+                    };
+                    let last_index = ordered_index.iter().rev().find_map(|row| exact(row).transpose()).transpose()?;
+                    let first_value = ordered_value.iter().chain([&self.invoke])
+                        .find_map(|row| exact(row).transpose()).transpose()?;
+                    if let (Some(index), Some(value)) = (last_index, first_value) {
+                        require_before(function, &index, &value, None)?;
                     }
                 }
                 _ => return Err(freeze("array-write/index-source")),

@@ -264,10 +264,9 @@ impl ExpressionCoreSourceLoanV1 {
         site: &OwnedExprSiteV1,
         method: &std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
         holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
-        dynamic_index: bool,
     ) -> Option<Self> {
         let node = plan.nodes().iter().position(|node| node.site() == site.site())?;
-        let operands = ClosedOriginalCoreSourceV1::for_named_array_read_v1(holder, std::sync::Arc::clone(method), dynamic_index)?;
+        let operands = ClosedOriginalCoreSourceV1::for_named_array_read_v1(holder, std::sync::Arc::clone(method))?;
         let original = issue_ordinary_core_source_v1(input, &operands).ok()?;
         Self::lend(input, plan, node, &original).ok()
     }

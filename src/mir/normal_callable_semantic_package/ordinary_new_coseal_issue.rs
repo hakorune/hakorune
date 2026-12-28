@@ -627,7 +627,13 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         )) => {
                             if let Some(issue) = completion.cleanup().root_flow()
                                 .and_then(|flow| flow.explicit_ownership_failure()) {
-                                return Err(OrdinaryNewCoSealIssueV1::RootTerminalSource(issue));
+                                let reason = match issue {
+                                    crate::mir::resolved_semantics::home_new_prefix::HomePrefixUnavailableV1::ArrayIndexKind(_) =>
+                                        OrdinaryNewCoSealIssueV1::ArrayElement(
+                                            crate::mir::resolved_value_profile::expression_class::INDEX_NOT_INTEGER.into()),
+                                    _ => OrdinaryNewCoSealIssueV1::RootTerminalSource(issue),
+                                };
+                                return Err(reason);
                             }
                             field_reads::merge_staged_argument_field_reads(
                                 &mut argument_field_reads,

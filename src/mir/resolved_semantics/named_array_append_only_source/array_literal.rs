@@ -66,7 +66,6 @@ pub(crate) enum ArrayElementRefusalV1 {
     SelfAppend,
     ElementRead,
     IndexedWrite,
-    IndexKind,
 }
 
 impl ArrayElementRefusalV1 {
@@ -76,54 +75,57 @@ impl ArrayElementRefusalV1 {
             Self::SelfAppend => "self-append",
             Self::ElementRead => "element-read-unbuilt",
             Self::IndexedWrite => "indexed-write-unbuilt",
-            Self::IndexKind => "index-not-integer",
         }
     }
 }
 
-/// The one Integer requirement of an Array index, for `get`, `set`, `insert`,
-/// both bracket forms and compound assignment: an index whose statically known type (types.md,
-/// static contract checks) is not an Integer is refused. A Dynamic index keeps
-/// its run-time check.
-pub(super) fn index_refusal(
+/// Diagnose known source types even when a holder cannot issue an execution
+/// route (for example, compound assignment). This grants no evaluation proof.
+pub(super) fn check_index_classes<'core>(
     ledger: &OwnerSourceReadsV1<'_>,
-    body_shape: &crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1,
-    group: &[(NamedArrayConstructionSourceV1, BTreeSet<SourceExprSiteV1>, BTreeSet<SourceExprSiteV1>)],
-) -> Option<String> {
-    use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, SourcePathSegmentV1, SourcePathV1};
-    let holds = |receiver: &SourceExprSiteV1| group.iter().any(|(_, uses, _)| uses.contains(receiver));
-    let calls = ledger.method_calls()
-        .filter(|(_, call)| holds(call.receiver_site()) && matches!(named_array_core_method_op_v1(call),
+    body: &super::super::VerifiedResolvedBodyShapeInventoryV1,
+    uses: impl Fn(&SourceExprSiteV1) -> bool,
+    core_result: &impl Fn(&SourceExprSiteV1) -> Option<&'core super::super::VerifiedResolverCoreMethodCallableContractV1>,
+    result_sources: super::super::CallableValueResultSourcesV1<'_, '_>,
+) -> Result<(), String> {
+    use super::super::{CallableScalarKindV1 as Scalar, ResolvedAssignmentTargetV1};
+    use crate::mir::resolved_value_profile::{
+        expression_class::{require_integer_index, ExpressionValueClassV1 as Class},
+        expression_plan as plans,
+        expression_projection::{project_expression_type_v1, ExpressionLeafClassV1 as Leaf},
+    };
+    let reads = ledger.method_calls().filter(|(_, call)| uses(call.receiver_site())
+        && matches!(named_array_core_method_op_v1(call),
             Some(CoreMethodOp::ArrayGet | CoreMethodOp::ArraySet | CoreMethodOp::ArrayInsert)))
-        .filter_map(|(_, call)| call.arguments().first().map(|index| index.site().clone()));
-    // `a[i] = v` and `a[i] += v` are assignments, not calls.
-    let writes = body_shape.assignment_sources().iter()
-        .filter(|row| matches!(ledger.assignment_target(row.target_site()),
-            Some(ResolvedAssignmentTargetV1::IndexWrite { receiver }) if holds(receiver)))
-        .map(|row| SourcePathV1::from_node(row.target_site().node())
-            .child(SourcePathSegmentV1::Argument(0)).expr());
-    calls.chain(writes).any(|index| statically_not_integer(ledger, &index))
-        .then(|| format!("[freeze:contract][array-element/{}]", ArrayElementRefusalV1::IndexKind.name()))
-}
-
-fn statically_not_integer(ledger: &OwnerSourceReadsV1<'_>, site: &SourceExprSiteV1) -> bool {
-    use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
-    if let Some(literal) = ledger.literal_source(site) {
-        return !matches!(literal, Literal::Integer(_) | Literal::TypedInteger { .. });
+        .filter_map(|(site, _)| {
+            let call = ledger.method_call_source_v1(site)?;
+            plans::owner_call_argument_expression_source_plan_v1(ledger, Some(body), call, 0).ok()
+        });
+    let writes = body.assignment_sources().iter().filter(|row| matches!(
+        ledger.assignment_target(row.target_site()),
+        Some(ResolvedAssignmentTargetV1::IndexWrite { receiver }) if uses(receiver)
+    )).filter_map(|row| plans::index_write_subscript_expression_source_plan_v1(ledger, body, row).ok());
+    for plan in reads.chain(writes) {
+        let class = project_expression_type_v1(&plan, |index| {
+            let site = plan.nodes()[index].site();
+            let value = ledger.value_source_at(site, core_result, result_sources);
+            match value.as_ref().and_then(|value| value.scalar_kind()) {
+                Some(Scalar::Integer) => Leaf::Value(Class::I64),
+                Some(Scalar::Bool) => Leaf::Value(Class::Bool),
+                Some(Scalar::Null) => Leaf::Value(Class::Null),
+                Some(Scalar::Float) => Leaf::Value(Class::F64),
+                None if value.as_ref().is_some_and(|value| value.is_text()) => Leaf::Value(Class::String),
+                None if ledger.construction_source(site).is_some_and(|new| new.class() != "IntegerBox")
+                    || ledger.array_literal_source(site).is_some() =>
+                    Leaf::Value(Class::BoxReference),
+                None => Leaf::Unresolved,
+            }
+        });
+        if let Some(class) = class {
+            require_integer_index(class).map_err(String::from)?;
+        }
     }
-    if ledger.negative_float_immediate(site).is_some() {
-        return true;
-    }
-    if let Some(construction) = ledger.construction_source(site) {
-        return construction.class() != "IntegerBox";
-    }
-    let Some(ResolvedLexicalRefV1::Local(binding)) = ledger.variable_ref(site) else { return false };
-    ledger.initializer_relations()
-        .find(|row| row.binding() == binding)
-        .and_then(|row| row.declared_type_name())
-        .is_some_and(|name| matches!(name.trim_end_matches('?'),
-            "String" | "StringBox" | "Bool" | "BoolBox" | "Float" | "FloatBox" | "f64" | "f32"
-                | "ArrayBox" | "MapBox"))
+    Ok(())
 }
 
 /// The named refusal of a group whose uses could not be issued: a holder put

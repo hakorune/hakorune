@@ -329,9 +329,11 @@ impl NamedArrayAppendOnlySourceV1 {
     ) -> Result<Vec<NamedArrayHolderSourceLoanV1>, String> {
         let mut loans = Vec::new();
         for group in local_groups::closed_groups(ledger, body_shape, ordinary, brands, eligible) {
-            if let Some(refusal) = array_literal::index_refusal(ledger, body_shape, &group) {
-                return Err(refusal);
-            }
+            array_literal::check_index_classes(
+                ledger, body_shape,
+                |receiver| group.iter().any(|(_, uses, _)| uses.contains(receiver)),
+                core_result, result_sources,
+            )?;
             let issued = group.iter().cloned().map(|(construction, uses, shares)| {
                     let source = Self::issue_for_construction_with_read_v1(
                         ledger, construction, ordinary, brands, None, Some(body_shape),
@@ -656,13 +658,11 @@ impl NamedArrayAppendOnlySourceV1 {
                     if local_uses.is_some() && ledger.array_literal_source(value.site()).is_some() {
                         return Err(E::Element(ArrayElementRefusalV1::IndexedWrite));
                     }
-                    // The index is a proved integer. A Set value takes the
-                    // same element classes as a Push; Insert stays I64.
+                    // A Set value takes the same element classes as a Push; Insert stays I64.
                     let proof = |operand: &SourceExprSiteV1| ledger
                         .value_source_at(operand, core_result, result_sources);
                     let element = ElementCarryV1::of(proof(value.site()).as_ref());
-                    if !proof(index.site()).is_some_and(|proof| proof.is_integer())
-                        || (op == CoreMethodOp::ArrayInsert && !proof(value.site()).is_some_and(|proof| proof.is_integer()))
+                    if (op == CoreMethodOp::ArrayInsert && !proof(value.site()).is_some_and(|proof| proof.is_integer()))
                         || keeps_own_route_v1(ledger, body_shape, value.site())
                     {
                         return Err(E::ValueSourceMissing {
@@ -703,7 +703,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     }
                     let integer = match ledger.literal_source(argument.site()) {
                         Some(ResolvedLiteralSourceV1::Integer(integer)) => Some(*integer),
-                        None if value_holder => None,
+                        _ if value_holder => None,
                         _ => return Err(E::IndexSource),
                     };
                     let source = ledger
@@ -728,7 +728,7 @@ impl NamedArrayAppendOnlySourceV1 {
             }
         }
         // A counted local holder also takes plain index assignments
-        // (`values[i] = v`): a Set whose index and value are proved integers.
+        // (`values[i] = v`): the index and value follow the regular expression path.
         if let (Some((uses, _)), Some(shape)) = (&local_uses, body_shape) {
             for assignment in shape.assignment_sources() {
                 let Some(super::ResolvedAssignmentTargetV1::IndexWrite { receiver }) =
@@ -758,12 +758,7 @@ impl NamedArrayAppendOnlySourceV1 {
                 let proof = |operand: &SourceExprSiteV1| ledger
                     .value_source_at(operand, core_result, result_sources);
                 let element = ElementCarryV1::of(proof(assignment.value_site()).as_ref());
-                if !proof(&index).is_some_and(|proof| proof.is_integer())
-                    || keeps_own_route_v1(ledger, body_shape, assignment.value_site())
-                    // Of calls, an indexed assignment takes only an element read.
-                    || ledger.method_call(assignment.value_site()).is_some()
-                        && proof(assignment.value_site()).is_none()
-                {
+                if keeps_own_route_v1(ledger, body_shape, assignment.value_site()) {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), site),
                     });

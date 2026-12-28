@@ -13,7 +13,7 @@ pub(crate) enum ExpressionValueClassV1 {
     Dynamic,
     Bool,
     Null,
-    /// A double that is only carried and displayed; no operator computes it.
+    /// A double. Its source class does not grant Float execution.
     F64,
     /// Sealed rows exist but no source class is proven: unannotated
     /// parameters, unproven call results, or non-value bindings.
@@ -26,6 +26,8 @@ pub(crate) enum ExpressionValueClassV1 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExpressionClassIssueV1 {
     Unproven,
+    /// The language defines a Float result; the checked route still has no Float computation.
+    FloatExecutionUnavailable,
 }
 
 /// Whether the operator's I64 result exists on the Normal path alone: its value is
@@ -90,6 +92,9 @@ pub(crate) fn binary_expression_class_v1(
         Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Modulo
         | Op::BitAnd | Op::BitOr | Op::BitXor | Op::Shl | Op::Shr
             if lhs == Class::I64 && rhs == Class::I64 => Ok(Class::I64),
+        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Modulo
+            if matches!((lhs, rhs), (Class::F64, Class::I64 | Class::F64) | (Class::I64, Class::F64)) =>
+            Err(ExpressionClassIssueV1::FloatExecutionUnavailable),
         Op::Equal | Op::NotEqual => Ok(Class::Bool),
         Op::Less | Op::Greater | Op::LessEqual | Op::GreaterEqual
             if (lhs == Class::I64 && rhs == Class::I64)
@@ -127,5 +132,16 @@ pub(crate) fn binary_expression_class_v1(
         Op::And | Op::Or if matches!(lhs, Class::Bool | Class::I64 | Class::Dynamic)
             && matches!(rhs, Class::Bool | Class::I64 | Class::Dynamic) => Ok(Class::Bool),
         _ => Err(ExpressionClassIssueV1::Unproven),
+    }
+}
+
+pub(crate) const INDEX_NOT_INTEGER: &str = "[freeze:contract][array-element/index-not-integer]";
+
+/// Whether an already classified Array index needs the checked Integer read.
+pub(crate) fn require_integer_index(class: ExpressionValueClassV1) -> Result<bool, &'static str> {
+    match class {
+        ExpressionValueClassV1::I64 => Ok(false),
+        ExpressionValueClassV1::Dynamic => Ok(true),
+        _ => Err(INDEX_NOT_INTEGER),
     }
 }
