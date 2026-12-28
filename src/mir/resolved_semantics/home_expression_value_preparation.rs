@@ -8,6 +8,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) enum ValueDemandV1 {
     Exact(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1),
     /// The value of an Array write, whose class is the evaluation's answer.
     Element(ElementValueV1),
+    /// The value of a Return, whose class is the evaluation's answer. A carried
+    /// exit hands a Dynamic carrier to the caller; others hand a known value.
+    Return { carried: bool },
 }
 
 /// Which Array write takes the value.
@@ -67,7 +70,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1;
     // The Dynamic source value must survive to the checked destination.
     let checked_dynamic = matches!(demand,
-        ValueDemandV1::Exact(ExpressionValueClassV1::Dynamic) | ValueDemandV1::Element(ElementValueV1::Carried));
+        ValueDemandV1::Exact(ExpressionValueClassV1::Dynamic) | ValueDemandV1::Element(ElementValueV1::Carried)
+            | ValueDemandV1::Return { carried: true });
     // The declaration's plan carries this exit's Text literal in its result.
     let text_exit = matches!(source.root(),
         crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement { statement, .. }
@@ -151,13 +155,18 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
                 }
             }
         }
-        let Some((binding, root)) =
-            crate::mir::resolved_semantics::home_new_prefix::argument_expression::text_reference(
-                input,
-                locals,
-                original.site(),
-            )
-        else {
+        // A Return operand with no known scalar value reads its entry formal,
+        // as a Local initializer does. A bare `return a` stays with the
+        // terminal that hands the formal on.
+        use crate::mir::resolved_semantics::home_new_prefix::argument_expression;
+        let formal = if node != 0 && matches!(demand, ValueDemandV1::Return { .. })
+            && locals.current_scalar_read_v1(original.site(), calls).is_none()
+        {
+            argument_expression::entry_formal_reference(input, locals, original.site())
+        } else {
+            argument_expression::text_reference(input, locals, original.site())
+        };
+        let Some((binding, root)) = formal else {
             continue;
         };
         let owned = purpose_site.clone();
@@ -206,7 +215,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     let admitted = match (demand, evaluation.root_class()) {
         (ValueDemandV1::Exact(expected), ExpressionLeafClassV1::Value(class)) =>
             class == expected && (checked_dynamic || statement_value()),
-        (ValueDemandV1::Element(ElementValueV1::Carried), ExpressionLeafClassV1::Value(class)) => class == Class::Dynamic,
+        (ValueDemandV1::Element(ElementValueV1::Carried) | ValueDemandV1::Return { carried: true },
+            ExpressionLeafClassV1::Value(class)) => class == Class::Dynamic,
+        (ValueDemandV1::Return { carried: false }, ExpressionLeafClassV1::Value(class)) =>
+            matches!(class, Class::I64 | Class::Bool | Class::String) && statement_value(),
         // An Array element may be a Bool or a missing value, as a printed one may.
         (ValueDemandV1::Element(_), ExpressionLeafClassV1::Value(class)) => match class {
             Class::Bool | Class::Null | Class::F64 => true,

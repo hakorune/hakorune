@@ -74,6 +74,19 @@ fn a_method_returns_the_value_of_any_expression() {
     assert!(error.contains("artifact-source-unavailable"), "{error}");
 }
 
+/// A Return is evaluated once, like a Local initializer: its class picks the exit,
+/// and a declared `i64` result still refuses a computed Text.
+#[test]
+fn a_return_expression_takes_its_class_from_the_evaluation() {
+    let body = "local r = t.get()  print(r)  return 0";
+    compile("String", "  get() { return me.name + \"!\" }", body)
+        .unwrap_or_else(|error| panic!("computed Text: {error}"));
+    let members = "  get(): i64 { return me.name + \"!\" }";
+    let error = compile("String", members, body)
+        .expect_err("computed Text behind a declared i64 result");
+    assert!(error.contains("artifact-source-unavailable"), "{error}");
+}
+
 /// `+` with a Text side is Text, and an element written by it is read back as a
 /// value of its own kind, never as an integer the old road would print.
 #[test]
