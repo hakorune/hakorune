@@ -9,8 +9,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) struct SelectedReadsV1 {
     pub text_right_side: bool,
     /// An operand below the root with no known scalar value reads its formal.
     pub operand_below_root: bool,
-    /// A Local holding a dynamic call's result is read as that result.
-    pub dynamic_result: bool,
 }
 
 /// Keep one evaluation only when its class is one of those its parent takes.
@@ -128,11 +126,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
                 continue;
             }
         }
-        if reads.dynamic_result {
-            if let Some(frame) = locals.dynamic_invocation_result_reference_v1(original.site()) {
-                initial.push((node, crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
-                continue;
-            }
+        if let Some(frame) = locals.dynamic_invocation_result_reference_v1(original.site()) {
+            initial.push((node, crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
+            continue;
         }
         if reads.text_right_side
             && source.nodes().iter().any(|parent| {
