@@ -414,7 +414,9 @@ pub(super) fn observe<E>(
     // `<local array>.get(i)` as a whole condition is truth-tested.
     let integer_root = source.nodes()[0].binary().is_some()
         && integer_operation_v1(&source, locals, 0);
+    // A whole call condition is read by this owner like any other operand.
     let original_profile = requests_condition(input, source.nodes()[0].site())
+        || input.core().method_call(source.nodes()[0].site()).is_some()
         || negated_truth
         || integer_root
         || dynamic_get(source.nodes()[0].site());
@@ -659,7 +661,7 @@ fn qualify_source_v1<E>(
             {
                 return Ok(static_operand.take().map(ExpressionCallSourceV1::Ordinary));
             }
-            match local_call_flow::issue_source_expression_call_v1(
+            local_call_flow::issue_source_expression_call_v1(
                 input, &source, site, homes, locals.local_aggregate_read_source_v1(source, site, homes),
                 &mut |binding| locals.field_alias_call_path(binding),
                 &mut |site, request| {
@@ -675,44 +677,7 @@ fn qualify_source_v1<E>(
                     }
                     actuals(site, request)
                 },
-            )? {
-                Some(ExpressionCallSourceV1::Core(core)) if core.local_array_v1().is_some() => {
-                    return Ok(Some(ExpressionCallSourceV1::Core(core)));
-                }
-                Some(ExpressionCallSourceV1::Ordinary(call))
-                    if call.dynamic_invocation_result_lifecycle_v1().is_some() =>
-                {
-                    return Ok(Some(ExpressionCallSourceV1::Ordinary(call)));
-                }
-                _ => {}
-            }
-            match actuals(
-                site,
-                BorrowedCallActualRequestV1::ExpressionCoreSource {
-                    input,
-                    plan: source,
-                },
-            )? {
-                Some(BorrowedCallArgumentsV1::ExpressionCoreSource(core)) => {
-                    return Ok(Some(ExpressionCallSourceV1::Core(core)))
-                }
-                Some(_) => return Ok(None),
-                None => {}
-            }
-            if let Some(call) = local_call_flow::issue_source_static_scalar_frame_call_v1(
-                input, &source, site, homes, actuals,
-            )? {
-                return Ok(Some(ExpressionCallSourceV1::Ordinary(call)));
-            }
-            local_call_flow::issue_source_scalar_frame_call_v1(
-                input,
-                source,
-                site,
-                homes,
-                &mut |binding| locals.field_alias_call_path(binding),
-                actuals,
             )
-            .map(|call| call.map(ExpressionCallSourceV1::Ordinary))
         },
     )?
     else {

@@ -273,33 +273,7 @@ pub(super) fn observe_if_statement<'a, E>(
         whole_condition,
         super::condition::ConditionInstallationV1::Installed(_)
     );
-    let condition_call = if whole_selected {
-        local_call_flow::SourceScalarConditionCallV1::Unselected
-    } else {
-        local_call_flow::issue_source_scalar_condition_call_v1(
-            input,
-            statement.site(),
-            &OwnedExprSiteV1::new(input.owner(), condition.site().clone()),
-            homes,
-            &mut |binding| locals.field_alias_call_path(binding),
-            &mut walk.borrowed_actuals,
-        )?
-    };
-    let condition_selected = whole_selected
-        || match condition_call {
-            local_call_flow::SourceScalarConditionCallV1::Ready(observation) => {
-                path_calls.insert(observation.site().clone());
-                walk.local_calls.push(observation);
-                true
-            }
-            local_call_flow::SourceScalarConditionCallV1::Refused => {
-                return refuse_if_with_staged_calls(
-                    walk, statement, locals, prefix_known, homes, Some(condition_site), unavailable, line!(),
-                );
-            }
-            local_call_flow::SourceScalarConditionCallV1::Unselected => false,
-        };
-    if !condition_selected
+    if !whole_selected
         && scalar_expression::contains_source_request(
             input,
             condition.site(),

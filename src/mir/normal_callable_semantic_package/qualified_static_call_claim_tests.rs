@@ -379,29 +379,30 @@ fn static_call_claim_carries_exact_result_class_at_current_owner_boundary() {
     }
     // Reuse the same source owner for each value context, including a live
     // Home at the call. No artificial local/discard destination is issued.
-    for (body, count, binding, homes) in [
-        ("local inner = me.word() return inner", 1, true, 0),
-        ("local inner = 1 + me.word() return inner", 1, false, 0),
+    for (body, count, bound, homes) in [
+        ("local inner = me.word() return inner", 1, 1, 0),
+        ("local inner = 1 + me.word() return inner", 1, 0, 0),
         (
             "local inner = me.word() + me.word() return inner",
             2,
-            false,
+            0,
             0,
         ),
-        ("if me.word() > 0 { return 1 } return 0", 1, false, 0),
-        ("if (me.word() > 0) && true { return 1 } local later = new Page() return 0", 1, false, 0),
-        ("return me.word()", 1, false, 0),
-        ("return me.word() + 1", 1, false, 0),
+        ("if me.word() > 0 { return 1 } return 0", 1, 0, 0),
+        ("if (me.word() > 0) && true { return 1 } local later = new Page() return 0", 1, 0, 0),
+        ("return me.word()", 1, 0, 0),
+        ("return me.word() + 1", 1, 0, 0),
         (
             "local page = new Page() local inner = me.word() + 1 return inner",
             1,
-            false,
+            0,
             1,
         ),
         (
             "local marker = me.word() if me.flag() { return 1 } return 0",
+            // The whole call condition is a value site of its own.
+            2,
             1,
-            true,
             0,
         ),
     ] {
@@ -414,12 +415,12 @@ fn static_call_claim_carries_exact_result_class_at_current_owner_boundary() {
         let owner = wrap_owner(&package);
         let calls: Vec<_> = local_calls(&package).into_iter().filter(|call| call.owner() == owner).collect();
         assert_eq!(calls.len(), count, "original value sites: {body}: {calls:?}");
+        assert_eq!(
+            calls.iter().filter(|call| call.local_binding().is_some()).count(),
+            bound,
+            "real destination: {body}"
+        );
         for call in &calls {
-            assert_eq!(
-                call.local_binding().is_some(),
-                binding,
-                "real destination: {body}"
-            );
             assert_eq!(
                 call.prior_homes().len(),
                 homes,
