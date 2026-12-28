@@ -4,7 +4,7 @@ use super::super::{BindingRefV1, SourceExprSiteV1};
 use super::*;
 use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
+    BranchNormalTextSourceV1, LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
 };
 use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1};
 use crate::mir::resolved_semantics::SourcePathSegmentV1;
@@ -35,7 +35,29 @@ pub(crate) enum BindingRebindDestinationV1 {
         previous: TextResidenceAcquisitionV1,
     },
     TextResidence(TextResidenceAcquisitionV1),
+    TextBranch(Rc<BranchNormalTextSourceV1>),
     TextLoopCarrier(Rc<LoopHeaderValueBasisV1>),
+}
+
+impl BindingRebindDestinationV1 {
+    fn same_binding_text_home_v1(&self) -> Option<LiveHomeV1> {
+        match self {
+            Self::TextResidence(previous) => Some(LiveHomeV1::Text(previous.clone())),
+            Self::TextBranch(previous) => Some(LiveHomeV1::TextBranch(Rc::clone(previous))),
+            _ => None,
+        }
+    }
+
+    pub(in crate::mir::resolved_semantics) fn matches_text_home_v1(
+        &self,
+        binding: BindingRefV1,
+        homes: &[LiveHomeV1],
+    ) -> bool {
+        self.same_binding_text_home_v1().is_none_or(|previous| {
+            previous.binding() == binding
+                && homes.iter().filter(|home| home.binding() == binding).eq(std::iter::once(&previous))
+        })
+    }
 }
 
 pub(crate) type CheckedBindingRebindFrameV1 = CheckedBindingWriteV1<BindingRebindDestinationV1>;
@@ -63,23 +85,22 @@ impl CheckedBindingRebindFrameV1 {
             || self.replaces_carrier_with_v1(Class::I64)
     }
     pub(crate) fn is_text_residence(&self) -> bool {
-        matches!(
-            self.destination,
-            BindingRebindDestinationV1::TextStatic(_)
-                | BindingRebindDestinationV1::TextRetiresScope { .. }
-                | BindingRebindDestinationV1::TextResidence(_)
-                | BindingRebindDestinationV1::TextLoopCarrier(_)
-        ) || self.replaces_carrier_with_v1(Class::String)
+        !self.evaluation.is_text_constant_v1()
+            && (matches!(
+                self.destination,
+                BindingRebindDestinationV1::TextStatic(_)
+                    | BindingRebindDestinationV1::TextRetiresScope { .. }
+                    | BindingRebindDestinationV1::TextResidence(_)
+                    | BindingRebindDestinationV1::TextBranch(_)
+                    | BindingRebindDestinationV1::TextLoopCarrier(_)
+            ) || self.replaces_carrier_with_v1(Class::String))
     }
     pub(crate) fn materializes_root(&self) -> bool {
         self.is_text_residence() && self.evaluation.owned_text_root_node_v1().is_none()
     }
-    pub(crate) fn previous_text(&self) -> Option<&TextResidenceAcquisitionV1> {
-        match &self.destination {
-            BindingRebindDestinationV1::TextResidence(previous)
-            | BindingRebindDestinationV1::TextRetiresScope { previous, .. } => Some(previous),
-            _ => None,
-        }
+    pub(crate) fn previous_text_home_v1(&self) -> Option<LiveHomeV1> {
+        self.destination.same_binding_text_home_v1()
+            .or_else(|| self.retired_scope_text_v1().map(|previous| LiveHomeV1::Text(previous.clone())))
     }
     pub(crate) fn retired_scope_text_v1(&self) -> Option<&TextResidenceAcquisitionV1> {
         match &self.destination {
@@ -235,6 +256,9 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     if !source.admits_prior_homes_v1(&prior_homes) {
         reject_rebind!("prior-homes");
     }
+    if !destination.matches_text_home_v1(*target, &prior_homes) {
+        return Ok(None);
+    }
     match &destination {
         BindingRebindDestinationV1::Integer
         | BindingRebindDestinationV1::Bool
@@ -247,16 +271,6 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             if previous.binding() == *target
                 || prior_homes.iter().any(|home| home.binding() == *target)
                 || prior_homes.last() != Some(&super::super::LiveHomeV1::Text(previous.clone())) =>
-        {
-            return Ok(None)
-        }
-        BindingRebindDestinationV1::TextResidence(previous)
-            if previous.binding() != *target
-                || prior_homes
-                    .iter()
-                    .filter(|home| **home == super::super::LiveHomeV1::Text(previous.clone()))
-                    .count()
-                    != 1 =>
         {
             return Ok(None)
         }
@@ -354,8 +368,10 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
-    // Straight-line only: a join still needs one definition or an owned Text.
-    if matches!(destination, BindingRebindDestinationV1::TextStatic(_))
+    if matches!(destination, BindingRebindDestinationV1::TextBranch(_)) {
+        // A joined Home can end before publishing a non-owning literal.
+        evaluation.keep_text_constant_v1();
+    } else if matches!(destination, BindingRebindDestinationV1::TextStatic(_))
         && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
             .is_some_and(|(_, nested)| nested.is_empty())
         && evaluation.keep_text_constant_v1()

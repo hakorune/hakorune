@@ -229,6 +229,89 @@ fn rebind_record_rejects_shared_and_replacement_mutations() {
         count += 1;
     }
     assert_eq!(count, 1, "selected root Rebind, not an unrelated child");
+    check_joined_text_replacement_fault();
+}
+
+fn check_joined_text_replacement_fault() {
+    use crate::mir::instruction::StringInvokeOperation as Text;
+    use crate::mir::{BasicBlock, MirModule, MirVerifier};
+
+    let (completed, ledger) = crate::mir::builder::lexical_call_projection_document_completion_fixture(
+        r#"static box Main {
+            main() {
+                local spare = "other" + "binding"
+                local s = "a"
+                if 1 < 2 { s = s + "b" }
+                s = s + "c"
+                print(s)
+                print(spare)
+                return 0
+            }
+        }"#,
+    );
+    let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
+    let handoff = ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new()).unwrap();
+    let verify = |module: &MirModule| {
+        MirVerifier::new().verify_document_module_with_finalized_root(module, Some(&handoff))
+    };
+    verify(&module).expect("joined Text replacement verifies");
+    let function = module.get_function("main").unwrap();
+    let (install_block, installed, previous) = function.blocks.values().find_map(|block| {
+        block.instructions.iter().find_map(|row| match row {
+            MirInstruction::StringResidenceInstall { value, replaces: Some(previous), .. } =>
+                Some((block.id, *value, *previous)),
+            _ => None,
+        })
+    }).expect("replacement of the first join");
+    assert!(function.blocks.values().flat_map(|block| &block.instructions)
+        .any(|row| matches!(row, MirInstruction::Phi { dst, .. } if *dst == previous)));
+    let Some(MirInstruction::Invoke {
+        operation: InvokeOperation::String(Text::EndIfOwned { value: ended }), fault_landing, ..
+    }) = function.blocks[&install_block].terminator.as_ref() else { panic!("conditional old End"); };
+    assert_eq!(*ended, previous);
+    let fault_block = *fault_landing;
+    let end = function.blocks[&fault_block].terminator.as_ref().unwrap().clone();
+    let MirInstruction::Invoke {
+        operation: InvokeOperation::String(Text::End { value: canceled }), normal_landing, ..
+    } = end else { panic!("Fault cancels the new Home"); };
+    assert_eq!(canceled, installed);
+
+    let mut skipped = module.clone();
+    skipped.get_function_mut("main").unwrap().blocks.get_mut(&fault_block).unwrap()
+        .set_terminator(MirInstruction::Jump { target: normal_landing, edge_args: None });
+    assert!(verify(&skipped).is_err(), "missing new-Home End on the old-End Fault");
+
+    let mut repeated = module.clone();
+    let changed = repeated.get_function_mut("main").unwrap();
+    let extra_id = BasicBlockId(changed.blocks.keys().map(|id| id.0).max().unwrap() + 1);
+    let resume_id = BasicBlockId(extra_id.0 + 1);
+    let normal = changed.blocks.get_mut(&normal_landing).unwrap();
+    let mut resume = BasicBlock::new(resume_id);
+    resume.set_terminator(normal.terminator.as_ref().unwrap().clone());
+    normal.set_terminator(MirInstruction::Jump { target: extra_id, edge_args: None });
+    let mut extra_end = end;
+    if let MirInstruction::Invoke { normal_landing, .. } = &mut extra_end {
+        *normal_landing = resume_id;
+    }
+    let mut extra = BasicBlock::new(extra_id);
+    extra.set_terminator(extra_end);
+    changed.add_block(extra);
+    changed.add_block(resume);
+    assert!(verify(&repeated).is_err(), "repeated new-Home End on the old-End Fault");
+
+    let other = function.blocks.values().flat_map(|block| &block.instructions)
+        .find_map(|row| match row {
+            MirInstruction::StringResidenceInstall { value, replaces: None, .. } => Some(*value),
+            _ => None,
+        }).expect("another Text Home");
+    let mut wrong = module.clone();
+    let changed = wrong.get_function_mut("main").unwrap().blocks.get_mut(&install_block).unwrap();
+    let replaces = changed.instructions.iter_mut().find_map(|row| match row {
+        MirInstruction::StringResidenceInstall { value, replaces, .. } if *value == installed => Some(replaces),
+        _ => None,
+    }).unwrap();
+    *replaces = Some(other);
+    assert!(verify(&wrong).is_err(), "a different generation cannot replace the joined Home");
 }
 
 #[test]

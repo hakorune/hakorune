@@ -262,7 +262,7 @@ impl PrefixLocalFlow<'_> {
                 return Some(BindingRebindDestinationV1::DynamicLoopCarrier(Rc::clone(basis)));
             }
         }
-        match self.locals.get(&binding)? {
+        let destination = match self.locals.get(&binding)? {
             StoredLocal::DynamicInvocationResult { frame }
                 if self.source_loop_header_basis_v1(binding).is_none() =>
             {
@@ -301,20 +301,15 @@ impl PrefixLocalFlow<'_> {
             {
                 Some(BindingRebindDestinationV1::TextStatic(definition.clone()))
             }
-            StoredLocal::Text { root, acquisition }
-                if *root == binding
-                    && acquisition.binding() == binding
-                    && homes
-                        .iter()
-                        .filter(|home| home.binding() == binding)
-                        .eq(std::iter::once(&LiveHomeV1::Text(acquisition.clone()))) =>
-            {
-                Some(BindingRebindDestinationV1::TextResidence(
-                    acquisition.clone(),
-                ))
+            StoredLocal::Text { root, acquisition } if *root == binding => {
+                Some(BindingRebindDestinationV1::TextResidence(acquisition.clone()))
+            }
+            StoredLocal::TextBranch { source } => {
+                Some(BindingRebindDestinationV1::TextBranch(Rc::clone(source)))
             }
             _ => None,
-        }
+        }?;
+        destination.matches_text_home_v1(binding, homes).then_some(destination)
     }
     /// Untyped lexical slots can replace a Home-neutral value with a fresh
     /// Dynamic result. Existing logical Loop ports retain their class.

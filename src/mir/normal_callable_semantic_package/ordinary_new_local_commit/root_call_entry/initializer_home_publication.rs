@@ -149,23 +149,46 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
     ) -> Result<Option<InvokeOperation>, String> {
-        frame.previous_text()
-            .map(|previous| self.exact_text_residence_end_v1(previous, "rebind-expression/old-text-end"))
-            .transpose()
+        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopTextProducerV1 as Text};
+        let producer = match frame.previous_text_home_v1() {
+            Some(LiveHomeV1::Text(acquisition)) => Text::Residence(acquisition),
+            Some(LiveHomeV1::TextBranch(source)) => Text::BranchNormal(source),
+            Some(_) => return Err(freeze("rebind-expression/old-text-end")),
+            None => return Ok(None),
+        };
+        self.exact_text_residence_end_v1(&producer, None, "rebind-expression/old-text-end").map(Some)
     }
 
     fn exact_text_residence_end_v1(
         &self,
-        acquisition: &crate::mir::resolved_semantics::home_new_prefix::TextResidenceAcquisitionV1,
+        producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
+        read: Option<&crate::mir::builder::BindingValueObservationV2>,
         missing: &str,
     ) -> Result<InvokeOperation, String> {
         use crate::mir::instruction::StringInvokeOperation as Op;
-        use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
-        let unwind = self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-        let [HomeCleanupActionV1::Invoke(end @ InvokeOperation::String(Op::End { .. }))] =
-            unwind.as_slice()
+        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopTextProducerV1 as Text};
+        let home = match producer {
+            Text::Residence(acquisition) => LiveHomeV1::Text(acquisition.clone()),
+            Text::Header(_) => {
+                let value = read.ok_or_else(|| freeze(missing))?.loan_text_join_v1(producer)?.value();
+                return Ok(InvokeOperation::String(Op::EndIfOwned { value }));
+            }
+            Text::BranchNormal(source) => {
+                if let Some(read) = read {
+                    return Ok(read.loan_text_branch_v1(producer)?.end_operation_v1());
+                }
+                LiveHomeV1::TextBranch(Rc::clone(source))
+            }
+            Text::Static { .. } | Text::After { .. } => return Err(freeze(missing)),
+        };
+        let unwind = self.prior_home_unwind_for(std::slice::from_ref(&home))?;
+        let [HomeCleanupActionV1::Invoke(end @ InvokeOperation::String(operation))] = unwind.as_slice()
         else { return Err(freeze(missing)); };
-        Ok(end.clone())
+        match (&home, operation) {
+            (LiveHomeV1::Text(_), Op::End { .. }) | (LiveHomeV1::TextBranch(_), Op::EndIfOwned { .. }) =>
+                Ok(end.clone()),
+            _ => Err(freeze(missing)),
+        }
     }
 
     fn published_expression_home_v1<T>(
@@ -397,20 +420,12 @@ impl OrdinaryNewClaimLedgerV1 {
         unsupported: &str,
         missing_residence: &str,
     ) -> Result<Option<crate::mir::instruction::InvokeOperation>, String> {
-        use crate::mir::instruction::{InvokeOperation, StringInvokeOperation as Op};
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
-
-        let operation = match producer {
-            Producer::Static { .. } => return Ok(None),
-            Producer::Header(_) => InvokeOperation::String(Op::EndIfOwned {
-                value: read.loan_text_join_v1(producer)?.value(),
-            }),
-            Producer::BranchNormal(_) => read.loan_text_branch_v1(producer)?.end_operation_v1(),
-            Producer::Residence(acquisition) =>
-                self.exact_text_residence_end_v1(acquisition, missing_residence)?,
-            Producer::After { .. } => return Err(freeze(unsupported)),
-        };
-        Ok(Some(operation))
+        match producer {
+            Producer::Static { .. } => Ok(None),
+            Producer::After { .. } => Err(freeze(unsupported)),
+            _ => self.exact_text_residence_end_v1(producer, Some(read), missing_residence).map(Some),
+        }
     }
 
     pub(in crate::mir) fn project_loop_carrier_end_v2(

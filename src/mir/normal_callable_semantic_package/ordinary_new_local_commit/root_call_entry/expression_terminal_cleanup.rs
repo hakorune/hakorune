@@ -452,7 +452,8 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     &mut full,
                     &mut normal_indices,
                     old,
-                    residence.is_some() || dynamic_replacement.is_some() || replaces_carrier,
+                    residence.is_some() || dynamic_replacement.is_some() || replaces_carrier
+                        || self.frame.is_text_constant_v1() && live.is_empty(),
                 )
             })
             .transpose()?
