@@ -83,11 +83,8 @@ impl HomesV1 {
         frame: &std::rc::Rc<super::super::CheckedBindingRebindFrameV1>,
     ) {
         let target = frame.target();
-        if let Some(previous) = frame.previous_text().filter(|previous| previous.binding() == target) {
-            self.replace_known_v2(
-                &LiveHomeV1::Text(previous.clone()),
-                LiveHomeV1::Text(frame.text_acquisition_v1()),
-            );
+        if let Some(previous) = frame.previous_text_home_v1().filter(|previous| previous.binding() == target) {
+            self.replace_known_v2(&previous, LiveHomeV1::Text(frame.text_acquisition_v1()));
             return;
         }
         self.release(target);
@@ -357,8 +354,8 @@ impl<'source> PrefixLocalFlow<'source> {
         self.install_text_rebind(std::rc::Rc::clone(frame));
     }
 
-    /// A scalar takes the place of an owned carrier: the Home leaves with it.
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn release_replaced_carrier_v1(
+    /// A non-owning write consumes the previous Home without acquiring one.
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn release_replaced_home_v1(
         &mut self,
         homes: &mut HomesV1,
         target: BindingRefV1,

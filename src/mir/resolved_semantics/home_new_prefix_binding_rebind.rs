@@ -152,6 +152,9 @@ pub(super) fn observe<E>(
     if let Some(read) = frame.declared_read_v1() {
         if !locals.install_declared_read_alias_v1(*target, read.read().site()) { return Ok(false); }
     } else if frame.evaluation().is_text_constant_v1() {
+        if frame.previous_text_home_v1().is_some() {
+            locals.release_replaced_home_v1(homes, *target);
+        }
         locals.install_static_text(*target, assignment.value_site().clone());
     } else if frame.is_text_residence() {
         locals.rebind_text(homes, frame);
@@ -165,7 +168,7 @@ pub(super) fn observe<E>(
             SourceScalarKind::Bool
         } else { SourceScalarKind::Integer };
         if frame.replaced_carrier_v1().is_some() {
-            locals.release_replaced_carrier_v1(homes, *target);
+            locals.release_replaced_home_v1(homes, *target);
         }
         locals.install_scalar_call_result(*target, kind);
     }
