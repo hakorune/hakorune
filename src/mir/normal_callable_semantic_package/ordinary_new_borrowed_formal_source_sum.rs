@@ -236,7 +236,6 @@ impl ClosedOriginalCoreSourceV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn for_named_array_read_v1(
         holder: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
         method: std::sync::Arc<crate::mir::resolved_semantics::VerifiedResolvedMethodCallSourceV1>,
-        dynamic_index: bool,
     ) -> Option<Rc<Self>> {
         use crate::mir::core_method_op::CoreMethodOp;
         use crate::mir::resolved_semantics::source_value_class::SourceValueAlternativeV1 as Alt;
@@ -251,7 +250,7 @@ impl ClosedOriginalCoreSourceV1 {
                 } else {
                     SourceValueSumV1([Alt::Text, Alt::SignedI64, Alt::Bool, Alt::Null].into_iter().collect())
                 },
-                vec![SourceValueSumV1([if dynamic_index { Alt::TaggedDynamic } else { Alt::SignedI64 }].into_iter().collect())].into_boxed_slice(),
+                vec![SourceValueSumV1([Alt::SignedI64, Alt::TaggedDynamic].into_iter().collect())].into_boxed_slice(),
             ),
             CoreMethodOp::ArrayLen => (SourceValueSumV1([Alt::SignedI64].into_iter().collect()), Box::new([]) as Box<[_]>),
             _ => return None,

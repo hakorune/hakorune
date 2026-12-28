@@ -214,7 +214,12 @@ impl RootHomeFlow {
     /// terminal. Other existing prefix failures keep their previous routing.
     pub(crate) fn explicit_ownership_failure(&self) -> Option<HomePrefixUnavailableV1> {
         self.exits.values().find_map(|row| match row {
-            Err(issue @ (HomePrefixUnavailableV1::UseAfterMove(_) | HomePrefixUnavailableV1::MoveUnsupported(_) | HomePrefixUnavailableV1::SharedOperandUnsupported { .. })) => Some(issue.clone()),
+            Err(HomePrefixUnavailableV1::PrefixNotCovered(site, Some(
+                crate::mir::resolved_value_profile::expression_class::INDEX_NOT_INTEGER,
+            ))) => Some(HomePrefixUnavailableV1::ArrayIndexKind(
+                SourceExprSiteV1::from_node(site.node().clone()),
+            )),
+            Err(issue @ (HomePrefixUnavailableV1::UseAfterMove(_) | HomePrefixUnavailableV1::MoveUnsupported(_) | HomePrefixUnavailableV1::ArrayIndexKind(_) | HomePrefixUnavailableV1::SharedOperandUnsupported { .. })) => Some(issue.clone()),
             Err(HomePrefixUnavailableV1::HomeFlowBranchDivergent { site, then_homes, else_homes })
                 if then_homes.iter().chain(else_homes.iter()).any(|home| matches!(home, LiveHomeV1::Moved { .. })) =>
                     Some(HomePrefixUnavailableV1::UseAfterMove(SourceExprSiteV1::from_node(site.node().clone()))),

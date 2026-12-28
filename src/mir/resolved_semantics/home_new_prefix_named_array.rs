@@ -25,7 +25,7 @@ pub(crate) enum NamedArrayHomeObservationV1 {
         call: OwnedExprSiteV1,
         candidate: OwnedExprSiteV1,
         value_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
-        /// A Set or Insert's index: a passive I64 evaluated before the value.
+        /// A Set or Insert's index, evaluated before the value.
         index_evaluation: Option<std::rc::Rc<super::CheckedExpressionEvaluationV1>>,
         counted_support: Option<LiveHomeV1>,
         availability: Result<(), HomePrefixUnavailableV1>,
@@ -267,27 +267,50 @@ pub(super) fn observe_append<E>(
     if source.owns_counted_maps_v1() && counted_support.is_none() {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
     }
-    // A Set or Insert evaluates its index (argument 0) before its value
-    // (argument 1); the index is a passive integer expression, so the write
-    // itself still owns the call's only Fault edge and Home unwind.
     let index = source.write_row_v1(&call).and_then(|row| row.index()).cloned();
-    let index_evaluation = match (&index, source.owns_plain_values_v1() && unavailable.is_none()) {
-        (Some(index), true) => match write.index_plan(input) {
-            Some(plan) => passive_integer_evaluation(input, plan, index, &call, locals, homes, calls, borrow)?,
-            None => None,
-        },
-        _ => None,
-    };
-    if index.is_some() {
-        match &index_evaluation {
-            Some(evaluation) => {
-                if let Err(issue) = locals.commit_expression_end_v1(evaluation, homes) {
-                    unavailable.get_or_insert(issue);
+    let mut index_evaluation = None;
+    if let Some(index) = &index {
+        if source.owns_plain_values_v1() && unavailable.is_none() {
+            if let Some(plan) = write.index_plan(input).filter(|plan| {
+                plan.nodes().first().is_some_and(|node| node.site() == index)
+            }) {
+                if local_call_flow::stage_expression_actuals_v1(
+                    input, statement, &plan, locals, true, homes, calls, path_calls, fields, borrow,
+                )? {
+                    let prepared = super::expression_plan::prepare_value_evaluation_v1(
+                        input, plan, Default::default(), &call, locals, homes, calls, borrow, None,
+                        &std::collections::BTreeMap::new(), None, None, &mut |_| None,
+                    )?;
+                    if let Ok((evaluation, requests)) = prepared {
+                        use crate::mir::resolved_value_profile::{
+                            expression_class::{require_integer_index, ExpressionValueClassV1 as Class},
+                            expression_projection::ExpressionLeafClassV1,
+                        };
+                        if let Some(class) = match evaluation.root_class() {
+                            ExpressionLeafClassV1::Value(class) if class != Class::Opaque => Some(class),
+                            _ => None,
+                        } {
+                            match require_integer_index(class) {
+                                Ok(_) if requests.is_empty() => index_evaluation = Some(evaluation),
+                                Ok(_) => {}
+                                Err(_) => {
+                                    *unavailable = Some(HomePrefixUnavailableV1::ArrayIndexKind(index.clone()));
+                                    return Ok(true);
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            None => {
-                unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None));
+        }
+        if let Some(evaluation) = &index_evaluation {
+            path_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
+            calls.extend_from_slice(evaluation.calls());
+            if let Err(issue) = locals.commit_expression_end_v1(evaluation, homes) {
+                unavailable.get_or_insert(issue);
             }
+        } else {
+            unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None));
         }
     }
     let value_ordinal = u32::from(index.is_some());
@@ -308,6 +331,11 @@ pub(super) fn observe_append<E>(
                         ..Default::default()
                     })
                 };
+                if index.is_some() {
+                    local_call_flow::stage_expression_actuals_v1(
+                        input, statement, &plan, locals, true, homes, calls, path_calls, fields, borrow,
+                    )?;
+                }
                 let prepared = super::expression_plan::prepare_value_evaluation_v1(
                     input, plan, reads, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,
@@ -384,7 +412,7 @@ fn field_append_argument<E>(
     }
     let Ok(plan) = crate::mir::resolved_value_profile::expression_plan::call_argument_expression_source_plan_v1(
         input, original, 0) else { return Ok(None); };
-    passive_integer_evaluation(input, plan, requirement.argument(), call, locals, homes, calls, borrow)
+    prepare_field_append_integer_v1(input, plan, requirement.argument(), call, locals, homes, calls, borrow)
 }
 
 /// The statement a local holder's write comes from, and where its index and
@@ -429,7 +457,7 @@ impl WriteStatementV1<'_> {
 /// One planned expression as a passive integer: no field read, no Core call
 /// and no Fault frame. The write itself owns the call's Fault edge and the
 /// associated Home unwind.
-fn passive_integer_evaluation<E>(
+fn prepare_field_append_integer_v1<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
     plan: std::rc::Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,

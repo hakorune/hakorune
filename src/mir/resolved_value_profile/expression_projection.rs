@@ -2,7 +2,9 @@
 //! child remains an obligation; a known parent class cannot erase an unknown
 //! argument, receiver or opaque prelude. This is not an execution proof.
 use super::expression_children::{binary_children_v1, ExpressionChildrenV1};
-use super::expression_class::{binary_expression_class_v1, ExpressionValueClassV1};
+use super::expression_class::{
+    binary_expression_class_v1, ExpressionClassIssueV1, ExpressionValueClassV1,
+};
 use super::expression_plan::{ExpressionNodeSourceV1, ExpressionSourcePlanV1};
 use crate::mir::resolved_semantics::ResolvedLiteralSourceV1;
 use std::collections::BTreeMap;
@@ -56,6 +58,18 @@ pub(crate) fn project_expression_class_v1(
     }
 }
 
+/// Type information used only for a diagnostic, even when the operation has
+/// no checked execution route yet. Source child obligations still apply.
+pub(crate) fn project_expression_type_v1(
+    plan: &ExpressionSourcePlanV1,
+    leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
+) -> Option<ExpressionValueClassV1> {
+    match project_expression_subtree_nodes_v1(plan, &Default::default(), None, true, leaf)?.first()? {
+        ExpressionLeafClassV1::Value(value) => Some(*value),
+        _ => None,
+    }
+}
+
 /// A transferred subtree is qualified by the caller's retained whole-input
 /// loan. This projection grants no such loan: its consumer must prove exact
 /// original call/argument membership. Opaque/missing children still refuse.
@@ -64,7 +78,7 @@ pub(crate) fn project_expression_nodes_v1(
     transferred: &std::collections::BTreeSet<usize>,
     leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
 ) -> Option<Vec<ExpressionLeafClassV1>> {
-    project_expression_subtree_nodes_v1(plan, transferred, None, leaf)
+    project_expression_subtree_nodes_v1(plan, transferred, None, false, leaf)
 }
 
 /// Qualify a child without imposing obligations on its unvisited siblings.
@@ -75,7 +89,7 @@ pub(crate) fn project_expression_subtree_class_v1(
     leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
 ) -> Option<ExpressionLeafClassV1> {
     let site = plan.nodes().get(node)?.site().node();
-    project_expression_subtree_nodes_v1(plan, transferred, Some(site), leaf)?
+    project_expression_subtree_nodes_v1(plan, transferred, Some(site), false, leaf)?
         .get(node).copied()
 }
 
@@ -83,6 +97,7 @@ fn project_expression_subtree_nodes_v1(
     plan: &ExpressionSourcePlanV1,
     transferred: &std::collections::BTreeSet<usize>,
     root: Option<&crate::mir::resolved_semantics::SourceNodeSiteV1>,
+    type_only: bool,
     mut leaf: impl FnMut(usize) -> ExpressionLeafClassV1,
 ) -> Option<Vec<ExpressionLeafClassV1>> {
     use ExpressionLeafClassV1 as Class;
@@ -127,7 +142,13 @@ fn project_expression_subtree_nodes_v1(
                 let mut results = Vec::new();
                 for lhs in lhs.value_classes()?.iter() {
                     for rhs in rhs.value_classes()?.iter() {
-                        results.push(binary_expression_class_v1(binary.operator(), lhs, rhs).ok()?);
+                        let class = match binary_expression_class_v1(binary.operator(), lhs, rhs) {
+                            Ok(class) => class,
+                            Err(ExpressionClassIssueV1::FloatExecutionUnavailable) if type_only =>
+                                ExpressionValueClassV1::F64,
+                            Err(_) => return None,
+                        };
+                        results.push(class);
                     }
                 }
                 Class::from_classes(results)?

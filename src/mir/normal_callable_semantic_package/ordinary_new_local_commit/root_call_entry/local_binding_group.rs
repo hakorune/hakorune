@@ -470,7 +470,11 @@ impl RootLifecyclePrefixBindingGroupV1 {
             )
             .chain(
                 self.owned_array_append()
-                    .and_then(|packet| packet.candidate_packet()),
+                    .into_iter()
+                    .flat_map(|append| {
+                        append.candidate_packet().into_iter()
+                            .chain(append.expressions_v1().flat_map(|packet| packet.calls.iter().map(Rc::as_ref)))
+                    }),
             )
     }
 
@@ -538,6 +542,13 @@ impl RootLifecyclePrefixBindingGroupV1 {
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
         let counts = match &self.proof {
             PrefixPhysicalProofV1::BoolCondition(packet) => packet.local_array_counts_v1(),
+            PrefixPhysicalProofV1::OwnedArrayAppend(packet) => {
+                let mut counts = Vec::new();
+                for expression in packet.expressions_v1() {
+                    counts.extend(expression.expression().local_array_counts_v1()?);
+                }
+                counts
+            }
             _ => match self.evaluated_expression_v1() {
                 Some(expression) => expression.local_array_counts_v1()?,
                 None => return Ok(Vec::new()),

@@ -49,13 +49,13 @@ impl FinalizedRootSourceHandoffV1 {
                         if let Some((binding, formal)) = packet.checked_text_operand_v1()? {
                             project_operand(binding, 0, formal)?;
                         }
-                    } else if let Some(packet) = group.owned_array_append()
-                        .and_then(|append| append.value_expression_v1())
-                    {
-                        group.validate_recorded_in_context(context, function, Some(projection))?;
-                        packet.visit_tagged_read_operands_v1(
-                            context, function, projection, &mut project_operand,
-                        )?;
+                    } else if let Some(append) = group.owned_array_append() {
+                        for packet in append.expressions_v1() {
+                            group.validate_recorded_in_context(context, function, Some(projection))?;
+                            packet.visit_tagged_read_operands_v1(
+                                context, function, projection, &mut project_operand,
+                            )?;
+                        }
                     }
                 }
                 Ok(())

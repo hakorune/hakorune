@@ -785,9 +785,10 @@ pub(crate) fn checked_expression_core_with_index_v1(
                 return Err(freeze("expression-core/array-index-domain"));
             };
             let checked = core.dynamic_i64_operand_contains(original_index.site());
-            let index = match (checked, index) {
-                (false, Operand::NormalInteger(index)) => *index,
-                (true, Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier)) => {
+            let local = core.local_array_v1().is_some();
+            let index = match index {
+                Operand::NormalInteger(index) if local || !checked => *index,
+                Operand::Dynamic(carrier) | Operand::DynamicCarrier(carrier) if local || checked => {
                     check_index(*carrier)?
                 }
                 _ => return Err(freeze("expression-core/array-index-domain")),

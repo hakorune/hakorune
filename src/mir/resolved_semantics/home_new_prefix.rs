@@ -83,6 +83,7 @@ pub(crate) enum HomePrefixUnavailableV1 {
     SourceMismatch,
     LexicalCarrierEndUnproved,
     MoveUnsupported(SourceExprSiteV1),
+    ArrayIndexKind(SourceExprSiteV1),
     SharedOperandUnsupported { site: SourceExprSiteV1, guidance: &'static str },
     UseAfterMove(SourceExprSiteV1),
     /// The first statement the walk could not cover, and why when an evaluator

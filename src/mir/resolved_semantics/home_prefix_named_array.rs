@@ -62,10 +62,8 @@ impl PrefixLocalFlow<'_> {
         if holder.binding() != binding {
             return None;
         }
-        let dynamic_index = call.arguments().first().is_some_and(|index|
-            self.dynamic_invocation_result_reference_v1(index.site()).is_some());
         crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1::for_named_array_read_v1(
-            self.input, plan, site, call, holder, dynamic_index,
+            self.input, plan, site, call, holder,
         )
     }
 

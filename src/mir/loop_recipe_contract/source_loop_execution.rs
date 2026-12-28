@@ -139,6 +139,10 @@ fn evaluation(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, frame: 
             if leaf(original.receiver_site()) != Some(expected_receiver)
                 || target.parameters().len() != original.arguments().len()
                 || target.parameters().iter().zip(original.arguments()).any(|(parameter, argument)| {
+                    if core.local_array_v1().is_some() && core.is_array_dynamic_get_v1() {
+                        use crate::mir::resolved_value_profile::expression_class::require_integer_index;
+                        return !matches!(leaf(argument.site()), Some(Leaf::Value(class)) if require_integer_index(class).is_ok());
+                    }
                     let expected = match parameter {
                         Parameter::I64Parameter if core.dynamic_i64_operand_contains(argument.site()) => Class::Dynamic,
                         Parameter::I64Parameter => Class::I64,

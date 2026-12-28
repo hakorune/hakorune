@@ -538,6 +538,16 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
             .iter()
             .zip(core.source().target().parameters())
         {
+            if core.local_array_v1().is_some() && core.is_array_dynamic_get_v1() {
+                let Some(Leaf::Value(index)) = class(argument.site())
+                    .filter(|index| *index != Leaf::Value(Class::Opaque)) else {
+                    return Ok(Err("core-argument-class-mismatch"));
+                };
+                if let Err(reason) = crate::mir::resolved_value_profile::expression_class::require_integer_index(index) {
+                    return Ok(Err(reason));
+                }
+                continue;
+            }
             let expected = match parameter {
                 crate::mir::resolved_semantics::CoreMethodHomeParameterRelationV1::I64Parameter
                     if core.dynamic_i64_operand_contains(argument.site()) => Class::Dynamic,
