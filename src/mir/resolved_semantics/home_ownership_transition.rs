@@ -76,6 +76,29 @@ impl HomesV1 {
         true
     }
 
+    /// An owned Text replacement inherits the slot of its exact previous
+    /// acquisition. First acquisitions and other residence kinds append.
+    pub(crate) fn commit_text_rebind_v1(
+        &mut self,
+        frame: &std::rc::Rc<super::super::CheckedBindingRebindFrameV1>,
+    ) {
+        let target = frame.target();
+        if let Some(previous) = frame.previous_text().filter(|previous| previous.binding() == target) {
+            self.replace_known_v2(
+                &LiveHomeV1::Text(previous.clone()),
+                LiveHomeV1::Text(frame.text_acquisition_v1()),
+            );
+            return;
+        }
+        self.release(target);
+        if let Some(previous) = frame.retired_scope_text_v1() {
+            self.release(previous.binding());
+        }
+        if frame.text_loop_carrier_v1().is_none() {
+            self.install(LiveHomeV1::Text(frame.text_acquisition_v1()));
+        }
+    }
+
     pub(crate) fn join_branch_v1(
         then: &Self, otherwise: &Self,
         text: &[std::rc::Rc<BranchNormalTextSourceV1>],
@@ -325,17 +348,11 @@ impl<'source> PrefixLocalFlow<'source> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn rebind_text(
         &mut self,
         homes: &mut HomesV1,
-        target: BindingRefV1,
         frame: &std::rc::Rc<super::super::CheckedBindingRebindFrameV1>,
     ) {
-        homes.release(target);
+        homes.commit_text_rebind_v1(frame);
         if let Some(previous) = frame.retired_scope_text_v1() {
-            let binding = previous.binding();
-            homes.release(binding);
-            self.locals.remove(&binding);
-        }
-        if frame.text_loop_carrier_v1().is_none() {
-            homes.install(LiveHomeV1::Text(frame.text_acquisition_v1()));
+            self.locals.remove(&previous.binding());
         }
         self.install_text_rebind(std::rc::Rc::clone(frame));
     }

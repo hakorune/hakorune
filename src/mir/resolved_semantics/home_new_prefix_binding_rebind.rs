@@ -151,7 +151,7 @@ pub(super) fn observe<E>(
     } else if frame.evaluation().is_text_constant_v1() {
         locals.install_static_text(*target, assignment.value_site().clone());
     } else if frame.is_text_residence() {
-        locals.rebind_text(homes, *target, frame);
+        locals.rebind_text(homes, frame);
     } else if frame.is_lexical_dynamic_rebind_v1() {
         if !locals.rebind_dynamic_v1(homes, frame) {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
