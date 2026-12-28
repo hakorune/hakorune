@@ -197,7 +197,7 @@ pub(super) fn process_terminator(
             | InvokeOperation::OwnedObjectFieldRelease { .. }
             | InvokeOperation::OwnedFieldResidenceRelease { .. } => true,
             InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::FieldMaterialize { .. }) => true,
-            InvokeOperation::Call { call, .. } => {
+            InvokeOperation::Call { call, result } => {
                 if let Some((arity, takes)) = abi.call_takes(&call.callee) {
                     call.args.len() == arity as usize
                         && takes.keys().all(|ordinal| *ordinal < arity)
@@ -211,8 +211,19 @@ pub(super) fn process_terminator(
                                 })
                         })
                         && call.text_argument_cleanup.is_empty()
+                } else if let Callee::SameModuleInstance { key, .. } = &call.callee {
+                    // The receiver is verified separately. A carrier-result Call
+                    // may borrow ordinary arguments without taking object Homes.
+                    call.args.is_empty()
+                        || (abi.owner().is_source()
+                            && *result == crate::mir::instruction::InvokeCallResultKind::OwnedDynamicCarrier
+                            && call.args.len() == key.arity() as usize
+                            && call.text_argument_cleanup.is_empty()
+                            && call.args.iter().all(|value| {
+                                kinds.get(&abi.canonical_alias(*value)) == Some(&MirOwnershipKindV1::None)
+                            }))
                 } else {
-                    matches!(call.callee, Callee::SameModuleInstance { .. }) && call.args.is_empty()
+                    false
                 }
             }
             InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::CheckedGetI64 { .. }
