@@ -1,0 +1,27 @@
+static box Main {
+  pick(x) { return x }
+
+  join(a) {
+    local v = Main.pick(a)
+    return "a" + v
+  }
+
+  same(a) {
+    local v = Main.pick(a)
+    return v == 1
+  }
+
+  flip(a) {
+    local v = Main.pick(a)
+    return not v
+  }
+
+  main() {
+    print(Main.join(7))
+    print(Main.join("xy"))
+    print(Main.same(1))
+    print(Main.same(null))
+    print(Main.flip(false))
+    return 0
+  }
+}

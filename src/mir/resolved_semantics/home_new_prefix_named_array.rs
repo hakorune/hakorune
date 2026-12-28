@@ -301,10 +301,7 @@ pub(super) fn observe_append<E>(
                 // A carrier producer stores only the carrier; an unindexed
                 // append also reads a formal into the Text it builds.
                 let (taken, reads): (&[Class], _) = if source.append_carrier_producer_v1(&call).is_some() {
-                    (&[Class::Dynamic], SelectedReadsV1 {
-                        dynamic_result: true,
-                        ..Default::default()
-                    })
+                    (&[Class::Dynamic], SelectedReadsV1::default())
                 } else {
                     (&ELEMENT_VALUE_CLASSES, SelectedReadsV1 {
                         text_right_side: index.is_none(),
