@@ -46,6 +46,9 @@ pub enum ParseError {
     #[error("Invalid expression at line {line}")]
     InvalidExpression { line: usize },
 
+    #[error("Invalid expression at line {line}. {hint}")]
+    InvalidExpressionWithHint { line: usize, hint: &'static str },
+
     #[error("Invalid statement at line {line}")]
     InvalidStatement { line: usize },
 

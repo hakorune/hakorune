@@ -20,12 +20,12 @@ box LoopFeatureSummaryV0 {
     return me._push(out, me._has_continue, "Continue")
   }
   signature() {
-    return "break=" + me._has_break
-      + ";continue=" + me._has_continue
-      + ";return=" + me._has_return
-      + ";unwind=0;nested_loop=" + me._nested_loop
-      + ";exit_map=" + me.exit_map()
-      + ";value_join=none;cleanup=none"
+    return "break=" + me._has_break +
+      ";continue=" + me._has_continue +
+      ";return=" + me._has_return +
+      ";unwind=0;nested_loop=" + me._nested_loop +
+      ";exit_map=" + me.exit_map() +
+      ";value_join=none;cleanup=none"
   }
   _push(current, enabled, label) {
     if enabled != 1 { return current }

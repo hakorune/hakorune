@@ -29,6 +29,9 @@ mod default_derive_source;
 pub(crate) use callable_source_anchor::CallableDeclarationIdentityV1;
 pub(crate) use initial_callable_program_source::InitialCallableFinalSlotV1;
 mod common;
+mod newline;
+#[cfg(test)]
+mod newline_tests;
 mod constructor_source_catalog;
 mod contextual_word;
 mod contracts;
@@ -201,7 +204,7 @@ impl NyashParser {
     pub fn new(tokens: Vec<Token>) -> Self {
         let source_invocation_brand = source_authority::ParserInvocationBrandV1::issue();
         Self {
-            tokens,
+            tokens: newline::classify(tokens),
             current: 0,
             callable_parameter_source_session: Some(
                 callable_parameter_source::ParserCallableParameterSourceSessionV1::open(
@@ -445,20 +448,10 @@ impl NyashParser {
     fn parse_program(&mut self) -> Result<ASTNode, ParseError> {
         let mut statements = Vec::new();
 
-        let allow_sc = crate::parser::env::parser_allow_semicolon_raw();
-
-        while !self.is_at_end() {
-            // EOF tokenはスキップ
-            if matches!(self.current_token().token_type, TokenType::EOF) {
+        loop {
+            self.skip_statement_separators();
+            if self.is_at_end() {
                 break;
-            }
-
-            // NEWLINE tokenはスキップ（文の区切りとして使用）
-            if matches!(self.current_token().token_type, TokenType::NEWLINE)
-                || (allow_sc && matches!(self.current_token().token_type, TokenType::SEMICOLON))
-            {
-                self.advance();
-                continue;
             }
 
             if self.maybe_parse_opt_annotation_noop(

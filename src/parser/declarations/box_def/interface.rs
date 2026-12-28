@@ -52,14 +52,14 @@ pub(crate) fn parse_interface_box(p: &mut NyashParser) -> Result<ASTNode, ParseE
         Vec::new()
     };
 
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
 
     let mut methods = BoxMethodInventoryV1::empty();
 
-    while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
-        if p.match_token(&TokenType::NEWLINE) || p.match_token(&TokenType::SEMICOLON) {
-            p.advance();
-            continue;
+    loop {
+        p.skip_statement_separators();
+        if p.match_token(&TokenType::RBRACE) || p.is_at_end() {
+            break;
         }
         if p.maybe_parse_opt_annotation_noop(
             crate::parser::statements::helpers::AnnotationSite::Member,

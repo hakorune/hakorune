@@ -213,9 +213,9 @@ static box StageBRuneBox {
     if StringHelpers.starts_with(trimmed, 0, "@rune") == 1 {
       return me._parse_rune_line_to_entry_or_error(trimmed)
     }
-    if StringHelpers.starts_with(trimmed, 0, "@hint") == 1
-      || StringHelpers.starts_with(trimmed, 0, "@contract") == 1
-      || StringHelpers.starts_with(trimmed, 0, "@intrinsic_candidate") == 1 {
+    if StringHelpers.starts_with(trimmed, 0, "@hint") == 1 ||
+      StringHelpers.starts_with(trimmed, 0, "@contract") == 1 ||
+      StringHelpers.starts_with(trimmed, 0, "@intrinsic_candidate") == 1 {
       return me._parse_legacy_annotation_line_to_entry_or_error(trimmed)
     }
     return ""

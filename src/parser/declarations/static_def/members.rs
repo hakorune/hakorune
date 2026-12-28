@@ -10,24 +10,13 @@ use crate::tokenizer::TokenType;
 /// the real method name. Returns None when that head is absent so a lone
 /// `method` keeps its existing field classification.
 pub(crate) fn take_method_modifier_name(p: &mut NyashParser) -> Option<String> {
-    let mut name_index = 0usize;
-    while matches!(p.peek_nth_token(name_index), TokenType::NEWLINE) {
-        name_index += 1;
-    }
-    let TokenType::IDENTIFIER(real_name) = p.peek_nth_token(name_index) else {
+    let TokenType::IDENTIFIER(real_name) = p.peek_nth_token(0) else {
         return None;
     };
-    let mut paren_index = name_index + 1;
-    while matches!(p.peek_nth_token(paren_index), TokenType::NEWLINE) {
-        paren_index += 1;
-    }
-    if !matches!(p.peek_nth_token(paren_index), TokenType::LPAREN) {
+    if !matches!(p.peek_token(), TokenType::LPAREN) {
         return None;
     }
     let real_name = real_name.clone();
-    while p.match_token(&TokenType::NEWLINE) {
-        p.advance();
-    }
     p.advance();
     Some(real_name)
 }
@@ -40,28 +29,14 @@ pub(super) fn parse_method(
     declaration_span: Span,
 ) -> Result<PendingExplicitMethodV1, ParseError> {
     let trace = crate::parser::env::parser_static_trace_enabled();
-    // Allow NEWLINE(s) between identifier and '('
     if !p.match_token(&TokenType::LPAREN) {
-        // Lookahead skipping NEWLINE to see if a '(' follows → treat as method head
-        let mut k = 0usize;
-        while matches!(p.peek_nth_token(k), TokenType::NEWLINE) {
-            k += 1;
+        p.ensure_no_pending_runes("field")?;
+        if trace {
+            crate::parser::log::debug(&format!(
+                "[parser][static-box] field detected: {}", name
+            ));
         }
-        if matches!(p.peek_nth_token(k), TokenType::LPAREN) {
-            // Consume intervening NEWLINEs so current becomes '('
-            while p.match_token(&TokenType::NEWLINE) {
-                p.advance();
-            }
-        } else {
-            p.ensure_no_pending_runes("field")?;
-            if trace {
-                crate::parser::log::debug(&format!(
-                    "[parser][static-box] field detected: {}",
-                    name
-                ));
-            }
-            return Err(super::static_box_state(declaration_span.line));
-        }
+        return Err(super::static_box_state(declaration_span.line));
     }
     if trace {
         crate::parser::log::debug(&format!(
@@ -81,10 +56,6 @@ pub(super) fn parse_method(
         p, "static box method", parameter_source, false,
     )?;
     let (uses, contracts) = p.parse_signature_metadata_until_body()?;
-    // Allow NEWLINE(s) between ')' and '{' of method body
-    while p.match_token(&TokenType::NEWLINE) {
-        p.advance();
-    }
     let body = p.parse_block_statements()?;
     // Construct method node
     let method = ASTNode::FunctionDeclaration {

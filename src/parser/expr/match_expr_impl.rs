@@ -382,8 +382,12 @@ impl NyashParser {
         let line = self.current_token().line;
         self.consume(TokenType::LBRACE)?;
         let mut bindings = Vec::new();
-        while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
-            if self.match_token(&TokenType::COMMA) || self.match_token(&TokenType::NEWLINE) {
+        loop {
+            self.skip_statement_separators();
+            if self.match_token(&TokenType::RBRACE) || self.is_at_end() {
+                break;
+            }
+            if self.match_token(&TokenType::COMMA) {
                 self.advance();
                 continue;
             }
@@ -443,12 +447,14 @@ impl NyashParser {
             if self.is_object_literal() {
                 self.parse_expression()
             } else {
-                self.advance(); // consume '{'
+                self.consume_required_block_open()?;
                 let mut statements = Vec::new();
-                while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
-                    if !self.match_token(&TokenType::RBRACE) {
-                        statements.push(self.parse_statement()?);
+                while !self.is_at_end() {
+                    self.skip_statement_separators();
+                    if self.match_token(&TokenType::RBRACE) {
+                        break;
                     }
+                    statements.push(self.parse_statement()?);
                 }
                 self.consume(TokenType::RBRACE)?;
                 Ok(ASTNode::Program {
@@ -466,20 +472,8 @@ impl NyashParser {
         if !matches!(self.current_token().token_type, TokenType::LBRACE) {
             return false;
         }
-        let mut lookahead_idx = 1;
-        while matches!(self.peek_nth_token(lookahead_idx), TokenType::NEWLINE) {
-            lookahead_idx += 1;
-        }
-        match self.peek_nth_token(lookahead_idx) {
-            TokenType::IDENTIFIER(_) | TokenType::STRING(_) => {
-                lookahead_idx += 1;
-                while matches!(self.peek_nth_token(lookahead_idx), TokenType::NEWLINE) {
-                    lookahead_idx += 1;
-                }
-                matches!(self.peek_nth_token(lookahead_idx), TokenType::COLON)
-            }
-            _ => false,
-        }
+        matches!(self.peek_token(), TokenType::IDENTIFIER(_) | TokenType::STRING(_))
+            && matches!(self.peek_nth_token(2), TokenType::COLON)
     }
 
     // match 用の最小リテラルパーサ（式は受け付けない）

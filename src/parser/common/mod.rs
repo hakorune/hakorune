@@ -45,24 +45,24 @@ pub trait ParserUtils {
         }
     }
 
-    /// 位置を1つ進める（改行スキップは最小限）
+    /// Move to the next token. Layout is decided at the parser entry.
     fn advance(&mut self) {
         if !self.is_at_end() {
             *self.current_mut() += 1;
-
-            // 改行とセミコロンの最小限のスキップ（互換用）。
-            let allow_sc = crate::parser::env::parser_allow_semicolon();
-            loop {
-                let is_nl = matches!(self.current_token().token_type, TokenType::NEWLINE);
-                let is_sc =
-                    allow_sc && matches!(self.current_token().token_type, TokenType::SEMICOLON);
-                if (is_nl || is_sc) && !self.is_at_end() {
-                    *self.current_mut() += 1; // 非再帰的に前進
-                    continue;
-                }
-                break;
-            }
         }
+    }
+
+    fn skip_statement_separators(&mut self) {
+        while matches!(self.current_token().token_type, TokenType::NEWLINE | TokenType::SEMICOLON) {
+            self.advance();
+        }
+    }
+
+    fn consume_required_block_open(&mut self) -> Result<Token, ParseError> {
+        if self.match_token(&TokenType::NEWLINE) {
+            self.advance();
+        }
+        self.consume(TokenType::LBRACE)
     }
 
     /// 指定されたトークンタイプを消費 (期待通りでなければエラー)

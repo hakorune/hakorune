@@ -241,6 +241,7 @@ impl NyashParser {
                 let is_ender = matches!(
                     nt,
                     TokenType::NEWLINE
+                        | TokenType::SEMICOLON
                         | TokenType::EOF
                         | TokenType::RPAREN
                         | TokenType::COMMA
@@ -268,8 +269,12 @@ impl NyashParser {
         let mut updates = Vec::new();
         let mut seen = BTreeSet::new();
 
-        while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
-            if self.match_token(&TokenType::COMMA) || self.match_token(&TokenType::NEWLINE) {
+        loop {
+            self.skip_statement_separators();
+            if self.match_token(&TokenType::RBRACE) || self.is_at_end() {
+                break;
+            }
+            if self.match_token(&TokenType::COMMA) {
                 self.advance();
                 continue;
             }

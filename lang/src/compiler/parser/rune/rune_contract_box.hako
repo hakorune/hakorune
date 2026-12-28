@@ -158,8 +158,8 @@ static box RuneContractBox {
       }
     }
 
-    if (rune_name == "Public" && me._contains_rune_name(cur, "Internal") == 1)
-      || (rune_name == "Internal" && me._contains_rune_name(cur, "Public") == 1) {
+    if (rune_name == "Public" && me._contains_rune_name(cur, "Internal") == 1) ||
+      (rune_name == "Internal" && me._contains_rune_name(cur, "Public") == 1) {
       return "[freeze:contract][parser/rune] conflicting visibility runes"
     }
 

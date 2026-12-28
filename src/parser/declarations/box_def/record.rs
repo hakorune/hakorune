@@ -51,15 +51,13 @@ pub(crate) fn parse_record_declaration(p: &mut NyashParser) -> Result<ASTNode, P
         });
     }
 
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
 
     let mut fields = Vec::new();
     let mut field_decls = Vec::new();
     let mut invariants = Vec::new();
     while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
-        while p.match_token(&TokenType::NEWLINE) {
-            p.advance();
-        }
+        p.skip_statement_separators();
         if p.match_token(&TokenType::RBRACE) {
             break;
         }

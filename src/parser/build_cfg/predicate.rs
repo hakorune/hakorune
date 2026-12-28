@@ -113,7 +113,7 @@ impl NyashParser {
         gate_id: crate::parser::source_authority::SourceBuildGateIdV1,
         branch: SourceBuildGateBranchV1,
     ) -> Result<Vec<ASTNode>, ParseError> {
-        self.consume(TokenType::LBRACE)?;
+        self.consume_required_block_open()?;
         let mut items = Vec::new();
         let mut cursor = SourceBoxPathCursorV1::new(parent_path, gate_id, branch);
 
@@ -151,16 +151,6 @@ impl NyashParser {
 
         self.consume(TokenType::RBRACE)?;
         Ok(items)
-    }
-
-    fn skip_statement_separators(&mut self) {
-        let allow_sc = crate::parser::env::parser_allow_semicolon_raw();
-
-        while self.match_token(&TokenType::NEWLINE)
-            || (allow_sc && self.match_token(&TokenType::SEMICOLON))
-        {
-            self.advance();
-        }
     }
 
     pub(crate) fn parse_build_predicate(&mut self) -> Result<BuildPredicate, ParseError> {

@@ -25,10 +25,10 @@ static box BoxcallBuilderBox {
 static box BoxcallBuilderBox_Methods {
   // Generic builder: method name + args (array of reg ids as CSV string)
   build_method(dst_reg, vid, method_name, arg_ids_csv) {
-    return "{\"op\":\"boxcall\",\"dst\":"
-      + StringHelpers.int_to_str(dst_reg)
-      + ",\"box\":" + StringHelpers.int_to_str(vid)
-      + ",\"method\":\"" + method_name + "\""
-      + ",\"args\":[" + arg_ids_csv + "]}"
+    return "{\"op\":\"boxcall\",\"dst\":" +
+      StringHelpers.int_to_str(dst_reg) +
+      ",\"box\":" + StringHelpers.int_to_str(vid) +
+      ",\"method\":\"" + method_name + "\"" +
+      ",\"args\":[" + arg_ids_csv + "]}"
   }
 }
