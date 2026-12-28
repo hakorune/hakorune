@@ -163,6 +163,7 @@ impl NyashParser {
 
     /// Main statement parser dispatch
     pub(super) fn parse_statement(&mut self) -> Result<ASTNode, ParseError> {
+        let start = self.current();
         // For grammar diff: capture starting token to classify statement keyword
         let start_tok = self.current_token().token_type.clone();
         if let TokenType::IDENTIFIER(name) = &start_tok {
@@ -270,13 +271,27 @@ impl NyashParser {
             }
 
             // Fallback: expression statement
-            _ => {
-                Ok(self.parse_expression()?)
-            }
+            _ => self.parse_expression(),
         };
 
-        // Non-invasive syntax rule check
-
-        result
+        let Err(ParseError::InvalidExpression { line }) = result else {
+            return result;
+        };
+        let hint = if start_tok == TokenType::RETURN
+            && self.current() == start + 1
+            && self.match_token(&TokenType::NEWLINE)
+        {
+            "Write the value on the same line as `return` or open `(` on that line."
+        } else if self.current() == start
+            && !self.is_at_end()
+            && self.tokens[..start]
+                .last()
+                .is_some_and(|token| token.token_type == TokenType::NEWLINE)
+        {
+            "This line starts a new statement. Move the operator to the end of the previous line or wrap the entire expression in parentheses."
+        } else {
+            return Err(ParseError::InvalidExpression { line });
+        };
+        Err(ParseError::InvalidExpressionWithHint { line, hint })
     }
 }

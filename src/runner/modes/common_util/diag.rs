@@ -28,6 +28,7 @@ fn extract_line_col(err: &ParseError) -> (Option<usize>, Option<usize>) {
         | ParseError::MigrationTransport { line, .. }
         | ParseError::UnexpectedToken { line, .. }
         | ParseError::InvalidExpression { line }
+        | ParseError::InvalidExpressionWithHint { line, .. }
         | ParseError::InvalidStatement { line }
         | ParseError::BuildCfg { line, .. }
         | ParseError::DelegateLowering { line, .. }

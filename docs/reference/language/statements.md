@@ -16,6 +16,8 @@ fragments of a body.
   `else`, `=>`, or `:`, and between `}` and `catch` or `cleanup`.
 - Put a binary operator at the end of the line or group the expression across
   lines. `>` and `>>` at the end of a line continue onto the right operand.
+  The parser suggests moving a line-leading operator or wrapping the entire
+  expression in parentheses when it rejects the new statement.
 - The grammar allows a line break before a required opening `{`, for example
   after an `if` condition. After a complete expression such as `new MapBox()`,
   a block on the next line starts a separate statement.

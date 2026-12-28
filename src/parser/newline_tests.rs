@@ -41,6 +41,10 @@ fn line_heads_start_separate_statements() {
             ASTNode::ArrayLiteral { elements, .. },
         ] if name == "x" && matches!(elements.as_slice(), [ASTNode::Variable { name, .. }] if name == "i")));
     });
+    check_in_both_modes("local n = 8\n+1", |_, result| {
+        assert!(matches!(result, Err(ParseError::InvalidExpressionWithHint { line: 2, hint })
+            if hint.contains("end of the previous line") && hint.contains("wrap the entire expression")));
+    });
 }
 
 #[test]
@@ -62,7 +66,8 @@ fn semicolon_separates_return_and_unary_minus() {
 fn return_does_not_take_a_value_from_the_next_line() {
     check_in_both_modes("return\n42", |_, result| {
         assert!(
-            matches!(result, Err(ParseError::InvalidExpression { line: 1 })),
+            matches!(result, Err(ParseError::InvalidExpressionWithHint { line: 1, hint })
+                if hint.contains("same line as `return`") && hint.contains("open `(`")),
             "{result:?}"
         );
     });
