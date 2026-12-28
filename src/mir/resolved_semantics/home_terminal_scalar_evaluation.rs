@@ -247,7 +247,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let prepared = prepare_value_evaluation_v1(
         input,
         std::rc::Rc::clone(&source),
-        crate::mir::resolved_semantics::home_new_prefix::expression_plan::ValueDemandV1::Return { carried },
+        crate::mir::resolved_semantics::home_new_prefix::expression_plan::EntryFormalReadsV1 {
+            operand_below_root: true,
+            ..Default::default()
+        },
         &purpose,
         locals,
         homes,
@@ -263,6 +266,18 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
             )
         },
     )?;
+    // A carried exit hands a Dynamic carrier to the caller; others hand a
+    // known value. The declaration's plan may carry a Text literal in it.
+    let prepared = prepared.and_then(|(mut evaluation, requests)| {
+        if planned == Some(ReturnValue::TextLiteral)
+            && !std::rc::Rc::make_mut(&mut evaluation).carry_text_literal_v1()
+        {
+            return Err("return-text-literal-root");
+        }
+        Ok((evaluation, requests))
+    });
+    let taken: &[Class] = if carried { &[Class::Dynamic] } else { &[Class::I64, Class::Bool, Class::String] };
+    let prepared = crate::mir::resolved_semantics::home_new_prefix::expression_plan::take_value_classes_v1(prepared, taken);
     let (mut evaluation, requests) = match prepared {
         Ok(prepared) => prepared,
         Err(reason) => {

@@ -582,10 +582,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
     >,
     E,
 > {
-    let (evaluation, fields) = match prepare_value_evaluation_v1(
+    let prepared = prepare_value_evaluation_v1(
         input,
         source,
-        ValueDemandV1::Exact(crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String),
+        EntryFormalReadsV1::default(),
         purpose_site,
         locals,
         homes,
@@ -596,8 +596,10 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
         None,
         None,
         &mut |_| None,
-    )? {
-        Ok(prepared) => prepared,
+    )?;
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+    let (evaluation, fields) = match take_value_classes_v1(prepared, &[Class::String]) {
+        Ok(taken) => taken,
         Err(reason) => return Ok(Err(reason)),
     };
     Ok(if fields.is_empty() {
@@ -609,7 +611,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
 
 #[path = "home_expression_value_preparation.rs"]
 mod value_preparation;
-pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::{prepare_value_evaluation_v1, ElementValueV1, ValueDemandV1};
+pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::{
+    prepare_value_evaluation_v1, take_value_classes_v1, EntryFormalReadsV1,
+};
 
 #[path = "home_expression_comparison_nodes.rs"]
 mod comparison_nodes;
