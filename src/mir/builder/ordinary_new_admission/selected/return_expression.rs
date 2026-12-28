@@ -1,5 +1,6 @@
 //! Original ReturnValue evaluates once and retains its result across cleanup.
 use super::expression_value;
+use crate::mir::builder::ExpressionOwnedTemporaryV1;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1;
 use std::rc::Rc;
@@ -78,7 +79,7 @@ pub(in crate::mir::builder) fn emit(
         |builder: &mut MirBuilder,
          state: &mut CallableSemanticLoweringState,
          call: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
-         acquired: &[(usize, ValueId)],
+         acquired: &[(usize, ExpressionOwnedTemporaryV1)],
          values: &[Option<
             crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1,
         >],

@@ -88,7 +88,7 @@ enum TransientPrefixOriginV1<'a> {
     Evaluation {
         frame: &'a CheckedExpressionEvaluationV1,
         call: &'a crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
-        acquired: &'a [(usize, ValueId)],
+        acquired: &'a [(usize, ExpressionOwnedTemporaryV1)],
     },
 }
 impl<'a> ExpressionCallTransientPrefixV1<'a> {
@@ -213,12 +213,12 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
     pub(in crate::mir) fn from_evaluation(
         frame: &'a CheckedExpressionEvaluationV1,
         call: &'a crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
-        acquired: &'a [(usize, ValueId)],
+        acquired: &'a [(usize, ExpressionOwnedTemporaryV1)],
         values: &[Option<EvaluatedExpressionValueV1>],
         function: &MirFunction,
         parent: Option<&'a Self>,
     ) -> Result<Self, String> {
-        validate_expression_acquisition_prefix_v1(frame, Some(call), acquired, values, function)?;
+        validate_expression_acquisition_prefix_v1(frame, None, Some(call), acquired, values, function)?;
         if let Some(parent) = parent {
             parent.for_argument(frame)?;
         }
@@ -383,7 +383,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
             TransientPrefixOriginV1::Evaluation { acquired, .. } => acquired
                 .iter()
                 .rev()
-                .map(|(_, value)| end(*value))
+                .map(|(_, temporary)| temporary.end_operation().into())
                 .collect(),
             TransientPrefixOriginV1::Arguments {
                 call, earlier, context, ..

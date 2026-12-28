@@ -50,6 +50,7 @@ fn is_call_argument(instruction: &MirInstruction, value: ValueId) -> bool {
 fn text_operands(operation: &InvokeOperation) -> Vec<&Operand> {
     match operation {
         InvokeOperation::String(operation) => operation.operands(),
+        InvokeOperation::DynamicAdd { left, right } => vec![left, right],
         InvokeOperation::DynamicInvocation(call) => call.arguments().iter()
             .filter_map(crate::mir::instruction::DynamicCallOperandV1::borrowed_text)
             .collect(),
