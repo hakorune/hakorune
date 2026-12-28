@@ -1,0 +1,22 @@
+box P {
+  n: i64
+  birth(x: i64) { me.n = x }
+  b() { return me.n > 3 }
+  ok() { return true }
+}
+
+static box Main {
+  c(a: i64) { return a > 3 }
+
+  main() {
+    local p = new P(5)
+    local r = false
+    r = p.b()
+    print(r)
+    print(p.b() == true)
+    print("v" + Main.c(1))
+    print(Main.c(5))
+    if p.b() and p.ok() { print("y") }
+    return 0
+  }
+}

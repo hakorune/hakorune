@@ -197,6 +197,8 @@ pub(super) fn classify(
                                     | MirInstruction::StringIndexOf { .. }
                                     | MirInstruction::StringSearch { .. }
                                     | MirInstruction::Copy { .. }
+                                    // Emitted for exact numbers only.
+                                    | MirInstruction::LocalContractWrite { .. }
                                     | MirInstruction::FaultFrameEnter { .. }
                                     | MirInstruction::ObjectFieldGet { .. }
                             )

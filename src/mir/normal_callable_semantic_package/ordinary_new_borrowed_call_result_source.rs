@@ -206,10 +206,6 @@ impl OrdinaryResultSourceLoanV1 {
         })
     }
 
-    pub(crate) fn has_ordinary_static_input_v1(&self) -> bool {
-        self.static_source().is_some_and(|source|
-            crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractV1::owning_ordinary_source_input_cohort_v1(source.parameters()))
-    }
     pub(crate) fn static_source(&self) -> Option<&Rc<StaticIncomingSourceV1>> {
         match &self.source {
             OrdinaryResultOriginV1::Static(source) => Some(source),

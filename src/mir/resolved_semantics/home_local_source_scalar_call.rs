@@ -452,7 +452,7 @@ pub(crate) fn issue_source_static_scalar_frame_call_v1<E>(
     // resolved static result, whether the declaration was explicitly qualified
     // or selected by CurrentOwner.
     let admitted = matches!(&loan, LocalCallResultSourceV1::Ordinary(result) if match result.result() {
-        LocalCallResultClassV1::Bool => result.static_source().is_some() && site.site() == condition,
+        LocalCallResultClassV1::Bool => result.static_source().is_some(),
         LocalCallResultClassV1::I64 => result.static_source().is_some_and(|original|
             original.source_scalar_result_v1() == Some(LocalCallResultClassV1::I64))
             && crate::mir::resolved_value_profile::expression_position::CallExecutorV1::at(site.site()).is_argument_frame(),
@@ -572,35 +572,10 @@ pub(crate) fn issue_source_expression_call_v1<E>(
     if !result_matches_source_v1(input, site, &loan, &arguments) {
         return expression_call_declined(site, 3);
     }
-    let plain_assignment = matches!(source.root(),
-        crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Assignment { assignment }
-            if assignment.form() == crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain);
+    // The enclosing expression judges the result by its kind, wherever it stands.
     let field_alias = match &loan {
-        LocalCallResultSourceV1::Scalar(loan) if loan.kind() == SourceScalarKind::Integer =>
-            loan.source().receiver_binding().ok().and_then(receiver_path),
-        LocalCallResultSourceV1::Ordinary(loan) if loan.static_source().is_some()
-            && loan.result() == LocalCallResultClassV1::I64
-            && (loan.has_ordinary_static_input_v1()
-                || loan.static_source().is_some_and(|original| original.is_scalar_return_source_v1(source))
-                || crate::mir::resolved_value_profile::expression_position::CallExecutorV1::at(site.site()).is_argument_frame()) => None,
-        LocalCallResultSourceV1::Ordinary(loan) if loan.static_source().is_some() && loan.result() == LocalCallResultClassV1::Text && (plain_assignment || matches!(source.root(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { .. }
-                | crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. }
-                | crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
-                    role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::PrintValue
-                        | crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue, .. })) => None,
-        LocalCallResultSourceV1::Ordinary(loan) if loan.result() == LocalCallResultClassV1::Text
-            && loan.instance_source().is_some() && (plain_assignment || matches!(source.root(),
-                crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { .. }
-                | crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. }
-                | crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
-                    role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::PrintValue
-                        | crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::ReturnValue
-                        | crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::DiscardValue, .. })) => None,
-        LocalCallResultSourceV1::DynamicInvocation(_) => None,
-        // The enclosing expression verifies the carrier's one acquisition and End.
-        LocalCallResultSourceV1::Ordinary(loan) if loan.result().is_carrier() => None,
-        _ => return expression_call_declined(site, 90),
+        LocalCallResultSourceV1::Scalar(loan) => loan.source().receiver_binding().ok().and_then(receiver_path),
+        _ => None,
     };
     let mut observation = result_observation_v1(
         input.owner(),

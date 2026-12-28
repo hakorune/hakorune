@@ -573,8 +573,11 @@ impl OrdinaryNewClaimLedgerV1 {
         let actuals = if let Some(actuals) = self.completed_finite_entry_call_actuals_v1(row)? {
             actuals
         } else {
+            // A Bool that takes arguments needs its checked inputs; one without has none.
+            let unchecked_bool = row.result() == Some(crate::mir::instruction::InvokeCallResultKind::Bool)
+                && !row.argument_sites().is_empty();
             let Some(view) = self.checked_entry_owner_view_v1(source, row.callee_owner())? else {
-                if row.result() == Some(crate::mir::instruction::InvokeCallResultKind::Bool) {
+                if unchecked_bool {
                     return Err(freeze("borrowed-call/bool-input-incomplete"));
                 }
                 if source.incoming.iter().any(|call| &call.call == row.call_site()) {
@@ -587,7 +590,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let mut incoming = view.incoming.iter().copied()
                 .filter(|call| &call.call == row.call_site());
             let Some(call) = incoming.next() else {
-                if row.result() == Some(crate::mir::instruction::InvokeCallResultKind::Bool) {
+                if unchecked_bool {
                     return Err(freeze("borrowed-call/bool-input-incomplete"));
                 }
                 return if source.definitions.contains_key(&row.callee_owner()) {
