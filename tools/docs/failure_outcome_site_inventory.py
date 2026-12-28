@@ -149,11 +149,15 @@ def evidence_rows() -> list[dict[str, object]]:
     for path in tracked_text_files():
         text = path.read_text(encoding="utf-8", errors="ignore")
         relative = path.relative_to(ROOT).as_posix()
-        for line_number, line in enumerate(text.splitlines(), start=1):
+        # A site is the nth use of its token in the file, so edits above it
+        # do not rename it.
+        seen: dict[str, int] = {}
+        for line in text.splitlines():
             for token, evidence_kind in EVIDENCE_QUERIES:
                 if token not in line:
                     continue
-                site_id = f"{relative}:{line_number}:{token}"
+                seen[token] = seen.get(token, 0) + 1
+                site_id = f"{relative}:{token}#{seen[token]}"
                 evidence = line.strip()
                 defaults = classification_defaults(
                     path, layer_for(path), token, evidence
@@ -164,7 +168,6 @@ def evidence_rows() -> list[dict[str, object]]:
                         "layer": layer_for(path),
                         "surface_or_symbol": token,
                         "source_path": relative,
-                        "line": line_number,
                         "current_carrier": current_carrier(token),
                         "semantic_class": defaults.get("semantic_class", ""),
                         "target_carrier": defaults.get("target_carrier", ""),
@@ -212,7 +215,7 @@ def validate(manifest: dict[str, object], strict: bool) -> list[str]:
     if strict and not rows:
         errors.append("evidence queue is empty")
     for row in rows:
-        if not row.get("source_path") or not row.get("line"):
+        if not row.get("source_path") or not row.get("evidence"):
             errors.append(f"incomplete evidence row: {row.get('site_id')}")
         if row.get("review_status") not in {"pending", "classified"}:
             errors.append(f"invalid review status: {row.get('site_id')}")
