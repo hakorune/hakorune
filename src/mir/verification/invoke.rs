@@ -380,7 +380,7 @@ pub(super) fn check_module_with_source(
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, None, None, true)
+    check_function_inner(function, None, true)
 }
 
 /// Module verification already performs the same String lifetime check with
@@ -388,18 +388,17 @@ pub(super) fn check_function_with_geometry(
 pub(super) fn check_function_structure_in_module(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    _root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, Some(module), root, false)
+    check_function_inner(function, Some(module), false)
 }
 
 fn check_function_inner(
     function: &FunctionVerificationGeometry<'_>,
     module: Option<&crate::mir::MirModule>,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     check_string: bool,
 ) -> Result<(), Vec<VerificationError>> {
-    check_invoke_structure(function, module, root, check_string)?;
+    check_invoke_structure(function, module, check_string)?;
     dynamic_materialization::check_carrier_lifetime(function)
         .map_err(|(block, reason)| vec![error(block, reason)])
 }
@@ -407,7 +406,6 @@ fn check_function_inner(
 fn check_invoke_structure(
     function: &FunctionVerificationGeometry<'_>,
     module: Option<&crate::mir::MirModule>,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
     check_string: bool,
 ) -> Result<(), Vec<VerificationError>> {
     let has_control = function.blocks.values().any(|block| {
