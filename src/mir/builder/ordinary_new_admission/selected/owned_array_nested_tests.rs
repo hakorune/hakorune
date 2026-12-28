@@ -12,12 +12,16 @@ use crate::mir::{
 };
 
 fn compile(body: &str) -> Result<MirCompileResult, String> {
+    compile_with(false, body)
+}
+
+fn compile_with(optimize: bool, body: &str) -> Result<MirCompileResult, String> {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = crate::mir::test_support::callable_source_without_macros_with_config(
         &format!("static box Main {{ main() {{ {body} }} }}"),
         Default::default(),
     );
-    MirCompiler::with_options(false)
+    MirCompiler::with_options(optimize)
         .compile_normal(NormalCompileRequestV1::for_mir_mode_callable_source(
             source, Some("nested.hako"), HashMap::new()))
         .map_err(|issue| format!("{issue:?}"))
@@ -206,6 +210,9 @@ fn a_computed_element_and_a_stored_null_are_written_as_values() {
     ] {
         compile(body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
     }
+    // Optimization drops the Local's copy of `null` that the evaluation read.
+    let body = "local z = null local q = [1] q.push(z) q.set(0, z) q[1] = z print(q.get(0))";
+    compile_with(true, body).unwrap_or_else(|issue| panic!("{body}: {issue}"));
 }
 
 #[test]
