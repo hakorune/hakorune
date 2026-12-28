@@ -555,7 +555,8 @@ fn refuse_if_with_staged_calls<'a, E>(
     line: u32,
 ) -> Result<bool, E> {
     unavailable.get_or_insert_with(|| {
-        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
+        let reason = locals.in_source_loop_v1().then_some("if-prefix-unavailable");
+        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), reason)
     });
     stage_subtree_call_actuals(
         walk.input, statement.site().node(), locals, prefix_known, homes,

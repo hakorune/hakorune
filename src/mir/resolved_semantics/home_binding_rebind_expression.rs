@@ -191,6 +191,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         &[LocalFieldReadRequestV1],
         super::super::LocalFieldReadDemandV1,
     ) -> Result<bool, E>,
+    refusal: &mut Option<&'static str>,
 ) -> Result<Option<HomeExpressionPlanV1>, E> {
     if !prepared.is_binding_rebind() {
         return Ok(None);
@@ -204,6 +205,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[rebind-expression] statement={:?} declined gate={}", source.root().statement(), $stage);
             }
+            *refusal = Some($stage);
             return Ok(None);
         }};
     }
@@ -533,6 +535,7 @@ mod tests {
                     Ok(Some(Vec::new()))
                 },
                 &mut |_, _| panic!("fixture has no calls"),
+                &mut None,
             )
             .unwrap();
             assert_eq!(accepted, case == 0, "destination case {case}");
@@ -580,6 +583,7 @@ mod tests {
                 input, &statement, &mut locals, &mut homes, &mut [], true, &mut None, &mut Vec::new(), &mut Default::default(),
                 &mut |_: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| panic!("unsupported destination must not evaluate RHS"),
                 &mut |_, _| panic!("unsupported destination must not issue calls"),
+                &mut None,
             ).unwrap();
             assert!(!accepted, "{assignment}");
             assert_eq!(homes, before);
@@ -667,7 +671,7 @@ mod tests {
                         assert!(matches!(demand, super::super::super::LocalFieldReadDemandV1::SourceExpression { plan, .. }
                             if Rc::ptr_eq(&plan, &source)));
                         batches += 1; Ok(batch_ok)
-                    }).unwrap();
+                    }, &mut None).unwrap();
                 let reference = source
                     .nodes()
                     .iter()
@@ -772,6 +776,7 @@ mod tests {
                     true
                 },
                 &mut |_, _| Ok(true),
+                &mut None,
             )
             .unwrap()
             .unwrap();

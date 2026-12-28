@@ -59,7 +59,7 @@ impl SourceLoopPhysicalProofV2 {
         &self, mut visit: impl FnMut(ValueId, &Binding, BasicBlockId, ValueId, &[Binding], &[Binding]) -> Result<(), String>,
     ) -> Result<(), String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
-        let incoming = self.product().source.incoming.as_ref().map_err(|reason| freeze(reason))?;
+        let incoming = self.product().source.incoming_rows().map_err(freeze)?;
         for source in incoming.iter().filter(|row| matches!(row.basis.entry_producer(), Producer::Text(_))) {
             let binding = source.basis.binding();
             let header = self.points.text_phi_v2(binding, self.header())?;

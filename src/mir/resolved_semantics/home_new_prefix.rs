@@ -108,18 +108,37 @@ pub(crate) enum HomePrefixUnavailableV1 {
 }
 
 impl HomePrefixUnavailableV1 {
-    pub(crate) fn reason_v1(&self) -> Option<&'static str> {
+    pub(crate) fn prefix_reason_v1(&self) -> Option<&'static str> {
         match self {
             Self::PrefixNotCovered(_, reason) => *reason,
             _ => None,
         }
     }
+
+    fn reason_v1(&self) -> (Option<&super::SourceNodeSiteV1>, &'static str) {
+        match self {
+            Self::EntryDemandMissing => (None, "entry-demand-missing"),
+            Self::SourceMismatch => (None, "source-mismatch"),
+            Self::LexicalCarrierEndUnproved => (None, "lexical-carrier-end-unproved"),
+            Self::MoveUnsupported(site) => (Some(site.node()), "move-unsupported"),
+            Self::ArrayIndexKind(site) => (Some(site.node()), "array-index-kind"),
+            Self::SharedOperandUnsupported { site, .. } => (Some(site.node()), "shared-operand-unsupported"),
+            Self::UseAfterMove(site) => (Some(site.node()), "use-after-move"),
+            Self::PrefixNotCovered(site, reason) => (Some(site.node()), reason.unwrap_or("prefix-not-covered")),
+            Self::ArgumentNotCovered(site) => (Some(site.node()), "argument-not-covered"),
+            Self::OverridesNotCovered(site) => (Some(site.node()), "overrides-not-covered"),
+            Self::TerminalNotCovered => (None, "terminal-not-covered"),
+            Self::MapCandidateNotCovered(site) => (Some(site.node()), "map-candidate-not-covered"),
+            Self::ReturnValueNotCovered(site) => (Some(site.node()), "return-value-not-covered"),
+            Self::DynamicResultUseUnsupported(site) => (Some(site.node()), "dynamic-result-use-unsupported"),
+            Self::HomeFlowBranchDivergent { site, .. } => (Some(site.node()), "home-flow-branch-divergent"),
+        }
+    }
 }
 
-/// The one way a later stage repeats an earlier refusal: its own name, then the
-/// cause. A name without a known cause stays as it is.
-pub(crate) fn refusal_with_cause_v1(refusal: String, issue: Option<&HomePrefixUnavailableV1>) -> String {
-    match issue.and_then(HomePrefixUnavailableV1::reason_v1) {
+/// The one way a later stage repeats an earlier refusal with a known cause.
+pub(crate) fn refusal_with_cause_v1(refusal: String, cause: Option<&str>) -> String {
+    match cause {
         Some(reason) => format!("{refusal} cause={reason}"),
         None => refusal,
     }
@@ -282,7 +301,7 @@ mod local_flow;
 pub(crate) use local_flow::assert_text_residence_identity_for_test;
 pub(crate) use local_flow::source_loop::{
     BranchNormalDynamicSourceV1, BranchNormalTextSourceV1, DynamicBranchInputV1, CheckedSourceLoopBodyV1, CheckedSourceLoopStatementV1, LoopDynamicReadV1, SourceLoopPortKindV1,
-    SourceLoopDynamicProducerV1, SourceLoopReturnV1, SourceLoopScanSummaryV1,
+    SourceLoopDynamicProducerV1, SourceLoopRefusalV1, SourceLoopReturnV1, SourceLoopScanSummaryV1,
     SourceLoopTextProducerV1, SourceLoopValueProducerV1, TextBranchJoinFailureV1,
 };
 pub(crate) use local_flow::{

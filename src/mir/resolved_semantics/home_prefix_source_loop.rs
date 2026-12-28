@@ -16,7 +16,7 @@ mod ports;
 pub(crate) use control::{
     CheckedSourceLoopBodyV1, CheckedSourceLoopStatementV1, SourceLoopReturnV1,
 };
-pub(crate) use ports::{SourceLoopPortKindV1, SourceLoopScanSummaryV1};
+pub(crate) use ports::{SourceLoopPortKindV1, SourceLoopRefusalV1, SourceLoopScanSummaryV1};
 #[path = "home_prefix_source_loop_dynamic.rs"]
 mod dynamic;
 pub(crate) use dynamic::{BranchNormalDynamicSourceV1, DynamicBranchInputV1, LoopDynamicReadV1, SourceLoopDynamicProducerV1};
@@ -181,7 +181,7 @@ pub(super) struct SourceLoopHeaderEnvironmentV1 {
     source: Rc<RetainedCallableLoopSourceV1>,
     headers: BTreeMap<BindingRefV1, Rc<LoopHeaderValueBasisV1>>,
     ports: std::cell::RefCell<Vec<ports::SourceLoopPortSnapshotV1>>,
-    refused: std::cell::Cell<bool>,
+    refused: std::cell::OnceCell<SourceLoopRefusalV1>,
     control: std::cell::RefCell<control::SourceLoopControlDraftV1>,
 }
 impl SourceLoopHeaderEnvironmentV1 {
@@ -579,12 +579,13 @@ impl PrefixLocalFlow<'_> {
             return None;
         }
         let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
+        let refused = checkpoint.active.refused.get();
         let incoming = ports::verify_incoming(
             self,
             &checkpoint.active.source,
             &checkpoint.active.headers,
             &snapshots,
-            checkpoint.active.refused.get(),
+            refused,
             calls,
         );
         let prefix = checkpoint.active.source.site().node().segments();
@@ -627,6 +628,9 @@ impl PrefixLocalFlow<'_> {
             )
             .map(|frame| {
                 crate::mir::loop_recipe_contract::project_source_loop_bool_v1(Rc::clone(frame))
+                    .map_err(|reason| ports::SourceLoopRefusalV1::Bool(
+                        frame.source().root().statement().clone(), reason,
+                    ))
             })
             .collect();
         let statement = self
@@ -647,7 +651,7 @@ impl PrefixLocalFlow<'_> {
         self.source_loop = checkpoint.previous;
         Some(SourceLoopScanSummaryV1 {
             condition,
-            refused: checkpoint.active.refused.get(),
+            refused: refused.cloned(),
             source: Rc::clone(&checkpoint.active.source),
             headers: checkpoint.active.headers.clone(),
             ports: snapshots,
@@ -658,14 +662,12 @@ impl PrefixLocalFlow<'_> {
         })
     }
 
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn note_source_loop_availability_v1(
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn note_source_loop_refusal_v1(
         &self,
-        available: bool,
+        issue: impl Into<SourceLoopRefusalV1>,
     ) {
-        if !available {
-            if let Some(context) = &self.source_loop {
-                context.refused.set(true);
-            }
+        if let Some(context) = &self.source_loop {
+            context.refused.get_or_init(|| issue.into());
         }
     }
 

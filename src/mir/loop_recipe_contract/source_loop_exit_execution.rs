@@ -121,7 +121,7 @@ fn verify_carrier_port(
     use crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1 as Port;
     let edge = port.edge_v1();
     let after = matches!(port, Port::Break(_));
-    let incoming = source.incoming.as_ref().map_err(|reason| reject(reason))?;
+    let incoming = source.incoming_rows().map_err(reject)?;
     for (binding, state) in carriers {
         let mut rows = incoming
             .iter()

@@ -18,6 +18,7 @@ pub(super) fn observe<E>(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
+    refusal: &mut Option<&'static str>,
 ) -> Result<bool, E> {
     if !known || !matches!(statement.node(), ASTNode::Assignment { .. }) {
         return Ok(false);
@@ -98,6 +99,7 @@ pub(super) fn observe<E>(
         },
     )?
     else {
+        *refusal = Some("rebind-call-preparation-unavailable");
         return Ok(false);
     };
     let mut installation = None;
@@ -124,6 +126,7 @@ pub(super) fn observe<E>(
             true
         },
         &mut |requests, demand| Ok(fields.local_field_read(requests, demand)?.is_some()),
+        refusal,
     )?
     else {
         return Ok(false);

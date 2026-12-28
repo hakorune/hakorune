@@ -656,7 +656,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
             return Ok(Vec::new());
         }
         let edge = port.kind.edge_v1();
-        let incoming = self.source.incoming.as_ref().map_err(|reason| reject(reason))?;
+        let incoming = self.source.incoming_rows().map_err(reject)?;
         incoming.iter().filter(|carrier| self.has_owned_dynamic_carrier_v2(carrier.basis.binding()))
             .map(|carrier| {
                 let mut rows = carrier.incoming_at_v1(&edge);
@@ -687,7 +687,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
         -> Result<Vec<crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1>, String> {
         let port = self.source.ports.get(port).ok_or_else(|| reject("execution-normal-port"))?;
         let edge = port.kind.edge_v1();
-        let incoming = self.source.incoming.as_ref().map_err(|reason| reject(reason))?;
+        let incoming = self.source.incoming_rows().map_err(reject)?;
         let mut selected = Vec::new();
         for carrier in incoming.iter() {
             let mut rows = carrier.incoming_at_v1(&edge);

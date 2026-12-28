@@ -658,7 +658,9 @@ pub(super) fn observe<'a, E>(
         } else {
             locals.install_inventoried_call_result(binding, site);
             unavailable.get_or_insert_with(|| {
-                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
+                HomePrefixUnavailableV1::PrefixNotCovered(
+                    statement.site().clone(), locals.in_source_loop_v1().then_some("initializer-prefix-unavailable"),
+                )
             });
         }
     }

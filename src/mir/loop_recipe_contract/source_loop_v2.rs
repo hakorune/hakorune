@@ -6,7 +6,7 @@ use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::builder::CallableLoopSourceBindingClassV1 as Role;
 use crate::mir::resolved_semantics::{BindingRefV1, ResolvedLiteralSourceV1 as Literal,
     ResolvedBinaryOperatorV1 as Binary, ResolvedControlTransferV1 as Transfer, SourceStmtSiteV1};
-pub(super) use crate::mir::resolved_semantics::home_new_prefix::{SourceLoopScanSummaryV1 as Summary,
+pub(super) use crate::mir::resolved_semantics::home_new_prefix::{SourceLoopRefusalV1, SourceLoopScanSummaryV1 as Summary,
     CheckedSourceLoopBodyV1 as Body, CheckedSourceLoopStatementV1 as Statement,
     CheckedExpressionEvaluationV1 as Evaluation, CheckedExpressionReferenceV1 as Reference,
     CurrentScalarProducerV1 as Producer, SourceLoopValueProducerV1 as SourceProducer,
@@ -428,7 +428,7 @@ pub(super) fn demanded_branch_joins_v2(source: &Summary)
             visit(read.producer(), &mut output);
         }
     }
-    for carrier in source.incoming.as_ref().map_err(|reason| reject(reason))? {
+    for carrier in source.incoming_rows().map_err(reject)? {
         for incoming in carrier.header_incoming().iter().chain(carrier.after_incoming().iter()) {
             if matches!(incoming.edge,
                 crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry
@@ -470,7 +470,7 @@ pub(super) fn demanded_text_branch_joins_v2(source: &Summary)
             }
         }
     }
-    for carrier in source.incoming.as_ref().map_err(|reason| reject(reason))? {
+    for carrier in source.incoming_rows().map_err(reject)? {
         for incoming in carrier.header_incoming().iter().chain(carrier.after_incoming().iter()) {
             if matches!(incoming.edge,
                 crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry
@@ -656,14 +656,16 @@ pub(super) fn verify_text_add_source_v2(frame: &Evaluation, node: usize,
 }
 pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<'_>, source: Summary)
     -> Result<VerifiedSourceLoopRecipeProductV2, String> {
-    source.validate_for_recipe_v1(input).map_err(reject)?;
+    source.validate_for_recipe_v1(input).map_err(|reason| {
+        reject(if source.refused.is_some() { SourceLoopRefusalV1::UNAVAILABLE } else { reason.label() })
+    })?;
     let (execution, returns) = super::source_loop_execution::verify(input, &source)?;
     let root = LoopNodeKeyV1::new(0);
     let mut projector = Projector { source: &source, schedule: SourceLoopScheduleDraftV2::default(), recipe: LoopRecipeV2 {
         root_loop: root, loops: Vec::new(), blocks: Vec::new(), items: Vec::new(), bindings: Vec::new(), values: Vec::new(),
         inputs: Vec::new(), carriers: Vec::new(), read_only_inputs: Vec::new(), exits: Vec::new(),
     }, bindings: BTreeMap::new(), values: Vec::new(), control: Vec::new() };
-    let incoming = source.incoming.as_ref().map_err(|reason| reject(reason))?;
+    let incoming = source.incoming_rows().map_err(reject)?;
     for row in incoming.iter() {
         let basis = &row.basis;
         let class = match basis.entry_producer().class() {

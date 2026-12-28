@@ -30,26 +30,27 @@ impl ports::SourceLoopScanSummaryV1 {
     pub(crate) fn validate_for_recipe_v1(
         &self,
         input: ResolvedOwnerLoweringInputV1<'_>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), ports::SourceLoopRefusalV1> {
         use ports::SourceLoopPortKindV1 as Port;
-        if self.refused || self.ports.iter().any(|port| port.unavailable.is_some()) {
-            return Err("source Loop has an unavailable path");
+        use ports::SourceLoopRefusalV1 as Refusal;
+        if let Some(issue) = ports::first_path_issue(&self.ports, self.refused.as_ref()) {
+            return Err(issue);
         }
         if self
             .source
             .condition_source_v1(input)
             .is_none_or(|source| !Rc::ptr_eq(source, self.condition.source()))
         {
-            return Err("source Loop condition identity");
+            return Err(Refusal::Check("source Loop condition identity"));
         }
-        let incoming = self.incoming.as_ref().map_err(|reason| *reason)?;
+        let incoming = self.incoming.as_ref().map_err(Clone::clone)?;
         let flow = input
             .core()
             .expression_source()
             .value_flow()
             .ok_or("source Loop value flow missing")?;
         if incoming.len() != self.headers.len() {
-            return Err("source Loop carrier census mismatch");
+            return Err(Refusal::Check("source Loop carrier census mismatch"));
         }
         // The issuer seals the complete edge/producer rows against this
         // immutable flow. Corroborate the enclosing carrier and join identity
@@ -61,7 +62,7 @@ impl ports::SourceLoopScanSummaryV1 {
                 || flow.loop_join(self.source.site(), binding, Join::LoopAfter)
                     .is_none_or(|(after, _)| after != row.after)
             {
-                return Err("source Loop predecessor census mismatch");
+                return Err(Refusal::Check("source Loop predecessor census mismatch"));
             }
             use SourceLoopTextProducerV1 as Text;
             let detached_text_home = |producer: &SourceLoopValueProducerV1| {
@@ -83,13 +84,13 @@ impl ports::SourceLoopScanSummaryV1 {
                 && !row.after_incoming().is_empty()
                 && !flow.has_consumer_v1(row.after)
             {
-                return Err("source Loop Text After cleanup unavailable");
+                return Err(Refusal::Check("source Loop Text After cleanup unavailable"));
             }
         }
         let conditions = self
             .bool_expressions
             .as_ref()
-            .map_err(|_| "source Loop Bool projection refused")?;
+            .map_err(Clone::clone)?;
         let body = self.control.as_ref().map_err(|reason| *reason)?;
         let mut roots = Vec::new();
         let mut frames = vec![&self.condition];
@@ -109,7 +110,7 @@ impl ports::SourceLoopScanSummaryV1 {
                 || !observation.is_expression_value()
                 || !observation.result_source().is_some()
             {
-                return Err("source Loop condition call identity");
+                return Err(Refusal::Check("source Loop condition call identity"));
             }
             for argument in observation.arguments() {
                 let crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1::Expression {
@@ -117,7 +118,7 @@ impl ports::SourceLoopScanSummaryV1 {
                 } = argument else { continue; };
                 let key = (observation.site().site().clone(), *ordinal);
                 if !expected_condition_arguments.insert(key.clone()) {
-                    return Err("source Loop condition argument duplicate");
+                    return Err(Refusal::Check("source Loop condition argument duplicate"));
                 }
                 let mut matching = self.body_expressions.iter().filter_map(|plan| {
                     let frame = plan.argument_frame()?;
@@ -133,10 +134,10 @@ impl ports::SourceLoopScanSummaryV1 {
                     .then_some(frame)
                 });
                 let Some(frame) = matching.next() else {
-                    return Err("source Loop condition argument frame missing");
+                    return Err(Refusal::Check("source Loop condition argument frame missing"));
                 };
                 if matching.next().is_some() {
-                    return Err("source Loop condition argument duplicate");
+                    return Err(Refusal::Check("source Loop condition argument duplicate"));
                 }
                 roots.push(frame.source());
             }
@@ -159,11 +160,11 @@ impl ports::SourceLoopScanSummaryV1 {
             if !expected_condition_arguments.contains(&key)
                 || !retained_condition_arguments.insert(key)
             {
-                return Err("source Loop condition argument identity");
+                return Err(Refusal::Check("source Loop condition argument identity"));
             }
         }
         if retained_condition_arguments != expected_condition_arguments {
-            return Err("source Loop condition argument coverage");
+            return Err(Refusal::Check("source Loop condition argument coverage"));
         }
         fn visit<'a>(
             body: &'a CheckedSourceLoopBodyV1,
@@ -638,7 +639,7 @@ impl ports::SourceLoopScanSummaryV1 {
                     != 1
             })
         {
-            return Err("source Loop execution root census");
+            return Err(Refusal::Check("source Loop execution root census"));
         }
         if frames.len() != conditions.len()
             || frames.iter().any(|frame| {
@@ -649,18 +650,18 @@ impl ports::SourceLoopScanSummaryV1 {
                     != 1
             })
         {
-            return Err("source Loop Bool frame census");
+            return Err(Refusal::Check("source Loop Bool frame census"));
         }
         let mut backedges = 0;
         for (index, port) in self.ports.iter().enumerate() {
             match port.kind {
                 Port::Backedge => backedges += 1,
                 _ if exits.contains(&index) => (),
-                _ => return Err("source Loop Exit census"),
+                _ => return Err(Refusal::Check("source Loop Exit census")),
             }
         }
         if backedges != usize::from(!body.terminated) {
-            return Err("source Loop normal port census");
+            return Err(Refusal::Check("source Loop normal port census"));
         }
         Ok(())
     }
