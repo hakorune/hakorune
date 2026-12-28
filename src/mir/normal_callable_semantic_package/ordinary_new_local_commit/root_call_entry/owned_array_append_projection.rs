@@ -355,7 +355,10 @@ impl EmittedOwnedArrayAppendV1 {
                     EvaluatedExpressionValueV1::Bool(actual)
                     | EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(actual)) if actual == expected),
                 (Value::Null(expected), Leaf::Value(Class::Null)) =>
-                    matches!(evaluated, EvaluatedExpressionValueV1::Null(actual) if actual == expected),
+                    // Every `null` is the same value. A Local's stored one is a
+                    // copy that finishing may drop; what is written is a constant.
+                    matches!(evaluated, EvaluatedExpressionValueV1::Null(_))
+                        && crate::mir::value_origin::is_null_constant_v1(function, *expected),
                 (Value::F64(expected), Leaf::Value(Class::F64)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Float(actual) if actual == expected),
                 (Value::DynamicCarrier(expected), Leaf::Value(Class::Dynamic)) if borrowed =>

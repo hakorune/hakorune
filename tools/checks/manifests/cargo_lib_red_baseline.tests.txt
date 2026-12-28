@@ -917,6 +917,8 @@ mir::builder::ops::short_circuit_expression_descent_tests::syntax_and_left_failu
 mir::builder::ops::short_circuit_expression_raw_tests::raw_rhs_is_materialized_only_inside_the_eval_block
 mir::builder::ops::unary::tests::source_operator_partition_is_total_and_disjoint
 mir::builder::ordinary_new_admission::selected::arguments::tests::selected_new_argument_rows_reject_malformed_source_relations
+mir::builder::ordinary_new_admission::selected::owned_array::nested_tests::a_computed_element_and_a_stored_null_are_written_as_values
+mir::builder::ordinary_new_admission::selected::owned_array::nested_tests::a_negative_float_literal_element_is_a_float_of_that_value
 mir::builder::ordinary_new_admission::selected::owned_array::nested_tests::an_array_index_known_not_to_be_an_integer_is_refused
 mir::builder::ordinary_new_admission::selected::owned_array::nested_tests::an_element_whose_only_definition_is_one_string_constant_is_that_text
 mir::builder::ordinary_new_admission::selected::owned_array::nested_tests::array_element_uses_of_a_later_round_are_refused_by_name

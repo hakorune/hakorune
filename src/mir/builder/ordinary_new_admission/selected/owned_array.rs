@@ -85,11 +85,12 @@ pub(in crate::mir::builder) fn emit_construction(
         .insert(array, MirType::Box("ArrayBox".into()));
     ledger.record_owned_array_construction(&site, array, bindings)?;
     // Each element is evaluated, then written once as a checked LiteralAppend.
-    // Its Fault edge ends the unfinished Array, then unwinds the prior Homes.
+    // A Fault of either ends the unfinished Array, then unwinds the prior Homes.
     for evaluation in &elements {
-        let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, None, None,
+        let unwind = release_first(array, &ledger.owned_array_construction_unwind(&site)?);
+        let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, Some(&unwind), None,
             &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-literal/value-source")))?;
-        element.body.homes = release_first(array, &ledger.owned_array_construction_unwind(&site)?);
+        element.body.homes = unwind;
         element.finish_array_append(builder, array, false, evaluation,
             (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
         ledger.record_owned_array_construction(&site, array, element.body.bindings)?;

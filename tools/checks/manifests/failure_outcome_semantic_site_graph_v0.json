@@ -1146,9 +1146,9 @@
     },
     {
       "evidence": "value: crate::mir::ConstValue::Null,",
-      "evidence_id": "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:445:ConstValue::Null",
+      "evidence_id": "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:446:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 445,
+      "line": 446,
       "source_path": "src/mir/builder/ordinary_new_admission/selected/owned_array.rs",
       "token": "ConstValue::Null"
     },
@@ -1930,9 +1930,9 @@
     },
     {
       "evidence": "dst, value: crate::mir::ConstValue::Null } if dst == candidate)",
-      "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:434:ConstValue::Null",
+      "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:437:ConstValue::Null",
       "evidence_kind": "mir_constant_carrier",
-      "line": 434,
+      "line": 437,
       "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs",
       "token": "ConstValue::Null"
     },
@@ -2135,6 +2135,14 @@
       "line": 36,
       "source_path": "src/mir/user_box_method_route_plan/tests/birth.rs",
       "token": "ConstValue::Void"
+    },
+    {
+      "evidence": "MirInstruction::Const { value: super::ConstValue::Null, .. }))",
+      "evidence_id": "src/mir/value_origin.rs:22:ConstValue::Null",
+      "evidence_kind": "mir_constant_carrier",
+      "line": 22,
+      "source_path": "src/mir/value_origin.rs",
+      "token": "ConstValue::Null"
     },
     {
       "evidence": "value: crate::mir::ConstValue::Void,",
@@ -3027,7 +3035,7 @@
         "src/mir/builder/emission/constant_type.rs:90:ConstValue::Null",
         "src/mir/builder/normal_callable_construction_state/validation.rs:601:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:364:ConstValue::Null",
-        "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:445:ConstValue::Null",
+        "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:446:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/terminal_call/lexical_i64.rs:609:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/compiled_entry_contract/borrowed_call_incoming.rs:431:ConstValue::Null",
@@ -3063,7 +3071,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:26:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:306:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:95:ConstValue::Null",
-        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:434:ConstValue::Null",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:437:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:383:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:129:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:87:ConstValue::Null",
@@ -3076,6 +3084,7 @@
         "src/mir/typed_object_plan/storage_inference/type_facts.rs:76:ConstValue::Null",
         "src/mir/user_box_method_route_plan/return_shape.rs:279:ConstValue::Null",
         "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Null",
+        "src/mir/value_origin.rs:22:ConstValue::Null",
         "src/mir/verification/invoke_null_compare.rs:161:ConstValue::Null",
         "src/mir/verification/invoke_null_compare.rs:59:ConstValue::Null",
         "src/mir/verification/invoke_owned_array.rs:78:ConstValue::Null"
@@ -3113,7 +3122,7 @@
         "src/mir/builder/normal_default_root_final_validation.rs:698:ConstValue::Void",
         "src/mir/builder/normal_main_arguments.rs:128:ConstValue::Void",
         "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:364:ConstValue::Null",
-        "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:445:ConstValue::Null",
+        "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:446:ConstValue::Null",
         "src/mir/builder/ordinary_new_admission/selected/terminal_call/lexical_i64.rs:609:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Null",
         "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:789:ConstValue::Void",
@@ -3160,7 +3169,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:26:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:306:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:95:ConstValue::Null",
-        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:434:ConstValue::Null",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:437:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/source_loop_physical_validation.rs:383:ConstValue::Null",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home/implicit.rs:307:ConstValue::Void",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:129:ConstValue::Null",
@@ -3181,6 +3190,7 @@
         "src/mir/user_box_method_route_plan/return_shape.rs:279:ConstValue::Void",
         "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Null",
         "src/mir/user_box_method_route_plan/target_collection.rs:130:ConstValue::Void",
+        "src/mir/value_origin.rs:22:ConstValue::Null",
         "src/mir/verification/barrier.rs:48:ConstValue::Void",
         "src/mir/verification/invoke_null_compare.rs:161:ConstValue::Null",
         "src/mir/verification/invoke_null_compare.rs:59:ConstValue::Null",

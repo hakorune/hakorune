@@ -624,7 +624,13 @@ impl EmittedExpressionValueV1 {
         let value = match (frame.root_class(), &self.value) {
             (Leaf::Value(Class::Bool), EvaluatedExpressionValueV1::Bool(value)) => Value::Bool(*value),
             (Leaf::Value(Class::Bool), EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value))) => Value::Bool(*value),
-            (Leaf::Value(Class::Null), EvaluatedExpressionValueV1::Null(value)) => Value::Null(*value),
+            // A Local's stored `null` is a Copy of its constant; the element
+            // takes the constant itself, which the target accepts.
+            (Leaf::Value(Class::Null), EvaluatedExpressionValueV1::Null(value)) => {
+                let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
+                let definitions = crate::mir::value_origin::build_value_def_map(function);
+                Value::Null(crate::mir::value_origin::resolve_value_origin(function, &definitions, *value))
+            }
             (Leaf::Value(Class::F64), EvaluatedExpressionValueV1::Float(value)) => Value::F64(*value),
             (class, evaluated) => match (class, frame.borrowed_carrier_operand_v1(0, evaluated.as_operand()?)) {
                 (Leaf::Value(Class::Dynamic), Operand::DynamicCarrier(value)) if borrow_carrier => Value::DynamicCarrier(value),

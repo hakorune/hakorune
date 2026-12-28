@@ -15,6 +15,13 @@ pub fn build_value_def_map(function: &MirFunction) -> ValueDefMap {
     instruction_value_definitions(function, false).collect()
 }
 
+/// Whether `value` is the constant `null` in `function`.
+pub(in crate::mir) fn is_null_constant_v1(function: &MirFunction, value: ValueId) -> bool {
+    build_value_def_map(function).get(&value).is_some_and(|&(block, at)| matches!(
+        function.blocks[&block].instructions[at],
+        MirInstruction::Const { value: super::ConstValue::Null, .. }))
+}
+
 fn instruction_value_definitions(
     function: &MirFunction,
     include_terminators: bool,

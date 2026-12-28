@@ -74,6 +74,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
             for original in flow.named_arrays() {
+                if let NamedArrayHomeObservationV1::Initializer { elements, .. } = original {
+                    for element in elements.iter() {
+                        if !lend(element)? {
+                            return Ok(false);
+                        }
+                    }
+                }
                 let evaluation = match original {
                     NamedArrayHomeObservationV1::FieldTextAppend(frame) => frame.evaluation(),
                     NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. }
