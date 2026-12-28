@@ -136,7 +136,7 @@ fn element_evaluation<E>(
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Result<std::rc::Rc<super::CheckedExpressionEvaluationV1>, &'static str>, E> {
-    use super::expression_plan::{prepare_value_evaluation_v1, ElementValueV1, ValueDemandV1};
+    use super::expression_plan::{prepare_value_evaluation_v1, take_value_classes_v1};
     let Some(plan) = input.forest().callable_source_ledger(input.owner()).ok().zip(input.body_shape())
         .and_then(|(ledger, shape)| crate::mir::resolved_value_profile::expression_plan
             ::array_element_expression_source_plan_v1(&ledger, shape, literal.site(), element).ok())
@@ -144,10 +144,16 @@ fn element_evaluation<E>(
         return Ok(Err("array-element-source"));
     };
     let at = OwnedExprSiteV1::new(literal.owner(), element.clone());
-    Ok(prepare_value_evaluation_v1(input, plan, ValueDemandV1::Element(ElementValueV1::Written), &at,
-        locals, homes, calls, borrow, None, &std::collections::BTreeMap::new(), None, None, &mut |_| None)?
-        .map(|(evaluation, _)| evaluation))
+    let prepared = prepare_value_evaluation_v1(input, plan, Default::default(), &at,
+        locals, homes, calls, borrow, None, &std::collections::BTreeMap::new(), None, None, &mut |_| None)?;
+    Ok(take_value_classes_v1(prepared, &ELEMENT_VALUE_CLASSES).map(|(evaluation, _)| evaluation))
 }
+
+/// The values an Array element stores without a carrier.
+const ELEMENT_VALUE_CLASSES: [crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1; 5] = {
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+    [Class::I64, Class::String, Class::Bool, Class::Null, Class::F64]
+};
 
 pub(super) fn observe_append<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
@@ -290,16 +296,26 @@ pub(super) fn observe_append<E>(
     let value_evaluation = if plain_value && unavailable.is_none() {
         let evaluation = match write.value_plan(input, value_ordinal) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
-                use super::expression_plan::{ElementValueV1, ValueDemandV1};
-                let demand = ValueDemandV1::Element(match (source.append_carrier_producer_v1(&call), &index) {
-                    (Some(_), _) => ElementValueV1::Carried,
-                    (None, None) => ElementValueV1::Appended,
-                    (None, Some(_)) => ElementValueV1::Written,
-                });
-                match super::expression_plan::prepare_value_evaluation_v1(
-                    input, plan, demand, &call, locals, homes, calls, borrow, None,
+                use super::expression_plan::{take_value_classes_v1, SelectedReadsV1};
+                use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+                // A carrier producer stores only the carrier; an unindexed
+                // append also reads a formal into the Text it builds.
+                let (taken, reads): (&[Class], _) = if source.append_carrier_producer_v1(&call).is_some() {
+                    (&[Class::Dynamic], SelectedReadsV1 {
+                        dynamic_result: true,
+                        ..Default::default()
+                    })
+                } else {
+                    (&ELEMENT_VALUE_CLASSES, SelectedReadsV1 {
+                        text_right_side: index.is_none(),
+                        ..Default::default()
+                    })
+                };
+                let prepared = super::expression_plan::prepare_value_evaluation_v1(
+                    input, plan, reads, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,
-                )? {
+                )?;
+                match take_value_classes_v1(prepared, taken) {
                     Ok((evaluation, fields)) if fields.is_empty() => Ok(evaluation),
                     Ok(_) => Err("evaluation-requests-field-reads"),
                     Err(reason) => Err(reason),
@@ -431,11 +447,11 @@ fn passive_integer_evaluation<E>(
     if plan.nodes().first().is_none_or(|node| node.site() != site) {
         return Ok(None);
     }
-    let result = super::expression_plan::prepare_value_evaluation_v1(
-        input, plan, super::expression_plan::ValueDemandV1::Exact(ExpressionValueClassV1::I64),
-        call, locals, homes, calls, borrow, None,
+    let prepared = super::expression_plan::prepare_value_evaluation_v1(
+        input, plan, Default::default(), call, locals, homes, calls, borrow, None,
         &std::collections::BTreeMap::new(), None, None, &mut |_| None,
     )?;
+    let result = super::expression_plan::take_value_classes_v1(prepared, &[ExpressionValueClassV1::I64]);
     Ok(result.ok().and_then(|(evaluation, fields)| {
         (fields.is_empty()
             && evaluation.cores().is_empty()

@@ -69,13 +69,16 @@ pub(crate) use evaluation::{
     ComparisonExecutionPlanV1, DirectLocalReadV1, ExpressionCallEntryFactsV1, ExpressionOwnershipStateV1,
     AcquireBoxShareV1, CountedArrayMapReadV1, ExpressionOwnershipV1,
 };
-pub(super) use evaluation::{prepare_value_evaluation_v1, qualify_text_evaluation_v1, ElementValueV1, ValueDemandV1};
+pub(super) use evaluation::{
+    prepare_value_evaluation_v1, qualify_text_evaluation_v1, take_value_classes_v1,
+    SelectedReadsV1,
+};
 #[path = "home_print_expression.rs"]
 mod print_expression;
 #[path = "home_expression_qualification.rs"]
 mod qualification;
 pub(crate) use print_expression::{qualify_print_expression_v1, CheckedPrintExpressionFrameV1};
-pub(super) use qualification::{admits_statement_value_v1, qualify_expression_evaluation_v1};
+pub(super) use qualification::qualify_expression_evaluation_v1;
 
 #[path = "home_borrowed_field_write.rs"]
 mod field_write;
