@@ -17,15 +17,15 @@ static box EmitBinopBox {
     // dev-trace (minimal, env-gate想定)
     if trace == 1 { print("[emit] binop lhs=" + lhs + " rhs=" + rhs + " op=" + opk) }
     local kind = EmitBinopBox._map_binop(opk)
-    local b = MirJsonBuilderMin.make()
-      |> MirJsonBuilderMin.start_module()
-      |> MirJsonBuilderMin.start_function("main")
-      |> MirJsonBuilderMin.start_block(0)
-      |> MirJsonBuilderMin.add_const(1, lhs)
-      |> MirJsonBuilderMin.add_const(2, rhs)
-      |> MirJsonBuilderMin.add_binop(kind, 1, 2, 3)
-      |> MirJsonBuilderMin.add_ret(3)
-      |> MirJsonBuilderMin.end_all()
+    local b = MirJsonBuilderMin.make() |>
+      MirJsonBuilderMin.start_module() |>
+      MirJsonBuilderMin.start_function("main") |>
+      MirJsonBuilderMin.start_block(0) |>
+      MirJsonBuilderMin.add_const(1, lhs) |>
+      MirJsonBuilderMin.add_const(2, rhs) |>
+      MirJsonBuilderMin.add_binop(kind, 1, 2, 3) |>
+      MirJsonBuilderMin.add_ret(3) |>
+      MirJsonBuilderMin.end_all()
     return MirJsonBuilderMin.to_string(b)
   }
 }

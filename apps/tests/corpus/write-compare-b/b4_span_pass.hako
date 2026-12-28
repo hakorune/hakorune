@@ -79,10 +79,10 @@ static box DiagPass {
     // WRONG: a.span == b.span   (box identity: compiles, false for every separately built span)
     // WRONG: a.related == b.related   (true when both are null, so tests with no related pass)
     same(a: Diagnostic, b: Diagnostic): Bool {
-        return a.severity == b.severity
-            && a.span.equals(b.span)
-            && Spans.eqOpt(a.related, b.related)
-            && a.message == b.message
+        return a.severity == b.severity &&
+            a.span.equals(b.span) &&
+            Spans.eqOpt(a.related, b.related) &&
+            a.message == b.message
     }
 
     indexOfMin(ds: Array<Diagnostic>): i64 {

@@ -75,10 +75,10 @@ static box SpanPass {
 static box DiagPass {
     // `a.span == b.span` here is a compile error in this design, so the mistake cannot ship.
     same(a: Diagnostic, b: Diagnostic): Bool {
-        return a.severity == b.severity
-            && Spans.eq(a.span, b.span)
-            && Spans.eqOpt(a.related, b.related)
-            && a.message == b.message
+        return a.severity == b.severity &&
+            Spans.eq(a.span, b.span) &&
+            Spans.eqOpt(a.related, b.related) &&
+            a.message == b.message
     }
 
     indexOfMin(ds: Array<Diagnostic>): i64 {

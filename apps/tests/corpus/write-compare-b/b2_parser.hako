@@ -228,8 +228,8 @@ box Parser {
 
     atStmtBoundary(): Bool {
         local k = me.peek().kind
-        return k == TokKind::Semi || k == TokKind::RBrace || k == TokKind::Eof
-            || k == TokKind::KwFn || k == TokKind::KwLet || k == TokKind::KwReturn || k == TokKind::KwIf
+        return k == TokKind::Semi || k == TokKind::RBrace || k == TokKind::Eof ||
+            k == TokKind::KwFn || k == TokKind::KwLet || k == TokKind::KwReturn || k == TokKind::KwIf
     }
 
     edit syncToStmt(): void {
