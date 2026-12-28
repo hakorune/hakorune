@@ -227,17 +227,26 @@ mod tests {
         assert!(error.contains(INVALID_SHAPE_TAG));
     }
 
+    /// A literal writes any Text its element evaluation made, only through its
+    /// own producer. The public readers still take a static Text alone.
     #[test]
-    fn a_literal_writes_static_text_only() {
+    fn a_literal_writes_fixed_and_computed_text() {
         use ArrayElementWriteKind::{LiteralAppend, Push};
         use ArrayWriteProducerKind::{Literal, MethodCall};
         let text = |operand| ArrayElementWriteValueV1::Text(operand);
         let fixed = text(StringInvokeOperand::StaticText { utf8: "p".into() });
-        assert!(fixed.valid_for(LiteralAppend, Literal, None));
-        assert!(fixed.valid_for(Push, MethodCall, None));
-        assert!(!fixed.valid_for(LiteralAppend, MethodCall, None));
         let owned = text(StringInvokeOperand::OwnedString(ValueId::new(1)));
-        assert!(!owned.valid_for(LiteralAppend, Literal, None));
-        assert!(owned.valid_for(Push, MethodCall, None));
+        for value in [&fixed, &owned] {
+            assert!(value.valid_for(LiteralAppend, Literal, None));
+            assert!(value.valid_for(Push, MethodCall, None));
+            assert!(!value.valid_for(LiteralAppend, MethodCall, None));
+            assert!(!value.valid_for(Push, Literal, None));
+            assert!(!value.valid_for(LiteralAppend, Literal, Some(ValueId::new(2))));
+        }
+        let number = text(StringInvokeOperand::NormalInteger(ValueId::new(1)));
+        assert!(!number.valid_for(LiteralAppend, Literal, None));
+        let carrier = ArrayElementWriteValueV1::DynamicCarrier(ValueId::new(1));
+        assert!(!carrier.valid_for(LiteralAppend, Literal, None));
+        assert!(carrier.valid_for(Push, MethodCall, None));
     }
 }
