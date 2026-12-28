@@ -699,7 +699,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | 5 | module の依存の輪をほどく | 設計図 27 節 |
 | 6 | 同じ入力から、同じバイトの出力を作る(公開 JSON のバイトを変える前にメンテナへ) | [再現](#残りの詳細) |
 | 7 | 小さい WASM(WAT)の出力を `.hako` で作る | [WASM の順](../design/wasm-hako-only-output-roadmap-ssot.md) |
-| 8 | SEC-1: 種の読み手を固める | [SEC-1](#残りの詳細) |
+| 8 | SEC-1 と CG-1〜3: 種の読み手と、C へ渡す入口を固める | [SEC-1](#残りの詳細)、[C は接着剤](#残りの詳細) |
 | 9 | 種: Stage1 → Stage2 → Stage3 の公開 MIR のバイト一致 | [種](#残りの詳細) |
 
 種の前にやるが、上のどこに入れるかは決まっていない物:
@@ -752,6 +752,7 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | 整数の算術 | 数えた後に、既定を切り替えるか。Fault の番号と、折り返しの演算の名前 |
 | 再現 | 公開 JSON のバイトを変えてよいか |
 | SEC-1 | 新しい CLI・環境変数が要る時 |
+| CG-1・CG-5 | 公開の口(`ny-llvmc --in`、公開 C API)や物理 JSON を閉じる・消す時 |
 | PT-1 | 変える target |
 | ST-21 | Dynamic の `String.lastIndexOf/1` を足すか(必要になった時だけ。今の exit 70 の実行が変わる) |
 | 種 | 印の公開(その都度) |
@@ -777,6 +778,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | 整数 | 方向は決定済み(2026-12-22): どの build でも、範囲外と 0 の割り算は Fault。`MIN / -1` は範囲外、`MIN % -1` は 0。正と証明できない除数は、compile の拒否から実行時の検査に変える。複合代入は、Normal の時だけ書き戻す。折り返しは、明示の標準の box で書く。先に、折り返しに頼る入力と費用を数えてから、切り替えを決める |
 | 再現 | kernel の archive を、build ごとに同じバイトにする。公開 JSON の `source_file` を相対 path にする。「自分で作り直してバイトが一致」を、種と selfhost の合格の線にする |
 | SEC-1 | 手元で作った種の JSON も、外の入力として扱う。種の起動側が今ある reader に「plugin 不可」を渡し、plugin の宣言は、設定を読む前に拒否。読み込みの byte と検証の仕事量に上限。保存した JSON だけから、別プロセスで EXE。reader の短い fuzz(別の checkout、1 worker・10 分) |
+| C は接着剤: 種の前 | 決定 34。CG-1: 物理 JSON を C へ直に渡す入口を守る。`--backend llvm` の普段の道は、検証の結果を見ずに MIR を書き換えて C へ渡している(`src/runner/product/llvm/mod.rs:207-220`)ので、完成 MIR の検証を通す。CG-2: C にだけある検査(Map から借りた配列の失効、PHI の完全な型、Birth の途中の失敗の逆順、block をまたぐ借り)を、不正な MIR の試しと一緒に段 5 に置く。CG-3: 比べるための `.ll`・実行結果・Fault の位置を保存する |
+| C は接着剤: 種の後 | CG-4: `.hako` の LLVM の書き手を作る(整数 → 分岐と PHI → 呼び出しと Fault → 文字列・配列・Map → 箱)。試しは族ごと、切り替えは 1 度に。15〜23 回の見積もりで、整数の族の後に見積もり直す。Rust 版の書き手は作らない。CG-5: C の旧い書き手・検査・物理 JSON を消す(先にメンテナへ) |
 | 種 | plugin なし。`.json.zst` の Release と manifest を作り、Rust の frontend を印で固める |
 | Stage1 の壁: 配列 | AB-2〜5 は、返す → 貸して書く → `func_scanner.hako:626` の Text → 実物の helper と 4 入口、の順に 1 回ずつ EXE で確かめる。A〜F は承認済み、G・H は本物の Dynamic Add が出た時だけ。W-5b(配列を返す関数の要素の証明)も `:626` |
 | Stage1 の壁: `using_collector_box.hako` | ST-18: 分岐の両腕で逆の取得順(`:62`・`:98`)を、1 つの Bool の Phi で選ぶ(正本は Resolve の `HomesV1`)→ ST-19: 同じ規則を loop と `out` で → ST-20: `:81–89` の `idx + 1`。最後に `:129` を見直す。待っていた RN-1 は閉じた |

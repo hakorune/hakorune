@@ -141,8 +141,10 @@ for key, count in sorted(view_actual.items()):
         )
         failed = True
 
-# Blueprint decision 34: C is glue. The published MIR consumer may only shrink;
-# lower this ceiling when it does. Raising it requires a maintainer decision.
+# Blueprint decision 34: C is glue. This ceiling only backs up the review rule
+# "no new meaning, kind, ownership or cleanup decision in C": equal-size swaps
+# pass here, so read the diff. Lower the ceiling when C shrinks. LLVM emission or
+# ABI protection that needs more lines states its reason and gets a maintainer OK.
 PUBLISHED_MIR_LINE_CEILING = 15850
 published_mir_lines = sum(
     len(path.read_text(errors="ignore").splitlines())

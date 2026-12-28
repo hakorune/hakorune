@@ -46,6 +46,15 @@ sealed MIR/backend plan
   -> object/exe
 ```
 
+This is blueprint decision 34 ("C is glue") seen from the backend. The `.hako`
+emitter is written once, after the seed; no Rust emitter is added on the way.
+Until then the C lowerer stays, but takes no new meaning, value-kind, ownership
+or cleanup decision, and `inc_codegen_thin_shim_guard.sh` keeps
+`published_mir/` from growing. Before the seed: guard the direct physical-JSON
+entrance and save the IR text and expected results that the new emitter must
+reproduce. The cutover tests one operation family at a time and switches the
+lifecycle lane as a whole, so the two writers never mix in one module.
+
 `ny-llvmc` becomes a CLI/file adapter to the same library operation. The
 existing C pure-first MIR(JSON)-to-LLVM lowerer remains a compatibility owner
 until family-by-family Hako emitter coverage permits its separate retirement.
