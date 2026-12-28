@@ -355,12 +355,11 @@ impl EmittedOwnedArrayAppendV1 {
                     EvaluatedExpressionValueV1::Bool(actual)
                     | EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(actual)) if actual == expected),
                 (Value::Null(expected), Leaf::Value(Class::Null)) =>
-                    // Every `null` is the same value: what is written is the
-                    // constant, whichever copy of one the evaluation read.
-                    matches!(evaluated, EvaluatedExpressionValueV1::Null(_))
-                        && crate::mir::value_origin::build_value_def_map(function).get(expected).is_some_and(|&(block, at)|
-                            matches!(function.blocks[&block].instructions[at],
-                                MirInstruction::Const { value: crate::mir::ConstValue::Null, .. })),
+                    // A Local's stored `null` is a copy; what is written is its constant.
+                    matches!(evaluated, EvaluatedExpressionValueV1::Null(actual) if {
+                        let definitions = crate::mir::value_origin::build_value_def_map(function);
+                        crate::mir::value_origin::resolve_value_origin(function, &definitions, *actual) == *expected
+                    }),
                 (Value::F64(expected), Leaf::Value(Class::F64)) =>
                     matches!(evaluated, EvaluatedExpressionValueV1::Float(actual) if actual == expected),
                 (Value::DynamicCarrier(expected), Leaf::Value(Class::Dynamic)) if borrowed =>
