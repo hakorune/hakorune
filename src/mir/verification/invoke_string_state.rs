@@ -86,10 +86,10 @@ impl Live {
         faulted: bool,
         retained: &[ValueId],
         source: &TextSourceImage,
-    ) -> bool {
+    ) -> Result<Option<usize>, ()> {
         if let Some(top) = self.temporary.last() {
             if *top != value {
-                return false;
+                return Err(());
             }
             self.temporary.pop();
             if self
@@ -98,23 +98,23 @@ impl Live {
             {
                 self.call_pending = None;
             }
-            return true;
+            return Ok(None);
         }
         if let Some((new, old)) = self.replacement {
             if !faulted {
                 if value != old || self.homes.last() != Some(&Residence::Home(new)) {
-                    return false;
+                    return Err(());
                 }
                 let Some(index) = self
                     .homes
                     .iter()
                     .position(|home| *home == Residence::Home(old))
                 else {
-                    return false;
+                    return Err(());
                 };
                 self.homes.remove(index);
                 self.replacement = None;
-                return true;
+                return Ok(Some(index));
             }
             if value == new {
                 self.replacement = None;
@@ -136,10 +136,10 @@ impl Live {
                     {
                         continue
                     }
-                    _ => return false,
+                    _ => return Err(()),
                 };
                 if home == Residence::Home(value) {
-                    return false;
+                    return Err(());
                 }
                 keep.push(home);
             }
@@ -148,16 +148,16 @@ impl Live {
             self.is_due(*home, faulted) && !keep.contains(home)
         });
         let Some(index) = index else {
-            return false;
+            return Err(());
         };
         if self.homes[index] != Residence::Home(value) {
-            return false;
+            return Err(());
         }
         self.homes.remove(index);
         if self.hold == Some(value) {
             self.hold = None;
         }
-        true
+        Ok(None)
     }
     pub(super) fn end_carrier(
         &mut self,

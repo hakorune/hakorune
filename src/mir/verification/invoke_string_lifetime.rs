@@ -391,6 +391,7 @@ pub(super) fn check(
                 return Err("string-effect-before-replacement-end");
             }
             let displaced_replacement = live.replacement;
+            let mut displaced_text_slot = None;
             if let MirInstruction::Invoke { operation, .. } = term {
                 live.check_text_reads(&text_operands(operation), faulted, source)?;
                 if let InvokeOperation::String(Op::EndIfOwned { value }) = operation {
@@ -403,13 +404,13 @@ pub(super) fn check(
                 if let InvokeOperation::String(Op::End { value }) = operation {
                     let before =
                         crate::config::env::builder_debug_enabled().then(|| format!("{live:?}"));
-                    if !live.end(*value, faulted, source.retained_for(id, term), source) {
-                        return Err(domain_refusal(
+                    displaced_text_slot = live
+                        .end(*value, faulted, source.retained_for(id, term), source)
+                        .map_err(|()| domain_refusal(
                             "string-end-order-or-not-live",
                             &id,
                             &(operation, faulted, before),
-                        ));
-                    }
+                        ))?;
                 }
             }
             if let MirInstruction::Invoke {
@@ -487,6 +488,12 @@ pub(super) fn check(
                 } = term
                 {
                     next_faulted |= target == *fault_landing;
+                    if target == *normal_landing {
+                        if let Some(index) = displaced_text_slot {
+                            let replacement = next.homes.pop().expect("checked top Text replacement");
+                            next.homes.insert(index, replacement);
+                        }
+                    }
                     // A carrier replaced on Normal passes its slot to the new Home
                     // (older than Homes acquired later); a Fault of that End keeps
                     // acquisition order.

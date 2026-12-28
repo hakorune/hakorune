@@ -519,12 +519,12 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 } else if let Some(rebind) = frame.rebind_frame() {
                     let mut lifecycle = evaluation(input, source, rebind.evaluation(), &homes,
                         rebind.is_text_residence() || rebind.is_dynamic_rebind_v1(), &carriers)?;
-                    if rebind.is_text_residence() {
-                        homes.retain(|home| home.binding() != rebind.target());
-                    }
                     lifecycle.carrier_transition = transition_rebind(rebind, &mut carriers)?;
-                    if rebind.is_text_residence() && lifecycle.carrier_transition.is_none() {
-                        homes.push(LiveHomeV1::Text(rebind.text_acquisition_v1()));
+                    if rebind.is_text_residence() {
+                        use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
+                        let mut reaching = HomesV1::entry(std::mem::take(&mut homes));
+                        reaching.commit_text_rebind_v1(rebind);
+                        homes = reaching.into_boxed_slice().into_vec();
                     } else if rebind.is_lexical_dynamic_rebind_v1() {
                         use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
                         let mut reaching = HomesV1::entry(std::mem::take(&mut homes));

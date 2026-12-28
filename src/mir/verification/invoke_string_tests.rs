@@ -130,6 +130,114 @@ fn graph() -> MirFunction {
     }
     function
 }
+fn check_text_replacement_keeps_its_slot_on_normal() {
+    let mut function = crate::mir::test_support::function(
+        "replace_local_text".into(), vec![], MirType::Integer,
+        EffectMask::CONTROL, BasicBlockId(0),
+    );
+    let materialize = |value: &str, normal, fault| invoke(
+        Op::Materialize { value: Operand::StaticText { utf8: value.into() } },
+        normal, fault,
+    );
+    let mut rows = vec![
+        (0, materialize("old a", 1, 99)),
+        (1, materialize("b", 2, 20)),
+        (2, materialize("t1", 3, 21)),
+        (3, materialize("t2", 4, 30)),
+        (4, materialize("new a", 5, 40)),
+        (5, end(5, 6, 50)),
+        (6, end(4, 7, 60)),
+        (7, end(2, 8, 70)),
+        (8, end(3, 9, 80)),
+        (9, end(6, 10, 99)),
+        (10, MirInstruction::Return { value: Some(ValueId(1)) }),
+        (99, MirInstruction::ReturnFault { fault_frame: ValueId(0) }),
+    ];
+    for (head, values) in [
+        (20, &[2][..]), (21, &[3, 2]), (30, &[4, 3, 2]),
+        (40, &[5, 4, 3, 2]), (50, &[4, 6, 3, 2]), (60, &[6, 3, 2]),
+        (70, &[6, 3]), (80, &[6]),
+    ] {
+        for (index, value) in values.iter().enumerate() {
+            let next = if index + 1 == values.len() { 99 } else { head + index as u32 + 1 };
+            rows.push((head + index as u32, end(*value, next, next)));
+        }
+    }
+    for (id, mut term) in rows {
+        let mut block = BasicBlock::new(BasicBlockId(id));
+        if id == 0 {
+            block.add_instruction(MirInstruction::FaultFrameEnter {
+                dst: ValueId(0), mode: FaultFrameMode::RootOwned,
+            });
+            block.add_instruction(MirInstruction::Const {
+                dst: ValueId(1), value: ConstValue::Integer(0),
+            });
+        }
+        if (1..=5).contains(&id) {
+            block.add_instruction(MirInstruction::InvokeNormalResult {
+                invoke_block: BasicBlockId(id - 1), dst: ValueId(id + 1),
+            });
+        }
+        if matches!(id, 1 | 2 | 5) {
+            block.add_instruction(MirInstruction::StringResidenceInstall {
+                value: ValueId(id + 1),
+                replaces: (id == 5).then_some(ValueId(2)),
+                returning: false,
+            });
+        }
+        if let MirInstruction::Invoke {
+            operation: InvokeOperation::String(Op::End { .. }), normal_landing, ..
+        } = &mut term {
+            let target = *normal_landing;
+            *normal_landing = BasicBlockId(1000 + id);
+            let mut bridge = BasicBlock::new(*normal_landing);
+            bridge.set_terminator(MirInstruction::Jump { target, edge_args: None });
+            function.add_block(bridge);
+        }
+        block.set_terminator(term);
+        function.add_block(block);
+    }
+    assert_eq!(check(&function), Ok(()));
+
+    let end_value = |function: &MirFunction, id| {
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::String(Op::End { value }), ..
+        }) = function.blocks[&BasicBlockId(id)].terminator.as_ref() else { unreachable!() };
+        *value
+    };
+    let rewrite_end = |function: &mut MirFunction, id, incoming| {
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::String(Op::End { value }), ..
+        }) = function.blocks.get_mut(&BasicBlockId(id)).unwrap().terminator.as_mut()
+        else { unreachable!() };
+        *value = incoming;
+    };
+    for head in [40, 50, 70, 8] {
+        let first = end_value(&function, head);
+        let second = end_value(&function, head + 1);
+        let mut swapped = function.clone();
+        rewrite_end(&mut swapped, head, second);
+        rewrite_end(&mut swapped, head + 1, first);
+        assert!(check(&swapped).is_err(), "swapped Ends at {head}");
+        let mut omitted = function.clone();
+        omitted.blocks.get_mut(&BasicBlockId(head)).unwrap().set_terminator(
+            MirInstruction::Jump { target: BasicBlockId(1000 + head), edge_args: None },
+        );
+        assert!(check(&omitted).is_err(), "omitted End at {head}");
+        let mut repeated = function.clone();
+        rewrite_end(&mut repeated, head + 1, first);
+        assert!(check(&repeated).is_err(), "repeated End at {head}");
+    }
+    for replacement in [None, Some(ValueId(3)), Some(ValueId(4)), Some(ValueId(6))] {
+        let mut forged = function.clone();
+        let Some(MirInstruction::StringResidenceInstall { replaces, .. }) =
+            forged.blocks.get_mut(&BasicBlockId(5)).unwrap().instructions.last_mut()
+        else { unreachable!() };
+        *replaces = replacement;
+        assert!(check(&forged).is_err(), "forged replaces: {replacement:?}");
+    }
+}
+
 #[test]
 fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
     let mut good = graph();
@@ -143,6 +251,7 @@ fn checked_string_normal_fault_prefixes_are_affine_and_do_not_escape() {
     let verified = check_function_with_geometry(&FunctionVerificationGeometry::new(&good));
     assert!(verified.is_ok(), "{verified:?}");
     assert_eq!(check(&good), Ok(()));
+    check_text_replacement_keeps_its_slot_on_normal();
     // Replacement takes the newest candidate on BOTH exits. The older
     // temporary still follows its original Normal/Fault cleanup paths.
     let mut replaced = good.clone();
