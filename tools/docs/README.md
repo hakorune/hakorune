@@ -50,14 +50,6 @@ python3 tools/docs/failure_outcome_semantic_site_graph.py --write
 python3 tools/docs/failure_outcome_semantic_site_graph.py --check
 python3 tools/docs/failure_outcome_projection_binding.py --write
 python3 tools/docs/failure_outcome_projection_binding.py --check
-python3 tools/docs/failure_outcome_runtime_provider_inventory.py --write
-python3 tools/docs/failure_outcome_runtime_provider_inventory.py --check
-python3 tools/docs/failure_outcome_control_flow_inventory.py --write
-python3 tools/docs/failure_outcome_control_flow_inventory.py --check
-python3 tools/docs/failure_outcome_exhaustiveness.py --write
-python3 tools/docs/failure_outcome_exhaustiveness.py --check
-python3 tools/docs/failure_outcome_conflict_ledger.py --write
-python3 tools/docs/failure_outcome_conflict_ledger.py --check
 ```
 
 The manifest scans `src` and `docs/reference` for named null-like and
@@ -65,28 +57,8 @@ outcome-related evidence. It records locations without inferring semantic
 class, owner, or target carrier. The semantic-site graph keeps those evidence
 occurrences as `evidence_refs`, adds line-independent operation/outcome sites,
 and rejects invalid four-segment IDs, missing compatibility profiles, and
-increasing `missing_argument_zero` pending counts. Pending rows are expected
-until the S4 exhaustiveness checker accepts a classified inventory.
+increasing `missing_argument_zero` pending counts. Pending rows are expected.
 
 The projection-binding manifest keeps classified operation sites separate from
 one-way backend bindings and pending boundary observations. It never treats a
 zero/null encoding or a shared VM carrier as semantic authority.
-
-The runtime/provider manifest records six evidence families with stable source
-locations. It links only explicitly known sites; all other rows remain pending
-with a closed reason. It is an evidence inventory, not provider activation or
-runtime classification.
-
-The control-flow manifest records local-default, return, fault/throw,
-cleanup, catchability, and top-level-normalization evidence. These rows remain
-pending until a later owner decision; the manifest does not classify control
-flow or activate cleanup/catch behavior.
-
-The exhaustiveness checker is the single guard/report entrypoint for the
-landed manifests. It validates closed site-id vocabulary, classified-site
-completeness, projection boundaries, compatibility profiles, and monotonic
-`missing_argument_zero` counts without classifying pending rows.
-
-The conflict ledger keeps the eight known contradictions queryable while all
-rows remain `pending_consultation`; it is the final inventory boundary before
-the separate activation design stop.
