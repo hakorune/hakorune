@@ -65,12 +65,7 @@ impl EmittedSourceLoopGraphV2 {
         if state.owner() != self.product.source.source.owner() || self.header == self.after {
             return Err(reject("source-scope"));
         }
-        let original = self
-            .product
-            .source
-            .incoming
-            .as_ref()
-            .map_err(|reason| reject(reason))?;
+        let original = self.product.source.incoming_rows().map_err(reject)?;
         let first = original.first().ok_or_else(|| reject("empty-carriers"))?;
         let census: Vec<_> = first
             .header_incoming()

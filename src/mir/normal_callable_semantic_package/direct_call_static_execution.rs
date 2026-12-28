@@ -119,7 +119,7 @@ fn seal_local(
             let issue = completion.cleanup().root_flow().and_then(|flow| flow.first_exit_issue());
             let refusal = reject(if matches!(issue, Some(Issue::DynamicResultUseUnsupported(_))) {
                 "dynamic-result-use-unsupported" } else { "completion-not-ready" });
-            return Err(crate::mir::resolved_semantics::home_new_prefix::refusal_with_cause_v1(refusal, issue.as_ref()));
+            return Err(crate::mir::resolved_semantics::home_new_prefix::refusal_with_cause_v1(refusal, issue.as_ref().and_then(Issue::prefix_reason_v1)));
         }
     }
     if matches!(row.execution, DirectCallExecutionV1::Scalar) {

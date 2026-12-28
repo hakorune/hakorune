@@ -83,27 +83,31 @@ pub(super) fn observe<'a, E>(
             &child_issue,
         )
     {
-        child_locals.note_source_loop_availability_v1(false);
+        child_locals.note_source_loop_refusal_v1(child_issue.clone().unwrap_or_else(|| {
+            HomePrefixUnavailableV1::PrefixNotCovered(source.site().clone(), Some("loop-backedge-unavailable"))
+        }));
+    } else if let Some(issue) = &child_issue {
+        child_locals.note_source_loop_refusal_v1(issue.clone());
     }
-    child_locals.note_source_loop_availability_v1(child_issue.is_none());
+    let prefix_reason = child_issue.as_ref().and_then(HomePrefixUnavailableV1::prefix_reason_v1);
     let Some(mut summary) =
         child_locals.finish_source_loop_headers_v1(checkpoint, condition, walk.local_calls)
     else {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[source-loop] owner={:?} site={:?} scoped Header finish unavailable path={child_issue:?}", input.owner(), source.site());
         }
-        return Ok((None, child_issue.as_ref().and_then(HomePrefixUnavailableV1::reason_v1)));
+        return Ok((None, prefix_reason));
     };
     if let Err(reason) = summary.validate_for_recipe_v1(input) {
         if crate::config::env::builder_debug_enabled() {
-            eprintln!("[source-loop] owner={:?} function={:?} site={:?} reason={reason} path={child_issue:?} incoming={:?} control={:?} bool={:?}",
-                input.owner(), crate::mir::resolved_semantics::CallableHeaderSyntaxViewV1::from_function_ast(input.source().root()).map(|header| header.name()), source.site(),
+            eprintln!("[source-loop] owner={:?} function={:?} site={:?} reason={} path={child_issue:?} incoming={:?} control={:?} bool={:?}",
+                input.owner(), crate::mir::resolved_semantics::CallableHeaderSyntaxViewV1::from_function_ast(input.source().root()).map(|header| header.name()), source.site(), reason.label(),
                 summary.incoming.as_ref().err(), summary.control.as_ref().err(),
                 summary.bool_expressions.as_ref().err());
         }
-        summary.refused = true;
+        summary.refused = Some(reason);
     }
     // Retain failed ports as well: the whole-loop verifier needs the complete
     // source census and must never turn an omitted failed path into success.
-    Ok((Some(summary), child_issue.as_ref().and_then(HomePrefixUnavailableV1::reason_v1)))
+    Ok((Some(summary), prefix_reason))
 }

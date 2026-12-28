@@ -257,7 +257,8 @@ pub(super) fn observe_if_statement<'a, E>(
     )?;
     if let super::condition::ConditionInstallationV1::Refused(reason) = &whole_condition {
         unavailable.get_or_insert_with(|| {
-            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), *reason)
+            let reason = reason.or_else(|| locals.in_source_loop_v1().then_some("if-condition-unqualified"));
+            HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), reason)
         });
         return refuse_if_with_staged_calls(
             walk, statement, locals, prefix_known, homes, Some(condition_site), unavailable, line!(),
@@ -555,7 +556,8 @@ fn refuse_if_with_staged_calls<'a, E>(
     line: u32,
 ) -> Result<bool, E> {
     unavailable.get_or_insert_with(|| {
-        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), None)
+        let reason = locals.in_source_loop_v1().then_some("if-prefix-unavailable");
+        HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), reason)
     });
     stage_subtree_call_actuals(
         walk.input, statement.site().node(), locals, prefix_known, homes,

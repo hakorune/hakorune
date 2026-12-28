@@ -197,7 +197,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(|flow| flow.statement_prefix_issue(statement))
         {
             return Err(crate::mir::resolved_semantics::home_new_prefix::refusal_with_cause_v1(
-                freeze("print-expression/source-unavailable"), Some(issue)));
+                freeze("print-expression/source-unavailable"), issue.prefix_reason_v1()));
         }
         Ok(frame)
     }

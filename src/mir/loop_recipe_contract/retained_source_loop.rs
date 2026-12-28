@@ -77,6 +77,7 @@ impl RetainedSourceLoopProductV1 {
         {
             return Err("[freeze:contract][source-loop/row-plan-drift]".into());
         }
+        let source_refusal = summary.refused.clone();
         let product = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(
             input, summary,
         )
@@ -91,6 +92,10 @@ impl RetainedSourceLoopProductV1 {
                 .map(|header| header.name()),
                 source.site()
             );
+            let issue = match source_refusal {
+                Some(refusal) => refusal.append_cause(issue, source.site()),
+                None => issue,
+            };
             if crate::config::env::builder_debug_enabled() {
                 eprintln!("[source-loop] original Recipe projection failed: {issue}");
             }

@@ -644,7 +644,7 @@ impl Driver<'_, '_, '_, '_, '_> {
         } else { None };
         let predecessor = builder.function_state.current_block.ok_or_else(|| reject("edge-block"))?;
         let mut values = Vec::new();
-        let incoming = self.product.source.incoming.as_ref().map_err(|reason| reject(reason))?;
+        let incoming = self.product.source.incoming_rows().map_err(reject)?;
         let claims = self.port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| reject("claims-missing"))?;
         let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
         for row in incoming.iter() {

@@ -1,5 +1,6 @@
 //! Original Header/body/targeted exits, with no After grant from assumptions.
 use super::*;
+use super::SourceLoopRefusalV1 as Refusal;
 use crate::mir::resolved_semantics::home_new_prefix::{
     CheckedExpressionReferenceV1 as Reference, CurrentScalarProducerV1 as Producer,
     LocalFieldReadResultV1, NoScalarFieldSourceV1,
@@ -138,7 +139,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     }
     assert!(
         summary.all_ports_available(),
-        "refused={} ports={:?}",
+        "refused={:?} ports={:?}",
         summary.refused,
         summary
             .ports
@@ -284,14 +285,14 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let mut ports = summary.ports.clone();
         ports.remove(removed);
         assert_eq!(
-            verify_incoming(&locals, &source, &summary.headers, &ports, false, &calls).unwrap_err(),
+            verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
             "source Loop predecessor census mismatch"
         );
     }
     let mut ports = summary.ports.clone();
     ports.push(ports[0].clone());
     assert_eq!(
-        verify_incoming(&locals, &source, &summary.headers, &ports, false, &calls).unwrap_err(),
+        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
         "duplicate source Loop port"
     );
     ports.pop();
@@ -302,7 +303,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         );
     }
     assert_eq!(
-        verify_incoming(&locals, &source, &summary.headers, &ports, false, &calls).unwrap_err(),
+        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
         "source Loop incoming scalar class"
     );
     assert_eq!(
@@ -311,11 +312,15 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
             &source,
             &summary.headers,
             &summary.ports,
-            true,
+            Some(&Refusal::Path(HomePrefixUnavailableV1::PrefixNotCovered(
+                loop_site.clone(), Some("first-path-failure"),
+            ))),
             &calls
         )
         .unwrap_err(),
-        "source Loop has an unavailable path"
+        Refusal::Path(HomePrefixUnavailableV1::PrefixNotCovered(
+            loop_site.clone(), Some("first-path-failure"),
+        ))
     );
     assert_eq!(
         verify_incoming(
@@ -323,10 +328,10 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
             &source,
             &BTreeMap::new(),
             &summary.ports,
-            false,
+            None,
             &calls
         )
-        .unwrap_err(),
+        .unwrap_err().label(),
         "source Loop carrier census mismatch"
     );
     let mut ports = summary.ports.clone();
@@ -334,7 +339,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         port.covered = Box::new([]);
     }
     assert_eq!(
-        verify_incoming(&locals, &source, &summary.headers, &ports, false, &calls).unwrap_err(),
+        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
         "source Loop incoming producer outside path"
     );
     let references: Vec<_> = summary
@@ -419,28 +424,28 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     // Each immutable component is necessary to close the whole source product.
     let roots = std::mem::replace(&mut summary.body_expressions, Box::new([]));
     assert_eq!(
-        summary.validate_for_recipe_v1(input),
+        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
         Err("source Loop execution root census")
     );
     summary.body_expressions = roots;
     let ports = std::mem::take(&mut summary.ports);
     assert_eq!(
-        summary.validate_for_recipe_v1(input),
+        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
         Err("source Loop Exit port missing")
     );
     summary.ports = ports;
     let conditions = std::mem::replace(
         &mut summary.bool_expressions,
-        Err("missing projection".to_owned()),
+        Err(Refusal::Bool(loop_site.clone(), "missing projection".into())),
     );
     assert_eq!(
-        summary.validate_for_recipe_v1(input),
+        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
         Err("source Loop Bool projection refused")
     );
     summary.bool_expressions = conditions;
-    let incoming = std::mem::replace(&mut summary.incoming, Err("missing incoming closure"));
+    let incoming = std::mem::replace(&mut summary.incoming, Err(Refusal::Check("missing incoming closure")));
     assert_eq!(
-        summary.validate_for_recipe_v1(input),
+        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
         Err("missing incoming closure")
     );
     summary.incoming = incoming;

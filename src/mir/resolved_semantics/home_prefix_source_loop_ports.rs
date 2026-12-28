@@ -1,7 +1,9 @@
 //! Context-free source exit snapshots. The collector never owns a Prefix clone
 //! or the shared expression inventory, so completed Loop products cannot cycle.
 use super::*;
-use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+use crate::mir::resolved_semantics::home_new_prefix::{
+    refusal_with_cause_v1, HomePrefixUnavailableV1, LiveHomeV1,
+};
 use crate::mir::resolved_semantics::{
     ResolvedControlTransferV1 as Transfer, ResolvedExitOriginV1 as Origin, ResolvedExitSiteV1,
     ScopeId, ScopeKindV1, SourceStmtSiteV1,
@@ -34,7 +36,7 @@ pub(crate) struct SourceLoopPortSnapshotV1 {
     normal_ends: Box<[LiveHomeV1]>,
     covered: Box<[SourceStmtSiteV1]>,
     calls: BTreeSet<OwnedExprSiteV1>,
-    pub(crate) unavailable: Option<super::super::super::HomePrefixUnavailableV1>,
+    pub(crate) unavailable: Option<HomePrefixUnavailableV1>,
 }
 
 impl SourceLoopPortSnapshotV1 {
@@ -49,18 +51,65 @@ impl SourceLoopPortSnapshotV1 {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum SourceLoopRefusalV1 {
+    Path(HomePrefixUnavailableV1),
+    Bool(SourceStmtSiteV1, String),
+    Check(&'static str),
+}
+
+impl From<HomePrefixUnavailableV1> for SourceLoopRefusalV1 {
+    fn from(issue: HomePrefixUnavailableV1) -> Self {
+        Self::Path(issue)
+    }
+}
+
+impl From<&'static str> for SourceLoopRefusalV1 {
+    fn from(reason: &'static str) -> Self {
+        Self::Check(reason)
+    }
+}
+
+impl SourceLoopRefusalV1 {
+    pub(crate) const UNAVAILABLE: &'static str = "source Loop has an unavailable path";
+
+    pub(crate) fn label(&self) -> &'static str {
+        match self {
+            Self::Path(_) => Self::UNAVAILABLE,
+            Self::Bool(..) => "source Loop Bool projection refused",
+            Self::Check(reason) => reason,
+        }
+    }
+
+    pub(crate) fn append_cause(&self, refusal: String, loop_site: &SourceStmtSiteV1) -> String {
+        let (site, reason) = match self {
+            Self::Path(issue) => issue.reason_v1(),
+            Self::Bool(site, reason) => (Some(site.node()), reason.as_str()),
+            Self::Check(reason) => (None, *reason),
+        };
+        let site = site.unwrap_or_else(|| loop_site.node());
+        refusal_with_cause_v1(format!("{refusal} site={site:?}"), Some(reason))
+    }
+}
+
+pub(super) fn first_path_issue(
+    ports: &[SourceLoopPortSnapshotV1], first: Option<&SourceLoopRefusalV1>,
+) -> Option<SourceLoopRefusalV1> {
+    first.cloned().or_else(|| ports.iter().find_map(|port| port.unavailable.clone().map(Into::into)))
+}
+
 pub(crate) struct SourceLoopScanSummaryV1 {
     pub(crate) condition: Rc<super::super::super::CheckedBoolConditionFrameV1>,
-    pub(crate) refused: bool,
+    pub(crate) refused: Option<SourceLoopRefusalV1>,
     pub(crate) source: Rc<RetainedCallableLoopSourceV1>,
     pub(crate) headers: BTreeMap<BindingRefV1, Rc<LoopHeaderValueBasisV1>>,
     pub(crate) ports: Vec<SourceLoopPortSnapshotV1>,
-    pub(crate) incoming: Result<Box<[CheckedSourceLoopBindingIncomingV1]>, &'static str>,
+    pub(crate) incoming: Result<Box<[CheckedSourceLoopBindingIncomingV1]>, SourceLoopRefusalV1>,
     // Original body expression roots, including roots with no carrier write.
     // Own immutable frames, never the shared inventory or this Loop's slot.
     pub(crate) body_expressions: Box<[super::super::super::HomeExpressionPlanV1]>,
     pub(crate) bool_expressions:
-        Result<Box<[crate::mir::loop_recipe_contract::CheckedLoopBoolExpressionV1]>, String>,
+        Result<Box<[crate::mir::loop_recipe_contract::CheckedLoopBoolExpressionV1]>, SourceLoopRefusalV1>,
     pub(crate) control: Result<super::control::CheckedSourceLoopBodyV1, &'static str>,
 }
 
@@ -309,11 +358,11 @@ pub(crate) fn verify_incoming(
     source: &Rc<RetainedCallableLoopSourceV1>,
     headers: &BTreeMap<BindingRefV1, Rc<LoopHeaderValueBasisV1>>,
     ports: &[SourceLoopPortSnapshotV1],
-    refused: bool,
+    first: Option<&SourceLoopRefusalV1>,
     calls: &[super::super::super::LocalCallObservationV1],
-) -> Result<Box<[CheckedSourceLoopBindingIncomingV1]>, &'static str> {
-    if refused || ports.iter().any(|port| port.unavailable.is_some()) {
-        return Err("source Loop has an unavailable path");
+) -> Result<Box<[CheckedSourceLoopBindingIncomingV1]>, SourceLoopRefusalV1> {
+    if let Some(issue) = first_path_issue(ports, first) {
+        return Err(issue);
     }
     let carriers: BTreeSet<_> = source
         .bindings()
@@ -321,7 +370,7 @@ pub(crate) fn verify_incoming(
         .filter_map(|(binding, role)| (role == Role::Carrier).then_some(binding))
         .collect();
     if carriers.is_empty() || headers.keys().copied().collect::<BTreeSet<_>>() != carriers {
-        return Err("source Loop carrier census mismatch");
+        return Err("source Loop carrier census mismatch".into());
     }
     let flow = locals
         .input
@@ -339,7 +388,7 @@ pub(crate) fn verify_incoming(
             &mut header_edges
         };
         if edges.contains(&edge) {
-            return Err("duplicate source Loop port");
+            return Err("duplicate source Loop port".into());
         }
         edges.push(edge);
     }
@@ -349,7 +398,7 @@ pub(crate) fn verify_incoming(
             || !Rc::ptr_eq(&basis.source, source)
             || !Arc::ptr_eq(&basis.flow, flow)
         {
-            return Err("source Loop Header basis identity");
+            return Err("source Loop Header basis identity".into());
         }
         let (header, header_incoming) = flow
             .loop_join(source.site(), binding, Join::LoopHeader)
@@ -361,7 +410,7 @@ pub(crate) fn verify_incoming(
             || !exact_edges(header_incoming, &header_edges)
             || !exact_edges(after_incoming, &after_edges)
         {
-            return Err("source Loop predecessor census mismatch");
+            return Err("source Loop predecessor census mismatch".into());
         }
         let qualify = |incoming: &[(Edge, SourceValueRefV1)]| -> Result<Box<[_]>, &'static str> {
             incoming
@@ -459,9 +508,13 @@ pub(crate) fn verify_incoming(
     Ok(checked.into_boxed_slice())
 }
 impl SourceLoopScanSummaryV1 {
+    pub(crate) fn incoming_rows(&self) -> Result<&[CheckedSourceLoopBindingIncomingV1], &'static str> {
+        self.incoming.as_deref().map_err(SourceLoopRefusalV1::label)
+    }
+
     #[cfg(test)]
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn all_ports_available(&self) -> bool {
-        !self.refused && self.ports.iter().all(|port| port.unavailable.is_none())
+        first_path_issue(&self.ports, None).is_none() && self.refused.is_none()
     }
 }
 
@@ -493,7 +546,7 @@ impl PrefixLocalFlow<'_> {
         homes: &[LiveHomeV1],
         covered: &[SourceStmtSiteV1],
         calls: &BTreeSet<OwnedExprSiteV1>,
-        unavailable: &Option<super::super::super::HomePrefixUnavailableV1>,
+        unavailable: &Option<HomePrefixUnavailableV1>,
     ) -> Option<bool> {
         let context = self.source_loop.as_ref()?;
         let function = self.input.core();
@@ -536,7 +589,7 @@ impl PrefixLocalFlow<'_> {
         homes: &[LiveHomeV1],
         covered: &[SourceStmtSiteV1],
         calls: &BTreeSet<OwnedExprSiteV1>,
-        unavailable: &Option<super::super::super::HomePrefixUnavailableV1>,
+        unavailable: &Option<HomePrefixUnavailableV1>,
     ) -> bool {
         let Some(context) = &self.source_loop else {
             return false;
@@ -566,7 +619,7 @@ impl PrefixLocalFlow<'_> {
         homes: &[LiveHomeV1],
         covered: &[SourceStmtSiteV1],
         calls: &BTreeSet<OwnedExprSiteV1>,
-        unavailable: &Option<super::super::super::HomePrefixUnavailableV1>,
+        unavailable: &Option<HomePrefixUnavailableV1>,
     ) -> bool {
         let Some(context) = &self.source_loop else {
             return false;
@@ -596,6 +649,9 @@ impl PrefixLocalFlow<'_> {
         } else {
             unavailable.clone()
         };
+        if let Some(issue) = &unavailable {
+            self.note_source_loop_refusal_v1(issue.clone());
+        }
         context.ports.borrow_mut().push(SourceLoopPortSnapshotV1 {
             kind,
             locals: self.locals.clone(),

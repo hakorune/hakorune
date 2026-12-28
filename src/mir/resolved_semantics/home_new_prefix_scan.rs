@@ -221,9 +221,11 @@ pub(super) fn scan_statement_flow<'a, E>(
             unavailable,
         ) {
             if !available {
+                locals.note_source_loop_refusal_v1(unavailable.clone().unwrap_or_else(|| {
+                    HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), Some("loop-exit-port-unavailable"))
+                }));
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }
-            locals.note_source_loop_availability_v1(available && unavailable.is_none());
             locals.end_source_loop_body_v1(body, true);
             return Ok(true);
         }
@@ -245,7 +247,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                 walk.exit_homes.get(statement.site()),
                 walk.local_calls,
             );
-            locals.note_source_loop_availability_v1(unavailable.is_none());
+            if let Some(issue) = unavailable.as_ref() {
+                locals.note_source_loop_refusal_v1(issue.clone());
+            }
             locals.end_source_loop_body_v1(body, true);
             return Ok(true);
         }
@@ -288,7 +292,8 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals.record_source_loop_expression_v1(statement.site(), None);
             } else {
                 unavailable.get_or_insert_with(|| {
-                    HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), printed.err())
+                    let reason = printed.err().or_else(|| locals.in_source_loop_v1().then_some("print-prefix-unavailable"));
+                    HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), reason)
                 });
             }
             continue;
@@ -335,6 +340,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                     continue;
                 }
             }
+            let mut rebind_refusal = None;
             if super::binding_rebind::observe(
                 input,
                 &statement,
@@ -347,6 +353,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 path_calls,
                 walk.scalar_field,
                 &mut walk.borrowed_actuals,
+                &mut rebind_refusal,
             )? {
                 locals.record_source_loop_expression_v1(statement.site(), None);
                 continue;
@@ -516,6 +523,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 selected_seen,
                                 unavailable,
                             )?;
+                            let source_refusal = summary.as_ref().and_then(|summary| summary.refused.clone());
                             if let Some(summary) = summary {
                                 // Retain the exact whole-source logical product; no retry or
                                 // second scan is permitted after selected failure.
@@ -542,7 +550,11 @@ pub(super) fn scan_statement_flow<'a, E>(
                             unavailable.get_or_insert_with(|| {
                                 HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), loop_reason)
                             });
-                            locals.note_source_loop_availability_v1(false);
+                            locals.note_source_loop_refusal_v1(source_refusal.unwrap_or_else(|| {
+                                HomePrefixUnavailableV1::PrefixNotCovered(
+                                    statement.site().clone(), Some("nested-loop-continuation-unavailable"),
+                                ).into()
+                            }));
                             continue;
                         }
                         None => {}
@@ -562,7 +574,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &mut walk.borrowed_actuals,
             )?;
             unavailable.get_or_insert_with(|| {
-                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), declined)
+                let reason = declined.or_else(|| locals.in_source_loop_v1()
+                    .then(|| rebind_refusal.unwrap_or("statement-prefix-unavailable")));
+                HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), reason)
             });
             // Expression statements still evaluate — contained map literals
             // under the subtree consume Homes and need one flow row each.
@@ -595,7 +609,9 @@ pub(super) fn scan_statement_flow<'a, E>(
             if calls.next().is_none() {
                 locals.record_source_loop_call_v1(statement.site(), call);
             } else {
-                locals.note_source_loop_availability_v1(false);
+                locals.note_source_loop_refusal_v1(HomePrefixUnavailableV1::PrefixNotCovered(
+                    statement.site().clone(), Some("multiple-loop-statement-calls"),
+                ));
             }
         } else {
             locals.record_source_loop_expression_v1(statement.site(), initializer_homes);
