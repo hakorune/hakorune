@@ -1506,6 +1506,7 @@ mir::compiler::normal_default_pipeline::published_backend_view::named_array_sour
 mir::compiler::normal_default_pipeline::published_backend_view::named_array_source_tests::provider_owned_array_child_reaches_artifact_lane
 mir::compiler::normal_default_pipeline::published_backend_view::named_array_source_tests::straight_line_field_resident_push_stays_on_generic_write
 mir::compiler::normal_default_pipeline::published_backend_view::named_array_source_tests::user_object_provider_construction_reaches_artifact_lane
+mir::compiler::normal_default_pipeline::published_backend_view::physical_abi::tests::counted::counted_array_does_not_hide_a_missing_dynamic_call_end
 mir::compiler::normal_default_pipeline::published_backend_view::physical_abi::tests::counted::counted_array_invoke_verifier_rejects_descriptor_drift_and_expired_borrow
 mir::compiler::normal_default_pipeline::published_backend_view::physical_abi::tests::counted::counted_array_ownership_ssa_rejects_double_transfer_and_unacquired_release
 mir::compiler::normal_default_pipeline::published_backend_view::physical_abi::tests::invoke_usize_range_contract_keeps_canonical_row_identity
@@ -3251,7 +3252,7 @@ mir::ownership_ssa::tests::source_object::ordinary_take_moves_at_the_call_and_re
 mir::ownership_ssa::tests::source_object::proven_exit_violation_needs_a_lent_owner_and_an_unhanded_home
 mir::ownership_ssa::tests::source_object::published_homes_derive_their_inputs_and_refuse_a_missing_or_doubled_end
 mir::ownership_ssa::tests::source_object::raw_child_view_requires_public_nonnullable_field_and_closed_live_interval
-mir::ownership_ssa::tests::source_object::source_module_text_domain_does_not_grant_standalone_or_carrier_permission
+mir::ownership_ssa::tests::source_object::source_module_text_domain_requires_the_bound_function_and_verified_carrier_uses
 mir::ownership_ssa::tests::typed_closure_operands_use_generic_liveness_not_managed_call_policy
 mir::ownership_ssa::tests::typed_method_and_value_targets_accept_known_trivial_values
 mir::ownership_ssa::tests::unreachable_block_is_rejected

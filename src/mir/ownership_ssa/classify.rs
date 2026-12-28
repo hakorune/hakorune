@@ -1,3 +1,4 @@
+use crate::mir::instruction::{InvokeNormalResultKind as ResultKind, InvokeOperation, SharedInvokeOperation};
 use super::error::OwnershipSsaErrorV1;
 use super::model::{MirOwnershipKindV1, OwnershipFunctionAbiV1};
 use crate::mir::{MirFunction, MirInstruction, ValueId};
@@ -31,134 +32,53 @@ pub(super) fn classify(
         for instruction in &block.instructions {
             match instruction {
                 MirInstruction::InvokeNormalResult { invoke_block, dst } => {
-                    let origin = function
-                        .blocks
-                        .get(invoke_block)
-                        .and_then(|b| b.terminator.as_ref());
-                    match origin {
-                        Some(MirInstruction::Invoke {
-                            operation: crate::mir::instruction::InvokeOperation::NewBox { .. },
-                            normal_landing,
-                            ..
-                        }) => {
-                            if *normal_landing != block.id {
-                                return Err(OwnershipSsaErrorV1::InvalidAcquisition {
-                                    block: block.id,
-                                });
-                            }
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
-                        }
-                        Some(MirInstruction::Invoke { operation, normal_landing, .. })
-                            if operation.counted_container_new_target().is_some() =>
-                        {
-                            if *normal_landing != block.id {
-                                return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
-                            }
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::Owned)?;
-                        }
-                        // The Main arguments Array is a raw residence outside the
-                        // counted object domain; its owner checks its release suffix.
-                        Some(MirInstruction::Invoke {
-                            operation: crate::mir::instruction::InvokeOperation::ScriptArgumentsNew { .. },
-                            normal_landing,
-                            ..
-                        }) => {
-                            if *normal_landing != block.id {
-                                return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
-                            }
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
-                        }
-                        Some(MirInstruction::Invoke { operation, normal_landing, .. })
-                            if counted_slots.is_some() && abi.owner().is_source()
-                            && (*operation == crate::mir::instruction::InvokeOperation::RAW_ARRAY_NEW
-                                || super::verify::counted::borrowed_counted_map(operation).is_some()) =>
-                        {
-                            if *normal_landing != block.id {
-                                return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id });
-                            }
-                            // The Array and Map verifiers check their own Get loans.
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
-                        }
-                        Some(MirInstruction::Invoke { operation, .. })
-                            if managed_string_checked_in_module && abi.owner().is_source()
-                            && matches!(operation.normal_result_kind(), Some(
-                                crate::mir::instruction::InvokeNormalResultKind::Map
-                                | crate::mir::instruction::InvokeNormalResultKind::MapKey
-                                | crate::mir::instruction::InvokeNormalResultKind::MapOutcome
-                            )) =>
-                        {
-                            // The module's checked-Map verifier covers these legacy roles.
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
-                        }
-                        Some(MirInstruction::Invoke {
-                            operation: crate::mir::instruction::InvokeOperation::Shared(operation),
-                            normal_landing,
-                            ..
-                        }) => {
-                            use crate::mir::instruction::SharedInvokeOperation;
-                            if *normal_landing != block.id {
-                                return Err(OwnershipSsaErrorV1::InvalidAcquisition {
-                                    block: block.id,
-                                });
-                            }
-                            let kind = match operation {
-                                SharedInvokeOperation::New { .. }
-                                | SharedInvokeOperation::Clone { .. } => MirOwnershipKindV1::Owned,
-                                SharedInvokeOperation::Borrow { .. } => {
-                                    MirOwnershipKindV1::Borrowed
-                                }
-                                SharedInvokeOperation::Release { .. } => {
-                                    return Err(OwnershipSsaErrorV1::InvalidAcquisition {
-                                        block: block.id,
-                                    })
-                                }
-                            };
-                            insert_kind(&mut kinds, *dst, kind)?;
-                        }
-                        Some(MirInstruction::Invoke {
-                            operation,
-                            normal_landing,
-                            ..
-                        }) if managed_string_checked_in_module
-                            && abi.owner().is_source()
-                            && operation.normal_result_kind()
-                                == Some(
-                                    crate::mir::instruction::InvokeNormalResultKind::OwnedString,
-                                ) =>
-                        {
-                            if *normal_landing != block.id {
-                                return Err(OwnershipSsaErrorV1::InvalidAcquisition {
-                                    block: block.id,
-                                });
-                            }
-                            // None is outside the OBJECT ownership domain, not
-                            // an unowned String. The same final module must pass
-                            // its independent affine String lifetime verifier.
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
-                        }
-                        Some(MirInstruction::Invoke { operation, .. })
-                            if managed_string_checked_in_module && abi.owner().is_source()
-                                && matches!(operation, crate::mir::instruction::InvokeOperation::DynamicArrayGet { .. }
-                                    | crate::mir::instruction::InvokeOperation::DynamicMaterializeBorrowed { .. }
-                                    | crate::mir::instruction::InvokeOperation::DynamicAdd { .. }) =>
-                        {
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
-                        }
-                        Some(MirInstruction::Invoke { operation, .. })
-                            if matches!(
-                                operation.normal_result_kind(),
-                                Some(
-                                    crate::mir::instruction::InvokeNormalResultKind::I64
-                                        | crate::mir::instruction::InvokeNormalResultKind::Bool
-                                )
-                            ) =>
-                        {
-                            insert_kind(&mut kinds, *dst, MirOwnershipKindV1::None)?;
-                        }
-                        _ => {
-                            return Err(OwnershipSsaErrorV1::InvalidAcquisition { block: block.id })
-                        }
+                    let invalid = || OwnershipSsaErrorV1::InvalidAcquisition { block: block.id };
+                    let Some(MirInstruction::Invoke { operation, normal_landing, .. }) =
+                        function.blocks.get(invoke_block).and_then(|b| b.terminator.as_ref())
+                    else {
+                        return Err(invalid());
+                    };
+                    if *normal_landing != block.id {
+                        return Err(invalid());
                     }
+
+                    let source_counted = counted_slots.is_some() && abi.owner().is_source();
+                    let kind = match operation.normal_result_kind() {
+                        Some(ResultKind::I64 | ResultKind::Bool) => MirOwnershipKindV1::None,
+                        Some(ResultKind::Array) => MirOwnershipKindV1::Owned,
+                        // Handle is a physical carrier shared by owners, loans and raw Arrays.
+                        Some(ResultKind::Handle) => match operation {
+                            InvokeOperation::NewBox { .. }
+                            | InvokeOperation::Shared(SharedInvokeOperation::New { .. } | SharedInvokeOperation::Clone { .. }) =>
+                                MirOwnershipKindV1::Owned,
+                            InvokeOperation::Shared(SharedInvokeOperation::Borrow { .. }) =>
+                                MirOwnershipKindV1::Borrowed,
+                            InvokeOperation::ScriptArgumentsNew { .. } => MirOwnershipKindV1::None,
+                            op if source_counted && *op == InvokeOperation::RAW_ARRAY_NEW => MirOwnershipKindV1::None,
+                            _ => return Err(invalid()),
+                        },
+                        Some(ResultKind::Map) if operation.counted_container_new_target().is_some() =>
+                            MirOwnershipKindV1::Owned,
+                        // A nullable handle can be a counted Map loan; the holder walk checks its support.
+                        Some(ResultKind::BorrowedNullableHandle)
+                            if source_counted && super::verify::counted::borrowed_counted_map(operation).is_some() =>
+                            MirOwnershipKindV1::None,
+                        // None delegates these independent lifetimes outside object ownership.
+                        Some(ResultKind::Map | ResultKind::MapKey | ResultKind::MapOutcome | ResultKind::OwnedString)
+                            if managed_string_checked_in_module && abi.owner().is_source() =>
+                            MirOwnershipKindV1::None,
+                        // Finished-sequence correspondence and the physical C verifier
+                        // check carrier disposal. Finished MIR alone has no Rust carrier walk.
+                        Some(ResultKind::DynamicCarrier)
+                            if managed_string_checked_in_module && abi.owner().is_source() =>
+                            MirOwnershipKindV1::None,
+                        None | Some(
+                            ResultKind::NullableHandle | ResultKind::BorrowedNullableHandle | ResultKind::MixedHandle
+                            | ResultKind::Map | ResultKind::MapKey | ResultKind::MapOutcome | ResultKind::MapView
+                            | ResultKind::TextView | ResultKind::OwnedString | ResultKind::DynamicCarrier,
+                        ) => return Err(invalid()),
+                    };
+                    insert_kind(&mut kinds, *dst, kind)?;
                 }
                 MirInstruction::Copy { dst, src }
                     if abi.forwards_alias(*dst, *src)
