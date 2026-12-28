@@ -26,7 +26,7 @@ mod map;
 mod null_compare;
 #[path = "invoke_object_end.rs"]
 mod object_end;
-pub(in crate::mir) use object_end::check as check_object_end;
+pub(in crate::mir) use object_end::{check as check_object_end, steps as object_end_steps_v1};
 #[path = "invoke_owned_array.rs"]
 mod owned_array;
 pub(super) use owned_array::check_counted_function;
