@@ -585,7 +585,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
     let prepared = prepare_value_evaluation_v1(
         input,
         source,
-        EntryFormalReadsV1::default(),
+        SelectedReadsV1::default(),
         purpose_site,
         locals,
         homes,
@@ -612,7 +612,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_text_evaluati
 #[path = "home_expression_value_preparation.rs"]
 mod value_preparation;
 pub(in crate::mir::resolved_semantics::home_new_prefix) use value_preparation::{
-    prepare_value_evaluation_v1, take_value_classes_v1, EntryFormalReadsV1,
+    prepare_value_evaluation_v1, take_value_classes_v1, SelectedReadsV1,
 };
 
 #[path = "home_expression_comparison_nodes.rs"]

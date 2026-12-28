@@ -71,7 +71,7 @@ pub(crate) use evaluation::{
 };
 pub(super) use evaluation::{
     prepare_value_evaluation_v1, qualify_text_evaluation_v1, take_value_classes_v1,
-    EntryFormalReadsV1,
+    SelectedReadsV1,
 };
 #[path = "home_print_expression.rs"]
 mod print_expression;

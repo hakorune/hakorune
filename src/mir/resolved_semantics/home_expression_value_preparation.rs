@@ -1,14 +1,16 @@
 //! Prepare one checked value evaluation independently of its destination.
 use super::*;
 
-/// How an entry formal with no known scalar value is read, beyond the plain
-/// Text read every value has.
+/// The reads a parent still selects, beyond those every value has. Each one
+/// should become a rule of the node; removing it widens what is accepted.
 #[derive(Clone, Copy, Default)]
-pub(in crate::mir::resolved_semantics::home_new_prefix) struct EntryFormalReadsV1 {
+pub(in crate::mir::resolved_semantics::home_new_prefix) struct SelectedReadsV1 {
     /// The right side of a Text `+` reads its formal as issued.
     pub text_right_side: bool,
     /// An operand below the root with no known scalar value reads its formal.
     pub operand_below_root: bool,
+    /// A Local holding a dynamic call's result is read as that result.
+    pub dynamic_result: bool,
 }
 
 /// Keep one evaluation only when its class is one of those its parent takes.
@@ -44,7 +46,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
     source: std::rc::Rc<
         crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
     >,
-    reads: EntryFormalReadsV1,
+    reads: SelectedReadsV1,
     purpose_site: &OwnedExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
@@ -126,9 +128,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_value_evaluat
                 continue;
             }
         }
-        if let Some(frame) = locals.dynamic_invocation_result_reference_v1(original.site()) {
-            initial.push((node, crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
-            continue;
+        if reads.dynamic_result {
+            if let Some(frame) = locals.dynamic_invocation_result_reference_v1(original.site()) {
+                initial.push((node, crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::DynamicInvocationResult(frame)));
+                continue;
+            }
         }
         if reads.text_right_side
             && source.nodes().iter().any(|parent| {

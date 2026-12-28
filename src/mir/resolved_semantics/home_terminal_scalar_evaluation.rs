@@ -247,8 +247,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
     let prepared = prepare_value_evaluation_v1(
         input,
         std::rc::Rc::clone(&source),
-        crate::mir::resolved_semantics::home_new_prefix::expression_plan::EntryFormalReadsV1 {
+        crate::mir::resolved_semantics::home_new_prefix::expression_plan::SelectedReadsV1 {
             operand_below_root: true,
+            dynamic_result: carried,
             ..Default::default()
         },
         &purpose,

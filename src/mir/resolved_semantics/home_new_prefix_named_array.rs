@@ -296,14 +296,17 @@ pub(super) fn observe_append<E>(
     let value_evaluation = if plain_value && unavailable.is_none() {
         let evaluation = match write.value_plan(input, value_ordinal) {
             Ok(plan) if plan.nodes().first().is_some_and(|node| node.site() == candidate.site()) => {
-                use super::expression_plan::{take_value_classes_v1, EntryFormalReadsV1};
+                use super::expression_plan::{take_value_classes_v1, SelectedReadsV1};
                 use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
                 // A carrier producer stores only the carrier; an unindexed
                 // append also reads a formal into the Text it builds.
                 let (taken, reads): (&[Class], _) = if source.append_carrier_producer_v1(&call).is_some() {
-                    (&[Class::Dynamic], EntryFormalReadsV1::default())
+                    (&[Class::Dynamic], SelectedReadsV1 {
+                        dynamic_result: true,
+                        ..Default::default()
+                    })
                 } else {
-                    (&ELEMENT_VALUE_CLASSES, EntryFormalReadsV1 {
+                    (&ELEMENT_VALUE_CLASSES, SelectedReadsV1 {
                         text_right_side: index.is_none(),
                         ..Default::default()
                     })
