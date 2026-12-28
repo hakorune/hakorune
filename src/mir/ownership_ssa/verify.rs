@@ -7,7 +7,7 @@ use super::error::OwnershipSsaErrorV1;
 use super::model::{
     FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1,
 };
-use crate::mir::instruction::CountedBoxTargetV1;
+use crate::mir::instruction::{CountedBoxTargetV1, ObjectEndStepV1, StringInvokeOperation};
 use crate::mir::{BasicBlockId, Callee, MirFunction, MirInstruction, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use transfers::*;
@@ -30,12 +30,44 @@ enum ObjectStage {
     Published,
     Retained { nullable: bool },
     BirthFaulted,
+    /// Published, with the first `next_step` field ends of its teardown tried
+    /// (an end counts on Normal and on Fault). No use but the next end.
+    TearingDown { next_step: usize },
 }
 type ObjectStates = BTreeMap<ValueId, (CountedBoxTargetV1, ObjectStage)>;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct SharedState {
     handles: BTreeMap<ValueId, (crate::mir::instruction::SharedDescriptorV1, ValueId)>,
     borrows: BTreeMap<ValueId, ValueId>,
+}
+
+fn teardown(
+    module: &crate::mir::MirModule,
+    object: hakorune_mir_defs::CanonicalObjectIdV1,
+) -> Option<Vec<ObjectEndStepV1>> {
+    crate::mir::verification::object_end_steps_v1(module, object)
+}
+
+/// Moves a Home one step along its teardown. Without the module the order is
+/// unknown, so no field end is admitted.
+fn end_field(
+    module: Option<&crate::mir::MirModule>,
+    objects: &mut ObjectStates,
+    value: ValueId,
+    object: hakorune_mir_defs::CanonicalObjectIdV1,
+    done: &ObjectEndStepV1,
+) -> Option<()> {
+    let (target, stage) = objects.get_mut(&value)?;
+    let next = match *stage {
+        ObjectStage::Published => 0,
+        ObjectStage::TearingDown { next_step } => next_step,
+        _ => return None,
+    };
+    if target.object() != Some(object) || teardown(module?, object)?.get(next) != Some(done) {
+        return None;
+    }
+    *stage = ObjectStage::TearingDown { next_step: next + 1 };
+    Some(())
 }
 
 pub(super) fn verify(
@@ -326,6 +358,10 @@ pub(super) fn verify(
                         | InvokeOperation::ReclaimUnpublished { object, value } => {
                             let value = token(value);
                             let state = objects.remove(&value);
+                            // A Home is released only after every field end.
+                            let ended = |next| module.map_or(next == 0, |module| {
+                                teardown(module, *object).is_some_and(|steps| steps.len() == next + 1)
+                            });
                             let valid = match (operation, state) {
                                 (
                                     InvokeOperation::ReclaimUnpublished { .. },
@@ -335,8 +371,15 @@ pub(super) fn verify(
                                     )),
                                 ) => actual.object() == Some(*object),
                                 (
-                                    InvokeOperation::HomeRelease { .. }
-                                    | InvokeOperation::ObjectEndIfOwned { .. },
+                                    InvokeOperation::HomeRelease { .. },
+                                    Some((actual, ObjectStage::Published)),
+                                ) => actual.object() == Some(*object) && ended(0),
+                                (
+                                    InvokeOperation::HomeRelease { .. },
+                                    Some((actual, ObjectStage::TearingDown { next_step })),
+                                ) => actual.object() == Some(*object) && ended(next_step),
+                                (
+                                    InvokeOperation::ObjectEndIfOwned { .. },
                                     Some((actual, ObjectStage::Published)),
                                 ) => actual.object() == Some(*object),
                                 _ => false,
@@ -348,10 +391,30 @@ pub(super) fn verify(
                                 });
                             }
                         }
-                        InvokeOperation::OwnedObjectFieldRelease { field, base, .. } => {
+                        InvokeOperation::OwnedObjectFieldRelease { field, child, base } => {
+                            let done = ObjectEndStepV1::ObjectField { field: *field, child: *child };
+                            end_field(module, &mut objects, token(base), field.object(), &done)
+                                .ok_or(OwnershipSsaErrorV1::InvalidObjectLifecycle {
+                                    block: block_id, value: token(base),
+                                })?;
+                        }
+                        // A borrowed `me` stays with the terminator rule below.
+                        InvokeOperation::OwnedFieldResidenceRelease { mode, field, base }
+                            if kinds.get(&token(base)) != Some(&MirOwnershipKindV1::Borrowed) =>
+                        {
+                            let done = ObjectEndStepV1::FieldResidence { field: *field, mode: *mode };
+                            end_field(module, &mut objects, token(base), field.object(), &done)
+                                .ok_or(OwnershipSsaErrorV1::InvalidObjectLifecycle {
+                                    block: block_id, value: token(base),
+                                })?;
+                        }
+                        // A field read lends nothing and ends nothing.
+                        InvokeOperation::String(StringInvokeOperation::FieldMaterialize { field, base })
+                            if kinds.get(&token(base)) == Some(&MirOwnershipKindV1::Owned) =>
+                        {
                             let value = token(base);
-                            if objects.get(&value)
-                                != Some(&(field.object().into(), ObjectStage::Published))
+                            if module.is_none()
+                                || !counted::readable_object(&objects, &live, value, field.object())
                             {
                                 return Err(OwnershipSsaErrorV1::InvalidObjectLifecycle {
                                     block: block_id,
