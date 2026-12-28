@@ -304,9 +304,12 @@ impl<'a> CallPacketSourceLoanV1<'a> {
         else {
             return Ok(None);
         };
-        if expression_origin.is_some() && original.is_current_owner_i64_source_v1() {
+        if expression_origin.is_some()
+            && (original.has_exact_scalar_expression_signature_v1()
+                || original.is_current_owner_i64_source_v1())
+        {
             // The expression owns the retained arguments. Their executable
-            // packet is corroborated below against that same observation.
+            // evidence is corroborated below against that same observation.
             ledger.verify_original_static_source_v1(original)?;
         } else {
             ledger.verify_original_static_packet_source_v1(original)?;

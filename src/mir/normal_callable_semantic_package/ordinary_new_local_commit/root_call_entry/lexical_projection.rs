@@ -451,7 +451,12 @@ impl EmittedLexicalCallProjectionV1 {
                     .prepared
                     .arguments
                     .iter()
-                    .any(|argument| argument.expression_bindings_v1().contains(binding))
+                    .any(|argument| match argument {
+                        LexicalCallArgumentProjectionV1::BorrowedReadArgument { read, .. } => {
+                            read.bindings().any(|original| original == binding)
+                        }
+                        _ => argument.expression_bindings_v1().contains(binding),
+                    })
     }
 
     /// Exact original membership, including each nested node's own call site.

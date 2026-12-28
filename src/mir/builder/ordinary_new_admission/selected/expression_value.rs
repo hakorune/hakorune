@@ -112,6 +112,7 @@ pub(super) fn emit_with_text_root_v1(
 pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1, comparison: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
+    static_source: &terminal_call::StaticExpressionCallIssuerV1<'_>,
     retained_argument_frames: &[std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
     unwind: Option<&[HomeCleanupActionV1]>,
 ) -> Result<EmittedExpressionBodyV1, String> {
@@ -119,7 +120,7 @@ pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut Ca
         &mut |builder, state, call, acquired, values, bindings|
             super::terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                 builder, state, ledger, frame, call, acquired, values, bindings,
-                consume_receiver, None, retained_argument_frames, None,
+                consume_receiver, Some(static_source), retained_argument_frames, None,
             ))
 }
 

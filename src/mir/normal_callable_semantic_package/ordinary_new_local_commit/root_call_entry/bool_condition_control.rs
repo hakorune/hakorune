@@ -250,7 +250,8 @@ impl EmittedBoolConditionProjectionV1 {
         let mut allowed = self.expected_inventory(context, function, &wrapper_suffix)?;
         for required in &allowed {
             if !self.prefix.contains(required) {
-                return Err(freeze("bool-condition/required-prefix-binding-missing"));
+                return Err(format!("{}: block={:?} instruction={:?}",
+                    freeze("bool-condition/required-prefix-binding-missing"), required.0, required.1));
             }
         }
         let root_exit = self.node(0)?.exit;
@@ -525,12 +526,6 @@ impl EmittedBoolConditionProjectionV1 {
                         ledger,
                         &mut |inner, _| {
                             producers.extend(inner.taken_argument_scope_bindings_v1(context)?);
-                            // The original walk already checked read identity and
-                            // its source-owned Fault chain. Keep those effects
-                            // separate from the value-producer lender.
-                            for (_, read) in inner.array_read_records_v1() {
-                                producers.extend(read.bindings().cloned());
-                            }
                             producers.extend(
                                 bindings
                                     .iter()
