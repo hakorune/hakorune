@@ -2,6 +2,8 @@
 
 Status: active physical consumer; canonical source cutover remains separately required.
 Scope: structural result transport, Return correspondence and object outcome.
+Rule: C is glue (blueprint decision 34). It reads the finished MIR, emits LLVM and links.
+New meaning, ownership or cleanup rules belong to the Rust verifier; this directory only shrinks.
 Related: [shims](../README.md), `hako_llvmc_ffi_lifecycle_v4_indexed_object_result.inc`,
 `hako_llvmc_ffi_lifecycle_v4_object_result_emit.inc`.
 

@@ -141,6 +141,26 @@ for key, count in sorted(view_actual.items()):
         )
         failed = True
 
+# Blueprint decision 34: C is glue. The published MIR consumer may only shrink;
+# lower this ceiling when it does. Raising it requires a maintainer decision.
+PUBLISHED_MIR_LINE_CEILING = 15850
+published_mir_lines = sum(
+    len(path.read_text(errors="ignore").splitlines())
+    for path in (shims_dir / "published_mir").rglob("*")
+    if path.suffix in {".inc", ".c", ".h"}
+)
+if published_mir_lines > PUBLISHED_MIR_LINE_CEILING:
+    print(
+        f"[inc-codegen-thin-shim-guard] ERROR: published_mir grew: "
+        f"{published_mir_lines}>{PUBLISHED_MIR_LINE_CEILING} lines; decide and check in Rust, keep C as glue",
+        file=sys.stderr,
+    )
+    failed = True
+elif published_mir_lines < PUBLISHED_MIR_LINE_CEILING:
+    print(
+        f"[inc-codegen-thin-shim-guard] NOTE: published_mir shrank to {published_mir_lines} lines; lower the ceiling"
+    )
+
 removed = sorted(set(baseline) - set(actual))
 reduced = sorted(path for path, limit in baseline.items() if path in actual and actual[path] < limit)
 view_removed = sorted(set(view_baseline) - set(view_actual))
@@ -168,6 +188,7 @@ if failed:
 
 print(
     f"[inc-codegen-thin-shim-guard] ok files={len(actual)} debt_lines={sum(actual.values())} "
-    f"view_owner_files={len({path for path, _ in view_actual})} view_owner_lines={sum(view_actual.values())}"
+    f"view_owner_files={len({path for path, _ in view_actual})} view_owner_lines={sum(view_actual.values())} "
+    f"published_mir_lines={published_mir_lines}"
 )
 PY
