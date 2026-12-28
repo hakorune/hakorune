@@ -1885,6 +1885,20 @@
     },
     {
       "evidence": "value: ConstValue::Null,",
+      "evidence_id": "src/mir/verification/invoke_carrier_tests.rs:ConstValue::Null#1",
+      "evidence_kind": "mir_constant_carrier",
+      "source_path": "src/mir/verification/invoke_carrier_tests.rs",
+      "token": "ConstValue::Null"
+    },
+    {
+      "evidence": "value: ConstValue::Null | ConstValue::String(_),",
+      "evidence_id": "src/mir/verification/invoke_dynamic_materialization.rs:ConstValue::Null#1",
+      "evidence_kind": "mir_constant_carrier",
+      "source_path": "src/mir/verification/invoke_dynamic_materialization.rs",
+      "token": "ConstValue::Null"
+    },
+    {
+      "evidence": "value: ConstValue::Null,",
       "evidence_id": "src/mir/verification/invoke_null_compare.rs:ConstValue::Null#1",
       "evidence_kind": "mir_constant_carrier",
       "source_path": "src/mir/verification/invoke_null_compare.rs",
@@ -2739,6 +2753,7 @@
         "src/mir/user_box_method_route_plan/return_shape.rs:ConstValue::Null#1",
         "src/mir/user_box_method_route_plan/target_collection.rs:ConstValue::Null#1",
         "src/mir/value_origin.rs:ConstValue::Null#1",
+        "src/mir/verification/invoke_dynamic_materialization.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare.rs:ConstValue::Null#2",
         "src/mir/verification/invoke_owned_array.rs:ConstValue::Null#1"
@@ -2846,6 +2861,7 @@
         "src/mir/user_box_method_route_plan/target_collection.rs:ConstValue::Void#1",
         "src/mir/value_origin.rs:ConstValue::Null#1",
         "src/mir/verification/barrier.rs:ConstValue::Void#1",
+        "src/mir/verification/invoke_dynamic_materialization.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare.rs:ConstValue::Null#2",
         "src/mir/verification/invoke_owned_array.rs:ConstValue::Null#1"
@@ -3481,6 +3497,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/return_producer_tests.rs:ConstValue::Null#2",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/finalized_root_handoff/root_object_abi_tests.rs:ConstValue::Null#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/physical_boundary_borrowed_copies_tests.rs:ConstValue::Null#1",
+        "src/mir/verification/invoke_carrier_tests.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare_tests.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare_tests.rs:ConstValue::Null#2",
         "src/mir/verification/invoke_null_compare_tests.rs:ConstValue::Null#3",
@@ -3556,6 +3573,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/physical_boundary_borrowed_copies_tests.rs:ConstValue::Null#1",
         "src/mir/passes/callsite_canonicalize/tests/mcl.rs:ConstValue::Void#1",
         "src/mir/user_box_method_route_plan/tests/birth.rs:ConstValue::Void#1",
+        "src/mir/verification/invoke_carrier_tests.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare_tests.rs:ConstValue::Null#1",
         "src/mir/verification/invoke_null_compare_tests.rs:ConstValue::Null#2",
         "src/mir/verification/invoke_null_compare_tests.rs:ConstValue::Null#3",

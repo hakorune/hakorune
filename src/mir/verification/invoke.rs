@@ -377,7 +377,6 @@ pub(super) fn check_module_with_source(
     }
 }
 
-
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Vec<VerificationError>> {
@@ -395,6 +394,17 @@ pub(super) fn check_function_structure_in_module(
 }
 
 fn check_function_inner(
+    function: &FunctionVerificationGeometry<'_>,
+    module: Option<&crate::mir::MirModule>,
+    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    check_string: bool,
+) -> Result<(), Vec<VerificationError>> {
+    check_invoke_structure(function, module, root, check_string)?;
+    dynamic_materialization::check_carrier_lifetime(function)
+        .map_err(|(block, reason)| vec![error(block, reason)])
+}
+
+fn check_invoke_structure(
     function: &FunctionVerificationGeometry<'_>,
     module: Option<&crate::mir::MirModule>,
     root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
