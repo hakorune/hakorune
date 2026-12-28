@@ -60,6 +60,7 @@ pub(super) fn materialize_arguments(
                         consume_receiver,
                         static_source,
                         Some(&inherited),
+                        None,
                     )
                 },
             )?;

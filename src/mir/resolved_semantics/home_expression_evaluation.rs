@@ -417,23 +417,8 @@ impl CheckedExpressionEvaluationV1 {
     /// field presence. Presence currently requires a passive exact Text leaf:
     /// computed key effects must not move ahead of receiver field evaluation.
     pub(crate) fn scalar_invoke_input_order_v1(&self, root: usize) -> Option<Vec<usize>> {
-        // The truth test borrows the value its own subtree produces.
         if self.truth_node_v1(root) {
-            let prefix = self.source.nodes().get(root)?.site().node().segments();
-            return Some(self.order.iter().copied().filter(|node| {
-                self.source.nodes()[*node].site().node().segments().starts_with(prefix)
-                    && (!self.transfers_node(*node) || self.is_checked_local_core_receiver_v1(*node))
-            }).collect());
-        }
-        if let Some(plan) = self.comparison_plan_v1(root).ok().flatten() {
-            if matches!(
-                plan.kind(),
-                ComparisonExecutionKindV1::Checked {
-                    integer_carrier_left: Some(_)
-                }
-            ) {
-                return Some(plan.operands()?.to_vec());
-            }
+            return self.eager_subtree_order_v1(root, true);
         }
         if let Some(order) = self.bool_condition_comparison_input_order_v1(root) {
             return Some(order);
@@ -462,6 +447,32 @@ impl CheckedExpressionEvaluationV1 {
                 | ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::String(_))) { return None; }
         Some(vec![node])
     }
+    /// A scalar consumer evaluates only the eager part of its original subtree.
+    /// Call-owned inputs are handled by their own writer.
+    pub(super) fn eager_subtree_order_v1(&self, root: usize, include_root: bool) -> Option<Vec<usize>> {
+        use crate::mir::resolved_value_profile::expression_children::{
+            ExpressionChildReachV1, ExpressionChildrenV1,
+        };
+        let prefix = self.source.nodes().get(root)?.site().node().segments();
+        let mut inputs = Vec::new();
+        for &node in &self.order {
+            let original = &self.source.nodes()[node];
+            if !original.site().node().segments().starts_with(prefix)
+                || node == root && !include_root
+                || self.transfers_node(node) && !self.is_core_path_receiver_v1(node)
+                    && self.direct_array_receiver_v1(node).is_none()
+            {
+                continue;
+            }
+            let ExpressionChildrenV1::Known(children) = original.children() else { return None };
+            if children.iter().any(|child| child.reach != ExpressionChildReachV1::Always) {
+                return None;
+            }
+            inputs.push(node);
+        }
+        Some(inputs)
+    }
+
     pub(crate) fn truth_node_v1(&self, node: usize) -> bool {
         self.truth_nodes.contains(&node)
     }

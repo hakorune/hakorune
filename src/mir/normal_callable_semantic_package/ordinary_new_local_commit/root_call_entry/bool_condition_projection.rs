@@ -377,34 +377,47 @@ impl EmittedBoolConditionProjectionV1 {
     pub(in crate::mir) fn calls(&self) -> impl Iterator<Item = &EmittedLexicalCallProjectionV1> {
         source::condition_call_packets(&self.nodes)
     }
-    /// The direct-receiver field read and checked Count of one Array operation.
-    pub(super) fn local_array_counts_v1(&self) -> Vec<Binding> {
-        self.nodes.iter().filter_map(|node| match &node.proof {
-            BoolConditionValueProofV1::LocalArrayCount { read, .. } => Some(read.clone()),
-            _ => None,
-        }).collect()
+    pub(super) fn local_array_counts_v1(&self) -> Result<Vec<Binding>, String> {
+        let mut counts = Vec::new();
+        for node in &self.nodes {
+            match &node.proof {
+                BoolConditionValueProofV1::LocalArrayCount { read, .. } => counts.push(read.clone()),
+                BoolConditionValueProofV1::ScalarInvocation { .. } =>
+                    counts.extend(self.comparison_inputs_v1(node)?.local_array_counts_v1()?),
+                _ => {}
+            }
+        }
+        Ok(counts)
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn array_operation_bindings_v1(
         &self, operation: &Rc<crate::mir::normal_callable_semantic_package::CheckedFieldArrayAccessSourceV1>,
+        context: CallValidationContextV1<'_>,
     ) -> Result<Option<(Binding, Binding)>, String> {
-        let mut pairs = self.nodes.iter().filter_map(|node| match &node.proof {
-            BoolConditionValueProofV1::FieldArrayCount { field, read }
-                if self.frame.evaluation().cores().get(&node.node)
-                    .and_then(|core| core.field_array_access_v1())
-                    .is_some_and(|source| source.as_ref() == operation.as_ref()) => Some((field.clone(), read.clone())),
-            _ => None,
-        });
-        let pair = pairs.next();
-        if pairs.next().is_some() { return Err(freeze("finished-array-field/source-membership")); }
+        let mut pair = None;
+        for node in &self.nodes {
+            let selected = match &node.proof {
+                BoolConditionValueProofV1::FieldArrayCount { field, read }
+                    if self.frame.evaluation().cores().get(&node.node)
+                        .and_then(|core| core.field_array_access_v1())
+                        .is_some_and(|source| source.as_ref() == operation.as_ref()) =>
+                    Some((field.clone(), read.clone())),
+                BoolConditionValueProofV1::ScalarInvocation { .. } =>
+                    self.comparison_inputs_v1(node)?.array_operation_bindings_v1(operation, context)?,
+                _ => None,
+            };
+            if let Some(selected) = selected {
+                if pair.replace(selected).is_some() {
+                    return Err(freeze("finished-array-field/source-membership"));
+                }
+            }
+        }
         Ok(pair)
     }
     pub(in crate::mir) fn read_branch_points_v1(&self) -> Result<Vec<Rc<crate::mir::normal_callable_semantic_package::BranchReadPhiObservationV1>>, String> {
         let mut points = Vec::new();
-        for node in &self.nodes {
-            if let BoolConditionValueProofV1::OriginalReference(read) = &node.proof {
-                if let Some(point) = read.exact_read_v1().binding_observation_v2().source_read_branch_v1()? {
-                    if !points.iter().any(|old| Rc::ptr_eq(old, &point)) { points.push(point); }
-                }
+        for read in self.nodes.iter().flat_map(BoolConditionNodeProjectionV1::reference_reads) {
+            if let Some(point) = read.exact_read_v1().binding_observation_v2().source_read_branch_v1()? {
+                if !points.iter().any(|old| Rc::ptr_eq(old, &point)) { points.push(point); }
             }
         }
         Ok(points)

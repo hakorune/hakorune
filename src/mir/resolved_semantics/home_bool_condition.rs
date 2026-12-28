@@ -7,7 +7,6 @@ use super::super::{
 #[cfg(test)]
 use super::leaves::ExpressionLeafProfileV1;
 use super::*;
-use crate::mir::dynamic_operator_contract::{DynamicOperatorFamilyV1, DynamicOperatorValueClassV1};
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1, expression_plan::ExpressionPlanRootV1,
@@ -203,21 +202,6 @@ pub(crate) fn qualify_condition_expression_v1<E>(
     });
     let mut input_owners = BTreeMap::new();
     for &node in frame.ordered_nodes() {
-        let required_carrier_comparison = frame
-            .operations()
-            .iter()
-            .find(|loan| loan.node() == node)
-            .and_then(|loan| loan.single_envelope())
-            .is_some_and(|envelope| {
-                envelope.domain().family() == DynamicOperatorFamilyV1::Greater
-                    && envelope.domain().left() == DynamicOperatorValueClassV1::Dynamic
-                    && envelope.domain().right() == DynamicOperatorValueClassV1::I64
-            });
-        if required_carrier_comparison
-            && !matches!(frame.evaluation().comparison_plan_v1(node), Ok(Some(_)))
-        {
-            return Ok(Ok(None));
-        }
         let truth = frame.evaluation().truth_node_v1(node);
         let scalar_core = frame.evaluation().cores().get(&node).is_some_and(|core| {
             core.field_map().is_some() && core.source().target().checked_map_presence_law_v1()

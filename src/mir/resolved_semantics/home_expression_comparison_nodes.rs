@@ -227,35 +227,18 @@ impl CheckedExpressionEvaluationV1 {
         }
         Ok(None)
     }
-    /// A checked integer view borrows the original live carrier. A Call's
-    /// owned Normal result retains its own expression cleanup obligation.
+    /// Close over the exact live borrow or the acquisition owned by this evaluation.
     fn has_checked_integer_carrier_v1(&self, carrier: usize, integer: usize) -> bool {
         use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
-        let carrier_node = &self.source.nodes()[carrier];
-        let borrowed = self.borrowed_dynamic_carrier_read_v1(carrier)
-            && matches!(carrier_node.source(), ExpressionNodeSourceV1::Reference(_));
-        let acquired = self.owned_result_nodes().contains(&carrier)
-            && self.calls.iter().any(|call| call.site().site() == carrier_node.site()
-                && call.dynamic_invocation_result_lifecycle_v1().is_some());
-        (borrowed || acquired)
+        (self.borrowed_dynamic_carrier_read_v1(carrier) || self.owned_result_nodes().contains(&carrier))
             && self.class(carrier) == Some(ExpressionLeafClassV1::Value(Class::Dynamic))
             && self.class(integer) == Some(ExpressionLeafClassV1::Value(Class::I64))
             && !self.transfers_node(carrier)
             && !self.transfers_node(integer)
-            && matches!(self.source.nodes()[integer].source(), ExpressionNodeSourceV1::Reference(_)
-                | ExpressionNodeSourceV1::Literal(super::super::ResolvedLiteralSourceV1::Integer(_)))
     }
 }
 
 impl CheckedExpressionEvaluationV1 {
-    /// Checked Core reads borrow their local receiver through the shared path
-    /// read. Frame-free reads keep their existing comparison route.
-    fn comparison_core_uses_path_read_v1(
-        core: &crate::mir::normal_callable_semantic_package::ExpressionCoreSourceLoanV1,
-    ) -> bool {
-        core.local_receiver_v1().is_some() && core.source().target().frame_free_read_law_v1().is_none()
-    }
-
     /// A `null` literal that a null comparison reads.
     pub(crate) fn is_compared_null_v1(&self, node: usize) -> bool {
         matches!(self.source.nodes()[node].source(), ExpressionNodeSourceV1::Literal(
@@ -277,155 +260,32 @@ impl CheckedExpressionEvaluationV1 {
                 .is_some_and(|operands| operands.contains(&node)))
     }
 
-    pub(super) fn is_checked_local_core_receiver_v1(&self, node: usize) -> bool {
+    pub(super) fn is_core_path_receiver_v1(&self, node: usize) -> bool {
+        let site = self.source.nodes()[node].site();
         self.cores.iter().any(|(&call, core)| {
             core.matches_plan(&self.source, call)
-                && Self::comparison_core_uses_path_read_v1(core)
-                && core.source().source().receiver_site() == self.source.nodes()[node].site()
+                && core.path_read_receiver_v1().is_some_and(|(source, _)| source.site() == site)
         })
     }
+
     pub(super) fn comparison_input_order_v1(
         &self,
         comparison: usize,
-        allow_dynamic_call: bool,
+        condition: bool,
     ) -> Option<Vec<usize>> {
+        use ComparisonExecutionKindV1 as Kind;
         let plan = self.comparison_plan_v1(comparison).ok()??;
-        let root = self.source.nodes().get(comparison)?;
-        let prefix = root.site().node().segments();
-        let computed_scalar = allow_dynamic_call
-            && matches!(plan.kind(), ComparisonExecutionKindV1::Scalar(_))
-            && self.cores.iter().any(|(&node, core)| {
-                self.source.nodes()[node]
-                    .site()
-                    .node()
-                    .segments()
-                    .starts_with(prefix)
-                    && core.matches_plan(&self.source, node)
-                    && core.scalar_read_result_class_v1().is_some()
-            });
-        let owns_comparison_input = matches!(plan.kind(), ComparisonExecutionKindV1::DynamicScalarEquality { .. }
-            | ComparisonExecutionKindV1::Null)
-            && plan.operands()?.iter().any(|node| self.owned_result_nodes().contains(node));
-        if !computed_scalar && !owns_comparison_input
-            && !matches!(plan.kind(), ComparisonExecutionKindV1::Text | ComparisonExecutionKindV1::KnownEquality { .. })
-            && !(allow_dynamic_call
-                && matches!(
-                    plan.kind(),
-                    ComparisonExecutionKindV1::Checked {
-                        integer_carrier_left: None
-                    }
-                ))
-        {
-            return None;
-        }
-        let order: Vec<_> = self
-            .order
-            .iter()
-            .copied()
-            .filter(|node| {
-                *node != comparison
-                    && self.source.nodes()[*node]
-                        .site()
-                        .node()
-                        .segments()
-                        .starts_with(prefix)
-                    && (!allow_dynamic_call
-                        || !self.transfers_node(*node)
-                        || self.is_checked_local_core_receiver_v1(*node))
-            })
-            .collect();
-        // Eager Core projection needs ordinary receiver values. Identity-owned
-        // receivers retain their existing field/operation writer and descent.
-        if computed_scalar
-            && order
-                .iter()
-                .filter_map(|node| self.cores.get(node))
-                // A Core call that borrows its receiver by the one
-                // shared path read never reads it as an ordinary receiver value.
-                .filter(|core| !Self::comparison_core_uses_path_read_v1(core))
-                .any(|core| {
-                    self.source
-                        .nodes()
-                        .iter()
-                        .position(|node| node.site() == core.source().source().receiver_site())
-                        .is_none_or(|receiver| {
-                            self.node_is_identity(receiver)
-                                || self.transfers_node(receiver)
-                                || !order.contains(&receiver)
-                        })
-                })
-        {
-            return None;
-        }
-        if allow_dynamic_call {
-            let dynamic_positions: Vec<_> = order
-                .iter()
-                .enumerate()
-                .filter_map(|(position, node)| {
-                    self.calls
-                        .iter()
-                        .any(|call| {
-                            call.site().site() == self.source.nodes()[*node].site()
-                                && call.dynamic_invocation_result_lifecycle_v1().is_some()
-                        })
-                        .then_some(position)
-                })
-                .collect();
-            if dynamic_positions.len() > 1
-                || dynamic_positions.first().is_some_and(|position| {
-                    order[*position + 1..].iter().any(|node| {
-                        !matches!(
-                            self.source.nodes()[*node].source(),
-                            ExpressionNodeSourceV1::Reference(_)
-                                | ExpressionNodeSourceV1::Literal(
-                                    super::super::ResolvedLiteralSourceV1::String(_)
-                                        | super::super::ResolvedLiteralSourceV1::Integer(_)
-                                        | super::super::ResolvedLiteralSourceV1::Bool(_)
-                                        | super::super::ResolvedLiteralSourceV1::Null
-                                )
-                        )
-                    })
-                })
-            {
-                return None;
-            }
-        }
-        for &node in &order {
-            let original = &self.source.nodes()[node];
-            // Its Core call reads it by the shared path read (see above).
-            if self.is_checked_local_core_receiver_v1(node) {
-                continue;
-            }
-            if self.transfers_node(node)
-                || self.node_is_identity(node)
-                || !matches!(original.children(), crate::mir::resolved_value_profile::expression_children::ExpressionChildrenV1::Known(children)
-                    if children.iter().all(|child| child.reach == crate::mir::resolved_value_profile::expression_children::ExpressionChildReachV1::Always))
-            {
-                return None;
-            }
-            match original.source() {
-                ExpressionNodeSourceV1::Reference(_) | ExpressionNodeSourceV1::Literal(
-                    super::super::ResolvedLiteralSourceV1::Integer(_) | super::super::ResolvedLiteralSourceV1::String(_)
-                        | super::super::ResolvedLiteralSourceV1::Bool(_) | super::super::ResolvedLiteralSourceV1::Null) => {},
-                ExpressionNodeSourceV1::MethodCall
-                    if self.cores.get(&node).is_some_and(|core| core.matches_plan(&self.source, node))
-                        || allow_dynamic_call && self.calls.iter().any(|call|
-                            call.site().site() == self.source.nodes()[node].site()
-                                && call.dynamic_invocation_result_lifecycle_v1().is_some()) => {},
-                ExpressionNodeSourceV1::Binary(binary) if binary.operator() == crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Add
-                    && (self.class(node) == Some(ExpressionLeafClassV1::Value(
-                        crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64))
-                        || allow_dynamic_call && self.operations().iter().any(|loan| {
-                            loan.node() == node
-                                && Rc::ptr_eq(loan.source(), self.source())
-                                && matches!(loan.normal_result_v1(), Some(
-                                    crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::OwnedStringValue
-                                        | crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier))
-                        })) => {},
-                _ => return None,
-            }
-        }
-        (!order.is_empty()).then_some(order)
+        let order = self.eager_subtree_order_v1(comparison, false)?;
+        let needs_scoped_inputs = match plan.kind() {
+            Kind::Text | Kind::KnownEquality { .. } => true,
+            Kind::Checked { .. } => condition,
+            Kind::Scalar(_) => condition && order.iter().filter_map(|node| self.cores.get(node))
+                .any(|core| core.scalar_read_result_class_v1().is_some()),
+            Kind::DynamicScalarEquality { .. } | Kind::Null =>
+                plan.operands()?.iter().any(|node| self.owned_result_nodes().contains(node)),
+            _ => false,
+        };
+        (needs_scoped_inputs && !order.is_empty()).then_some(order)
     }
 }
 

@@ -377,16 +377,9 @@ pub(super) fn qualify_expression_operations_v1(
         {
             let needs_divisor = ExpressionScalarOperationLoanV1::original_integer_operator_law_v1(binary.operator())
                 .is_some_and(|(_, needs_divisor)| needs_divisor);
-            if !coverage.covers_scalar_arithmetic_v1(
-                classes.first() == Some(&Leaf::Value(Class::I64)),
-                classes[index] == Leaf::Value(Class::I64),
-            ) || [binary.lhs(), binary.rhs()].iter().any(|site| {
-                source
-                    .nodes()
-                    .iter()
-                    .position(|node| node.site() == *site)
-                    .is_none_or(|index| classes[index] != Leaf::Value(Class::I64))
-            }) {
+            if classes[index] != Leaf::Value(Class::I64)
+                || classes[left] != Leaf::Value(Class::I64)
+                || classes[right] != Leaf::Value(Class::I64) {
                 return None;
             }
             let divisor_read = source

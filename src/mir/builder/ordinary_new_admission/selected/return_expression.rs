@@ -103,7 +103,7 @@ pub(in crate::mir::builder) fn emit(
             &mut |builder, state, call, acquired, values, bindings| {
                 terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                     builder, state, ledger, &source, call, acquired, values, bindings,
-                    consume_receiver, static_source, &[], None,
+                    consume_receiver, static_source, &[], None, None,
                 )
             },
         )?
