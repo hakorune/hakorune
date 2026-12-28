@@ -18,6 +18,7 @@ pub(crate) enum LiveHomeV1 {
     /// A new-derived Home retains its original acquisition after transfer.
     Moved { origin: BindingRefV1, binding: BindingRefV1 },
     Text(TextResidenceAcquisitionV1),
+    TextBranch(Rc<BranchNormalTextSourceV1>),
     DynamicRebind(Rc<CheckedBindingRebindFrameV1>),
     DynamicBranch(Rc<BranchNormalDynamicSourceV1>),
     DynamicLoopAfter {
@@ -34,6 +35,8 @@ impl std::fmt::Debug for LiveHomeV1 {
             Self::Moved { origin, binding } => f.debug_struct("Moved")
                 .field("origin", origin).field("binding", binding).finish(),
             Self::Text(source) => f.debug_tuple("Text").field(source).finish(),
+            Self::TextBranch(source) => f.debug_struct("TextBranch")
+                .field("binding", &source.binding()).field("statement", source.site()).finish(),
             // These proofs retain the source flow and evaluation graph. The
             // binding and statement are enough to locate either live Home.
             Self::DynamicRebind(frame) => f.debug_struct("DynamicRebind")
@@ -52,6 +55,7 @@ impl LiveHomeV1 {
             Self::Stable(binding) | Self::Acquired { binding, .. } => *binding,
             Self::Moved { binding, .. } | Self::DynamicLoopAfter { binding, .. } => *binding,
             Self::Text(source) => source.binding(),
+            Self::TextBranch(source) => source.binding(),
             Self::DynamicRebind(frame) => frame.target(),
             Self::DynamicBranch(source) => source.binding(),
         }
@@ -69,7 +73,7 @@ impl LiveHomeV1 {
         match self {
             Self::Stable(binding) | Self::Acquired { binding, .. } => Some(*binding),
             Self::Moved { origin, .. } => Some(*origin),
-            Self::Text(_) | Self::DynamicRebind(_) | Self::DynamicBranch(_) | Self::DynamicLoopAfter { .. } => None,
+            Self::Text(_) | Self::TextBranch(_) | Self::DynamicRebind(_) | Self::DynamicBranch(_) | Self::DynamicLoopAfter { .. } => None,
         }
     }
     pub(crate) fn is_stable_binding(&self, binding: BindingRefV1) -> bool {
@@ -83,6 +87,7 @@ impl PartialEq for LiveHomeV1 {
             (Self::Acquired { binding: a, site: x }, Self::Acquired { binding: b, site: y }) => a == b && x == y,
             (Self::Moved { origin: a, binding: x }, Self::Moved { origin: b, binding: y }) => a == b && x == y,
             (Self::Text(a), Self::Text(b)) => a.same_source(b),
+            (Self::TextBranch(a), Self::TextBranch(b)) => a == b,
             (Self::DynamicRebind(a), Self::DynamicRebind(b)) => Rc::ptr_eq(a, b),
             (Self::DynamicBranch(a), Self::DynamicBranch(b)) => Rc::ptr_eq(a, b),
             (Self::DynamicLoopAfter { product: a, binding: x },
@@ -276,7 +281,8 @@ impl PrefixLocalFlow<'_> {
             }
             StoredLocal::LexicalDynamic(SourceLoopDynamicProducerV1::BindingRebind(frame))
                 if frame.is_replaceable_dynamic_home_v1(binding, homes)
-                    && !homes.text_ends_v1().iter().any(|end| end.older.contains(&LiveHomeV1::DynamicRebind(Rc::clone(frame)))) =>
+                    && !homes.iter().skip_while(|home| **home != LiveHomeV1::DynamicRebind(Rc::clone(frame)))
+                        .any(|home| matches!(home, LiveHomeV1::TextBranch(_))) =>
             {
                 Some(BindingRebindDestinationV1::DynamicReplacement(Rc::clone(frame)))
             }

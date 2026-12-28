@@ -102,7 +102,7 @@ impl PrefixLocalFlow<'_> {
         let origin = match home {
             LiveHomeV1::Stable(binding) => *binding,
             LiveHomeV1::Moved { origin, .. } => *origin,
-            LiveHomeV1::Text(_) | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
+            LiveHomeV1::Text(_) | LiveHomeV1::TextBranch(_) | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
             | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::Acquired { .. } => return false,
         };
         homes.move_at(index, LiveHomeV1::Moved { origin, binding: to });

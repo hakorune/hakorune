@@ -274,17 +274,12 @@ impl PrefixLocalFlow<'_> {
                 });
             }
         }
+        if let Some(StoredLocal::TextBranch { source }) = self.locals.get(&binding) {
+            return self.current_branch_text_producer_v1(source, binding, value, flow, homes)
+                .map(|producer| LoopTextReadV1 { read: site.clone(), value, producer });
+        }
         if homes.iter().any(|home| home.binding() == binding) {
             return None;
-        }
-        if let Some(StoredLocal::TextBranch { source }) = self.locals.get(&binding) {
-            if source.matches_source(flow, binding, value) {
-                return Some(LoopTextReadV1 {
-                    read: site.clone(),
-                    value,
-                    producer: SourceLoopTextProducerV1::BranchNormal(Rc::clone(source)),
-                });
-            }
         }
         if self.source_loop.is_none() {
             return self.loop_after_terminal_return_text_reference_v1(site, binding, value, flow, homes);
@@ -409,17 +404,32 @@ impl PrefixLocalFlow<'_> {
                     self.source_loop_after_text_for_value_v1(binding, value, flow, product)?;
                 Some((origin, producer))
             }
-            StoredLocal::TextBranch { source }
-                if !homes.iter().any(|home| home.binding() == binding)
-                    && source.matches_source(flow, binding, value) =>
-            {
-                Some((
-                    value,
-                    SourceLoopTextProducerV1::BranchNormal(Rc::clone(source)),
-                ))
-            }
+            StoredLocal::TextBranch { source } =>
+                self.current_branch_text_producer_v1(source, binding, value, flow, homes)
+                    .map(|producer| (value, producer)),
             _ => None,
         }
+    }
+
+    fn current_branch_text_producer_v1(
+        &self,
+        source: &Rc<BranchNormalTextSourceV1>,
+        binding: BindingRefV1,
+        value: SourceValueRefV1,
+        flow: &Arc<VerifiedSourceValueFlowV1>,
+        homes: &[LiveHomeV1],
+    ) -> Option<SourceLoopTextProducerV1> {
+        let mut current = homes.iter().filter(|home| home.binding() == binding);
+        let matches = match (self.loop_owns_text_join_v1(source.site()), current.next(), current.next()) {
+            (true, None, None) => true,
+            (false, Some(LiveHomeV1::TextBranch(actual)), None) => actual == source,
+            (false, None, None) => source.incoming().iter().all(|(_, _, producer)| {
+                matches!(producer, SourceLoopTextProducerV1::Static { .. })
+            }),
+            _ => false,
+        };
+        (matches && source.matches_source(flow, binding, value))
+            .then(|| SourceLoopTextProducerV1::BranchNormal(Rc::clone(source)))
     }
 
     fn source_loop_after_text_for_value_v1(

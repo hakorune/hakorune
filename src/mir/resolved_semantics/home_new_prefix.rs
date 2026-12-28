@@ -286,7 +286,7 @@ pub(crate) use local_flow::source_loop::{
     SourceLoopTextProducerV1, SourceLoopValueProducerV1, TextBranchJoinFailureV1,
 };
 pub(crate) use local_flow::{
-    BranchTextEndV1, BranchTextEndsV1, HomesV1, BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, FieldAliasPathV1,
+    HomesV1, BranchNormalScalarSourceV1, CurrentScalarProducerV1, CurrentScalarReadV1, FieldAliasPathV1,
     FieldAliasRootSourceV1,
     LiveHomeV1, LexicalBodyEndV1, LexicalBodyEndsV1, LoopHeaderValueBasisV1, LoopI64PreStateRequestV1, LoopTextReadV1, SourceScalarKind,
     NonNullScalarOperandV1, NullComparisonEvidenceV1,
@@ -482,7 +482,6 @@ pub(crate) fn scan_new_home_flow<E>(
                 .map(|site| (site.clone(), Err(HomePrefixUnavailableV1::SourceMismatch)))
                 .collect(),
             RootHomeFlow {
-                branch_text_ends: Default::default(),
                 lexical_ends: Default::default(),
                 named_arrays: Vec::new(),
                 exits: exit_sites
@@ -611,7 +610,6 @@ pub(crate) fn scan_new_home_flow<E>(
         if let Some(issue) = &unavailable {
             return Err(issue.clone());
         }
-        locals.record_branch_text_ends_v1(body.site().root(), &homes);
         Ok(RootHomeExitV1::implicit_from_live_v1(
             body.site().clone(),
             end,
@@ -653,7 +651,6 @@ pub(crate) fn scan_new_home_flow<E>(
     Ok((
         results,
         RootHomeFlow {
-            branch_text_ends: locals.branch_text_ends_v1(),
             lexical_ends: locals.lexical_ends(),
             named_arrays: locals.named_array_observations(),
             exits: exit_homes

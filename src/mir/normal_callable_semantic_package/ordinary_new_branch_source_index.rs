@@ -82,8 +82,8 @@ impl FunctionSourceInventory {
             .completion_for_owner(owner)
             .and_then(|row| row.cleanup().root_flow())
         {
-            for end in flow.branch_text_ends_v1() {
-                index.retain_text_branch(&end.source, owner);
+            for source in flow.retained_text_joins_v1() {
+                index.retain_text_branch(source, owner);
             }
             for source in flow.scalar_operations() {
                 index.retain_scalar(source, owner, true);

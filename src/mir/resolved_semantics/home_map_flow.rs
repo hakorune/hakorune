@@ -120,7 +120,6 @@ impl From<SourceStmtSiteV1> for RootHomeExitKeyV1 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RootHomeFlow {
-    pub(super) branch_text_ends: super::BranchTextEndsV1,
     pub(super) lexical_ends: super::LexicalBodyEndsV1,
     pub(super) named_arrays: Vec<super::NamedArrayHomeObservationV1>,
     /// One site-bound obligation per verified explicit exit. A completion
@@ -140,10 +139,7 @@ impl RootHomeFlow {
         &self, site: &SourceStmtSiteV1,
     ) -> Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>> {
         let mut sources = Vec::new();
-        let homes = self.exits.values().filter_map(|row| row.as_ref().ok()).flat_map(|row| row.homes())
-            .chain(self.lexical_ends.values().filter_map(|row| row.as_ref().ok()).flat_map(|row| row.homes()))
-            .chain(self.expression_plans.iter().filter_map(|plan| plan.evaluation()).flat_map(|row| row.prior_homes()));
-        for home in homes {
+        for home in self.retained_homes_v1() {
             if let LiveHomeV1::DynamicBranch(source) = home {
                 if source.site() == site && !sources.iter().any(|old| std::rc::Rc::ptr_eq(old, source)) {
                     sources.push(std::rc::Rc::clone(source));
@@ -151,6 +147,18 @@ impl RootHomeFlow {
             }
         }
         sources
+    }
+    fn retained_homes_v1(&self) -> impl Iterator<Item = &LiveHomeV1> {
+        self.exits.values().filter_map(|row| row.as_ref().ok()).flat_map(|row| row.homes())
+            .chain(self.lexical_ends.values().filter_map(|row| row.as_ref().ok()).flat_map(|row| row.homes()))
+            .chain(self.expression_plans.iter().filter_map(|plan| plan.evaluation()).flat_map(|row| row.prior_homes()))
+    }
+
+    pub(crate) fn retained_text_joins_v1(&self) -> impl Iterator<Item = &std::rc::Rc<super::BranchNormalTextSourceV1>> {
+        self.retained_homes_v1().filter_map(|home| match home {
+            LiveHomeV1::TextBranch(source) => Some(source),
+            _ => None,
+        })
     }
     pub(crate) fn named_arrays(&self) -> &[super::NamedArrayHomeObservationV1] {
         &self.named_arrays

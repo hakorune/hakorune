@@ -302,6 +302,91 @@ fn root_ordered_paths_reject_joint_record_and_mir_fault_omission() {
     .contains("ordered-path/operation"));
 
     reject_mutated_child_call_cleanup();
+    reject_mutated_branch_text_cleanup();
+}
+
+fn reject_mutated_branch_text_cleanup() {
+    use crate::mir::instruction::StringInvokeOperation;
+    use crate::mir::{MirCompiler, NormalCompileRequestV1, NormalPublishedCompileOutcome};
+
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
+        r#"box P { x: i64 birth(v: i64) { me.x = v } }
+           static box Main { main() { local older = new P(3)
+               local s = "a"
+               local t = "d"
+               if 1 == 1 { s = "b" + "c" }
+               if 1 == 1 { t = "e" + "f" }
+               local newer = new P(4)
+               print(s)
+               print(t)
+               return 0
+           } }"#,
+        Default::default(),
+    );
+    let outcome = MirCompiler::with_options(false).compile_normal_with_published(
+        NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
+        |view, verified| {
+            verified.as_ref().map_err(|errors| format!("{errors:?}"))?;
+            let main = view.module().get_function("main").unwrap();
+            let (fault, first, frame, text, next) = main.blocks.values().find_map(|block| {
+                let MirInstruction::Invoke {
+                    operation: InvokeOperation::NewBox { .. }, fault_landing, fault_frame, ..
+                } = block.terminator.as_ref()? else { return None };
+                let first = ordered_paths::skip_until(main, *fault_landing, None).expect("New Fault landing");
+                match main.blocks[&first].terminator.as_ref()? {
+                    MirInstruction::Invoke {
+                        operation: text @ InvokeOperation::String(StringInvokeOperation::EndIfOwned { .. }),
+                        normal_landing, ..
+                    } => Some((*fault_landing, first, *fault_frame, text.clone(), *normal_landing)),
+                    _ => None,
+                }
+            }).expect("Box acquisition Fault closes the branch text first");
+            let second = ordered_paths::skip_until(main, next, None)?;
+            let Some(MirInstruction::Invoke {
+                operation: other @ InvokeOperation::String(StringInvokeOperation::EndIfOwned { .. }),
+                normal_landing: next_home, ..
+            }) = &main.blocks[&second].terminator else { panic!("second branch text End") };
+            assert_ne!(&text, other);
+            let home_block = ordered_paths::skip_until(main, *next_home, None)?;
+            let Some(MirInstruction::Invoke { operation: home @ InvokeOperation::HomeRelease { .. }, .. }) =
+                &main.blocks[&home_block].terminator else { panic!("older Box End") };
+            let expected = [text.clone().into(), other.clone().into(), home.clone().into()];
+            let check_path = |function: &MirFunction| ordered_paths::pending_operations(
+                function, fault, &expected, Some(frame), &Default::default(),
+            );
+            check_path(main)?;
+            let retained = view.retained_root_source().expect("original allocation");
+            retained.visit_finished_text_carriers_v2(view.module(), |_, _| Ok(()))?;
+            for mutation in ["omit", "swap", "wrong branch", "record only"] {
+                let mut changed = view.module().clone();
+                let function = changed.functions.get_mut("main").unwrap();
+                let replace = |function: &mut MirFunction, block, replacement: &InvokeOperation| {
+                    let Some(MirInstruction::Invoke { operation, .. }) =
+                        &mut function.blocks.get_mut(&block).unwrap().terminator else { unreachable!() };
+                    *operation = replacement.clone();
+                };
+                match mutation {
+                    "omit" => function.blocks.get_mut(&first).unwrap().set_terminator(
+                        MirInstruction::Jump { target: next, edge_args: None },
+                    ),
+                    "swap" => {
+                        replace(function, first, home);
+                        replace(function, home_block, &text);
+                    }
+                    "wrong branch" => replace(function, first, other),
+                    "record only" => { function.blocks.remove(&first).unwrap(); }
+                    _ => unreachable!(),
+                }
+                let path_issue = check_path(function).expect_err(mutation);
+                let handoff_issue = retained.visit_finished_text_carriers_v2(&changed, |_, _| Ok(()))
+                    .expect_err(mutation);
+                assert!(path_issue.contains("ordered-path/"), "{mutation}: {path_issue}");
+                assert!(handoff_issue.contains("freeze:contract"), "{mutation}: {handoff_issue}");
+            }
+            Ok(())
+        },
+    ).expect("checked lexical branch text");
+    assert!(matches!(outcome, NormalPublishedCompileOutcome::Consumed(())));
 }
 
 fn reject_mutated_child_call_cleanup() {

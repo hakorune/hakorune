@@ -609,6 +609,32 @@ impl FinalizedRootSourceHandoffV1 {
                 if let Some(rows) = self.ledger.lexical_cleanup.borrow().get(&owner) {
                     for row in rows { originals.extend_from_slice(&row.bindings); }
                 }
+                let _source_scope = self.ledger.branch_source_scope_v1(owner);
+                let rows = self.ledger.local_commits.borrow();
+                for (site, row) in rows.iter().filter(|(_, row)| row.owner() == owner) {
+                    use super::root_cleanup_graph::ordered_paths::{is_recorded_text_end_v1, lend_recorded_text_ends_v1};
+                    match row {
+                        LocalCommitV1::OwnedArray(array) if array.emitted_bindings().iter().any(is_recorded_text_end_v1) => {
+                            let checked = self.ledger.validate_owned_array_construction(site, function, Some(projection))?;
+                            lend_recorded_text_ends_v1(projection, array.emitted_bindings(), &checked, &mut originals)?;
+                            continue;
+                        }
+                        LocalCommitV1::Map(map) if map.emitted_bindings().iter().any(is_recorded_text_end_v1) => {
+                            self.ledger.lend_map_fault_ends_v1(site, map, function, projection, &mut originals)?;
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    let Some(NewEmissionProgress::Emitted {
+                        result, arguments, argument_cleanup: Some(cleanup), bindings, ..
+                    }) = row.new_emission() else { continue };
+                    if !bindings.iter().any(is_recorded_text_end_v1) { continue; }
+                    let covered = cleanup.validate_v1(
+                        context, site, *result, arguments, function, Some(projection),
+                    )?;
+                    lend_recorded_text_ends_v1(projection, bindings, &covered, &mut originals)?;
+                }
+                drop(rows);
                 let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
                 let mut slots = BTreeMap::new();
                 for proof in proofs {

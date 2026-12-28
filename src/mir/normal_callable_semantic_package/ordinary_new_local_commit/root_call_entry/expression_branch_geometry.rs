@@ -221,7 +221,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if *loop_body != loop_reads.is_some() {
             return Err(refuse());
         }
-        let mut unwind = self.branch_acquisition_unwind_v1(prior)?;
+        let mut unwind = self.prior_home_unwind_for(prior)?;
         if let Some((product, reads)) = loop_reads {
             unwind = self.project_loop_carrier_unwind_v2(
                 prior, product, product.branch_acquisition_fault_producers_v2(source, arm)?,

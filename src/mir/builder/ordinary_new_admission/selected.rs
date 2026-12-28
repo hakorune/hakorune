@@ -208,9 +208,9 @@ pub(in crate::mir::builder) fn emit(
     }
     arguments::finish_new_arguments_v1(builder, ledger, &site, result, frame, &arguments, inherited, &mut bindings)?;
     let continuation = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
-    let cleanup = if !inherited.is_empty() || arguments.iter().any(|argument| argument.expression_v1().is_some()) {
-        Some(crate::mir::normal_callable_semantic_package::NewArgumentCleanupV1::new(allocation_binding, birth_binding, continuation, inherited.into()))
-    } else { None };
+    let cleanup = Some(crate::mir::normal_callable_semantic_package::NewArgumentCleanupV1::new(
+        allocation_binding, birth_binding, continuation, inherited.into(),
+    ));
     for argument in &arguments {
         if let Some(expression) = argument.expression_v1() {
             for binding in expression.bindings() {

@@ -170,7 +170,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                 walk.no_displaced_homes.push(row);
             }
             locals.observe_comparison_prefix_homes(statement.site(), homes);
-            locals.observe_branch_text_ends_v1(statement.site(), homes);
         }
         locals.invalidate_dynamic_field_sources(&statement);
         local_call_flow::stage_statement_actuals(

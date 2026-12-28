@@ -9,7 +9,7 @@ use std::ops::Deref;
 /// The mutators are visible to the `local_flow` files only; observers go through
 /// the `PrefixLocalFlow` operations below.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) struct HomesV1(Vec<LiveHomeV1>, Vec<BranchTextEndV1>);
+pub(crate) struct HomesV1(Vec<LiveHomeV1>);
 
 impl Deref for HomesV1 {
     type Target = [LiveHomeV1];
@@ -20,7 +20,7 @@ impl Deref for HomesV1 {
 
 impl HomesV1 {
     pub(crate) fn entry(homes: Vec<LiveHomeV1>) -> Self {
-        Self(homes, Vec::new())
+        Self(homes)
     }
     /// One Call-entry transfer law. Canonical source facts identify each
     /// original Home; no consumer subtracts a different responsibility set.
@@ -42,7 +42,7 @@ impl HomesV1 {
 
     /// A path-local copy of the current list; later changes stay on the copy until `commit`.
     pub(crate) fn snapshot(homes: &[LiveHomeV1]) -> Self {
-        Self(homes.to_vec(), Vec::new())
+        Self(homes.to_vec())
     }
     /// S3b-R3a: the list a Fault edge closes, newest acquisition first.
     pub(crate) fn fault_order(&self) -> Box<[LiveHomeV1]> {
@@ -52,41 +52,6 @@ impl HomesV1 {
     pub(crate) fn normal_order_after(&self, moved: &[BindingRefV1]) -> Box<[LiveHomeV1]> {
         self.0.iter().rev().filter(|home| !moved.contains(&home.binding())).cloned().collect()
     }
-    pub(crate) fn text_ends_v1(&self) -> Vec<BranchTextEndV1> {
-        self.1.iter().map(|end| BranchTextEndV1 {
-            source: end.source.clone(),
-            older: end.older.iter().filter(|home| self.0.contains(home)).cloned().collect(),
-        }).collect()
-    }
-
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn join_text_v1(
-        then: &Self, otherwise: &Self, sources: &[std::rc::Rc<BranchNormalTextSourceV1>],
-    ) -> Option<Self> {
-        let (then_homes, mut ends) = then.project_text_arm_v1(sources, 0)?;
-        let (else_homes, other) = otherwise.project_text_arm_v1(sources, 1)?;
-        if then_homes != else_homes { return None; }
-        // Every arm orders the carriers it can actually own. A Static input
-        // contributes no acquisition; add that absent row at the other arm's
-        // proved position while preserving the order of both subsequences.
-        let mut cursor = 0;
-        for end in other {
-            if let Some(position) = ends.iter().position(|row| row.source.binding() == end.source.binding()) {
-                if position < cursor || ends[position] != end { return None; }
-                cursor = position + 1;
-            } else {
-                while cursor < ends.len() && ends[cursor].older.len() < end.older.len() {
-                    cursor += 1;
-                }
-                ends.insert(cursor, end);
-                cursor += 1;
-            }
-        }
-        if !ends.windows(2).all(|pair| pair[0].older.len() <= pair[1].older.len()) {
-            return None;
-        }
-        Some(Self(then_homes, ends))
-    }
-
     /// Replay the selected lexical carrier write in the original acquisition slot.
     pub(crate) fn commit_dynamic_rebind_v1(
         &mut self,
@@ -116,27 +81,49 @@ impl HomesV1 {
         text: &[std::rc::Rc<BranchNormalTextSourceV1>],
         dynamic: &[std::rc::Rc<BranchNormalDynamicSourceV1>],
     ) -> Option<Self> {
-        if dynamic.is_empty() {
-            return Self::join_text_v1(then, otherwise, text);
-        }
-        let mut then = then.project_dynamic_arm_v1(dynamic, 0)?;
-        let mut otherwise = otherwise.project_dynamic_arm_v1(dynamic, 1)?;
-        let conditional = |home: &LiveHomeV1| matches!(home, LiveHomeV1::DynamicBranch(source)
-            if dynamic.iter().any(|expected| std::rc::Rc::ptr_eq(expected, source)));
-        let (mut left, mut right) = (then.0.iter().peekable(), otherwise.0.iter().peekable());
+        let project = |homes: &Self, arm| {
+            let mut projected = homes.project_dynamic_arm_v1(dynamic, arm)?;
+            for source in text {
+                let (_, _, input) = source.incoming().get(arm)?;
+                let mut positions = homes.iter().enumerate()
+                    .filter(|(_, home)| home.binding() == source.binding());
+                let existing = positions.next();
+                if positions.next().is_some() {
+                    return None;
+                }
+                match (input, existing) {
+                    (SourceLoopTextProducerV1::Static { .. }, None) => {}
+                    (SourceLoopTextProducerV1::Residence(expected), Some((index, LiveHomeV1::Text(actual))))
+                        if expected == actual => projected.move_at(index, LiveHomeV1::TextBranch(source.clone())),
+                    (SourceLoopTextProducerV1::BranchNormal(expected), Some((index, LiveHomeV1::TextBranch(actual))))
+                        if expected == actual => projected.move_at(index, LiveHomeV1::TextBranch(source.clone())),
+                    _ => return None,
+                }
+            }
+            Some(projected)
+        };
+        let then = project(then, 0)?;
+        let otherwise = project(otherwise, 1)?;
+        let conditional = |home: &LiveHomeV1| match home {
+            LiveHomeV1::DynamicBranch(source) => dynamic.iter().any(|row| std::rc::Rc::ptr_eq(row, source)),
+            LiveHomeV1::TextBranch(source) => text.contains(source),
+            _ => false,
+        };
+        let (mut left, mut right) = (then.iter().peekable(), otherwise.iter().peekable());
         let mut combined = Vec::new();
+        // Shared rows must match in order. At a common boundary, retain the
+        // established arm precedence for conditionally present obligations.
         while left.peek().is_some() || right.peek().is_some() {
             let home = match (left.peek().copied(), right.peek().copied()) {
                 (Some(a), Some(b)) if a == b => { right.next(); left.next() }
-                (Some(a), _) if conditional(a) && !otherwise.0.contains(a) => left.next(),
-                (_, Some(b)) if conditional(b) && !then.0.contains(b) => right.next(),
+                (Some(a @ LiveHomeV1::DynamicBranch(_)), _) if conditional(a) && !otherwise.contains(a) => left.next(),
+                (_, Some(b)) if conditional(b) && !then.contains(b) => right.next(),
+                (Some(a), _) if conditional(a) && !otherwise.contains(a) => left.next(),
                 _ => return None,
             }?;
             combined.push(home.clone());
         }
-        then.0 = combined.clone();
-        otherwise.0 = combined;
-        Self::join_text_v1(&then, &otherwise, text)
+        Some(Self(combined))
     }
 
     fn project_dynamic_arm_v1(
@@ -168,51 +155,6 @@ impl HomesV1 {
         Some(homes)
     }
 
-    fn project_text_arm_v1(
-        &self, sources: &[std::rc::Rc<BranchNormalTextSourceV1>], arm: usize,
-    ) -> Option<(Vec<LiveHomeV1>, Vec<BranchTextEndV1>)> {
-        let mut transferred_homes = BTreeMap::new();
-        let mut transferred_carriers = BTreeMap::new();
-        for source in sources {
-            let (_, _, producer) = source.incoming().get(arm)?;
-            let binding = source.binding();
-            let mut ordinary = self.0.iter().enumerate().filter(|(_, home)| home.binding() == binding);
-            let conditional = self.1.iter().find(|row| row.source.binding() == binding);
-            match producer {
-                SourceLoopTextProducerV1::Residence(acquisition) => {
-                    let (index, LiveHomeV1::Text(home)) = ordinary.next()? else { return None; };
-                    if home != acquisition || ordinary.next().is_some() || conditional.is_some() {
-                        return None;
-                    }
-                    transferred_homes.insert(index, source.clone());
-                }
-                SourceLoopTextProducerV1::BranchNormal(original) => {
-                    if ordinary.next().is_some()
-                        || conditional.is_none_or(|row| row.source != *original) { return None; }
-                    transferred_carriers.insert(binding, source.clone());
-                }
-                SourceLoopTextProducerV1::Static { .. } => {
-                    if ordinary.next().is_some() || conditional.is_some() { return None; }
-                }
-                _ => return None,
-            }
-        }
-        let kept = |(index, _): &(usize, &LiveHomeV1)| !transferred_homes.contains_key(index);
-        let mut ordered: Vec<_> = self.text_ends_v1().into_iter().map(|mut end| {
-            if let Some(source) = transferred_carriers.get(&end.source.binding()) {
-                end.source = source.clone();
-            }
-            (end.older.len(), false, end.source)
-        }).collect();
-        ordered.extend(transferred_homes.iter().map(|(index, source)| (*index, true, source.clone())));
-        ordered.sort_by_key(|(position, ordinary, _)| (*position, *ordinary));
-        let ends = ordered.into_iter().map(|(position, _, source)| BranchTextEndV1 {
-            source,
-            older: self.0.iter().take(position).enumerate().filter(&kept).map(|(_, home)| home.clone()).collect(),
-        }).collect();
-        Some((self.0.iter().enumerate().filter(kept).map(|(_, home)| home.clone()).collect(), ends))
-    }
-
     pub(crate) fn into_boxed_slice(self) -> Box<[LiveHomeV1]> {
         self.0.into_boxed_slice()
     }
@@ -232,11 +174,9 @@ impl HomesV1 {
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn release(&mut self, binding: BindingRefV1) {
         self.0.retain(|home| home.binding() != binding);
-        self.1.retain(|end| end.source.binding() != binding);
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn release_all(&mut self, bindings: &[BindingRefV1]) {
         self.0.retain(|home| !bindings.contains(&home.binding()));
-        self.1.retain(|end| !bindings.contains(&end.source.binding()));
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn replace_known_v2(
         &mut self, previous: &LiveHomeV1, replacement: LiveHomeV1,
@@ -250,21 +190,8 @@ impl HomesV1 {
         self.0.remove(index);
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix::local_flow) fn move_at(&mut self, index: usize, moved: LiveHomeV1) {
-        let original = std::mem::replace(&mut self.0[index], moved);
-        for end in &mut self.1 {
-            if let Some(older) = end.older.iter_mut().find(|home| **home == original) {
-                *older = self.0[index].clone();
-            }
-        }
+        self.0[index] = moved;
     }
-}
-
-/// A conditionally owned source carrier with the acquisition order proved at
-/// its join. It has no Home; only still-live older Homes affect its End.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct BranchTextEndV1 {
-    pub(crate) source: std::rc::Rc<BranchNormalTextSourceV1>,
-    pub(crate) older: Box<[LiveHomeV1]>,
 }
 
 impl<'source> PrefixLocalFlow<'source> {
