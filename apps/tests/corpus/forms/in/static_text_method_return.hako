@@ -1,0 +1,13 @@
+static box Main {
+  main(args) {
+    local out = Values.make("abc")
+    print(out)
+    return 0
+  }
+}
+
+static box Values {
+  make(text) {
+    return text.substring(0, 1)
+  }
+}

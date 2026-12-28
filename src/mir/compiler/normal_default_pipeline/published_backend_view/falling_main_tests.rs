@@ -5,11 +5,13 @@ use super::{CompiledEntryRootResultV1, PublishedMirBackendView};
 use crate::mir::instruction::{CountedBoxInvokeOperation, InvokeOperation};
 use crate::mir::{MirCompiler, MirInstruction, MirModule, ValueId};
 
-const BODIES: [&str; 6] = [
+const BODIES: [&str; 7] = [
     "",
     "local a = 1",
     "print(\"x\")",
     "local a = [10, 20]",
+    // A typed Local writes its number beside a counted Home and owns nothing.
+    "local a = [7] local k: i64 = 5 print(k)",
     "local a = [1] local b = [2]",
     "local p = new P(1)",
 ];
