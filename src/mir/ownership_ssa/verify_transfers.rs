@@ -194,7 +194,9 @@ pub(super) fn process_terminator(
             | InvokeOperation::ObjectEndIfOwned { .. }
             | InvokeOperation::ReclaimUnpublished { .. }
             | InvokeOperation::FieldGet { .. }
-            | InvokeOperation::OwnedObjectFieldRelease { .. } => true,
+            | InvokeOperation::OwnedObjectFieldRelease { .. }
+            | InvokeOperation::OwnedFieldResidenceRelease { .. } => true,
+            InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::FieldMaterialize { .. }) => true,
             InvokeOperation::Call { call, .. } => {
                 if let Some((arity, takes)) = abi.call_takes(&call.callee) {
                     call.args.len() == arity as usize

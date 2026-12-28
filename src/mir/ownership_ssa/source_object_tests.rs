@@ -228,6 +228,13 @@ fn raw_child_view_requires_public_nonnullable_field_and_closed_live_interval() {
     });
     let abi = OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), vec![], FunctionResultOwnershipV1::None)
         .with_source_aliases([(value(11), value(10))].into_iter().collect());
+    // The End of a Pair ends its child field first.
+    original.add_block(BasicBlock::new(bb(12)));
+    let home_end = original.get_block_mut(bb(3)).unwrap().terminator.clone().unwrap();
+    original.get_block_mut(bb(12)).unwrap().set_terminator(home_end);
+    invoke(&mut original, 3, crate::mir::instruction::InvokeOperation::OwnedObjectFieldRelease {
+        field: child_field, base: value(11), child,
+    }, 12, 12);
     assert!(matches!(verify_ownership_ssa_v1(&original, &abi), Err(OwnershipSsaErrorV1::InvalidObjectLifecycle { .. })),
         "an absent module cannot grant a child type");
     let valid = module("Leaf", false, "i64");
@@ -459,4 +466,136 @@ fn ordinary_take_moves_at_the_call_and_refuses_shifted_or_doubled_shares() {
         take: Some(FinalTakeSupplyV1 { call_takes: Default::default(), frame: Some(frame) }), exits: Ok(()) })].into_iter().collect();
     assert_eq!(crate::mir::verification::proven_object_exit_violations(&module, &rows, true), Ok(()),
         "an owned parameter is no NewBox Home: unconfirmed, not a proven violation");
+}
+
+/// Hand MIR for one Home of `P` whose owned fields are `fields`: the operations
+/// run in order from block 3, each continuing on both outcomes.
+fn teardown_module(fields: &[(&str, &str)]) -> crate::mir::MirModule {
+    use crate::mir::function::{CanonicalObjectDefinitionV1, ObjectDestructionDispositionV1, UserBoxFieldDecl};
+    let mut module = crate::mir::MirModule::new("teardown".into());
+    let classes = [("P", fields.to_vec()), ("Leaf", vec![("value", "i64")])];
+    let definitions = classes.into_iter().map(|(class, fields)| {
+        let fields: Vec<_> = fields.into_iter().map(|(name, declared)| UserBoxFieldDecl {
+            name: name.into(), declared_type_name: Some(declared.into()), is_weak: false,
+        }).collect();
+        module.metadata.user_box_decls.insert(class.into(), fields.iter().map(|field| field.name.clone()).collect());
+        module.metadata.user_box_field_decls.insert(class.into(), fields.clone());
+        CanonicalObjectDefinitionV1::from_source_declaration(class.into(), fields.into_boxed_slice(),
+            Ok(()), ObjectDestructionDispositionV1::NUMERIC_NO_HOOK, Box::new([]))
+    }).collect::<Vec<_>>();
+    module.install_object_definitions_preflighted(definitions.into_boxed_slice());
+    module.metadata.canonical_object_membership = Some(["P", "Leaf"].into_iter().enumerate()
+        .map(|(index, class)| (class.into(), hakorune_mir_defs::CanonicalObjectIdV1::from_declaration_index(index).unwrap()))
+        .collect());
+    module.validate_object_definition_membership().unwrap();
+    module
+}
+
+fn teardown_function(operations: &[crate::mir::instruction::InvokeOperation]) -> MirFunction {
+    use crate::mir::instruction::InvokeOperation;
+    let (mut function, _) = new_home_fixture();
+    for id in 20..19 + operations.len() as u32 {
+        function.add_block(BasicBlock::new(bb(id)));
+    }
+    // Block 3 keeps the alias; its operations replace the plain End.
+    let mut block = 3;
+    for (index, operation) in operations.iter().enumerate() {
+        let next = if index + 1 == operations.len() { 5 } else { 20 + index as u32 };
+        invoke(&mut function, block, operation.clone(), next, next);
+        block = next;
+    }
+    function.blocks.retain(|id, _| *id != bb(6));
+    function
+}
+
+/// Each field end is one step of the object End: the walk admits exactly that
+/// order, on both outcomes, and nothing else on a Home being torn down.
+#[test]
+fn field_ends_follow_the_teardown_order_once_on_every_path() {
+    use crate::mir::instruction::{FieldResidenceEndModeV1 as Mode, InvokeCallResultKind, InvokeOperation,
+        ObjectEndStepV1 as Step, StringInvokeOperation};
+    use crate::mir::definitions::call_unified::MirCall;
+    use hakorune_mir_defs::{CanonicalFieldRefV1, CanonicalObjectIdV1};
+    let object = CanonicalObjectIdV1::from_declaration_index(0).unwrap();
+    let child = CanonicalObjectIdV1::from_declaration_index(1).unwrap();
+    let field = |ordinal| CanonicalFieldRefV1::from_declaration_ordinal(object, ordinal).unwrap();
+    let module = teardown_module(&[("xs", "ArrayBox"), ("c", "Leaf")]);
+    let owner = crate::mir::resolved_semantics::FunctionOwnerIssuerV1::new_for_compilation().unwrap().issue().unwrap();
+    let abi = OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), vec![], FunctionResultOwnershipV1::None)
+        .with_source_aliases([(value(11), value(10))].into_iter().collect());
+    let c = InvokeOperation::OwnedObjectFieldRelease { field: field(1), base: value(11), child };
+    let residence = |mode| InvokeOperation::OwnedFieldResidenceRelease { mode, field: field(0), base: value(11) };
+    let x = residence(Mode::ArrayResidence);
+    let read = InvokeOperation::String(StringInvokeOperation::FieldMaterialize { field: field(0), base: value(11) });
+    let home = InvokeOperation::HomeRelease { object, value: value(11) };
+    let call = InvokeOperation::Call {
+        call: MirCall::new(None, crate::mir::Callee::SameModuleInstance {
+            key: hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::instance_box_method("P", "g", 0),
+            receiver: value(11),
+        }, vec![]),
+        result: InvokeCallResultKind::I64,
+    };
+    let if_owned = InvokeOperation::ObjectEndIfOwned { object, value: value(11), end: vec![
+        Step::ObjectField { field: field(1), child },
+        Step::FieldResidence { field: field(0), mode: Mode::ArrayResidence },
+        Step::ReleaseOuter,
+    ].into_boxed_slice() };
+    let walk = |function: &MirFunction| super::super::verify_ownership_ssa_with_module_v1(function, &abi, &module);
+    let healthy = teardown_function(&[read.clone(), call.clone(), c.clone(), x.clone(), home.clone()]);
+    assert!(walk(&healthy).is_ok(), "{:?}", walk(&healthy));
+    assert!(verify_ownership_ssa_v1(&healthy, &abi).is_err(), "no module, no field order");
+
+    let mut refused = vec![
+        ("field ended twice", teardown_function(&[c.clone(), x.clone(), x.clone(), home.clone()])),
+        ("field ended after the box", teardown_function(&[c.clone(), x.clone(), home.clone(), x.clone()])),
+        ("box released with a field left", teardown_function(&[c.clone(), home.clone()])),
+        ("field read after its end", teardown_function(&[c.clone(), x.clone(), read.clone(), home.clone()])),
+        ("call on a box being torn down", teardown_function(&[c.clone(), call, x.clone(), home.clone()])),
+        ("whole End on a box being torn down", teardown_function(&[c.clone(), if_owned])),
+        ("declaration order", teardown_function(&[x.clone(), c.clone(), home.clone()])),
+        ("child field left", teardown_function(&[x.clone(), home.clone()])),
+        ("child field ended twice", teardown_function(&[c.clone(), c.clone(), x.clone(), home.clone()])),
+        ("another mode", teardown_function(&[c.clone(), residence(Mode::DynamicResidence), home.clone()])),
+    ];
+    // The Fault edge of the last field end skips the box release.
+    let ends = teardown_function(&[c.clone(), x.clone(), home.clone()]);
+    let mut leaked = ends.clone();
+    invoke(&mut leaked, 20, x.clone(), 21, 5);
+    refused.push(("Fault edge keeps the box", leaked));
+    // An unpublished box has no fields to end.
+    let mut unpublished = ends.clone();
+    unpublished.add_block(BasicBlock::new(bb(30)));
+    let reclaim = unpublished.get_block_mut(bb(4)).unwrap().terminator.clone().unwrap();
+    unpublished.get_block_mut(bb(30)).unwrap().set_terminator(reclaim);
+    invoke(&mut unpublished, 4, InvokeOperation::OwnedObjectFieldRelease { field: field(1), base: value(10), child }, 30, 30);
+    refused.push(("field end after a Birth Fault", unpublished));
+    // One arm ends a field and the other does not.
+    let mut one_arm = ends.clone();
+    for id in [30, 31] {
+        one_arm.add_block(BasicBlock::new(bb(id)));
+    }
+    one_arm.get_block_mut(bb(3)).unwrap().set_terminator(MirInstruction::Branch {
+        condition: value(9), then_bb: bb(30), else_bb: bb(31), then_edge_args: None, else_edge_args: None,
+    });
+    invoke(&mut one_arm, 30, c.clone(), 20, 20);
+    one_arm.get_block_mut(bb(31)).unwrap().set_terminator(MirInstruction::Jump { target: bb(20), edge_args: None });
+    refused.push(("join after one arm", one_arm));
+    // A loop body that ends a field cannot run again.
+    let mut looped = ends;
+    for id in [30, 31] {
+        looped.add_block(BasicBlock::new(bb(id)));
+    }
+    looped.get_block_mut(bb(3)).unwrap().set_terminator(MirInstruction::Jump { target: bb(30), edge_args: None });
+    invoke(&mut looped, 30, c, 31, 31);
+    looped.get_block_mut(bb(31)).unwrap().set_terminator(MirInstruction::Branch {
+        condition: value(9), then_bb: bb(30), else_bb: bb(20), then_edge_args: None, else_edge_args: None,
+    });
+    refused.push(("field end inside a loop", looped));
+
+    let passed: Vec<_> = refused.iter().filter_map(|(name, function)| {
+        let result = walk(function);
+        eprintln!("[teardown] {name}: {:?}", result.as_ref().map(|_| "admitted"));
+        result.is_ok().then_some(*name)
+    }).collect();
+    assert!(passed.is_empty(), "{passed:?}");
 }

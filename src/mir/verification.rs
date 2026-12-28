@@ -36,7 +36,7 @@ mod inline_required;
 mod invoke;
 pub(in crate::mir) use invoke::{
     check_borrowed_call_integer_v1, check_object_end, check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
-    requires_dynamic_field_source_uses,
+    requires_dynamic_field_source_uses, object_end_steps_v1,
 };
 mod legacy;
 mod module_metadata;
