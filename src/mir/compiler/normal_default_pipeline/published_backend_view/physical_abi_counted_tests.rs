@@ -781,3 +781,69 @@ fn counted_map_residence_checks() {
         assert!(crate::mir::MirVerifier::new_strict().verify_module(&wrong_edge).is_err());
     });
 }
+
+#[test]
+fn counted_array_does_not_hide_a_missing_dynamic_call_end() {
+    use crate::mir::instruction::InvokeCallResultKind;
+
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let source = crate::mir::test_support::callable_source(
+        r#"
+        static box Main {
+            f(a) { return a }
+            main() {
+                local a = [1, 2]
+                if Main.f(3) { print("Y") }
+                print(a.get(1))
+                return 0
+            }
+        }
+        "#,
+        Default::default(),
+    );
+    MirCompiler::with_options(false)
+        .compile_normal_with_published(
+            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
+            |view, verification| -> Result<(), String> {
+                assert!(verification.is_ok(), "{verification:?}");
+                let handoff = view.retained_handoff.expect("original finalized source");
+                let verify = |module: &MirModule| {
+                    crate::mir::MirVerifier::new_strict()
+                        .verify_module_with_finalized_root(module, Some(handoff))
+                };
+                verify(view.module()).expect("valid counted Array and carrier lifetimes");
+
+                let mut module = view.module().clone();
+                let main = module.functions.get_mut("main").unwrap();
+                let call = main.blocks.values().find(|block| {
+                    matches!(&block.terminator, Some(MirInstruction::Invoke {
+                        operation: InvokeOperation::Call { result: InvokeCallResultKind::OwnedDynamicCarrier, .. }, ..
+                    }))
+                }).expect("ordinary call issues an owned carrier").id;
+                let carrier = main.blocks.values().flat_map(|block| &block.instructions)
+                    .find_map(|row| match row {
+                        MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == call => Some(*dst),
+                        _ => None,
+                    })
+                    .expect("owned call result projection");
+                let (cleanup, next) = main.blocks.values().find_map(|block| match &block.terminator {
+                    Some(MirInstruction::Invoke {
+                        operation: InvokeOperation::DynamicCarrierEnd { carrier: ended },
+                        normal_landing, ..
+                    }) if *ended == carrier => Some((block.id, *normal_landing)),
+                    _ => None,
+                }).expect("owned call result cleanup");
+
+                main.blocks.get_mut(&cleanup).unwrap().set_terminator(jump(next));
+                main.prune_unreachable_blocks();
+                main.update_cfg();
+                let errors = verify(&module).expect_err("the final verifier must reject missing End");
+                assert!(errors.iter().any(|error| matches!(error,
+                    crate::mir::verification_types::VerificationError::ControlFlowError { reason, .. }
+                        if reason.contains("control-finished-sequence")
+                )), "{errors:?}");
+                Ok(())
+            },
+        )
+        .expect("source lowers to verified MIR");
+}

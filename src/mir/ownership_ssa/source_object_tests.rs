@@ -284,7 +284,7 @@ fn raw_child_view_requires_public_nonnullable_field_and_closed_live_interval() {
 /// Object ownership delegates Text only for the same source module image.
 /// Affine String End checks remain in the mandatory independent String tests.
 #[test]
-fn source_module_text_domain_does_not_grant_standalone_or_carrier_permission() {
+fn source_module_text_domain_requires_the_bound_function_and_verified_carrier_uses() {
     use crate::mir::instruction::{InvokeOperation as Op, StringInvokeOperand as Text, StringInvokeOperation as StringOp};
     let (mut function, _) = function(&[], 5);
     function.signature.return_type = MirType::Void;
@@ -320,8 +320,16 @@ fn source_module_text_domain_does_not_grant_standalone_or_carrier_permission() {
         Err(OwnershipSsaErrorV1::InvalidAcquisition { .. })));
     let function = module.functions.get_mut(&name).unwrap();
     invoke(function, 0, Op::DynamicCarrierSubI64 { carrier: value(7), rhs: value(8) }, 1, 2);
-    assert!(matches!(super::super::verify_ownership_ssa_with_module_v1(&module.functions[&name], &abi, &module),
+    assert!(matches!(verify_ownership_ssa_v1(function, &abi),
         Err(OwnershipSsaErrorV1::InvalidAcquisition { .. })));
+    // The module verifier still rejects a carrier operation with invented operands.
+    let errors = crate::mir::MirVerifier::new_strict().verify_module(&module).unwrap_err();
+    for missing in [value(7), value(8)] {
+        assert!(errors.iter().any(|error| matches!(error,
+            crate::mir::verification_types::VerificationError::UndefinedValue { value, block, .. }
+                if *value == missing && *block == bb(0)
+        )), "{errors:?}");
+    }
 }
 
 /// The final judgment makes a held Home a proven violation only when the

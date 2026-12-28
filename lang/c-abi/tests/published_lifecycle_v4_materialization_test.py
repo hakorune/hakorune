@@ -67,6 +67,13 @@ def program():
 
 def variants():
     yield 'tagged', program(), 7
+
+    missing_end = program()
+    root = missing_end['functions'][0]['blocks']
+    # Keep the scalar projection and Return. Only the Call's Normal End is gone.
+    root[2] = block(2, [result(1, 4)], {'op': 'jump', 'target': 3}, (3,))
+    yield 'call-missing-normal-end', missing_end, None
+
     integer = {'op': 'const_i64', 'dst': 4, 'value': 7}
     for label, kind, producer, expected in [
         ('i64', 'i64', integer, 7),
