@@ -303,6 +303,30 @@ fn root_ordered_paths_reject_joint_record_and_mir_fault_omission() {
 
     reject_mutated_child_call_cleanup();
     reject_mutated_branch_text_cleanup();
+    reject_ending_older_text_before_retained_branch_text();
+}
+
+fn reject_ending_older_text_before_retained_branch_text() {
+    use crate::mir::{MirCompiler, NormalCompileRequestV1};
+
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
+        r#"static box Main { main() {
+            local s = "lit"
+            if 1 == 1 {
+                local t = "a" + "b"
+                if t.length() == 2 { s = s + "!" }
+                print(t)
+            }
+            print(s)
+            return 0
+        } }"#,
+        Default::default(),
+    );
+    let request = NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
+    let issue = MirCompiler::with_options(false).compile_normal_with_published::<()>(request, |_, _| {
+        panic!("a younger branch Text is still live at the lexical End");
+    }).err().expect("the cleanup order must reject before publishing");
+    assert!(issue.contains("root-cleanup-order/retained-text-order-unavailable"), "{issue}");
 }
 
 fn reject_mutated_branch_text_cleanup() {

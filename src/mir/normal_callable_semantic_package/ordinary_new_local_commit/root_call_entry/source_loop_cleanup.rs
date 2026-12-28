@@ -32,9 +32,20 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         // for skipping a younger concrete Text Home on a Normal End.
         let mut retained_text = false;
         for (index, (home, subject, _)) in full.iter().enumerate() {
-            if !(matches!(home, Some(LiveHomeV1::Text(_))) ||
-                home.is_none() && matches!(subject, super::super::RootHomeReleaseSubjectV1::TextCarrier(_)))
-            {
+            let text = match home {
+                Some(LiveHomeV1::Text(_) | LiveHomeV1::TextBranch(_)) => true,
+                Some(
+                    LiveHomeV1::Stable(_)
+                    | LiveHomeV1::Acquired { .. }
+                    | LiveHomeV1::Moved { .. }
+                    | LiveHomeV1::DynamicRebind(_)
+                    | LiveHomeV1::DynamicBranch(_)
+                    | LiveHomeV1::DynamicLoopAfter { .. },
+                ) => false,
+                // Only loop-carrier rows can lack a source Home.
+                None => matches!(subject, super::super::RootHomeReleaseSubjectV1::TextCarrier(_)),
+            };
+            if !text {
                 continue;
             }
             if !normal.contains(&index) {
