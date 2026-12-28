@@ -72,7 +72,7 @@ fn parse_box_declaration_after_box_keyword(
     let attrs = p.take_pending_runes_for_box()?;
     let (name, type_parameters, extends, implements) = header::parse_header(p)?;
 
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
     let source_path =
         p.active_source_declaration_path()
             .cloned()

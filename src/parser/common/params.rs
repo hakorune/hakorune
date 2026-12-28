@@ -10,11 +10,6 @@ use super::ParserUtils;
 use crate::parser::{NyashParser, ParseError};
 use crate::tokenizer::TokenType;
 
-fn skip_newlines(p: &mut NyashParser) {
-    while p.match_token(&TokenType::NEWLINE) {
-        p.advance();
-    }
-}
 
 #[derive(Clone, Copy)]
 enum TypeAnnotationSite {
@@ -65,7 +60,6 @@ fn parse_optional_type_annotation(
         return Ok(None);
     }
     p.advance(); // consume ':'
-    skip_newlines(p);
 
     let mut consumed_any = false;
     let mut generic_depth: i32 = 0;
@@ -91,7 +85,7 @@ fn parse_optional_type_annotation(
                     && consumed_any
                     && generic_depth == 0
                     && array_depth == 0
-                    && (name == "requires" || name == "ensures" || name == "uses")
+                    && !type_text.ends_with('.')
                 {
                     break;
                 }
@@ -229,9 +223,7 @@ fn parse_optional_type_annotation(
                     line: p.current_token().line,
                 });
             }
-            TokenType::NEWLINE => {
-                p.advance();
-            }
+            TokenType::NEWLINE if generic_depth == 0 && array_depth == 0 => break,
             _ => {
                 return Err(ParseError::UnexpectedToken {
                     found: p.current_token().token_type.clone(),
@@ -303,7 +295,6 @@ pub(crate) fn parse_callable_return_source(
     };
     let declared_type = result.clone().ok_or_else(|| fail("from requires a declared result type"))?;
     p.advance();
-    skip_newlines(p);
     let support = match &p.current_token().token_type {
         TokenType::ME if receiver_available => Support::Receiver,
         TokenType::IDENTIFIER(name) => {
@@ -316,7 +307,6 @@ pub(crate) fn parse_callable_return_source(
         _ => return Err(fail("from must name an available receiver or one read parameter")),
     };
     p.advance();
-    skip_newlines(p);
     if matches!(p.current_token().token_type, TokenType::COMMA | TokenType::FROM
         | TokenType::DOT | TokenType::LPAREN) {
         return Err(fail("from requires exactly one receiver or parameter, not a projection or call"));
@@ -397,7 +387,6 @@ pub(in crate::parser) fn parse_param_decl_list_product(
     let mut last_token_position: Option<(usize, usize)> = None;
 
     while !p.match_token(&TokenType::RPAREN) && !p.is_at_end() {
-        skip_newlines(p);
         if p.match_token(&TokenType::RPAREN) {
             break;
         }
@@ -451,11 +440,9 @@ pub(in crate::parser) fn parse_param_decl_list_product(
                     declared_type_name,
                 });
 
-                skip_newlines(p);
 
                 if p.match_token(&TokenType::COMMA) {
                     p.advance();
-                    skip_newlines(p);
                 } else if !p.match_token(&TokenType::RPAREN) {
                     return Err(ParseError::UnexpectedToken {
                         found: p.current_token().token_type.clone(),
@@ -463,9 +450,6 @@ pub(in crate::parser) fn parse_param_decl_list_product(
                         line: p.current_token().line,
                     });
                 }
-            }
-            TokenType::NEWLINE => {
-                p.advance();
             }
             TokenType::COMMA => {
                 return Err(ParseError::UnexpectedToken {

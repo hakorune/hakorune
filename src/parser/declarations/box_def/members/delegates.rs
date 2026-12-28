@@ -10,12 +10,6 @@ use crate::parser::common::ParserUtils;
 use crate::parser::{NyashParser, ParseError};
 use crate::tokenizer::TokenType;
 
-fn skip_separators(p: &mut NyashParser) {
-    while p.match_token(&TokenType::NEWLINE) || p.match_token(&TokenType::COMMA) {
-        p.advance();
-    }
-}
-
 fn take_identifier(p: &mut NyashParser, expected: &str) -> Result<String, ParseError> {
     let TokenType::IDENTIFIER(name) = &p.current_token().token_type else {
         return Err(ParseError::UnexpectedToken {
@@ -44,18 +38,20 @@ pub(crate) fn parse_delegate_decl(
         });
     }
     p.advance(); // contextual `exposes`
-    if !p.match_token(&TokenType::LBRACE) {
-        return Err(ParseError::UnexpectedToken {
+    p.consume_required_block_open()
+        .map_err(|_| ParseError::UnexpectedToken {
             found: p.current_token().token_type.clone(),
             expected: "[freeze:contract][parser/guard_expected_canonical] delegate exposes block is required".to_string(),
             line: p.current_token().line,
-        });
-    }
-    p.consume(TokenType::LBRACE)?;
+        })?;
 
     let mut exposes = Vec::new();
     loop {
-        skip_separators(p);
+        p.skip_statement_separators();
+        if p.match_token(&TokenType::COMMA) {
+            p.advance();
+            continue;
+        }
         if p.match_token(&TokenType::RBRACE) {
             break;
         }

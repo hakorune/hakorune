@@ -38,17 +38,7 @@ impl NyashParser {
             ));
         }
 
-        // Always skip leading NEWLINEs before consuming 'local' keyword
-        while self.match_token(&TokenType::NEWLINE) {
-            self.advance();
-        }
-
         self.advance(); // consume 'local'
-
-        // Skip any NEWLINE tokens after 'local' keyword
-        while self.match_token(&TokenType::NEWLINE) {
-            self.advance();
-        }
 
         if debug_parse_local {
             crate::parser::log::debug(&format!(

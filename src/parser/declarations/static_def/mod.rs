@@ -45,7 +45,7 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
     let attrs = p.take_pending_runes_for_box()?;
     let (name, type_parameters, extends, implements) = header::parse_static_header(p)?;
 
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
     let source_path =
         p.active_source_declaration_path()
             .cloned()
@@ -65,10 +65,6 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
     let constructors = HashMap::new();
     let mut pending_method: Option<PendingExplicitMethodV1> = None;
     while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
-        // Tolerate blank lines between members
-        while p.match_token(&TokenType::NEWLINE) {
-            p.advance();
-        }
         if let Some(method) = pending_method.as_mut() {
             if method.try_apply_postfix(p)? {
                 continue;
@@ -80,6 +76,7 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
             &mut methods,
             &mut source_transaction,
         )?;
+        p.skip_statement_separators();
         if p.maybe_parse_opt_annotation_noop(
             crate::parser::statements::helpers::AnnotationSite::Member,
         )? {
@@ -101,15 +98,11 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
         match p.current_token().token_type {
             TokenType::INIT | TokenType::WEAK => return Err(static_box_state(p.current_token().line)),
             TokenType::STATIC => {
-                let mut offset = 1;
-                while matches!(p.peek_nth_token(offset), TokenType::NEWLINE) {
-                    offset += 1;
-                }
-                if matches!(p.peek_nth_token(offset), TokenType::LBRACE) {
+                if matches!(p.peek_token(), TokenType::LBRACE) {
                     return Err(static_box_state(p.current_token().line));
                 }
                 p.advance();
-                p.consume(TokenType::LBRACE)?;
+                p.consume_required_block_open()?;
             }
             _ => {}
         }
@@ -137,10 +130,6 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
         // NYASH_PARSER_SEAM_TOLERANT=1 (dev/ci既定): ASSIGN を継ぎ目として箱を閉じる（break）
         // NYASH_PARSER_SEAM_TOLERANT=0 (prod既定): ASSIGN でエラー（Fail-Fast）
         match &p.current_token().token_type {
-            TokenType::SEMICOLON | TokenType::NEWLINE => {
-                p.advance();
-                continue;
-            }
             // If we encounter a bare '=' at member level, treat as seam boundary (gated by flag)
             // Resynchronize by advancing to the closing '}' so outer logic can consume it.
             TokenType::ASSIGN => {
@@ -195,10 +184,6 @@ pub fn parse_static_box(p: &mut NyashParser) -> Result<ASTNode, ParseError> {
         &mut source_transaction,
     )?;
 
-    // Tolerate trailing NEWLINE(s) before the closing '}' of the static box
-    while p.match_token(&TokenType::NEWLINE) {
-        p.advance();
-    }
     if crate::parser::env::parser_static_trace_enabled() {
         crate::parser::log::debug(&format!(
             "[parser][static-box] closing '}}' at token={:?}",

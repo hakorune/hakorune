@@ -220,7 +220,7 @@ fn parse_box_member_gate_block(
     branch: crate::parser::source_authority::SourceBuildGateBranchV1,
 ) -> Result<BoxMemberState, ParseError> {
     p.mark_callable_parameter_member_gate_unsupported();
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
     let mut state = BoxMemberState::with_source_transaction(source_tx.branch_at(gate_site, branch));
     parse_box_member_body(p, &mut state, false)?;
     p.consume(TokenType::RBRACE)?;
@@ -323,6 +323,11 @@ pub(crate) fn parse_box_member_body(
             admit_direct_parameter_source,
         )?;
 
+        p.skip_statement_separators();
+        if p.match_token(&TokenType::RBRACE) || p.is_at_end() {
+            break;
+        }
+
         if p.maybe_parse_opt_annotation_noop(
             crate::parser::statements::helpers::AnnotationSite::Member,
         )? {
@@ -332,10 +337,6 @@ pub(crate) fn parse_box_member_body(
         if box_try_block_first_property(p, state)? {
             state.finish_source_member()?;
             continue;
-        }
-
-        if p.match_token(&TokenType::RBRACE) {
-            break;
         }
 
         if box_try_init_block(p, state)? {

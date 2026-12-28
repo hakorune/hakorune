@@ -9,7 +9,11 @@ impl NyashParser {
         self.consume(TokenType::LBRACE)?;
 
         let mut stmts: Vec<ASTNode> = Vec::new();
-        while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
+        loop {
+            self.skip_statement_separators();
+            if self.match_token(&TokenType::RBRACE) || self.is_at_end() {
+                break;
+            }
             stmts.push(self.parse_statement()?);
         }
 

@@ -137,21 +137,10 @@ impl NyashParser {
                 self.current_token().line
             ));
         }
-        self.consume(TokenType::LBRACE)?;
-
-        // Critical: Skip any leading NEWLINE tokens immediately after '{'
-        // This ensures the first statement starts at the correct position
-        while self.match_token(&TokenType::NEWLINE) {
-            self.advance();
-        }
-
+        self.consume_required_block_open()?;
         let mut statements = Vec::new();
-
-        // Be tolerant to blank lines within blocks: skip NEWLINE tokens between statements
         while !self.is_at_end() {
-            while self.match_token(&TokenType::NEWLINE) {
-                self.advance();
-            }
+            self.skip_statement_separators();
             if self.match_token(&TokenType::RBRACE) {
                 break;
             }

@@ -409,12 +409,14 @@ impl NyashParser {
                     }
                     self.consume(TokenType::RPAREN)?;
                 }
-                self.consume(TokenType::LBRACE)?;
-                let mut body: Vec<ASTNode> = Vec::new();
-                while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
-                    if !self.match_token(&TokenType::RBRACE) {
-                        body.push(self.parse_statement()?);
+                self.consume_required_block_open()?;
+                let mut body = Vec::new();
+                while !self.is_at_end() {
+                    self.skip_statement_separators();
+                    if self.match_token(&TokenType::RBRACE) {
+                        break;
                     }
+                    body.push(self.parse_statement()?);
                 }
                 self.consume(TokenType::RBRACE)?;
                 Ok(ASTNode::Lambda {
@@ -436,7 +438,11 @@ impl NyashParser {
             return Ok(fields);
         }
         self.advance();
-        while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
+        loop {
+            self.skip_statement_separators();
+            if self.match_token(&TokenType::RBRACE) || self.is_at_end() {
+                break;
+            }
             let name = if let TokenType::IDENTIFIER(name) = &self.current_token().token_type {
                 let name = name.clone();
                 self.advance();

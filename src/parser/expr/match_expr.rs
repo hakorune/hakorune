@@ -45,14 +45,16 @@ impl NyashParser {
     pub(crate) fn expr_parse_match(&mut self) -> Result<ASTNode, ParseError> {
         self.advance(); // consume 'match'
         let scrutinee = self.parse_expression()?;
-        self.consume(TokenType::LBRACE)?;
+        self.consume_required_block_open()?;
 
         let mut arms_any: Vec<ParsedMatchArm> = Vec::new();
         let mut saw_default = false;
 
         while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
-            while self.match_token(&TokenType::COMMA) || self.match_token(&TokenType::NEWLINE) {
+            self.skip_statement_separators();
+            if self.match_token(&TokenType::COMMA) {
                 self.advance();
+                continue;
             }
             if self.match_token(&TokenType::RBRACE) {
                 break;
@@ -126,9 +128,6 @@ impl NyashParser {
                 });
             }
 
-            while self.match_token(&TokenType::COMMA) || self.match_token(&TokenType::NEWLINE) {
-                self.advance();
-            }
         }
 
         if arms_any.is_empty() || !self.match_token(&TokenType::RBRACE) {

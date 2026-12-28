@@ -9,23 +9,22 @@ Statements belong inside a function body, not at the top level of a file: see
 the [file rule](repl.md#file-mode-a-file-holds-declarations-only). The examples below are
 fragments of a body.
 
-Policy
-- Newline as primary statement separator.
-- Semicolons are optional and only needed when multiple statements appear on one physical line.
-- Minimal ASI (auto semicolon insertion) rules to avoid surprises.
-
-Rules (minimal and predictable)
-- Newline ends a statement when:
-  - Parenthesis/brace/bracket depth is 0, and
-  - The line does not end with a continuation token (`+ - * / . ,` etc.).
-- Newline does NOT end a statement when:
-  - Inside any open grouping `(...)`, `[...]`, `{...}`; or
-  - The previous token is a continuation token.
-- Live `return expr`, plus `break` and `continue`, end the statement at
-  newline. A return expression must stay on the same line or be grouped.
-  Bare `return` has accepted target Unit semantics but is not live grammar
-  until its separate registry/parser row lands.
-- `if/else` (and similar paired constructs): do not insert a semicolon between a block and a following `else`.
+- A newline can end a statement at the outer level or inside `{...}`.
+  Inside `(...)`, `[...]`, or `%{...}`, line breaks are whitespace.
+- Outside those groups, a newline ends a statement when the preceding token
+  can end an expression or statement. It stays a continuation before `.`,
+  `else`, `=>`, or `:`, and between `}` and `catch` or `cleanup`.
+- Put a binary operator at the end of the line or group the expression across
+  lines. `>` and `>>` at the end of a line continue onto the right operand.
+- The grammar allows a line break before a required opening `{`, for example
+  after an `if` condition. After a complete expression such as `new MapBox()`,
+  a block on the next line starts a separate statement.
+- `return` takes its expression on the same line. Start a group on that line
+  to continue the expression on later lines. `return` followed by a newline
+  and a value is rejected while the standalone return statement is pending.
+- A semicolon is a separator even inside a group, where it cannot continue an
+  expression. With `NYASH_PARSER_ALLOW_SEMICOLON=0`, it is a lexical error.
+- A semicolon cannot separate `}` from the `else` of the same `if`.
 - Nested `if` statements remain ordinary recursive statement syntax. The
   current canonical resolved nested-If profile is a one-level proof boundary,
   not a restriction on parser nesting or a promise that every deeper/effectful
@@ -81,20 +80,8 @@ Notes（locals）
 - `local x` だけの宣言は compile error（`decl/local-initializer-required`）。値がまだ無いときは `local x = null` と書く（決まりの持ち主: [types.md](types.md#static-contract-checks) の規則 6）。
 - `null`/`Void` に対するメソッド呼び出し・フィールドアクセスは **TypeError（fail-fast）**（SSOT: `docs/reference/language/types.md`）。
 
-Implementation notes (parser)
-- Tokenizer keeps track of grouping depth.
-- At newline, attempt ASI only when depth==0 and previous token is not a continuation.
-- Error messages should suggest adding a continuation token or grouping when a newline unexpectedly ends a statement.
-
-Parser dev notes (Stage‑1/2)
-- Current grammar accepts `return expr`, not bare `return`. To return an
-  expression across newlines, require grouping with parentheses. A later bare-
-  return grammar row must preserve the accepted Unit semantics and may not be
-  activated from this ASI note alone.
-- if/else: never insert a semicolon between a closed block and `else` (ASI禁止箇所)。
-- Dot chains: treat `.` followed by newline as whitespace (line continuation)。
-- One‑line multi‑statements: accept `;` as statement separator, but formatter should prefer newlines.
-- Unary minus: disambiguate from binary minus; implement after Stage‑1（当面は括弧で回避）。
+The Rust parser classifies newlines once, before parsing. The Hako parser
+follows in a separate round. See the [grammar contract](grammar-contract.md#separator-list-and-precedence-convergence-queue).
 
 ## Assignment Expressions（Stage‑3 追加仕様）
 

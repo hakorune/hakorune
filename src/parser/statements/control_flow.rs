@@ -456,7 +456,11 @@ impl NyashParser {
         self.advance(); // consume 'return'
 
         // Check if there's a return value
-        let value = if self.is_at_end() || self.match_token(&TokenType::RBRACE) {
+        let value = if self.is_at_end()
+            || self.match_token(&TokenType::RBRACE)
+            || (self.match_token(&TokenType::NEWLINE)
+                && matches!(self.peek_token(), TokenType::RBRACE | TokenType::EOF))
+        {
             None
         } else {
             Some(Box::new(self.parse_expression()?))

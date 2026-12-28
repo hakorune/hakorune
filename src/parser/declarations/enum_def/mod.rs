@@ -16,11 +16,15 @@ pub fn parse_enum_declaration(p: &mut NyashParser) -> Result<ASTNode, ParseError
     let attrs = p.take_pending_runes_for_box()?;
     let name = parse_enum_name(p)?;
     let type_parameters = parse_type_parameters(p)?;
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
 
     let mut variants = Vec::new();
-    while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
-        if p.match_token(&TokenType::COMMA) || p.match_token(&TokenType::SEMICOLON) {
+    loop {
+        p.skip_statement_separators();
+        if p.match_token(&TokenType::RBRACE) || p.is_at_end() {
+            break;
+        }
+        if p.match_token(&TokenType::COMMA) {
             p.advance();
             continue;
         }
@@ -70,10 +74,6 @@ pub fn parse_enum_declaration(p: &mut NyashParser) -> Result<ASTNode, ParseError
             record_field_decls,
             tuple_payload_type_names,
         });
-
-        if p.match_token(&TokenType::COMMA) || p.match_token(&TokenType::SEMICOLON) {
-            p.advance();
-        }
     }
 
     p.consume(TokenType::RBRACE)?;
@@ -134,14 +134,15 @@ fn parse_type_parameters(p: &mut NyashParser) -> Result<Vec<String>, ParseError>
 
 fn parse_record_variant_fields(p: &mut NyashParser) -> Result<Vec<FieldDecl>, ParseError> {
     let start_line = p.current_token().line;
-    p.consume(TokenType::LBRACE)?;
+    p.consume_required_block_open()?;
     let mut fields = Vec::new();
 
     while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
-        if p.match_token(&TokenType::COMMA)
-            || p.match_token(&TokenType::SEMICOLON)
-            || p.match_token(&TokenType::NEWLINE)
-        {
+        p.skip_statement_separators();
+        if p.match_token(&TokenType::RBRACE) || p.is_at_end() {
+            break;
+        }
+        if p.match_token(&TokenType::COMMA) {
             p.advance();
             continue;
         }

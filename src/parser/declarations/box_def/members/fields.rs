@@ -192,7 +192,11 @@ pub(crate) fn try_parse_visibility_block_or_single(
     }
     if p.match_token(&TokenType::LBRACE) {
         p.advance();
-        while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
+        loop {
+            p.skip_statement_separators();
+            if p.match_token(&TokenType::RBRACE) || p.is_at_end() {
+                break;
+            }
             // Phase 285A1.3: Check for weak modifier in visibility block
             let is_weak = if p.match_token(&TokenType::WEAK) {
                 p.advance();
@@ -364,8 +368,9 @@ pub(crate) fn parse_init_block_if_any(
     }
     p.advance(); // consume 'init'
     p.consume(TokenType::LBRACE)?;
-    while !p.match_token(&TokenType::RBRACE) && !p.is_at_end() {
-        if p.match_token(&TokenType::RBRACE) {
+    loop {
+        p.skip_statement_separators();
+        if p.match_token(&TokenType::RBRACE) || p.is_at_end() {
             break;
         }
         let is_weak = if p.match_token(&TokenType::WEAK) {

@@ -10,8 +10,11 @@ impl NyashParser {
         let mut uses = Vec::new();
         let mut contracts = Vec::new();
         loop {
-            while self.match_token(&TokenType::NEWLINE) {
-                self.advance();
+            if self.match_token(&TokenType::NEWLINE)
+                && matches!(self.peek_token(), TokenType::IDENTIFIER(name)
+                    if matches!(name.as_str(), "uses" | "requires" | "ensures"))
+            {
+                self.skip_statement_separators();
             }
             if self.current_context_word("uses") {
                 self.advance();
@@ -36,9 +39,6 @@ impl NyashParser {
     }
 
     pub(crate) fn try_parse_invariant_clause(&mut self) -> Result<Option<ASTNode>, ParseError> {
-        while self.match_token(&TokenType::NEWLINE) {
-            self.advance();
-        }
         if !self.current_context_word("invariant") {
             return Ok(None);
         }

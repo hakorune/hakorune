@@ -17,11 +17,15 @@ impl NyashParser {
             _ => None,
         };
 
-        self.consume(TokenType::LBRACE)?;
+        self.consume_required_block_open()?;
         let mut items = Vec::new();
 
-        while !self.match_token(&TokenType::RBRACE) && !self.is_at_end() {
-            if self.match_token(&TokenType::COMMA) || self.match_token(&TokenType::NEWLINE) {
+        loop {
+            self.skip_statement_separators();
+            if self.match_token(&TokenType::RBRACE) || self.is_at_end() {
+                break;
+            }
+            if self.match_token(&TokenType::COMMA) {
                 self.advance();
                 continue;
             }

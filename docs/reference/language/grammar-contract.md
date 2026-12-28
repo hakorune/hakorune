@@ -221,22 +221,23 @@ Non-claims:
 
 Canonical separator rule:
 
-- Newline and `;` terminate a syntactically complete statement. Thus
-  `return\n42` is `return` followed by a separate expression statement, and
-  `return 1; -2` cannot become `return (1 - 2)`.
-- Newline is continuation only where the preceding syntax requires more input,
-  including immediately after a binary operator or separator comma, or inside
-  an unclosed delimited construct. A semicolon is never continuation trivia.
-- Separator handling has one parser-owned boundary; generic token advancement
-  must not erase a separator before the statement/list parser observes it.
+- The Rust parser keeps newlines outside expression groups when the previous
+  token can end an expression or statement and the next token does not
+  continue it. `(...)`, `[...]`, and `%{...}` elide newlines. Other braces
+  use the outer rule, even inside a group.
+- `.`, `else`, `=>`, and `:` continue across a newline. `catch` and `cleanup`
+  do so after `}`. A required opening `{` permits a newline at its grammar
+  entry. A semicolon cannot continue an expression or join `}` with `else`.
+- `return\n42` is rejected. `return 1; -2` has two statements when semicolons
+  are enabled. With semicolons disabled, `;` is a lexical error.
+- A line-ending `>` or `>>` continues an expression. The type reader stops at
+  the end of a complete type before the following declaration.
 
 Execute these bounded rows serially:
 
-1. `LANGV1-PARSER-STATEMENT-SEPARATOR-R0`: remove separator skipping from the
-   generic `advance` path, give statement parsing the sole separator policy,
-   and lock AST negatives/positives for return, expression statements,
-   binary continuation, delimiters, `else`, and EOF. Rust and Hako parsers must
-   produce the same span-free witness; no compatibility retry.
+1. `LANGV1-PARSER-STATEMENT-SEPARATOR-R0`: NL-1 classifies newlines once at the
+   Rust parser entry. Token advancement consumes one token. NL-2 applies the
+   same rules to the Hako parser and compares span-free ASTs.
 2. `LANGV1-PARSER-COMMA-LISTS-R0`: require commas between array/map elements
    and call/new/method arguments; allow one trailing comma; reject `[1 2]`,
    `f(1 2)`, and `%{"a" => 1 "b" => 2}` before AST publication. Cover every

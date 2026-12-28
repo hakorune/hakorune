@@ -24,20 +24,6 @@ pub(crate) fn method_catch() -> bool {
     crate::frontend_env::method_catch()
 }
 
-pub(crate) fn parser_allow_semicolon() -> bool {
-    crate::config::env::parser_allow_semicolon()
-}
-
-pub(crate) fn parser_allow_semicolon_raw() -> bool {
-    crate::config::env::parser_semicolon_env()
-        .ok()
-        .map(|value| {
-            let value = value.to_ascii_lowercase();
-            !(value == "0" || value == "false" || value == "off")
-        })
-        .unwrap_or(true)
-}
-
 pub(crate) fn parser_stage3_enabled() -> bool {
     crate::frontend_env::parser_stage3_enabled()
 }
