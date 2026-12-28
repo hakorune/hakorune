@@ -249,7 +249,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         std::rc::Rc::clone(&source),
         crate::mir::resolved_semantics::home_new_prefix::expression_plan::SelectedReadsV1 {
             operand_below_root: true,
-            dynamic_result: carried,
             ..Default::default()
         },
         &purpose,
