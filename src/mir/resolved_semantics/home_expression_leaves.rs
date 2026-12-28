@@ -29,19 +29,6 @@ impl ExpressionLeafProfileV1 {
     ) -> bool {
         self != Self::BoolCondition || exact_integer_operands || owned_result_add
     }
-    /// A condition evaluates an I64 operation node wherever it sits; a
-    /// divisor is proven positive by the operation's own issuer.
-    pub(super) fn covers_scalar_arithmetic_v1(
-        self,
-        integer_root: bool,
-        integer_node: bool,
-    ) -> bool {
-        if matches!(self, Self::BoolCondition | Self::LocalInitializer) {
-            integer_node
-        } else {
-            integer_root
-        }
-    }
     pub(super) fn covers_short_circuit_v1(self) -> bool {
         self == Self::BoolCondition
     }

@@ -541,7 +541,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
         projection: &super::super::physical_boundary::FinishedBindings,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
         let counts = match &self.proof {
-            PrefixPhysicalProofV1::BoolCondition(packet) => packet.local_array_counts_v1(),
+            PrefixPhysicalProofV1::BoolCondition(packet) => packet.local_array_counts_v1()?,
             PrefixPhysicalProofV1::OwnedArrayAppend(packet) => {
                 let mut counts = Vec::new();
                 for expression in packet.expressions_v1() {
@@ -577,7 +577,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
     > {
         let Some(expression) = self.evaluated_expression_v1() else {
             if let PrefixPhysicalProofV1::BoolCondition(packet) = &self.proof {
-                let pair = packet.array_operation_bindings_v1(operation)?;
+                let pair = packet.array_operation_bindings_v1(operation, context)?;
                 if pair.is_some() {
                     self.validate_recorded_in_context(context, function, Some(projection))?;
                 }

@@ -212,13 +212,14 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
     }
     pub(in crate::mir) fn from_evaluation(
         frame: &'a CheckedExpressionEvaluationV1,
+        comparison: Option<usize>,
         call: &'a crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
         acquired: &'a [(usize, ExpressionOwnedTemporaryV1)],
         values: &[Option<EvaluatedExpressionValueV1>],
         function: &MirFunction,
         parent: Option<&'a Self>,
     ) -> Result<Self, String> {
-        validate_expression_acquisition_prefix_v1(frame, None, Some(call), acquired, values, function)?;
+        validate_expression_acquisition_prefix_v1(frame, comparison, Some(call), acquired, values, function)?;
         if let Some(parent) = parent {
             parent.for_argument(frame)?;
         }
