@@ -214,11 +214,10 @@ fn original_print_source_reaches_normal_compiler_and_finished_string_lifetimes()
                 "same original source must publish its checked read"
             );
         }
-        // A fieldless literal-return method has no existing scalar-result
-        // source loan; Bool kind alone must not authorize this call target.
-        assert!(publish_alias("box Counter { n: i64 birth() { me.n = 7 } read() { return me.n } ok() { return true } }
+        // A Bool method without arguments has no input to check.
+        publish_alias("box Counter { n: i64 birth() { me.n = 7 } read() { return me.n } ok() { return true } }
             static box Main { main() { local c = new Counter()
-              if (c.read() == 7) && c.ok() { print(\"yes\") return 1 } return 0 } }", None).is_err());
+              if (c.read() == 7) && c.ok() { print(\"yes\") return 1 } return 0 } }", None).unwrap();
         for body in [
             "local p = new Parent() local alias = p.child p = new Parent() print(alias.read())",
             "local p = new Parent() local alias = p.child alias = p.child print(alias.read())",

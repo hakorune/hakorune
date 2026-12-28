@@ -537,6 +537,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         } else if owned {
                             temporaries.push((index, ExpressionOwnedTemporaryV1::String(value)));
                             Operand::OwnedString(value)
+                        } else if result == Some(crate::mir::instruction::InvokeCallResultKind::Bool) {
+                            values[index] = Some(EvaluatedExpressionValueV1::Bool(value));
+                            continue;
                         }
                         else { Operand::NormalInteger(value) }
                     }

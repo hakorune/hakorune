@@ -6,8 +6,8 @@ use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1, expression_projection::ExpressionLeafClassV1,
 };
 
-/// Existing statement values admit Text, Integer, or a comparison Bool;
-/// `print` admits any finite display candidate.
+/// Statement values admit Text, Integer or Bool, whatever produced them;
+/// `print` also displays a missing value, a Float and any finite candidate.
 /// This is destination eligibility, not a second expression qualification.
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_value_v1(
     evaluation: &CheckedExpressionEvaluationV1,
@@ -40,17 +40,8 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn admits_statement_valu
     }
     matches!(
         evaluation.root_class(),
-        Leaf::Value(Class::String | Class::I64)
-    ) || printed && matches!(evaluation.root_class(), Leaf::Value(Class::Bool | Class::Null | Class::F64))
-        || evaluation.root_class() == Leaf::Value(Class::Bool)
-        && evaluation.source().nodes()[0]
-            .binary()
-            .is_some_and(|binary| {
-                crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
-                    binary.operator(),
-                )
-                .is_some()
-            })
+        Leaf::Value(Class::String | Class::I64 | Class::Bool)
+    ) || printed && matches!(evaluation.root_class(), Leaf::Value(Class::Null | Class::F64))
 }
 
 /// One checked body for value purposes; no destination or Home grant.

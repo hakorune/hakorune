@@ -157,6 +157,12 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::I64 => {
                     Operand::NormalInteger(value)
                 }
+                crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Bool => {
+                    if self.values[index] != Some(EvaluatedExpressionValueV1::Bool(value)) {
+                        return Err(freeze("print-expression/call-value"));
+                    }
+                    continue;
+                }
                 crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Dynamic
                 | crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::OwnedDynamic
                     if observed.dynamic_invocation_source_v1().is_none()
@@ -376,6 +382,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             if let (Node::MethodCall, Some(value @ EvaluatedExpressionValueV1::Bool(dst))) =
                 (node.source(), value)
             {
+                // A call's Bool was checked against its packet above.
+                if self.calls().any(|packet| packet.call_site().site() == node.site()) {
+                    continue;
+                }
                 let core = self.frame.cores().get(&index)
                     .filter(|core| core.matches_plan(source, index))
                     .ok_or_else(|| freeze("expression-core/source-identity"))?;

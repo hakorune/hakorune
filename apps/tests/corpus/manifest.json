@@ -59325,6 +59325,19 @@
         "exit": 0,
         "stdout": "a\nResult: 0\n"
       }
+    },
+    {
+      "path": "apps/tests/corpus/forms/in/bool_call_result_values.hako",
+      "sha256": "035da626ae23364dfdd5c82e43fdcab1e8d3b45f9bb086c7bbcbb3bea1459f31",
+      "groups": [
+        "A"
+      ],
+      "coverage_exe": true,
+      "cadence": "every",
+      "expected": {
+        "exit": 0,
+        "stdout": "true\ntrue\nvfalse\ntrue\ny\nResult: 0\n"
+      }
     }
   ]
 }
