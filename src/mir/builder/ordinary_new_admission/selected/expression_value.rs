@@ -36,7 +36,6 @@ mod reads;
 #[path = "expression_value/model.rs"]
 mod model;
 pub(super) use model::EmittedExpressionValueV1;
-use model::string_acquisitions_v1;
 pub(in crate::mir) use model::{EmittedExpressionBodyV1, ExpressionOwnedTemporaryV1};
 
 pub(in crate::mir::builder) enum ExpressionCallEmissionV1 {
@@ -60,7 +59,7 @@ pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(
         &mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
+        &LocalCallObservationV1, &[(usize, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
     ) -> Result<T, String>,
 ) -> Result<EmittedExpressionValueV1, String> {
     let body = emit_body_with_prefix(builder, state, ledger, frame, None, inherited, prior_home_unwind, root_cleanup,
@@ -143,7 +142,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     prior_home_unwind: Option<&[HomeCleanupActionV1]>,
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ValueId)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
+        &LocalCallObservationV1, &[(usize, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
         -> Result<ExpressionCallEmissionV1, String>,
 ) -> Result<EmittedExpressionBodyV1, String> {
     let order = match comparison {
@@ -517,8 +516,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             Node::MethodCall => {
                 let call = frame.calls().iter().find(|call| call.site().site() == node.site())
                     .ok_or_else(|| freeze("print-expression/call-source-missing"))?;
-                let acquired = string_acquisitions_v1(&temporaries);
-                match emit_call(builder, state, call, &acquired, &values, &mut bindings)? {
+                match emit_call(builder, state, call, &temporaries, &values, &mut bindings)? {
                     ExpressionCallEmissionV1::Lexical(packet) => {
                         let packet = Rc::new(packet);
                         let value = packet.value_with_ledger(owner, call.arguments(), ledger)?;
@@ -649,8 +647,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         };
         values[index] = Some(value.into());
     }
-    let acquired = string_acquisitions_v1(&temporaries);
-    crate::mir::normal_callable_semantic_package::validate_expression_acquisition_scope_v1(frame, comparison, None, &acquired, &values,
+    crate::mir::normal_callable_semantic_package::validate_expression_acquisition_prefix_v1(frame, comparison, None, &temporaries, &values,
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?)?;
     if frame.ownership_v1().has_transfers() || inherited.is_some() {
         let site = frame.ownership_v1().last_site().cloned().unwrap_or_else(||

@@ -300,6 +300,90 @@ fn root_ordered_paths_reject_joint_record_and_mir_fault_omission() {
     )
     .unwrap_err()
     .contains("ordered-path/operation"));
+
+    reject_mutated_child_call_cleanup();
+}
+
+fn reject_mutated_child_call_cleanup() {
+    let _ring0 = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let source = crate::mir::test_support::callable_source_without_macros_with_config(
+        "box P { x: i64 birth(v: i64) { me.x = v } g(): i64 { return me.x } }
+         static box Main { f(a) { return a } main() { local p = new P(4)
+             local r = Main.f(1) + (Main.f(2) + p.g()) print(r) return 0 } }",
+        Default::default(),
+    );
+    use crate::mir::{Callee, MirCompiler, NormalCompileRequestV1, NormalPublishedCompileOutcome};
+    let outcome = MirCompiler::with_options(false).compile_normal_with_published(
+        NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default()),
+        |view, verified| {
+            verified.as_ref().map_err(|errors| format!("{errors:?}"))?;
+            let main = view.module().get_function("main").unwrap();
+            let (fault, frame) = main.blocks.values().find_map(|block| match &block.terminator {
+                Some(MirInstruction::Invoke {
+                    operation: InvokeOperation::Call { call, .. },
+                    fault_landing,
+                    fault_frame,
+                    ..
+                }) if matches!(&call.callee, Callee::SameModuleInstance { .. }) => {
+                    Some((*fault_landing, *fault_frame))
+                }
+                _ => None,
+            }).expect("instance Call Fault edge");
+            let invoke_at = |mut cursor| loop {
+                match main.blocks[&cursor].terminator.as_ref().unwrap() {
+                    MirInstruction::Invoke { operation, normal_landing, .. } => {
+                        break (cursor, operation.clone(), *normal_landing)
+                    }
+                    MirInstruction::Jump { target, .. } => cursor = *target,
+                    other => panic!("expected a cleanup Invoke, found {other:?}"),
+                }
+            };
+            let (first, newest, next) = invoke_at(fault);
+            let (_, older, after_carriers) = invoke_at(next);
+            let (home_block, home, _) = invoke_at(after_carriers);
+            assert!(matches!(newest, InvokeOperation::DynamicCarrierEnd { .. }));
+            assert!(matches!(older, InvokeOperation::DynamicCarrierEnd { .. }));
+            assert_ne!(newest, older);
+            assert!(matches!(home, InvokeOperation::HomeRelease { .. }));
+            let expected = [newest.clone().into(), older.clone().into(), home.clone().into()];
+            let check_path = |function: &MirFunction| {
+                ordered_paths::pending_operations(
+                    function, fault, &expected, Some(frame), &Default::default(),
+                )
+            };
+            check_path(main)?;
+            let retained = view.retained_root_source().expect("original expression");
+            retained.visit_finalized_lexical_call_nodes_v1(
+                view.module(), |_, _, _, _, _, _, _| Ok(()),
+            )?;
+            for mutation in ["omit", "swap", "wrong-carrier"] {
+                let mut changed = view.module().clone();
+                let function = changed.functions.get_mut("main").unwrap();
+                if mutation == "swap" {
+                    let Some(MirInstruction::Invoke { operation, .. }) =
+                        &mut function.blocks.get_mut(&home_block).unwrap().terminator
+                    else { unreachable!() };
+                    *operation = newest.clone();
+                }
+                let row = function.blocks.get_mut(&first).unwrap().terminator.as_mut().unwrap();
+                if mutation == "omit" {
+                    *row = MirInstruction::Jump { target: next, edge_args: None };
+                } else {
+                    let MirInstruction::Invoke { operation, .. } = row else { unreachable!() };
+                    *operation = if mutation == "swap" { home.clone() } else { older.clone() };
+                }
+                let issue = check_path(function).expect_err(mutation);
+                assert!(issue.contains("ordered-path/operation"), "{mutation}: {issue}");
+                let retained_issue = retained.visit_finalized_lexical_call_nodes_v1(
+                    &changed, |_, _, _, _, _, _, _| Ok(()),
+                ).expect_err(mutation);
+                assert!(retained_issue.starts_with("[freeze:contract]"), "{mutation}: {retained_issue}");
+                eprintln!("{mutation}: {issue}; {retained_issue}");
+            }
+            Ok(())
+        },
+    ).expect("checked source expression");
+    assert!(matches!(outcome, NormalPublishedCompileOutcome::Consumed(())));
 }
 #[test]
 fn root_ordered_paths_reject_normal_substitution_fault_retry_and_wrong_outcome() {

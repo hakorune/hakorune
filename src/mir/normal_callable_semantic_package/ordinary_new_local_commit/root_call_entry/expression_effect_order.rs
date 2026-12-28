@@ -667,16 +667,24 @@ pub(in super::super) fn normal_order(
     Ok(())
 }
 
-/// `None` checks the completed evaluation; a Call boundary checks exactly the
-/// acquisitions preceding that SAME source observation in original postorder.
+/// Corroborate the String acquisitions in a completed evaluation or its Call
+/// prefix. Carrier lifetimes are checked independently on the emitted paths.
 pub(in crate::mir) fn validate_expression_acquisition_prefix_v1(
     frame: &CheckedExpressionEvaluationV1,
+    comparison: Option<usize>,
     before: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1>,
-    acquired: &[(usize, ValueId)],
+    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     function: &MirFunction,
 ) -> Result<(), String> {
-    validate_expression_acquisition_scope_v1(frame, None, before, acquired, values, function)
+    let strings: Vec<_> = acquired
+        .iter()
+        .filter_map(|&(node, temporary)| match temporary {
+            ExpressionOwnedTemporaryV1::String(value) => Some((node, value)),
+            ExpressionOwnedTemporaryV1::DynamicCarrier(_) => None,
+        })
+        .collect();
+    validate_expression_acquisition_scope_v1(frame, comparison, before, &strings, values, function)
 }
 
 pub(in crate::mir) fn validate_expression_acquisition_scope_v1(

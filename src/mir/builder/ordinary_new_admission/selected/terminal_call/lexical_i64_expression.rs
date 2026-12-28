@@ -12,6 +12,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 };
 use crate::mir::resolved_semantics::{OwnedExprSiteV1};
 use super::super::super::expression_value::ExpressionCallEmissionV1;
+use crate::mir::builder::ExpressionOwnedTemporaryV1;
 
 /// One expression-owned prefix for the same physical Call writer. Bool
 /// conditions own no String temporaries; their existing prior Homes still unwind.
@@ -91,7 +92,7 @@ pub(in crate::mir::builder) fn emit(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
-    acquired: &[(usize, ValueId)],
+    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -106,7 +107,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
-    acquired: &[(usize, ValueId)],
+    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -139,7 +140,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
-    acquired: &[(usize, ValueId)],
+    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
