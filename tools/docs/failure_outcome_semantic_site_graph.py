@@ -223,7 +223,6 @@ def evidence_occurrence(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "evidence_id": row["site_id"],
         "source_path": row["source_path"],
-        "line": row["line"],
         "token": row["surface_or_symbol"],
         "evidence_kind": row["evidence_kind"],
         "evidence": row["evidence"],
