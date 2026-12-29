@@ -140,7 +140,7 @@ fn assert_simple_statement_if_shape(
 }
 
 #[test]
-fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void() {
+fn production_statement_if_explicit_else_publishes_binding_phi_without_void() {
     let mut builder = builder("production_statement_if_explicit_else/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
     with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, local("x", 0))).unwrap();
@@ -162,13 +162,10 @@ fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void()
     let (then_bb, else_bb, merge_bb) = assert_simple_statement_if_shape(&builder, false, false);
     let function = builder.function_state.current_function.as_ref().unwrap();
     let merge = &function.blocks[&merge_bb];
-    assert!(matches!(
-        merge.instructions.last(),
-        Some(MirInstruction::Const {
-            dst,
-            value: ConstValue::Void,
-        }) if Some(*dst) == output
-    ));
+    assert_eq!(output, None);
+    assert!(!merge.instructions.iter().any(|instruction| {
+        matches!(instruction, MirInstruction::Const { value: ConstValue::Void, .. })
+    }));
     let x_value = builder.function_state.variable_ctx.variable_map["x"];
     let x_inputs = merge
         .instructions

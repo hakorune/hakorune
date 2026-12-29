@@ -74,9 +74,8 @@ where
                     [Some(then_body), else_body].into_iter().flatten().collect(),
                 );
             let input = RawLegacyIfStatementInputV1::new(*condition_node, then_nodes, else_nodes);
-            drive_if_statement_v1(builder, &mut scoped, &input)?
-                .map(|()| crate::mir::builder::emission::constant::emit_void(builder))
-                .transpose()
+            drive_if_statement_v1(builder, &mut scoped, &input)?;
+            Ok(None)
         }
         ASTNode::StaticConstTable { .. } => {
             // Metadata-only declaration; execution observes no runtime statement.
