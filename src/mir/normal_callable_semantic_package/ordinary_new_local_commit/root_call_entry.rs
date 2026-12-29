@@ -5,12 +5,6 @@ use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::LocalRout
 use crate::mir::normal_callable_semantic_package::RootCallDispositionV1;
 use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1;
 
-#[derive(Clone, Copy)]
-pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) enum CarrierHandoffV1 {
-    Pending,
-    Rebind,
-}
-
 #[derive(Default)]
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) struct ExpressionContinuationPolicyV1<'a, 'frame> {
     pub entry: Option<&'a Option<(BasicBlockId, MirInstruction)>>,

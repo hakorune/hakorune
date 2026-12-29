@@ -314,18 +314,30 @@ mod tests {
                 text = (\"n=\" + Values.read(7)) + Values.read(7)
                 print(text) return 0 } }",
         );
-        assert!(format!("{:?}", text.verification_result).contains("string-end-order-or-not-live"));
-        let replacement = text.module.functions["main"].blocks.values().find_map(|block| {
-            let old = block.instructions.iter().find_map(|row| match row {
-                MirInstruction::StringResidenceInstall { replaces: Some(old), .. } => Some(old),
+        assert!(text.verification_result.is_ok(), "{:?}", text.verification_result);
+        let main = &text.module.functions["main"];
+        let (install, old) = main.blocks.iter().find_map(|(id, block)| {
+            block.instructions.iter().find_map(|row| match row {
+                MirInstruction::StringResidenceInstall { replaces: Some(old), .. } => Some((*id, *old)),
                 _ => None,
-            })?;
-            Some((old, block.terminator.as_ref()))
+            })
         }).expect("Text replacement");
-        assert!(matches!(replacement.1,
+        let skip_jump = |block| match main.blocks[&block].terminator.as_ref() {
+            Some(MirInstruction::Jump { target, .. }) => *target,
+            _ => block,
+        };
+        let first = skip_jump(install);
+        let Some(MirInstruction::Invoke {
+            operation: InvokeOperation::String(StringInvokeOperation::End { value: temporary }),
+            normal_landing,
+            ..
+        }) = main.blocks[&first].terminator.as_ref() else { panic!("first temporary End") };
+        assert_ne!(*temporary, old);
+        let second = skip_jump(*normal_landing);
+        assert!(matches!(main.blocks[&second].terminator.as_ref(),
             Some(MirInstruction::Invoke {
                 operation: InvokeOperation::String(StringInvokeOperation::End { value }), ..
-            }) if value == replacement.0
+            }) if *value == old
         ));
     }
 

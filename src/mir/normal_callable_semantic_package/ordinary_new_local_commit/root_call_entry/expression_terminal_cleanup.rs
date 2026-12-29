@@ -518,7 +518,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
 /// Derive the obligations from the acquired temporaries, the prospective
 /// residence and the source-ordered Homes, independently of the emitter.
 fn expected_terminal_cleanup(
-    mut full: Vec<HomeCleanupActionV1>,
+    full: Vec<HomeCleanupActionV1>,
     mut normal_indices: Vec<usize>,
     displaced: Option<&HomeCleanupActionV1>,
     replacement_installed: bool,
@@ -530,27 +530,12 @@ fn expected_terminal_cleanup(
             return Err(freeze("rebind-expression/old-home-duplicate"));
         }
 
-        if normal_indices.is_empty() {
-            normal_indices.push(old_slot);
-        } else {
-            let home_start = normal_indices.len() + 1;
-            let old_position = old_slot.checked_sub(home_start)
-                .ok_or_else(|| freeze("rebind-expression/old-home-order"))?;
-            let mut homes = full.split_off(home_start);
-            let replacement = full.pop().expect("replacement before the Homes");
-            let old = homes.remove(old_position);
-            // Old End Fault: the replacement has not inherited the old slot.
-            let mut residuals = vec![full.iter().cloned()
-                .chain([replacement.clone()]).chain(homes.iter().cloned()).collect()];
-            // The old End succeeded. Faults of the following temporary Ends
-            // see the replacement in the old Home's declaration position.
-            homes.insert(old_position, replacement);
-            residuals.extend((1..=full.len()).map(|attempted| {
-                full[attempted..].iter().chain(&homes).cloned().collect()
-            }));
-            full.insert(0, old);
-            return Ok((full, residuals));
+        // The RHS Ends precede the old End. If one fails, the prospective
+        // replacement stays ahead of the still-unattempted source Homes.
+        if normal_indices.last().is_some_and(|last| *last >= old_slot) {
+            return Err(freeze("rebind-expression/old-home-order"));
         }
+        normal_indices.push(old_slot);
     }
 
     let mut attempted = vec![false; full.len()];

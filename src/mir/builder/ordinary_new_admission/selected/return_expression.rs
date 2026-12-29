@@ -1,6 +1,7 @@
 //! Original ReturnValue evaluates once and retains its result across cleanup.
 use super::expression_value;
 use crate::mir::builder::ExpressionOwnedTemporaryV1;
+use crate::mir::normal_callable_semantic_package::CarrierHandoffV1;
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1;
 use std::rc::Rc;
@@ -163,7 +164,7 @@ pub(in crate::mir::builder) fn emit(
         let crate::mir::instruction::StringInvokeOperand::DynamicCarrier(carrier) = expression.value.as_operand()? else {
             return Err(freeze("expression/return-carrier-origin"));
         };
-        expression_value::finish_carrier_handoff(builder, &mut expression.body, *carrier, None, false)?
+        expression_value::finish_carrier_handoff(builder, &mut expression.body, *carrier, None, CarrierHandoffV1::Pending)?
     } else {
         expression_value::finish_scalar_continuation(builder, &mut expression)?
     };

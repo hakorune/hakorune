@@ -320,9 +320,74 @@ pub(crate) fn fault_indices_after_normal_step_v2(
         .collect())
 }
 
-#[path = "root_home_cleanup_order/displaced.rs"]
-mod displaced;
-pub(crate) use displaced::order_displaced_home_v2;
+/// The End comes from the resolved binding's previous acquisition. Its SSA
+/// value identifies that generation in the projected order. The action at
+/// that slot must also have the expected kind and ownership guard.
+pub(crate) fn select_replacement_end_v2(
+    full: &[HomeCleanupActionV1],
+    normal: &mut Vec<usize>,
+    old: &HomeCleanupActionV1,
+) -> Result<(), String> {
+    let index = replacement_end_index_v2(full, old)?;
+    if normal.last().is_some_and(|last| *last >= index) {
+        return Err(freeze("rebind-expression/old-home-order"));
+    }
+    normal.push(index);
+    Ok(())
+}
+
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+fn replacement_end_index_v2(
+    full: &[HomeCleanupActionV1], old: &HomeCleanupActionV1,
+) -> Result<usize, String> {
+    let value = end_acquisition_v1(old)
+        .ok_or_else(|| freeze("rebind-expression/old-home-missing"))?;
+    let mut entries = full.iter().enumerate()
+        .filter(|(_, action)| end_acquisition_v1(action) == Some(value));
+    let (index, action) = entries.next()
+        .ok_or_else(|| freeze("rebind-expression/old-home-missing"))?;
+    if action != old || entries.next().is_some() {
+        return Err(freeze("rebind-expression/old-home-duplicate"));
+    }
+    Ok(index)
+}
+
+fn end_acquisition_v1(action: &HomeCleanupActionV1) -> Option<ValueId> {
+    use crate::mir::instruction::StringInvokeOperation as StringOp;
+    match action {
+        HomeCleanupActionV1::Invoke(InvokeOperation::String(
+            StringOp::End { value } | StringOp::EndIfOwned { value },
+        ))
+        | HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { carrier: value })
+        | HomeCleanupActionV1::GuardedInvoke {
+            operation: InvokeOperation::DynamicCarrierEnd { carrier: value }, ..
+        } => Some(*value),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum CarrierHandoffV1 {
+    Pending,
+    Rebind,
+}
+
+impl CarrierHandoffV1 {
+    /// A pending result is still the newest temporary. A rebind has a
+    /// replacement to cancel after the remaining temporaries on Fault.
+    pub(crate) fn place_fault_end(
+        self, value: ValueId, full: &mut Vec<HomeCleanupActionV1>, normal: &mut Vec<usize>,
+    ) {
+        let index = match self {
+            Self::Pending => {
+                splice_cleanup_indices_v2(normal, 0, 1, false);
+                0
+            }
+            Self::Rebind => normal.len(),
+        };
+        full.insert(index, HomeCleanupActionV1::dynamic_end(value, None));
+    }
+}
 
 impl RootHomeCleanupOrderV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn text_return_hold_binding(

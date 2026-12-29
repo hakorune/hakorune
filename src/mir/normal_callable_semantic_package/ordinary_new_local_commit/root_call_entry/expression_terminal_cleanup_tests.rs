@@ -96,34 +96,6 @@ fn replacement_cleanup_checks_independent_normal_and_fault_sequences() {
     let younger_text = InvokeOperation::String(Text::End { value: ValueId(7) });
     let action = |operation: &InvokeOperation| HomeCleanupActionV1::from(operation.clone());
     let temp = [&first, &second, &third];
-    let (legacy_normal, legacy_faults) = expected_terminal_cleanup(
-        temp.into_iter()
-            .chain([&new, &younger_carrier, &younger_text, &old])
-            .map(action)
-            .collect(),
-        vec![0, 1, 2],
-        Some(&action(&old)),
-        true,
-    )
-    .unwrap();
-    assert_eq!(legacy_normal, [&old, &first, &second, &third].map(action));
-    assert_eq!(
-        legacy_faults[0],
-        [
-            &first,
-            &second,
-            &third,
-            &new,
-            &younger_carrier,
-            &younger_text
-        ]
-        .map(action)
-    );
-    assert_eq!(
-        legacy_faults[1],
-        [&second, &third, &younger_carrier, &younger_text, &new].map(action)
-    );
-
     // The target order is spelled out independently of the compiler and the
     // verifier. A Fault before the old End still owes that old Home.
     let rows = [
@@ -134,11 +106,24 @@ fn replacement_cleanup_checks_independent_normal_and_fault_sequences() {
         vec![&new, &younger_carrier, &younger_text],
     ]
     .map(|row| row.into_iter().cloned().collect::<Vec<_>>());
-    let normal: Vec<_> = rows[0].iter().map(action).collect();
-    let residuals: Vec<Vec<_>> = rows[1..]
-        .iter()
-        .map(|row| row.iter().map(action).collect())
-        .collect();
+    let (normal, residuals) = expected_terminal_cleanup(
+        temp.into_iter()
+            .chain([&new, &younger_carrier, &younger_text, &old])
+            .map(action)
+            .collect(),
+        vec![0, 1, 2],
+        Some(&action(&old)),
+        true,
+    )
+    .unwrap();
+    assert_eq!(normal, rows[0].iter().map(action).collect::<Vec<_>>());
+    assert_eq!(
+        residuals,
+        rows[1..]
+            .iter()
+            .map(|row| row.iter().map(action).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    );
     let verify = |function: &MirFunction| {
         ordered_paths::validate_to_continuation_v2(
             function,

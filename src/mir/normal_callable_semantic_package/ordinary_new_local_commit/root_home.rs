@@ -22,9 +22,9 @@ mod record;
 #[cfg(test)]
 #[path = "root_home/recorded_order_tests.rs"]
 mod recorded_order_tests;
-pub(super) use cleanup_order::{prior_home_end_operations_v2, source_replacement_end_selection_v2, splice_cleanup_indices_v2};
+pub(super) use cleanup_order::{prior_home_end_operations_v2, replacement_end_index_v2, source_replacement_end_selection_v2, splice_cleanup_indices_v2};
 pub(crate) use cleanup_order::{
-    order_displaced_home_v2, fault_indices_after_normal_step_v2, BodyEndValueV1,
+    select_replacement_end_v2, fault_indices_after_normal_step_v2, CarrierHandoffV1, BodyEndValueV1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use cleanup_order::{
     source_home_end_selection_v2, RootHomeCleanupOrderV1,
@@ -757,7 +757,7 @@ impl OrdinaryNewClaimLedgerV1 {
 
 #[path = "root_call_entry.rs"]
 mod call_entry;
-pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) use call_entry::{CarrierHandoffV1, ExpressionContinuationPolicyV1};
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) use call_entry::ExpressionContinuationPolicyV1;
 #[path = "root_map_field_install.rs"]
 mod map_field_install;
 pub(crate) use map_field_install::{MapFieldInstallEmissionV1, PreparedMapFieldInstallV1};

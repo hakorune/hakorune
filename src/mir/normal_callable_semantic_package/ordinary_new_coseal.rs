@@ -741,7 +741,7 @@ pub(crate) use lexical_instance_call::{
 pub(crate) use lexical_instance_call::BorrowedFormalEntryReadRequirementV1;
 
 pub(crate) use local_commit::{
-    order_displaced_home_v2, fault_indices_after_normal_step_v2,
+    select_replacement_end_v2, fault_indices_after_normal_step_v2, CarrierHandoffV1,
 };
 
 pub(in crate::mir) use lexical_instance_call::SourceValueSumV1;
