@@ -214,6 +214,10 @@ where
         field: &str, reads: [crate::mir::normal_callable_semantic_package::FieldWriteValueV1; 2],
     ) -> Result<(), String> { self.child.emit_borrowed_field_write_v1(builder, source, field, reads) }
 
+    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) {
+        self.child.record_draft_point(point)
+    }
+
     fn prepare_if_state_observer_v1(&mut self, builder: &MirBuilder)
         -> Result<Option<Box<dyn crate::mir::builder::if_form::IfFormPhysicalObserverV1>>, String> {
         self.child.prepare_if_state_observer_v1(builder)

@@ -16,7 +16,8 @@ impl FinalizedRootSourceHandoffV1 {
                 self.main_arguments_bindings_v1(module, root).map(|_| ())
             })?;
         let context = CallValidationContextV1::Finalized(self);
-        for point in self.ledger.branch_dynamic_phis.borrow().values() {
+        let branches = self.ledger.branch_emissions.0.borrow();
+        for point in branches.values().flat_map(|branch| branch.dynamic.values()) {
             self.ledger.with_finished_projection(point.source().binding().owner(), |symbol, projection| {
                 let function = module.functions.get(symbol)
                     .ok_or_else(|| freeze("final-cleanup/function-missing"))?;

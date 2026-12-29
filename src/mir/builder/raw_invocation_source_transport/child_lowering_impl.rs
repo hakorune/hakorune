@@ -10,6 +10,22 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
     type StatementInput = ASTNode;
     type ExpressionInput = ASTNode;
 
+    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) {
+        if let Some(point) = point {
+            self.record_statement_boundary(None, self.current_source_site_v1(), point);
+        }
+    }
+
+    fn record_statement_boundary(&self, previous: Option<SourceNodeSiteV1>, next: Option<SourceNodeSiteV1>, point: (crate::mir::BasicBlockId, usize)) {
+        if let (Some(claims), Some(owner)) = (&self.ordinary_new_claim_ledger, self.callable_owner_v1()) {
+            for (site, is_end) in [(previous, true), (next, false)] {
+                if let Some(site) = site {
+                    claims.branch_emissions.record_point((site, owner), point, is_end);
+                }
+            }
+        }
+    }
+
     fn lower_checked_local_initializer_v1(&mut self, builder: &mut MirBuilder,
         source: &super::super::raw_structured_child_scope::PreparedRawChildSourceV1, statement: &ASTNode, ordinal: u32,
     ) -> Result<Option<super::super::ordinary_new_admission::selected::initializer_expression::PendingInitializerExpressionV1>, String> {
@@ -123,6 +139,12 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
     }
 
     fn complete_short_circuit_expression_v1(&mut self, completed: &super::super::ops::CompletedLogicalShortCircuitV1) -> Result<(), String> {
+        if let (Some(claims), Some(owner), Some(site)) =
+            (&self.ordinary_new_claim_ledger, self.callable_owner_v1(), self.current_source_site_v1())
+        {
+            let (block, arms) = completed.lhs_split;
+            claims.branch_emissions.record_split((site, owner), (block, arms, Some(completed.merge()), Some(completed.rhs_entry())))?;
+        }
         self.observe_bool_logical_v1(completed)
     }
 

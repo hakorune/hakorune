@@ -6,7 +6,7 @@
 use crate::ast::ASTNode;
 use crate::mir::builder::stmts::block_driver::{drive_legacy_block_with_result_v1, LegacyBlockDescentPortV1};
 use crate::mir::builder::MirBuilder;
-use crate::mir::ValueId;
+use crate::mir::{BasicBlockId, ValueId};
 
 use super::raw_expression_dispatch::RawExpressionDispatchPortV1;
 use super::raw_invocation_source_transport::{
@@ -48,6 +48,17 @@ where
 {
     fn len(&self) -> usize {
         self.statements.len()
+    }
+
+    fn statement_boundary(&mut self, index: usize, point: (BasicBlockId, usize)) {
+        if let RawInvocationSourceContextV1::Located { site, body_kind: Some(kind), .. } = &self.source {
+            let item = |index| super::raw_invocation_source_item_site::body_item_site(*kind, site, index);
+            self.child.record_statement_boundary(
+                index.checked_sub(1).map(item),
+                (self.statements.len() > 0).then(|| item(index)),
+                point,
+            );
+        }
     }
 
     fn finish_fallthrough(&mut self, builder: &mut MirBuilder, end: usize) -> Result<(), String> {

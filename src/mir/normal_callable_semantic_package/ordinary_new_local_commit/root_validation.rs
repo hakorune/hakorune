@@ -566,7 +566,8 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
         let mut result = self.main_arguments_original_bindings_v1(owner);
-        for point in self.branch_dynamic_phis.borrow().values()
+        let branches = self.branch_emissions.0.borrow();
+        for point in branches.values().flat_map(|branch| branch.dynamic.values())
             .filter(|point| point.source().binding().owner() == owner)
         {
             for binding in point.acquisition_bindings(false) {

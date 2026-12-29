@@ -289,6 +289,12 @@ impl BasicBlock {
         self.all_spanned_instructions().enumerate()
     }
 
+    pub(in crate::mir) fn draft_instruction_count(&self) -> usize {
+        let phis = self.phi_instructions().count();
+        let frame = matches!(self.instructions.get(phis), Some(MirInstruction::FaultFrameEnter { .. }));
+        self.instructions.len() - phis - usize::from(frame)
+    }
+
     /// Insert instruction at the beginning (after phi instructions)
     pub fn insert_instruction_after_phis(&mut self, instruction: MirInstruction) {
         let phi_count = self.phi_instructions().count();

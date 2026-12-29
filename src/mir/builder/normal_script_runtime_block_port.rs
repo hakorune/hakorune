@@ -20,7 +20,8 @@ use super::stmts::block_driver::LegacyBlockDescentPortV1;
 use super::stmts::block_stmt::build_statement_with_port_v1;
 use super::MirBuilder;
 use crate::ast::ASTNode;
-use crate::mir::ValueId;
+use crate::mir::resolved_semantics::{SourceBodyKindV1, SourcePathV1};
+use crate::mir::{BasicBlockId, ValueId};
 use enum_declaration_completion::lower_direct_enum_declaration_runtime_completion_v1;
 
 pub(super) struct NormalScriptRuntimeBlockPortV1<'port, Port> {
@@ -28,6 +29,7 @@ pub(super) struct NormalScriptRuntimeBlockPortV1<'port, Port> {
     /// The last row is the Script's tail expression.
     tail_is_result: bool,
     port: &'port mut Port,
+    previous: Option<usize>,
 }
 
 impl<'port, Port> NormalScriptRuntimeBlockPortV1<'port, Port>
@@ -43,6 +45,7 @@ where
             rows: rows.into_vec().into_iter(),
             tail_is_result,
             port,
+            previous: None,
         }
     }
 
@@ -69,6 +72,17 @@ where
         self.rows.len()
     }
 
+    fn statement_boundary(&mut self, _index: usize, point: (BasicBlockId, usize)) {
+        let root = SourcePathV1::program_body().node();
+        let item = |index| super::raw_invocation_source_item_site::body_item_site(SourceBodyKindV1::Program, &root, index);
+        let next = self.rows.as_slice().first().map(|row| item(row.source_statement_index));
+        self.port.record_statement_boundary(self.previous.map(item), next, point);
+    }
+
+    fn finish_before_result(&mut self, builder: &mut MirBuilder, last: Option<ValueId>) -> Result<(), String> {
+        self.port.close_script_runtime_body_v1(builder, last.filter(|_| self.tail_is_result))
+    }
+
     fn lower_statement(
         &mut self,
         builder: &mut MirBuilder,
@@ -83,7 +97,8 @@ where
             .rows
             .next()
             .expect("script runtime block index stays within owned statements");
-        let value = match kind {
+        self.previous = Some(index);
+        match kind {
             Kind::DirectPrint => self.sourced(statement, index, |port, statement| {
                 lower_direct_print_v1(builder, port, statement).map(Some)
             }),
@@ -122,11 +137,6 @@ where
             Kind::InstancePrefixCompatibility | Kind::NonPlainInstanceFullLifecycle => {
                 complete_instance_declaration_v1(builder, &statement).map(Some)
             }
-        }?;
-        if self.rows.len() == 0 && !builder.is_current_block_terminated() {
-            let result = value.filter(|_| self.tail_is_result);
-            self.port.close_script_runtime_body_v1(builder, result)?;
         }
-        Ok(value)
     }
 }

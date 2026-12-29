@@ -51,7 +51,7 @@ pub(in crate::mir) struct CompletedLogicalShortCircuitV1 {
     result: ValueId,
     lhs_condition: ValueId,
     rhs_condition: ValueId,
-    lhs_branch: crate::mir::BasicBlockId,
+    pub(in crate::mir) lhs_split: (crate::mir::BasicBlockId, (crate::mir::BasicBlockId, crate::mir::BasicBlockId)),
     rhs_branch: crate::mir::BasicBlockId,
     rhs_entry: crate::mir::BasicBlockId,
     merge: crate::mir::BasicBlockId,
@@ -65,7 +65,7 @@ impl CompletedLogicalShortCircuitV1 {
     pub(in crate::mir) fn operands(&self) -> (ValueId, ValueId) { (self.lhs, self.rhs) }
     pub(in crate::mir) fn value(&self) -> ValueId { self.result }
     pub(in crate::mir) fn conditions(&self) -> (ValueId, ValueId) { (self.lhs_condition, self.rhs_condition) }
-    pub(in crate::mir) fn branches(&self) -> (crate::mir::BasicBlockId, crate::mir::BasicBlockId) { (self.lhs_branch, self.rhs_branch) }
+    pub(in crate::mir) fn branches(&self) -> (crate::mir::BasicBlockId, crate::mir::BasicBlockId) { (self.lhs_split.0, self.rhs_branch) }
     pub(in crate::mir) fn rhs_entry(&self) -> crate::mir::BasicBlockId { self.rhs_entry }
     pub(in crate::mir) fn merge(&self) -> crate::mir::BasicBlockId { self.merge }
     pub(in crate::mir) fn paths(&self) -> &[(crate::mir::BasicBlockId, ValueId); 3] { &self.paths }
@@ -288,7 +288,7 @@ where LowerRhs: FnOnce(&mut MirBuilder) -> Result<ValueId, String>,
     Ok(CompletedLogicalShortCircuitV1 {
         operator, lhs: lhs_val0, pinned_lhs: lhs_val, rhs: rhs_val, result: result_val,
         lhs_condition: lhs_cond, rhs_condition: rhs_cond,
-        lhs_branch: pre_branch_bb, rhs_branch, rhs_entry: eval_rhs_block, merge: merge_block,
+        lhs_split: (pre_branch_bb, (then_target, else_target)), rhs_branch, rhs_entry: eval_rhs_block, merge: merge_block,
         paths: [(skip_exit, skip_value), (rhs_true_exit, rhs_true_value), (rhs_false_exit, rhs_false_value)],
         bindings, binding_phis: joined.emitted_phis,
     })

@@ -648,7 +648,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             _ => None,
         }
     }
-    pub(super) fn bool_condition(&self) -> Option<&EmittedBoolConditionProjectionV1> {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn bool_condition(&self) -> Option<&EmittedBoolConditionProjectionV1> {
         match &self.proof {
             PrefixPhysicalProofV1::BoolCondition(packet) => Some(packet),
             _ => None,

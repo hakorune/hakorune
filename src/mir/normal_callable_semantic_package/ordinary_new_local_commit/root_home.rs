@@ -515,7 +515,8 @@ impl OrdinaryNewClaimLedgerV1 {
     }
 
     pub(in crate::mir) fn requires_lexical_text_handoff_v1(&self) -> bool {
-        !self.branch_text_phis.borrow().is_empty()
+        let branches = self.branch_emissions.0.borrow();
+        branches.values().any(|branch| !branch.text.is_empty())
     }
 
     pub(in crate::mir) fn record_lexical_text_phi_v1(
@@ -527,8 +528,9 @@ impl OrdinaryNewClaimLedgerV1 {
             .and_then(|completion| completion.cleanup().root_flow())
             .is_some_and(|flow| flow.retained_text_joins_v1()
                 .any(|root| root.includes_branch_v1(source)));
-        if selected && self.branch_text_phis.borrow_mut()
-            .insert((source.site().clone(), source.binding()), observed.clone()).is_some()
+        if selected && self.branch_emissions.0.borrow_mut()
+            .entry((source.site().node().clone(), source.binding().owner())).or_default()
+            .text.insert(source.binding(), Rc::clone(observed)).is_some()
         {
             return Err(freeze("source-loop/text-branch-obligation"));
         }
@@ -554,8 +556,9 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
     ) -> Result<Rc<BranchDynamicPhiObservationV1>, String> {
-        self.branch_dynamic_phis.borrow()
-            .get(&(source.site().clone(), source.binding()))
+        self.branch_emissions.0.borrow()
+            .get(&(source.site().node().clone(), source.binding().owner()))
+            .and_then(|branch| branch.dynamic.get(&source.binding()))
             .filter(|point| Rc::ptr_eq(point.source(), source))
             .cloned()
             .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))
@@ -565,9 +568,10 @@ impl OrdinaryNewClaimLedgerV1 {
         &self, observation: &Rc<BranchDynamicPhiObservationV1>,
     ) -> Result<(), String> {
         let source = observation.source();
-        let mut points = self.branch_dynamic_phis.borrow_mut();
-        let key = (source.site().clone(), source.binding());
-        insert_free_v1(&mut points, key, Rc::clone(observation), || freeze("source-loop/dynamic-branch-source"))
+        let key = (source.site().node().clone(), source.binding().owner());
+        let mut branches = self.branch_emissions.0.borrow_mut();
+        insert_free_v1(&mut branches.entry(key).or_default().dynamic,
+            source.binding(), Rc::clone(observation), || freeze("source-loop/dynamic-branch-source"))
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn lexical_text_end_operation_v1(
@@ -575,8 +579,9 @@ impl OrdinaryNewClaimLedgerV1 {
         source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,
     ) -> Result<HomeCleanupActionV1, String> {
         self.require_branch_text_source_v1(source)?;
-        let phis = self.branch_text_phis.borrow();
-        let observation = phis.get(&(source.site().clone(), source.binding()))
+        let branches = self.branch_emissions.0.borrow();
+        let observation = branches.get(&(source.site().node().clone(), source.binding().owner()))
+            .and_then(|branch| branch.text.get(&source.binding()))
             .filter(|observation| observation.source() == source)
             .ok_or_else(|| freeze("expression/text-producer-kind"))?;
         Ok(observation.end_operation_v1().into())

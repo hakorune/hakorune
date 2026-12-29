@@ -529,7 +529,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .cloned().collect())
     }
 
-    pub(super) fn active_lifecycle_effects_v1<'a>(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn active_lifecycle_effects_v1<'a>(
         &'a self, effects: &'a [LifecyclePrefixSourceV1],
     ) -> impl Iterator<Item = &'a LifecyclePrefixSourceV1> + 'a {
         let routes = self.lifecycle_local_call_sites.borrow();

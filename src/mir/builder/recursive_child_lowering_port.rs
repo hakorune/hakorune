@@ -7,7 +7,7 @@
 use crate::ast::ASTNode;
 use crate::mir::normal_callable_semantic_package::DirectCallDispositionRowV1;
 use crate::mir::resolved_semantics::SourceExprSiteV1;
-use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1};
+use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1, SourceNodeSiteV1};
 use crate::mir::{MirBuilder, ValueId};
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
@@ -84,6 +84,9 @@ pub(in crate::mir::builder) trait QualifiedStaticMethodHandoffPortV1 {
 }
 
 pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
+    fn record_draft_point(&self, _point: Option<(crate::mir::BasicBlockId, usize)>) {}
+    fn record_statement_boundary(&self, _: Option<SourceNodeSiteV1>, _: Option<SourceNodeSiteV1>, _: (crate::mir::BasicBlockId, usize)) {}
+
     fn lower_checked_local_initializer_v1(&mut self, _builder: &mut MirBuilder, _source: &PreparedRawChildSourceV1, _statement: &ASTNode, _ordinal: u32)
         -> Result<Option<super::ordinary_new_admission::selected::initializer_expression::PendingInitializerExpressionV1>, String> { Ok(None) }
 

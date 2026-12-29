@@ -595,9 +595,9 @@ impl FinalizedRootSourceHandoffV1 {
         visit: &mut impl FnMut(&MirFunction, &FinalizedTextCarrierViewV2) -> Result<(), String>,
     ) -> Result<(), String> {
         let loops = self.ledger.loop_cond_after_roles.borrow();
-        let phis = self.ledger.branch_text_phis.borrow();
+        let branches = self.ledger.branch_emissions.0.borrow();
         let mut owners = BTreeMap::<_, Vec<_>>::new();
-        for proof in phis.values() {
+        for proof in branches.values().flat_map(|branch| branch.text.values()) {
             let owner = proof.source().binding().owner();
             if loops.iter().any(|((loop_owner, _), role)| *loop_owner == owner
                 && role.source_proof_v2().contains_text_branch_v2(proof))
