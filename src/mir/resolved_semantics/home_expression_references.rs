@@ -194,7 +194,16 @@ impl CheckedExpressionReferenceV1 {
         }
         let Self::LoopDynamic(read) = self else { return false; };
         match read.producer() {
-            Producer::BindingRebind(frame) => frame.retains_dynamic_root_v2(),
+            Producer::BindingRebind(frame) => frame.retains_dynamic_root_v2()
+                && homes.contains(&LiveHomeV1::DynamicRebind(Rc::clone(frame))),
+            Producer::Header(basis) => basis.admits_dynamic_rebind_home_v2(homes)
+                && read.producer().invocation_home_v1().is_some_and(|support| {
+                    if support == basis.binding() {
+                        basis.owned_dynamic_entry_home_v2().is_some()
+                    } else {
+                        homes.contains(&LiveHomeV1::Stable(support))
+                    }
+                }),
             Producer::After { product, binding } if product.has_owned_dynamic_carrier_v2(*binding) =>
                 homes.contains(&LiveHomeV1::DynamicLoopAfter {
                     product: Rc::clone(product), binding: *binding,

@@ -183,7 +183,6 @@ impl RawInvocationChildPortV1<'_, '_> {
         argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
     ) -> Result<(ValueId, Proof), String> {
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
-        let source_loop = self.active_source_loop_product.clone();
         let port = std::cell::RefCell::new(self);
         let issue_static = |builder: &mut MirBuilder,
             original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
@@ -194,7 +193,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         };
         physical::emit_scalar_condition_v1(
             builder, &mut state.borrow_mut(), ledger, frame, index, &consume_receiver, &issue_static,
-            argument_frames, source_loop.as_ref(),
+            argument_frames,
         )
     }
 

@@ -235,13 +235,18 @@ pub(in crate::mir) fn emit(builder: &mut MirBuilder, port: &mut RawInvocationChi
     let mut driver = Driver { port, source, product: Rc::clone(&product), ledger, header, after,
         returns: Vec::new(), edges: Vec::new(), frames: Vec::new(), effects: Vec::new(), forks: Vec::new(), blocks: Vec::new(), children: Vec::new(), programs: Vec::new() };
     driver.edge(builder, Edge::LoopEntry, None)?;
+    let mut header_values = std::collections::BTreeMap::new();
     for &binding in product.source.headers.keys() {
         let name = driver.ledger.borrow().source_loop_binding_name(binding,
             &builder.function_state.variable_ctx.variable_map)?.to_owned();
-        driver.ledger.borrow_mut().publish_source_loop_point_v2(builder, &source.checked_header_point_v2(binding)?)?;
+        let point = source.checked_header_point_v2(binding)?;
+        driver.ledger.borrow_mut().publish_source_loop_point_v2(builder, &point)?;
         let value = driver.ledger.borrow().value_for_exact_binding(source.owner(), binding).map_err(|error| error.to_string())?;
+        header_values.insert(binding, (value, point.ownership()));
         builder.function_state.variable_ctx.variable_map.insert(name, value);
     }
+    driver.port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| reject("claim-ledger-missing"))?
+        .record_source_loop_header_values_v2(&product, header_values)?;
     builder.start_new_block(header)?;
     driver.condition(builder, 0, (body, false_exit))?;
     let header_state = SourceLoopEntryStateV2::capture(builder, &driver.ledger.borrow());

@@ -203,7 +203,6 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: &super::terminal_call::StaticExpressionCallIssuerV1<'_>,
     retained_argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
-    source_loop: Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
 ) -> Result<(ValueId, Proof), String> {
     use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
     let receiver = if let Some(field) = frame.evaluation().cores().get(&node).and_then(|core| core.field_map()) {
@@ -213,20 +212,9 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
             builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &read)?;
         Some(read)
     } else { None };
-    let carrier_reads = source_loop.map(|product| {
-        let Some(carriers) = product.dynamic_expression_carrier_fault_producers_v2(frame.source())? else {
-            return Ok(None);
-        };
-        state.observe_loop_carrier_reads_v2(carriers).map(Some)
-    }).transpose()?.flatten();
-    let unwind = source_loop.zip(carrier_reads.as_deref()).map(|(product, reads)| {
-        let function = builder.function_state.current_function.as_ref()
-            .ok_or_else(|| freeze("no-function"))?;
-        ledger.prepare_loop_expression_carrier_unwind_v2(frame.evaluation(), product, reads, function)
-    }).transpose()?;
     let mut body = super::expression_value::emit_comparison_inputs_v1(
         builder, state, ledger, frame.evaluation(), node, consume_receiver, static_source, retained_argument_frames,
-        unwind.as_deref(),
+        None,
     )?;
     let normal_temporaries = super::expression_value::bool_condition_temporary_operations_v1(
         frame.evaluation(), node, &body,
@@ -243,7 +231,6 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
     Ok((value, Proof::ScalarInvocation { receiver,
         input_values: body.values.into_boxed_slice(), calls: body.calls.into_boxed_slice(), dynamic_calls: body.dynamic_calls.into_boxed_slice(),
         input_reads: body.reference_reads, path_reads: body.path_reads.into_boxed_slice(),
-        carrier_reads,
         entry: body.entry, inline_range: body.inline_range,
         terminal, continuation, bindings: body.bindings.into_boxed_slice() }))
 }

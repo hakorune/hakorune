@@ -36,7 +36,7 @@ pub(super) fn initial_carrier_state(
             SourceProducer::Text(_) => SourceProducer::Text(TextProducer::Header(Rc::clone(basis))),
             SourceProducer::Dynamic(entry) if replaced.contains(&binding) => {
                 let support = entry.invocation_home_v1().ok_or_else(|| reject("execution-home-binding"))?;
-                if !source.condition.prior_homes().contains(&LiveHomeV1::Stable(support)) {
+                if !source.entry_homes.contains(&LiveHomeV1::Stable(support)) {
                     return Err(reject("execution-prior-homes"));
                 }
                 SourceProducer::Dynamic(DynamicProducer::Header(Rc::clone(basis)))

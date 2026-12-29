@@ -31,12 +31,13 @@ pub(super) fn observe<'a, E>(
         }
         return Ok((None, None));
     };
+    let mut child_homes = checkpoint.header_homes.clone();
     let mut child_calls = path_calls.clone();
     let condition = match super::condition::observe_loop(
         input,
         source,
         &child_locals,
-        homes,
+        &child_homes,
         walk.local_calls,
         &mut child_calls,
         walk.scalar_field,
@@ -61,7 +62,6 @@ pub(super) fn observe<'a, E>(
     else {
         return Ok((None, None));
     };
-    let mut child_homes = homes.clone();
     let mut child_covered = covered_statements.clone();
     let mut child_selected = selected_seen.clone();
     let mut child_issue = None;

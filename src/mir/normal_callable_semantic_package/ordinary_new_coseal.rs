@@ -391,20 +391,6 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
         FunctionOwnerIdV1,
         Vec<Rc<crate::mir::builder::EmittedSourceCleanupV2<crate::mir::resolved_semantics::SourceNodeSiteV1>>>,
     >>,
-    // Carrier Ends for a Loop Call's Fault unwind, with any original Entry
-    // Home they displace in that unwind.
-    loop_call_text_ends: RefCell<BTreeMap<OwnedExprSiteV1, (usize, Vec<(Option<LiveHomeV1>, HomeCleanupActionV1)>)>>,
-    // Text carriers still conditionally owned at an in-loop `return`: their
-    // Ends join that exit's order once the header values are readable.
-    loop_return_text_ends: RefCell<
-        BTreeMap<
-            (FunctionOwnerIdV1, RootHomeExitKeyV1),
-            (
-                Vec<BindingRefV1>,
-                Vec<local_commit::RootHomeReleaseOriginV1>,
-            ),
-        >,
-    >,
     // Physical bindings for the bounded source-local Call prefix. These are
     // consumed by the existing root Call entry; they do not issue a target or
     // create a second lifecycle owner.

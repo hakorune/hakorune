@@ -514,19 +514,7 @@ impl EmittedLexicalCallProjectionV1 {
             .unwrap_or_default();
         let mut entered_suffix = suffix.clone();
         entered_suffix.extend(context.ledger().prior_home_unwind_for(entered_homes)?);
-        context.ledger().with_loop_call_text_ends_at_state_v1(
-            self.call_site(),
-            source.prior_homes(),
-            entered_homes,
-            &mut entered_suffix,
-        )?;
         suffix.extend(context.ledger().prior_home_unwind_for(before_arguments)?);
-        context.ledger().with_loop_call_text_ends_at_state_v1(
-            self.call_site(),
-            source.prior_homes(),
-            before_arguments,
-            &mut suffix,
-        )?;
         let operations: Vec<_> = ends
             .iter()
             .cloned()

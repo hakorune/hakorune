@@ -162,6 +162,10 @@ pub(super) fn observe<E>(
         if !locals.rebind_dynamic_v1(homes, frame) {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         }
+    } else if frame.owned_dynamic_loop_carrier_v2().is_some() {
+        if !homes.commit_dynamic_rebind_v1(frame) {
+            unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+        }
     } else if !frame.is_dynamic_loop_carrier_v1() {
         let kind = if frame.evaluation().root_class() == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
             crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) {

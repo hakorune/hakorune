@@ -293,16 +293,10 @@ fn evaluation(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, frame: 
         carrier_transition: None })
 }
 
-fn record_call_carriers(
-    call: &LocalCallObservationV1,
-    homes: &[LiveHomeV1],
-    carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
-    points: &mut SourceLoopReturnCarriersV2,
-) -> Result<(), String> {
+fn require_call_homes(call: &LocalCallObservationV1, homes: &[LiveHomeV1]) -> Result<(), String> {
     if call.prior_homes() != homes {
         return Err(reject("execution-prior-homes"));
     }
-    points.push((SourceLoopCarrierPointV2::Call(call.site().clone()), carriers.values().cloned().collect()));
     Ok(())
 }
 
@@ -317,7 +311,6 @@ fn bool_condition_execution(
     frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>,
     homes: &[LiveHomeV1],
     carriers: &BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
-    points: &mut SourceLoopReturnCarriersV2,
 ) -> Result<SourceLoopEvaluationLifecycleV2, String> {
     if frame.source().owner() != input.owner() || frame.prior_homes() != homes
         || !frame.evaluation().reference_coverage_is_exact() {
@@ -325,7 +318,7 @@ fn bool_condition_execution(
     }
     let projection = super::source_loop_v2::bool_projection(source, frame)?;
     if let Some((call, _)) = projection.root_call() {
-        record_call_carriers(call, homes, carriers, points)?;
+        require_call_homes(call, homes)?;
     }
     Ok(SourceLoopEvaluationLifecycleV2 {
         source: Rc::clone(frame.source()),
@@ -433,7 +426,7 @@ fn merge_text_carrier_branches(
 
 fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
     mut homes: Vec<LiveHomeV1>, mut carriers: BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>,
-    output: &mut Vec<SourceLoopEvaluationLifecycleV2>, returns: &mut SourceLoopReturnCarriersV2,
+    output: &mut Vec<SourceLoopEvaluationLifecycleV2>, branch_acquires: &mut SourceLoopBranchAcquiresV2,
 ) -> Result<Option<(Vec<LiveHomeV1>, BTreeMap<BindingRefV1, SourceLoopCarrierStateV2>)>, String> {
     for statement in tree.statements.iter() {
         match statement {
@@ -441,11 +434,10 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 if !source.corroborates(input) || source.homes.homes().iter().ne(homes.iter().rev()) {
                     return Err(reject("execution-normal-home-closure"));
                 }
-                returns.push((SourceLoopCarrierPointV2::Return(Rc::clone(source)), carriers.values().cloned().collect()));
                 return Ok(None);
             }
             Statement::Call { observation, .. } => {
-                record_call_carriers(observation, &homes, &carriers, returns)?;
+                require_call_homes(observation, &homes)?;
                 if matches!(observation.result(), LocalCallResultClassV1::Handle | LocalCallResultClassV1::Nullable) {
                     let (_, binding) = observation.local_binding()
                         .ok_or_else(|| reject("execution-initializer-owned-result"))?;
@@ -460,7 +452,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
             Statement::Loop { product, .. } => {
                 // A child Loop runs under the SAME Homes and acquires none;
                 // its Return/Fault exits are not composed with this parent yet.
-                if product.source.condition.prior_homes() != homes.as_slice()
+                if product.source.entry_homes.as_ref() != homes.as_slice()
                     || product.schedule().returns_v2().next().is_some() {
                     return Err(reject("execution-child-loop-boundary"));
                 }
@@ -473,11 +465,10 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 }
             }
             Statement::ArrayAppend { observation, .. } => {
-                if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { call, evaluation, .. } = observation {
+                if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. } = observation {
                     if evaluation.prior_homes() != homes.as_slice() {
                         return Err(reject("execution-array-homes"));
                     }
-                    returns.push((SourceLoopCarrierPointV2::Call(call.clone()), carriers.values().cloned().collect()));
                     continue;
                 }
                 let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
@@ -525,7 +516,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                         let mut reaching = HomesV1::entry(std::mem::take(&mut homes));
                         reaching.commit_text_rebind_v1(rebind);
                         homes = reaching.into_boxed_slice().into_vec();
-                    } else if rebind.is_lexical_dynamic_rebind_v1() {
+                    } else if rebind.is_lexical_dynamic_rebind_v1() || rebind.owned_dynamic_loop_carrier_v2().is_some() {
                         use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
                         let mut reaching = HomesV1::entry(std::mem::take(&mut homes));
                         if !reaching.commit_dynamic_rebind_v1(rebind) {
@@ -540,7 +531,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 } else { return Err(reject("execution-root-purpose")); }
             }
             Statement::Program { body: child, normal_end, .. } => {
-                let result = body(input, source, child, homes, carriers, output, returns)?;
+                let result = body(input, source, child, homes, carriers, output, branch_acquires)?;
                 let Some((mut outgoing, outgoing_carriers)) = result else {
                     if normal_end.is_some() {
                         return Err(reject("execution-lexical-outcome"));
@@ -564,7 +555,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 if !actual.iter().copied().eq(end.normal_homes()) {
                     return Err(reject("execution-lexical-home-closure"));
                 }
-                if !actual.is_empty() && !lexical_fault_carriers_covered(&outgoing_carriers, &outgoing, false) {
+                if !actual.is_empty() && !lexical_fault_carriers_covered(&outgoing_carriers, &outgoing) {
                     return Err(reject("execution-lexical-fault-carrier"));
                 }
                 outgoing.retain(|home| !end.normal_homes().any(|ended| ended == home));
@@ -572,10 +563,10 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 carriers = outgoing_carriers;
             }
             Statement::If { site, condition, then_body, else_body, dynamic_joins, .. } => {
-                output.push(bool_condition_execution(input, source, condition, &homes, &carriers, returns)?);
-                let then_homes = body(input, source, then_body, homes.clone(), carriers.clone(), output, returns)?;
+                output.push(bool_condition_execution(input, source, condition, &homes, &carriers)?);
+                let then_homes = body(input, source, then_body, homes.clone(), carriers.clone(), output, branch_acquires)?;
                 let else_homes = match else_body {
-                    Some(branch) => body(input, source, branch, homes.clone(), carriers.clone(), output, returns)?,
+                    Some(branch) => body(input, source, branch, homes.clone(), carriers.clone(), output, branch_acquires)?,
                     None => Some((homes.clone(), carriers.clone())),
                 };
                 let (joined_homes, joined_carriers) = match (then_homes, else_homes) {
@@ -583,22 +574,25 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                     (Some(state), None) | (None, Some(state)) => state,
                     (Some((a_homes, a_carriers)), Some((b_homes, b_carriers))) => {
                         use crate::mir::resolved_semantics::home_new_prefix::{DynamicBranchInputV1, HomesV1};
-                        let joined = HomesV1::join_branch_v1(
-                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &[], dynamic_joins,
-                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         for branch in dynamic_joins {
                             for (arm, carriers) in [&a_carriers, &b_carriers].into_iter().enumerate() {
                                 if let DynamicBranchInputV1::Acquire { loop_body, .. } = &branch.incoming()[arm].2 {
                                     if !loop_body {
                                         return Err(reject("execution-branch-home-join"));
                                     }
-                                    returns.push((SourceLoopCarrierPointV2::BranchAcquire {
-                                        branch: Rc::clone(branch), arm,
-                                    }, carriers.values().cloned().collect()));
+                                    branch_acquires.push((Rc::clone(branch), arm, carriers.values().cloned().collect()));
                                 }
                             }
                         }
                         let carriers = merge_text_carrier_branches(input, site, a_carriers, &b_carriers)?;
+                        let text = carriers.values().filter_map(|state| match &state.producer {
+                            SourceProducer::Text(TextProducer::BranchNormal(source)) if source.site() == site =>
+                                Some(Rc::clone(source)),
+                            _ => None,
+                        }).collect::<Vec<_>>();
+                        let joined = HomesV1::join_branch_v1(
+                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &text, dynamic_joins,
+                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         (joined.into_boxed_slice().into_vec(), carriers)
                     }
                 };
@@ -610,24 +604,19 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
     }
     Ok(Some((homes, carriers)))
 }
-/// Text carrier state at each in-loop `return`, in source order.
-pub(crate) type SourceLoopReturnCarriersV2 = Vec<(SourceLoopCarrierPointV2, Vec<SourceLoopCarrierStateV2>)>;
-#[derive(Debug, Clone)]
-pub(crate) enum SourceLoopCarrierPointV2 {
-    Return(Rc<crate::mir::resolved_semantics::home_new_prefix::SourceLoopReturnV1>),
-    Call(crate::mir::resolved_semantics::OwnedExprSiteV1),
-    BranchAcquire {
-        branch: Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
-        arm: usize,
-    },
-}
+/// Physical branch acquisition borrows the exact source-path producer proofs.
+pub(crate) type SourceLoopBranchAcquiresV2 = Vec<(
+    Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
+    usize,
+    Vec<SourceLoopCarrierStateV2>,
+)>;
 pub(super) fn verify(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary)
-    -> Result<(Box<[SourceLoopEvaluationLifecycleV2]>, SourceLoopReturnCarriersV2), String> {
+    -> Result<(Box<[SourceLoopEvaluationLifecycleV2]>, SourceLoopBranchAcquiresV2), String> {
     let carriers = initial_carrier_state(source)?;
-    let mut returns = Vec::new();
-    let mut output = vec![bool_condition_execution(input, source, &source.condition, source.condition.prior_homes(), &carriers, &mut returns)?];
+    let mut branch_acquires = Vec::new();
+    let mut output = vec![bool_condition_execution(input, source, &source.condition, source.condition.prior_homes(), &carriers)?];
     let normal = body(input, source, source.control.as_ref().map_err(|reason| reject(reason))?,
-        source.condition.prior_homes().to_vec(), carriers, &mut output, &mut returns)?;
+        source.condition.prior_homes().to_vec(), carriers, &mut output, &mut branch_acquires)?;
     if let Some((homes, carriers)) = normal {
         let mut ports = source.ports.iter().enumerate().filter(|(_, port)|
             matches!(port.kind, crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1::Backedge));
@@ -635,7 +624,7 @@ pub(super) fn verify(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary)
         if ports.next().is_some() { return Err(reject("execution-backedge-duplicate")); }
         normal_port(input, source, index, &homes, &carriers)?;
     }
-    Ok((output.into_boxed_slice(), returns))
+    Ok((output.into_boxed_slice(), branch_acquires))
 }
 
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
@@ -674,109 +663,21 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
                 Ok((carrier.basis.binding(), producer))
             }).collect()
     }
-    /// A carrier with its own Entry Home replaces that exact lexical End.
-    /// Borrowed Entry carriers add an End alongside the original support.
-    pub(crate) fn displaced_dynamic_entry_home_v2(&self, binding: BindingRefV1) -> Option<LiveHomeV1> {
-        self.source.headers.get(&binding)?.owned_dynamic_entry_home_v2()
-    }
-
-    /// Complete port Fault responsibility with genuine acquired Text roots
-    /// forwarded on Normal. Their acquisition order comes from the SAME
-    /// verified execution walk, not binding-map order or physical SSA IDs.
-    pub(crate) fn port_fault_homes_v2(&self, port: usize)
-        -> Result<Vec<crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1>, String> {
-        let port = self.source.ports.get(port).ok_or_else(|| reject("execution-normal-port"))?;
-        let edge = port.kind.edge_v1();
-        let incoming = self.source.incoming_rows().map_err(reject)?;
-        let mut selected = Vec::new();
-        for carrier in incoming.iter() {
-            let mut rows = carrier.incoming_at_v1(&edge);
-            let row = rows.next().ok_or_else(|| reject("execution-text-edge-missing"))?;
-            if rows.next().is_some() { return Err(reject("execution-text-edge-duplicate")); }
-            if let SourceProducer::Text(TextProducer::Residence(acquisition)) = &row.producer {
-                let home = LiveHomeV1::Text(acquisition.clone());
-                if !port.homes().contains(&home) { selected.push(acquisition.clone()); }
-            }
-        }
-        let mut homes = port.homes().to_vec();
-        let loop_prior = self.source.condition.prior_homes().iter()
-            .filter(|home| !selected.iter().any(|fresh| fresh.binding() == home.binding())).count();
-        let mut inserted = 0;
-        let mut prior_len = 0;
-        for lifecycle in self.execution.iter() {
-            let Some(transition) = &lifecycle.carrier_transition else { continue; };
-            let SourceProducer::Text(TextProducer::Residence(acquisition)) = &transition.after else { continue; };
-            if !selected.iter().any(|original| original.same_source(acquisition)) { continue; }
-            let frame = acquisition.rebind_origin_v1().ok_or_else(|| reject("execution-text-rebind-basis"))?;
-            // Successful carrier rebinds already consumed the previous target
-            // Homes. Keep all other prior Homes and compare the surviving
-            // prefix, rather than counting a displaced entry generation.
-            let prior: Vec<_> = frame.evaluation().prior_homes().iter().filter(|home|
-                !selected.iter().any(|fresh| fresh.binding() == home.binding())).cloned().collect();
-            if !Rc::ptr_eq(frame.source(), &lifecycle.source)
-                || !port.homes().starts_with(&prior) || prior.len() < prior_len
-                || selected.iter().filter(|other| other.same_source(acquisition)).count() != 1 {
-                return Err(reject("execution-prior-homes"));
-            }
-            // Each actual rebind root is already installed and retains its
-            // own original LocalCommit. It has not transferred into the Phi
-            // until the Normal port edge, so Fault still owes its exact End.
-            // The replacement holds the displaced carrier's slot: older than this
-            // iteration's Homes, younger than the Homes live at loop entry.
-            let at = (loop_prior + inserted).min(homes.len());
-            homes.insert(at, LiveHomeV1::Text(acquisition.clone()));
-            inserted += 1;
-            prior_len = prior.len();
-        }
-        if inserted != selected.len() { return Err(reject("execution-text-edge-producer")); }
-        Ok(homes)
-    }
-
 }
 
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
-    fn carrier_producers_v2(
-        &self,
-        matches: impl Fn(&SourceLoopCarrierPointV2) -> bool,
-        missing: &'static str,
-        duplicate: &'static str,
-    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        let mut rows = self.returns.iter().filter(|(point, _)| matches(point));
-        let (_, carriers) = rows.next().ok_or_else(|| reject(missing))?;
-        if rows.next().is_some() { return Err(reject(duplicate)); }
-        Ok(carriers.iter().map(|state| (state.basis.binding(), state.producer.clone())).collect())
-    }
-
-    /// Carriers and their producers at this exact in-loop `return`.
-    pub(crate) fn return_carriers_v2(
-        &self, returned: &Rc<crate::mir::resolved_semantics::home_new_prefix::SourceLoopReturnV1>,
-    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        self.carrier_producers_v2(
-            |point| matches!(point, SourceLoopCarrierPointV2::Return(row) if Rc::ptr_eq(row, returned)),
-            "execution-return-carriers-missing", "execution-return-carriers-duplicate",
-        )
-    }
-
-    /// Carriers and their producers when this Call's Fault can occur.
-    pub(crate) fn call_carriers_v2(
-        &self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        self.carrier_producers_v2(
-            |point| matches!(point, SourceLoopCarrierPointV2::Call(row) if row == site),
-            "execution-call-carriers-missing", "execution-call-carriers-duplicate",
-        )
-    }
-
     pub(crate) fn branch_acquisition_fault_producers_v2(
         &self,
         branch: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
         arm: usize,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        self.carrier_producers_v2(
-            |point| matches!(point, SourceLoopCarrierPointV2::BranchAcquire { branch: original, arm: side }
-                if *side == arm && Rc::ptr_eq(branch, original)),
-            "execution-branch-home-join", "execution-branch-home-join",
-        )
+        let mut rows = self.branch_acquires.iter().filter(|(original, side, _)|
+            *side == arm && Rc::ptr_eq(branch, original));
+        let (_, _, carriers) = rows.next().ok_or_else(|| reject("execution-branch-home-join"))?;
+        if rows.next().is_some() {
+            return Err(reject("execution-branch-home-join"));
+        }
+        Ok(carriers.iter().map(|state| (state.basis.binding(), state.producer.clone())).collect())
     }
 
     pub(crate) fn expression_carrier_fault_producers_v2(&self, source: &Rc<Source>)
@@ -791,12 +692,5 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
         Ok(lifecycle.carriers.iter().map(|state|
             (state.basis.binding(), state.producer.clone())
         ).collect())
-    }
-
-    pub(crate) fn dynamic_expression_carrier_fault_producers_v2(&self, source: &Rc<Source>)
-        -> Result<Option<Vec<(BindingRefV1, SourceProducer)>>, String> {
-        let carriers = self.expression_carrier_fault_producers_v2(source)?;
-        Ok(carriers.iter().any(|(_, producer)| matches!(producer, SourceProducer::Dynamic(_)))
-            .then_some(carriers))
     }
 }

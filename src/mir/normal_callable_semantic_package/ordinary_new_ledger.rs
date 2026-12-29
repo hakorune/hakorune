@@ -327,8 +327,6 @@ impl OrdinaryNewClaimLedgerV1 {
             branch_text_phis: RefCell::new(BTreeMap::new()),
             branch_dynamic_phis: RefCell::new(BTreeMap::new()),
             lexical_cleanup: RefCell::new(BTreeMap::new()),
-            loop_return_text_ends: RefCell::new(BTreeMap::new()),
-            loop_call_text_ends: RefCell::new(BTreeMap::new()),
             root_local_call_bindings: RefCell::new(BTreeMap::new()),
             loop_cond_after_roles: RefCell::new(BTreeMap::new()),
             lifecycle_local_call_sites: RefCell::new(CallRouteTableV1::default()),

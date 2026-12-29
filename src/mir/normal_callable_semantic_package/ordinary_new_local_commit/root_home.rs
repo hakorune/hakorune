@@ -22,7 +22,7 @@ mod record;
 #[cfg(test)]
 #[path = "root_home/recorded_order_tests.rs"]
 mod recorded_order_tests;
-pub(super) use cleanup_order::{prior_home_end_operations_v2, replacement_end_index_v2, source_replacement_end_selection_v2, splice_cleanup_indices_v2};
+pub(super) use cleanup_order::{prior_home_end_operations_v2, replacement_end_index_v2, source_replacement_end_selection_v2};
 pub(crate) use cleanup_order::{
     select_replacement_end_v2, fault_indices_after_normal_step_v2, CarrierHandoffV1, BodyEndValueV1,
 };
@@ -154,7 +154,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     // The move changes who owes the End.
                     return initializer_carrier_end_v1(&self.local_commits.borrow(), initializer).map(Some);
                 }
-                if !frame.owns_lexical_dynamic_v2() {
+                if !frame.owns_lexical_dynamic_v2() && frame.owned_dynamic_loop_carrier_v2().is_none() {
                     return Err(freeze("rebind-expression/dynamic-carrier-source"));
                 }
                 let site = OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());
@@ -383,8 +383,7 @@ impl OrdinaryNewClaimLedgerV1 {
         *progress = match preview {
             prepare::RootHomePreparationV1::NotSelected => unreachable!(),
             prepare::RootHomePreparationV1::Unavailable => RootHomeExitProgress::Unavailable,
-            prepare::RootHomePreparationV1::Prepared { mut order, .. } => {
-                self.adopt_return_text_ends_v1(owner, &exit, &mut order)?;
+            prepare::RootHomePreparationV1::Prepared { order, .. } => {
                 RootHomeExitProgress::Prepared(order)
             }
         };
@@ -571,60 +570,6 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter(|observation| observation.source() == source)
             .ok_or_else(|| freeze("expression/text-producer-kind"))?;
         Ok(observation.end_operation_v1().into())
-    }
-
-    /// The recorded prefix identifies the loop boundary, while only the
-    /// evaluation's current responsibilities contribute cleanup operations.
-    pub(crate) fn with_loop_call_text_ends_at_state_v1(
-        &self,
-        call: &OwnedExprSiteV1,
-        original: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        unwind: &mut Vec<HomeCleanupActionV1>,
-    ) -> Result<(), String> {
-        let recorded = self.loop_call_text_ends.borrow();
-        let Some((prior_len, ends)) = recorded.get(call) else {
-            return Ok(());
-        };
-        if crate::config::env::builder_debug_enabled() {
-            eprintln!("[loop-call-ends] apply call={call:?} unwind={unwind:?}");
-        }
-        let prefix = original
-            .get(..*prior_len)
-            .ok_or_else(|| freeze("loop-call-text-ends/homes"))?;
-        let retained: Vec<_> = current.iter().filter(|home| prefix.contains(home)).cloned().collect();
-        let at = self.loop_entry_cleanup_boundary_v1(unwind, current, &retained, "loop-call-text-ends/suffix")?;
-        let mut additions = Vec::new();
-        for (entry, end) in ends {
-            if let Some(home) = entry {
-                self.replace_loop_entry_end_v2(home, unwind, end.clone())?;
-            } else {
-                additions.push(end.clone());
-            }
-        }
-        unwind.splice(at..at, additions);
-        Ok(())
-    }
-
-    pub(super) fn replace_loop_entry_end_v2(
-        &self,
-        home: &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1,
-        unwind: &mut [HomeCleanupActionV1],
-        end: HomeCleanupActionV1,
-    ) -> Result<(), String> {
-        let original = self.prior_home_unwind_for(std::slice::from_ref(home))?;
-        let mut original = original.iter();
-        let old = original.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
-        if original.next().is_some() {
-            return Err(freeze("source-loop/cleanup-carrier-source"));
-        }
-        let mut matches = unwind.iter_mut().filter(|operation| **operation == *old);
-        let entry = matches.next().ok_or_else(|| freeze("source-loop/cleanup-carrier-source"))?;
-        if matches.next().is_some() {
-            return Err(freeze("source-loop/cleanup-carrier-source"));
-        }
-        *entry = end;
-        Ok(())
     }
 
     pub(crate) fn begin_root_home_exit(

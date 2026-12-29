@@ -136,6 +136,8 @@ pub(in crate::mir::resolved_semantics) struct PrefixLocalFlow<'source> {
         std::rc::Rc<std::cell::RefCell<Vec<super::named_array::NamedArrayHomeObservationV1>>>,
     input: ResolvedOwnerLoweringInputV1<'source>,
     locals: BTreeMap<BindingRefV1, StoredLocal>,
+    // Declaration position of a local that has no obligation until a later join.
+    dynamic_declaration_prefixes: BTreeMap<BindingRefV1, BTreeSet<BindingRefV1>>,
     pub(super) entry_receiver: Option<PrefixEntryReceiverV1>,
     scalar_field_reads: BTreeMap<
         BindingRefV1,
@@ -167,6 +169,17 @@ pub(super) struct PrefixEntryReceiverV1 {
 pub(super) use borrowed_integer_comparison::sources_by_statement as comparison_sources;
 
 impl<'source> PrefixLocalFlow<'source> {
+    pub(super) fn record_dynamic_declaration_v1(&mut self, binding: BindingRefV1, homes: &[LiveHomeV1]) {
+        if matches!(self.locals.get(&binding),
+            Some(StoredLocal::DynamicInvocationResult { .. } | StoredLocal::TaggedDynamic | StoredLocal::Null))
+            && !homes.iter().any(|home| home.binding() == binding)
+        {
+            let prefix = homes.iter().map(LiveHomeV1::binding)
+                .chain(self.dynamic_declaration_prefixes.keys().copied()).collect();
+            self.dynamic_declaration_prefixes.insert(binding, prefix);
+        }
+    }
+
     pub(super) fn loop_i64_prestate(&self, site: &SourceStmtSiteV1) -> Option<LoopI64PreStateRequestV1> {
         self.input.core().loop_region_bundle(site).ok()?;
         Some(LoopI64PreStateRequestV1 { owner: self.input.owner(), site: site.clone() })
@@ -195,6 +208,7 @@ impl<'source> PrefixLocalFlow<'source> {
             tail_text_retirement: None,
             input,
             locals: BTreeMap::new(),
+            dynamic_declaration_prefixes: BTreeMap::new(),
             entry_receiver: None,
             scalar_field_reads: BTreeMap::new(),
             nonnull: std::collections::BTreeSet::new(),
