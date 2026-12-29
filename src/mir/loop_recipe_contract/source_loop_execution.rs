@@ -460,7 +460,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
             Statement::Loop { product, .. } => {
                 // A child Loop runs under the SAME Homes and acquires none;
                 // its Return/Fault exits are not composed with this parent yet.
-                if product.source.condition.prior_homes() != homes.as_slice()
+                if product.source.entry_homes.as_ref() != homes.as_slice()
                     || product.schedule().returns_v2().next().is_some() {
                     return Err(reject("execution-child-loop-boundary"));
                 }
@@ -525,7 +525,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                         let mut reaching = HomesV1::entry(std::mem::take(&mut homes));
                         reaching.commit_text_rebind_v1(rebind);
                         homes = reaching.into_boxed_slice().into_vec();
-                    } else if rebind.is_lexical_dynamic_rebind_v1() {
+                    } else if rebind.is_lexical_dynamic_rebind_v1() || rebind.owned_dynamic_loop_carrier_v2().is_some() {
                         use crate::mir::resolved_semantics::home_new_prefix::HomesV1;
                         let mut reaching = HomesV1::entry(std::mem::take(&mut homes));
                         if !reaching.commit_dynamic_rebind_v1(rebind) {
@@ -564,7 +564,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                 if !actual.iter().copied().eq(end.normal_homes()) {
                     return Err(reject("execution-lexical-home-closure"));
                 }
-                if !actual.is_empty() && !lexical_fault_carriers_covered(&outgoing_carriers, &outgoing, false) {
+                if !actual.is_empty() && !lexical_fault_carriers_covered(&outgoing_carriers, &outgoing) {
                     return Err(reject("execution-lexical-fault-carrier"));
                 }
                 outgoing.retain(|home| !end.normal_homes().any(|ended| ended == home));
@@ -583,9 +583,6 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                     (Some(state), None) | (None, Some(state)) => state,
                     (Some((a_homes, a_carriers)), Some((b_homes, b_carriers))) => {
                         use crate::mir::resolved_semantics::home_new_prefix::{DynamicBranchInputV1, HomesV1};
-                        let joined = HomesV1::join_branch_v1(
-                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &[], dynamic_joins,
-                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         for branch in dynamic_joins {
                             for (arm, carriers) in [&a_carriers, &b_carriers].into_iter().enumerate() {
                                 if let DynamicBranchInputV1::Acquire { loop_body, .. } = &branch.incoming()[arm].2 {
@@ -599,6 +596,14 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                             }
                         }
                         let carriers = merge_text_carrier_branches(input, site, a_carriers, &b_carriers)?;
+                        let text = carriers.values().filter_map(|state| match &state.producer {
+                            SourceProducer::Text(TextProducer::BranchNormal(source)) if source.site() == site =>
+                                Some(Rc::clone(source)),
+                            _ => None,
+                        }).collect::<Vec<_>>();
+                        let joined = HomesV1::join_branch_v1(
+                            &HomesV1::entry(a_homes), &HomesV1::entry(b_homes), &text, dynamic_joins,
+                        ).ok_or_else(|| reject("execution-branch-home-join"))?;
                         (joined.into_boxed_slice().into_vec(), carriers)
                     }
                 };

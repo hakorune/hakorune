@@ -76,7 +76,6 @@ impl OrdinaryNewClaimLedgerV1 {
             row.homes(),
         )?
         .ok_or_else(|| freeze("implicit-exit/end-unavailable"))?;
-        self.adopt_return_text_ends_v1(owner, &RootHomeExitKeyV1::ImplicitBodyEnd, &mut order)?;
         let mut exits = self.root_exits.borrow_mut();
         let progress = exits
             .entry((owner, RootHomeExitKeyV1::ImplicitBodyEnd))
@@ -145,7 +144,6 @@ impl OrdinaryNewClaimLedgerV1 {
             row.homes(),
         )?
         .ok_or_else(|| freeze("implicit-exit/end-unavailable"))?;
-        self.adopt_return_text_ends_v1(owner, &RootHomeExitKeyV1::ImplicitBodyEnd, &mut source_order)?;
         if order.full() != source_order.full()
             || order.normal() != source_order.normal()
             || order.normal()

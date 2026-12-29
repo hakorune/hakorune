@@ -4,6 +4,7 @@
 mod loop_carrier_order;
 
 use crate::mir::resolved_control_flow::ProcessResultKindV1;
+use crate::mir::resolved_semantics::BindingRefV1;
 use super::{
     freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, HomeLookupError,
     RootHomeExitProgress,
@@ -102,7 +103,9 @@ fn source_home_end_plans_v1(
     let mut result = Vec::new();
     let mut unavailable = Vec::new();
     for binding in homes {
-        let plans = if let LiveHomeV1::TextBranch(source) = binding {
+        let plans = if let LiveHomeV1::LoopCarrier { binding, producer } = binding {
+            ledger.loop_carrier_home_end_v2(*binding, producer)?.into_iter().collect()
+        } else if let LiveHomeV1::TextBranch(source) = binding {
             vec![(
                 super::RootHomeReleaseSubjectV1::TextCarrier(source.binding()),
                 ledger.lexical_text_end_operation_v1(source)?,
@@ -155,7 +158,8 @@ fn source_home_end_plans_v1(
                 }
                 LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. }
                 | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
-                | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::TextBranch(_) => subject,
+                | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::TextBranch(_)
+                | LiveHomeV1::LoopCarrier { .. } => subject,
                 LiveHomeV1::Moved { binding, .. } => match subject {
                     super::RootHomeReleaseSubjectV1::Binding(_) => {
                         super::RootHomeReleaseSubjectV1::Binding(*binding)
@@ -706,6 +710,41 @@ impl super::OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze(reason))
     }
 
+    fn loop_carrier_home_end_v2(
+        &self,
+        binding: BindingRefV1,
+        producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1,
+    ) -> Result<Option<(super::RootHomeReleaseSubjectV1, HomeCleanupActionV1)>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            SourceLoopDynamicProducerV1 as Dynamic, SourceLoopTextProducerV1 as Text,
+            SourceLoopValueProducerV1 as Producer,
+        };
+        use super::RootHomeReleaseSubjectV1 as Subject;
+        let text_end = |value| (Subject::TextCarrier(binding), InvokeOperation::String(
+            crate::mir::instruction::StringInvokeOperation::EndIfOwned { value }
+        ).into());
+        Ok(match producer {
+            Producer::Text(Text::Header(basis)) if basis.binding() == binding =>
+                Some(text_end(self.source_loop_header_home_v2(basis)?.0)),
+            Producer::Text(Text::After { product, binding: source }) if *source == binding => {
+                let roles = self.loop_cond_after_roles.borrow();
+                let role = roles.get(&(binding.owner(), product.source.source.site().clone()))
+                    .ok_or_else(|| freeze("source-loop/after-home-missing"))?;
+                let proof = role.source_proof_v2();
+                if !std::rc::Rc::ptr_eq(proof.product(), product) {
+                    return Err(freeze("source-loop/after-home-drift"));
+                }
+                let phi = proof.points().text_phi_v2(binding, proof.after())?;
+                Some(text_end(phi.1.dst_value().ok_or_else(|| freeze("source-loop/after-home-value"))?))
+            }
+            Producer::Dynamic(Dynamic::Header(basis)) if basis.binding() == binding => {
+                let (value, flag) = self.source_loop_header_home_v2(basis)?;
+                flag.map(|flag| (Subject::Binding(binding), HomeCleanupActionV1::dynamic_end(value, Some(flag))))
+            }
+            _ => return Err(freeze("source-loop/invalid-carrier-home")),
+        })
+    }
+
     fn dynamic_loop_after_home_v2(
         &self,
         product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
@@ -727,6 +766,9 @@ impl super::OrdinaryNewClaimLedgerV1 {
         rows: &std::collections::BTreeMap<super::OwnedExprSiteV1, super::LocalCommitV1>,
         home: &LiveHomeV1,
     ) -> Result<bool, String> {
+        if let LiveHomeV1::LoopCarrier { binding, producer } = home {
+            return self.loop_carrier_home_end_v2(*binding, producer).map(|_| true);
+        }
         if let LiveHomeV1::TextBranch(source) = home {
             return self.lexical_text_end_operation_v1(source).map(|_| true);
         }

@@ -19,7 +19,8 @@ pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Res
     let dynamic_carrier = prepared.group.dynamic_carrier_residence_v1();
     let shared = prepared.group.shared_initializer_v1();
     let rebound = prepared.group.rebind().filter(|packet|
-        packet.frame().owns_lexical_dynamic_v2() && packet.frame().retains_dynamic_root_v2())
+        packet.frame().retains_dynamic_root_v2()
+            && (packet.frame().owns_lexical_dynamic_v2() || packet.frame().owned_dynamic_loop_carrier_v2().is_some()))
         .map(|packet| packet.value());
     let mut homes = if home.is_some() || dynamic_carrier.is_some() || shared.is_some() || rebound.is_some() {
         Some(ledger.local_commits.borrow_mut())
@@ -301,16 +302,20 @@ impl OrdinaryNewClaimLedgerV1 {
         let before = product
             .carrier_rebind_before_v2(frame)?
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
-        let unwind = self.loop_expression_carrier_unwind_v2(
-            frame.evaluation(),
-            product,
-            std::slice::from_ref(read),
-            context,
-            function,
-            finishing,
-        )?;
+        context.require_ledger(self)?;
+        let unwind = self.prior_home_unwind_for(frame.evaluation().prior_homes())?;
         let reason = "rebind-expression/old-text-end";
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
+        use super::expression_projection::ExpressionReferenceReadV1;
+        match before {
+            Producer::Text(source) => ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
+                frame.target(), source, read, context, function, finishing,
+            )?,
+            Producer::Dynamic(source) => ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+                frame.target(), source, read, context, function, finishing,
+            )?,
+            Producer::Scalar(_) => return Err(freeze(reason)),
+        };
         if matches!(before, Producer::Text(text) if !text.permits_rebind_end_v1(basis)) {
             return Err(freeze(reason));
         }
@@ -485,47 +490,21 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         context.require_ledger(self)?;
         context.require_original_source_loop_v2(product)?;
-        if reads.len() != sources.len() || sources.len() > 1 {
-            // Distinct conditional Header generations need a source acquisition
-            // order; the source map's key order never supplies that proof.
+        if reads.len() != sources.len() {
             return Err(freeze("source-loop/text-point-binding"));
         }
         for ((binding, producer), read) in sources.iter().zip(reads) {
             use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
             use super::expression_projection::ExpressionReferenceReadV1;
             match producer {
-                Producer::Text(text) => {
-                    ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
-                        *binding, text, read, context, function, finishing,
-                    )?;
-                    if let Some(end) = self.project_loop_text_end_v1(
-                        read, text, "source-loop/text-point-binding", "rebind-expression/old-text-end",
-                    )? {
-                        unwind = self.loop_text_unwind_with_end_v2(
-                            current, product, *binding, text, &end, &unwind,
-                        )?;
-                    }
-                }
-                Producer::Dynamic(dynamic) => {
-                    ExpressionReferenceReadV1::validate_dynamic_binding_v2(
-                        *binding, dynamic, read, context, function, finishing,
-                    )?;
-                    let reason = "source-loop/dynamic-point-binding";
-                    let end = self.project_loop_carrier_end_v2(read, producer, reason, reason)?
-                        .ok_or_else(|| freeze(reason))?;
-                    let prior = product.source.condition.prior_homes();
-                    if !current.starts_with(prior) {
-                        return Err(freeze(reason));
-                    }
-                    if let Some(displaced) = product.displaced_dynamic_entry_home_v2(*binding) {
-                        self.replace_loop_entry_end_v2(&displaced, &mut unwind, end)?;
-                    } else {
-                        let at = self.loop_entry_cleanup_boundary_v1(&unwind, current, prior, reason)?;
-                        unwind.insert(at, end);
-                    }
-                }
+                Producer::Text(text) => ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
+                    *binding, text, read, context, function, finishing,
+                )?,
+                Producer::Dynamic(dynamic) => ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+                    *binding, dynamic, read, context, function, finishing,
+                )?,
                 Producer::Scalar(_) => return Err(freeze("source-loop/carrier-point-binding")),
-            }
+            };
         }
         Ok(unwind)
     }

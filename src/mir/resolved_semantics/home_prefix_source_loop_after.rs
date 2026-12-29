@@ -4,73 +4,13 @@ use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionEvaluatio
 use crate::mir::resolved_semantics::SourcePathSegmentV1;
 
 impl PrefixLocalFlow<'_> {
-    /// Qualify the narrow source-continuation use currently owned by the
-    /// Return cleanup projection. The read must be the direct value of a
-    /// Return sibling after the exact completed Loop, with the same retained
-    /// Home snapshot; ordinary post-Loop expressions remain unclassified.
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_after_terminal_return_text_reference_v1(
-        &self,
-        site: &crate::mir::resolved_semantics::SourceExprSiteV1,
-        binding: crate::mir::resolved_semantics::BindingRefV1,
-        value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
-        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
-        homes: &[LiveHomeV1],
-    ) -> Option<super::LoopTextReadV1> {
-        use crate::mir::resolved_semantics::{BodyStatementShapeV1, ResolvedLexicalRefV1};
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
-
-        if binding.owner() != self.input.owner()
-            || homes.iter().any(|home| home.binding() == binding)
-        {
-            return None;
-        }
-        let StoredLocal::LoopText { product } = self.locals.get(&binding)? else {
-            return None;
-        };
-        if homes != product.source.condition.prior_homes() {
-            return None;
-        }
-        let function = self.input.core();
-        let statement = function.source_site_inventory().containing_statement(site)?;
-        let direct_return = self.input.body_shape()?.statements().iter().any(|row| {
-            matches!(
-                row,
-                BodyStatementShapeV1::Return { site: return_site, value: Some(return_value) }
-                    if return_site == statement && return_value == site
-            )
-        });
-        if !direct_return
-            || !matches!(function.variable_ref(site), Some(ResolvedLexicalRefV1::Local(actual)) if actual == binding)
-            || !source_statement_precedes_v1(product.source.source.site(), statement)
-        {
-            return None;
-        }
-        let (_, producer) =
-            self.source_loop_after_text_for_value_v1(binding, value, flow, product)?;
-        let Producer::After {
-            product: exact,
-            binding: exact_binding,
-        } = producer
-        else {
-            return None;
-        };
-        Some(super::LoopTextReadV1 {
-            read: site.clone(),
-            value,
-            producer: Producer::After {
-                product: exact,
-                binding: exact_binding,
-            },
-        })
-    }
-
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn apply_source_loop_after_v2(
         &mut self,
         product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         homes: &mut HomesV1,
     ) -> bool {
         if product.source.source.owner() != self.input.owner()
-            || product.source.condition.prior_homes() != &**homes
+            || product.source.entry_homes.as_ref() != &**homes
         {
             return false;
         }
@@ -128,25 +68,27 @@ impl PrefixLocalFlow<'_> {
             return false;
         }
         drop(plans);
-        // All checks precede publication. Text keeps the exact product as its
-        // conditional Static/Owned source; it does not mint a Home here.
+        let mut after_homes = HomesV1::snapshot(product.source.condition.prior_homes());
         for (binding, class) in updated {
             match class {
-                AfterClass::Text => self.store(
-                    binding,
-                    StoredLocal::LoopText { product: Rc::clone(&product) },
-                ),
+                AfterClass::Text => {
+                    self.store(binding, StoredLocal::LoopText { product: Rc::clone(&product) });
+                    let producer = SourceLoopValueProducerV1::Text(SourceLoopTextProducerV1::After { product: product.clone(), binding });
+                    if !after_homes.replace_loop_carrier_v1(LiveHomeV1::LoopCarrier { binding, producer }) {
+                        return false;
+                    }
+                }
                 AfterClass::Dynamic => {
                     self.store(binding, StoredLocal::TaggedDynamic);
                     if product.has_owned_dynamic_carrier_v2(binding) {
                         let home = LiveHomeV1::DynamicLoopAfter {
                             product: Rc::clone(&product), binding,
                         };
-                        if let Some(entry) = product.source.headers[&binding].owned_dynamic_entry_home_v2() {
-                            homes.replace_known_v2(&entry, home);
-                        } else {
-                            homes.install(home);
+                        if !after_homes.replace_loop_carrier_v1(home) {
+                            return false;
                         }
+                    } else {
+                        after_homes.release(binding);
                     }
                 }
                 AfterClass::Scalar => self.store(
@@ -155,6 +97,7 @@ impl PrefixLocalFlow<'_> {
                 ),
             }
         }
+        homes.commit(after_homes);
         true
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn source_loop_after_for_value_v2(

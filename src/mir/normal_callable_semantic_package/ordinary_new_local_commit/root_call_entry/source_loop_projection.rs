@@ -15,6 +15,7 @@ pub(crate) struct EmittedSourceLoopProjectionV2 {
     // Only a whole source-edge/cleanup closure may install the physical role.
     // Collection alone deliberately provides no completion writer.
     completion: OnceCell<Rc<crate::mir::builder::VerifiedLoopCondAfterPhysicalRoleV1>>,
+    header_values: OnceCell<std::collections::BTreeMap<BindingRefV1, (ValueId, Option<ValueId>)>>,
 }
 
 impl EmittedSourceLoopProjectionV2 {
@@ -59,6 +60,7 @@ impl EmittedSourceLoopProjectionV2 {
             expected,
             children: RefCell::new(Vec::new()),
             completion: OnceCell::new(),
+            header_values: OnceCell::new(),
         }))
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn product(
@@ -66,6 +68,18 @@ impl EmittedSourceLoopProjectionV2 {
     ) -> &Rc<Product> {
         &self.product
     }
+    pub(super) fn require_header_values_v2(
+        &self, points: &crate::mir::builder::CompletedSourceLoopPhiPointsV2,
+    ) -> Result<(), String> {
+        let bindings = self.header_values.get().ok_or_else(|| freeze("source-loop/header-home-missing"))?;
+        for (binding, point) in bindings {
+            if points.completed_header_value_v2(*binding)? != *point {
+                return Err(freeze("source-loop/header-home-drift"));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn snapshot(&self) -> Vec<RootLifecyclePrefixBindingGroupV1> {
         self.children.borrow().clone()
     }
@@ -447,6 +461,52 @@ impl OrdinaryNewClaimLedgerV1 {
                 Ok(group.clone())
             },
         )
+    }
+
+    pub(in crate::mir) fn record_source_loop_header_values_v2(
+        &self,
+        product: &Rc<Product>,
+        values: std::collections::BTreeMap<BindingRefV1, (ValueId, Option<ValueId>)>,
+    ) -> Result<(), String> {
+        let parent = self.pending_source_loop_home_packet_v2(product.source.source.owner(), |packet|
+            Rc::ptr_eq(&packet.product, product))?;
+        if !values.keys().eq(product.source.headers.keys()) {
+            return Err(freeze("source-loop/header-home-census"));
+        }
+        parent.header_values.set(values).map_err(|_| freeze("source-loop/header-home-duplicate"))
+    }
+
+    fn pending_source_loop_home_packet_v2(
+        &self, owner: FunctionOwnerIdV1, mut matches: impl FnMut(&EmittedSourceLoopProjectionV2) -> bool,
+    ) -> Result<Rc<EmittedSourceLoopProjectionV2>, String> {
+        let roots = self.root_local_call_bindings.borrow();
+        let groups = snapshot_group_tree_v2(roots.get(&owner).map_or(&[][..], Vec::as_slice));
+        let mut packets = groups.iter().filter_map(|group| group.source_loop_rc())
+            .filter(|packet| matches(packet));
+        let packet = packets.next().ok_or_else(|| freeze("source-loop/header-home-missing"))?;
+        if packets.next().is_some() {
+            return Err(freeze("source-loop/header-home-duplicate"));
+        }
+        Ok(Rc::clone(packet))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_loop_header_home_v2(
+        &self, basis: &Rc<crate::mir::resolved_semantics::home_new_prefix::LoopHeaderValueBasisV1>,
+    ) -> Result<(ValueId, Option<ValueId>), String> {
+        let binding = basis.binding();
+        let site = basis.source().site();
+        let same = |product: &Product| product.source.headers.get(&binding)
+            .is_some_and(|original| Rc::ptr_eq(original, basis));
+        if let Some(role) = self.loop_cond_after_roles.borrow().get(&(binding.owner(), site.clone())) {
+            let proof = role.source_proof_v2();
+            if !same(proof.product()) {
+                return Err(freeze("source-loop/header-home-drift"));
+            }
+            return proof.points().completed_header_value_v2(binding);
+        }
+        self.pending_source_loop_home_packet_v2(binding.owner(), |packet| same(&packet.product))?
+            .header_values.get().and_then(|values| values.get(&binding)).copied()
+            .ok_or_else(|| freeze("source-loop/header-home-missing"))
     }
 
     /// Open at the sole selected Loop entry, before its condition/body descend.

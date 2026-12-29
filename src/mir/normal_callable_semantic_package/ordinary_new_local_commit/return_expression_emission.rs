@@ -150,34 +150,7 @@ impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
         function: &MirFunction,
         projection: Option<&FinishedBindings>,
     ) -> Result<(), String> {
-        let expected_after = self.contract.residence.is_some()
-            && self
-                .contract
-                .source
-                .return_text_after_read_v2()
-                .map_err(freeze)?
-                .is_some();
-        if expected_after != self.contract.after_residency.is_some() {
-            return Err(freeze("expression/residence-original-pair"));
-        }
-        let (displaced, unwind) = match &self.contract.after_residency {
-            Some(read) => {
-                let (old, unwind) = context.ledger().return_text_after_unwind_v2(
-                    &self.contract.source,
-                    read,
-                    context,
-                    function,
-                    projection,
-                )?;
-                (Some(old), Some(unwind))
-            }
-            None => (None, None),
-        };
         let expression = self.expression();
-        let expression = match &unwind {
-            Some(unwind) => expression.with_prior_home_unwind(unwind),
-            None => expression,
-        };
         expression.validate_source(context)?;
         expression.validate_effective_root_v1(
             self.contract.value,
@@ -204,7 +177,6 @@ impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
                 ExpressionContinuationPolicyV1 {
                     entry: Some(&self.entry),
                     residence: Some(&row.install),
-                    displaced: displaced.map(HomeCleanupActionV1::from).as_ref(),
                     purpose_acquisition: row.materialize.as_ref(),
                     ..Default::default()
                 },

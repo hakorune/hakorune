@@ -1,27 +1,32 @@
 //! Match exact Loop exit responsibilities against verified source scopes.
 use super::*;
 
-/// A new fallible End may use the ordinary Home suffix only when every
-/// current Text carrier has no responsibility or its exact Home is present.
+fn current_home_matches(
+    binding: crate::mir::resolved_semantics::BindingRefV1,
+    producer: &SourceProducer,
+    home: &LiveHomeV1,
+) -> bool {
+    match (producer, home) {
+        (SourceProducer::Text(TextProducer::Residence(actual)), LiveHomeV1::Text(expected)) =>
+            actual == expected,
+        (SourceProducer::Text(TextProducer::BranchNormal(actual)), LiveHomeV1::TextBranch(expected)) =>
+            actual == expected,
+        (SourceProducer::Dynamic(DynamicProducer::BindingRebind(actual)), LiveHomeV1::DynamicRebind(expected)) =>
+            Rc::ptr_eq(actual, expected),
+        (actual, LiveHomeV1::LoopCarrier { binding: slot, producer: expected }) =>
+            binding == *slot && actual == expected,
+        _ => false,
+    }
+}
+
 pub(super) fn lexical_fault_carriers_covered(
     carriers: &BTreeMap<crate::mir::resolved_semantics::BindingRefV1, SourceLoopCarrierStateV2>,
     homes: &[LiveHomeV1],
-    transferred_residences: bool,
 ) -> bool {
-    carriers.values().all(|state| {
-        let has_home = |acquisition: &crate::mir::resolved_semantics::home_new_prefix::TextResidenceAcquisitionV1| {
-            homes.contains(&LiveHomeV1::Text(acquisition.clone()))
-        };
-        let SourceProducer::Text(producer) = &state.producer else { return false; };
-        match producer {
-            TextProducer::Static { .. } => true,
-            TextProducer::Residence(acquisition) => transferred_residences || has_home(acquisition),
-            TextProducer::Header(basis) => match basis.entry_producer() {
-                SourceProducer::Text(TextProducer::Residence(acquisition)) => has_home(acquisition),
-                _ => false,
-            },
-            TextProducer::After { .. } | TextProducer::BranchNormal(_) => false,
-        }
+    carriers.iter().all(|(&binding, state)| {
+        matches!(state.producer, SourceProducer::Text(TextProducer::Static { .. }))
+            || homes.iter().any(|home| home.binding() == binding
+                && current_home_matches(binding, &state.producer, home))
     })
 }
 
@@ -64,52 +69,20 @@ pub(super) fn normal_port(
         if !unique.insert(home.binding()) {
             return Err(reject("execution-home-duplicate"));
         }
-        if !text_bindings.contains(&home.binding())
-            && port.crossed_scopes().contains(&binding.owner_scope())
-        {
+        if port.crossed_scopes().contains(&binding.owner_scope()) {
             ends.push(home.clone());
         }
     }
-    let retained: Vec<_> = homes
-        .iter()
-        .cloned()
-        .filter(|home| !text_bindings.contains(&home.binding()) && !ends.contains(home))
-        .collect();
-    let prior: Vec<_> = source
-        .condition
-        .prior_homes()
-        .iter()
-        .filter(|home| !text_bindings.contains(&home.binding()))
-        .cloned()
-        .collect();
-    if ends.as_slice()
-        != port
-            .normal_ends()
-            .iter()
-            .filter(|home| !text_bindings.contains(&home.binding()))
-            .cloned()
-            .collect::<Vec<_>>()
-            .as_slice()
-        || retained != prior
-    {
+    let retained = homes.iter().filter(|home| !ends.contains(home)).map(LiveHomeV1::binding);
+    let prior = source.condition.prior_homes().iter().map(LiveHomeV1::binding);
+    if ends.as_slice() != port.normal_ends() || !retained.eq(prior) {
         return Err(reject("execution-normal-home-closure"));
     }
-    verify_carrier_port(input, source, &port.kind, carriers, homes)?;
-    let function = input.core();
-    if !ends.is_empty()
-        && port
-            .crossed_scopes()
-            .iter()
-            .any(|&scope| function.program_body_root(scope).is_some())
-        && !lexical_fault_carriers_covered(carriers, homes, true)
-    {
-        return Err(reject("execution-lexical-fault-carrier"));
-    }
+    verify_carrier_port(source, &port.kind, carriers, homes)?;
     Ok(())
 }
 
 fn verify_carrier_port(
-    input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Summary,
     port: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1,
     carriers: &BTreeMap<
@@ -151,104 +124,12 @@ fn verify_carrier_port(
         if !matches {
             return Err(reject("execution-text-edge-producer"));
         }
-        let carrier_homes: Vec<_> = homes
-            .iter()
-            .filter(|home| home.binding() == *binding)
-            .collect();
-        let SourceProducer::Text(producer) = &state.producer else {
-            if !state.basis.admits_dynamic_carrier_home_v2(homes)
-                || !matches!(&state.producer, SourceProducer::Dynamic(DynamicProducer::Header(_))
-                    | SourceProducer::Dynamic(DynamicProducer::BindingRebind(_))) {
-                return Err(reject("execution-text-edge-producer"));
-            }
-            continue;
-        };
-        match producer {
-            TextProducer::Residence(acquisition) => {
-                let entry = match state.basis.entry_producer() {
-                    SourceProducer::Text(TextProducer::Residence(entry)) => Some(entry),
-                    _ => None,
-                };
-                if entry.is_some_and(|entry| acquisition.same_source(&entry)) {
-                    if carrier_homes.len() != 1
-                        || *carrier_homes[0] != LiveHomeV1::Text(acquisition.clone())
-                    {
-                        return Err(reject("execution-text-entry-home"));
-                    }
-                } else if !carrier_homes.is_empty() {
-                    return Err(reject("execution-text-transferred-home"));
-                }
-            }
-            TextProducer::Header(_) => match state.basis.entry_producer() {
-                SourceProducer::Text(TextProducer::Residence(entry)) => {
-                    if carrier_homes.len() != 1
-                        || *carrier_homes[0] != LiveHomeV1::Text(entry.clone())
-                    {
-                        return Err(reject("execution-text-header-home"));
-                    }
-                }
-                SourceProducer::Text(TextProducer::Static { .. }) if carrier_homes.is_empty() => {}
-                SourceProducer::Text(entry @ TextProducer::After { .. })
-                    if carrier_homes.is_empty()
-                        && text_after_entry_matches(
-                            input,
-                            *binding,
-                            state.basis.entry(),
-                            entry,
-                        ) => {}
-                _ => return Err(reject("execution-text-header-entry")),
-            },
-            TextProducer::After { .. } => return Err(reject("execution-text-after-active")),
-            TextProducer::Static { .. } if carrier_homes.is_empty() => {}
-            TextProducer::Static { .. } => return Err(reject("execution-text-static-home")),
-            TextProducer::BranchNormal(source)
-                if source.binding() == *binding
-                    && source.is_owned_residence_tree_v1()
-                    && carrier_homes.is_empty() => {}
-            TextProducer::BranchNormal(_) => return Err(reject("execution-text-edge-producer")),
+        if !matches!(state.producer, SourceProducer::Text(TextProducer::Static { .. }))
+            && !homes.iter().any(|home| home.binding() == *binding
+                && current_home_matches(*binding, &state.producer, home))
+        {
+            return Err(reject("execution-carrier-home"));
         }
     }
     Ok(())
-}
-
-fn text_after_entry_matches(
-    input: ResolvedOwnerLoweringInputV1<'_>,
-    binding: crate::mir::resolved_semantics::BindingRefV1,
-    value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
-    producer: &TextProducer,
-) -> bool {
-    use crate::mir::resolved_semantics::source_value_flow::SourceValueJoinKindV1 as Join;
-    let TextProducer::After {
-        product,
-        binding: source_binding,
-    } = producer
-    else {
-        return false;
-    };
-    if *source_binding != binding || product.source.source.owner() != input.owner() {
-        return false;
-    }
-    let Some(basis) = product.source.headers.get(&binding) else {
-        return false;
-    };
-    if basis.entry_producer().class() != Class::String {
-        return false;
-    }
-    let Some(flow) = input.core().expression_source().value_flow() else {
-        return false;
-    };
-    let Some((after, _)) = flow.loop_join(product.source.source.site(), binding, Join::LoopAfter)
-    else {
-        return false;
-    };
-    if after != value {
-        return false;
-    }
-    let Ok(incoming) = &product.source.incoming else {
-        return false;
-    };
-    let mut rows = incoming.iter().filter(|row| {
-        row.after == after && row.basis.binding() == binding && Rc::ptr_eq(&row.basis, basis)
-    });
-    rows.next().is_some() && rows.next().is_none()
 }

@@ -69,11 +69,6 @@ impl FinalizedRootSourceHandoffV1 {
                             source.homes(),
                         )?
                         .ok_or_else(|| freeze("root-home-end-unavailable"))?;
-                    self.ledger.adopt_return_text_ends_v1(
-                        owner,
-                        &site.clone().into(),
-                        &mut expected,
-                    )?;
                     expected.include_fresh_result_prefix_v1(&self.ledger, owner, site, order)?;
                     if order.full() != expected.full()
                         || order.normal() != expected.normal()
@@ -142,11 +137,6 @@ impl FinalizedRootSourceHandoffV1 {
                             source.homes(),
                         )?
                         .ok_or_else(|| freeze("root-home-end-unavailable"))?;
-                    self.ledger.adopt_return_text_ends_v1(
-                        owner,
-                        &site.clone().into(),
-                        &mut expected,
-                    )?;
                     if order.full() != expected.full()
                         || order.normal() != expected.normal()
                         || order.normal()

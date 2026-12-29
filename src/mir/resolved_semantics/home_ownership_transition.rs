@@ -3,6 +3,7 @@
 //! operations here and in the other `local_flow` files change it, always together
 //! with the stored-local state that says whether a name is still usable.
 use super::*;
+use super::super::SourceLoopValueProducerV1;
 use std::ops::Deref;
 
 /// Responsibilities still owed on the current path, in acquisition order.
@@ -22,6 +23,51 @@ impl HomesV1 {
     pub(crate) fn entry(homes: Vec<LiveHomeV1>) -> Self {
         Self(homes)
     }
+    /// The Header transfers the entry obligation to the Phi without changing
+    /// its slot. Initially static Text takes its place at the merge.
+    pub(crate) fn loop_header_v1(
+        entry: &[LiveHomeV1],
+        headers: &std::collections::BTreeMap<BindingRefV1, std::rc::Rc<LoopHeaderValueBasisV1>>,
+        declaration_prefixes: &BTreeMap<BindingRefV1, BTreeSet<BindingRefV1>>,
+    ) -> Self {
+        let mut homes = Self::snapshot(entry);
+        for basis in headers.values() {
+            let producer = match basis.entry_producer() {
+                SourceLoopValueProducerV1::Text(_) =>
+                    SourceLoopValueProducerV1::Text(SourceLoopTextProducerV1::Header(basis.clone())),
+                SourceLoopValueProducerV1::Dynamic(_) =>
+                    SourceLoopValueProducerV1::Dynamic(SourceLoopDynamicProducerV1::Header(basis.clone())),
+                SourceLoopValueProducerV1::Scalar(_) => continue,
+            };
+            let home = LiveHomeV1::LoopCarrier { binding: basis.binding(), producer };
+            let index = homes.0.iter().position(|current| current.binding() == basis.binding());
+            if let Some(index) = index {
+                homes.move_at(index, home);
+            } else if matches!(basis.entry_producer(), SourceLoopValueProducerV1::Dynamic(_)) {
+                let prefix = declaration_prefixes.get(&basis.binding());
+                let index = homes.iter().position(|current| match prefix {
+                    Some(prefix) => !prefix.contains(&current.binding())
+                        && !current.stable_origin().is_some_and(|origin| prefix.contains(&origin)),
+                    None => current.binding() > basis.binding(),
+                }).unwrap_or(homes.len());
+                homes.0.insert(index, home);
+            } else {
+                homes.install(home);
+            }
+        }
+        homes
+    }
+
+    pub(crate) fn replace_loop_carrier_v1(&mut self, home: LiveHomeV1) -> bool {
+        let Some(index) = self.0.iter().position(|current| {
+            matches!(current, LiveHomeV1::LoopCarrier { binding, .. } if *binding == home.binding())
+        }) else {
+            return false;
+        };
+        self.move_at(index, home);
+        true
+    }
+
     /// One Call-entry transfer law. Canonical source facts identify each
     /// original Home; no consumer subtracts a different responsibility set.
     pub(crate) fn after_call_entry_v1<'a>(
@@ -57,10 +103,17 @@ impl HomesV1 {
         &mut self,
         frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
     ) -> bool {
+        let home = LiveHomeV1::DynamicRebind(frame.clone());
+        if frame.owned_dynamic_loop_carrier_v2().is_some() {
+            let Some(index) = self.0.iter().position(|previous|
+                previous.binding() == home.binding() && frame.evaluation().prior_homes().contains(previous)
+            ) else { return false; };
+            self.move_at(index, home);
+            return true;
+        }
         if !frame.owns_lexical_dynamic_v2() {
             return false;
         }
-        let home = LiveHomeV1::DynamicRebind(frame.clone());
         let before = frame.moved_dynamic_initializer_v2()
             .map(|original| LiveHomeV1::Stable(original.binding()))
             .or_else(|| frame.previous_dynamic_home_v2());
@@ -87,13 +140,20 @@ impl HomesV1 {
             self.replace_known_v2(&previous, LiveHomeV1::Text(frame.text_acquisition_v1()));
             return;
         }
+        let home = LiveHomeV1::Text(frame.text_acquisition_v1());
+        if frame.text_loop_carrier_v1().is_some() {
+            if let Some(index) = self.0.iter().position(|previous| previous.binding() == target
+                && frame.evaluation().prior_homes().contains(previous))
+            {
+                self.move_at(index, home);
+                return;
+            }
+        }
         self.release(target);
         if let Some(previous) = frame.retired_scope_text_v1() {
             self.release(previous.binding());
         }
-        if frame.text_loop_carrier_v1().is_none() {
-            self.install(LiveHomeV1::Text(frame.text_acquisition_v1()));
-        }
+        self.install(home);
     }
 
     pub(crate) fn join_branch_v1(
@@ -117,6 +177,10 @@ impl HomesV1 {
                         if expected == actual => projected.move_at(index, LiveHomeV1::TextBranch(source.clone())),
                     (SourceLoopTextProducerV1::BranchNormal(expected), Some((index, LiveHomeV1::TextBranch(actual))))
                         if expected == actual => projected.move_at(index, LiveHomeV1::TextBranch(source.clone())),
+                    (expected, Some((index, LiveHomeV1::LoopCarrier {
+                        producer: SourceLoopValueProducerV1::Text(actual), ..
+                    }))) if expected == actual =>
+                        projected.move_at(index, LiveHomeV1::TextBranch(source.clone())),
                     _ => return None,
                 }
             }

@@ -671,15 +671,17 @@ fn assert_text_join_home_is_decided_at_the_join_even_during_a_loop_read() {
     let homes = [LiveHomeV1::TextBranch(Rc::clone(&outer))];
     let policy = crate::mir::builder::LoopFactsPolicyFrameV1::from_values(false, false, false, false, false, true);
     let plan = crate::mir::builder::issue_preissued_callable_loop_source_plan_v1(input, &loop_path.stmt(), policy).unwrap();
-    let _checkpoint = locals.stage_source_loop_headers_v1(Rc::clone(plan.original_source_v1()), &homes, &[]).unwrap();
+    let checkpoint = locals.stage_source_loop_headers_v1(Rc::clone(plan.original_source_v1()), &homes, &[]).unwrap();
     locals.locals.insert(t.binding(), StoredLocal::TextBranch { source: Rc::clone(&loop_text) });
 
     assert_eq!(locals.lexical_text_joins_v1(&lexical.stmt()), vec![Rc::clone(&outer)]);
-    assert!(locals.lexical_text_joins_v1(&loop_join).is_empty());
+    assert_eq!(locals.lexical_text_joins_v1(&loop_join), vec![Rc::clone(&loop_text)]);
     let s_read = loop_path.child(P::LoopBody(0)).child(P::Value).expr();
     assert!(locals.loop_text_reference_v1(&s_read, &homes).is_some());
     assert!(locals.loop_text_reference_v1(&s_read, &[]).is_none());
     let t_read = loop_path.child(P::LoopBody(2)).child(P::Value).expr();
     assert!(locals.loop_text_reference_v1(&t_read, &homes).is_some());
-    assert!(locals.loop_text_reference_v1(&t_read, &[LiveHomeV1::TextBranch(loop_text)]).is_none());
+    assert!(locals.loop_text_reference_v1(&t_read, &[LiveHomeV1::TextBranch(loop_text)]).is_some());
+    assert!(locals.loop_text_reference_v1(&t_read, &checkpoint.header_homes).is_none(),
+        "the previous Header generation cannot stand in for a completed branch join");
 }

@@ -573,7 +573,6 @@ impl OrdinaryNewClaimLedgerV1 {
         let (plans, _) = super::source_home_end_selection_v2(self, &rows, &newest_first, &newest_first)?
             .ok_or_else(|| freeze("field-array-append/end-unavailable"))?;
         let mut unwind = plans.into_iter().map(|(_, _, operation)| operation).collect();
-        self.with_loop_call_text_ends_at_state_v1(source.site(), homes, homes, &mut unwind)?;
         Ok(unwind)
     }
     pub(crate) fn record_field_array_append_bindings_v1(

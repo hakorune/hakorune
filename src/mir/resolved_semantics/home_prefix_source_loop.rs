@@ -175,6 +175,18 @@ impl LoopHeaderValueBasisV1 {
         homes.iter().filter(|home| home.binding() == self.binding)
             .eq(self.owned_dynamic_entry_home_v2().iter())
     }
+    pub(crate) fn admits_dynamic_rebind_home_v2(self: &Rc<Self>, homes: &[LiveHomeV1]) -> bool {
+        let mut rows = homes.iter().filter(|home| home.binding() == self.binding);
+        match (rows.next(), rows.next()) {
+            (Some(LiveHomeV1::LoopCarrier {
+                producer: SourceLoopValueProducerV1::Dynamic(SourceLoopDynamicProducerV1::Header(basis)), ..
+            }), None) => Rc::ptr_eq(self, basis),
+            (Some(LiveHomeV1::DynamicRebind(frame)), None) =>
+                frame.owned_dynamic_loop_carrier_v2().is_some_and(|basis| Rc::ptr_eq(self, basis)),
+            _ => false,
+        }
+    }
+
 }
 
 pub(super) struct SourceLoopHeaderEnvironmentV1 {
@@ -201,6 +213,8 @@ impl SourceLoopHeaderEnvironmentV1 {
 }
 
 pub(in crate::mir::resolved_semantics::home_new_prefix) struct SourceLoopHeaderCheckpointV1 {
+    pub(in crate::mir::resolved_semantics::home_new_prefix) header_homes: HomesV1,
+    entry_homes: Box<[LiveHomeV1]>,
     active: Rc<SourceLoopHeaderEnvironmentV1>,
     previous: Option<Rc<SourceLoopHeaderEnvironmentV1>>,
 }
@@ -251,38 +265,17 @@ impl PrefixLocalFlow<'_> {
         };
         let flow = function.expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
-        if let Some(active) = self.source_loop.as_ref() {
-            let prefix = active.source.site().node().segments();
-            let segments = site.node().segments();
-            if !segments.starts_with(prefix)
-                || !matches!(
-                    segments.get(prefix.len()),
-                    Some(crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_))
-                )
-            {
-                return None;
-            }
-            if let Some(basis) = active.header_for_value(flow, value).filter(|basis| {
-                basis.binding() == binding
-                    && basis.entry_producer().class()
-                        == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String
-            }) {
-                return Some(LoopTextReadV1 {
-                    read: site.clone(),
-                    value,
-                    producer: SourceLoopTextProducerV1::Header(Rc::clone(basis)),
-                });
-            }
-        }
         if let Some(StoredLocal::TextBranch { source }) = self.locals.get(&binding) {
             return self.current_branch_text_producer_v1(source, binding, value, flow, homes)
                 .map(|producer| LoopTextReadV1 { read: site.clone(), value, producer });
         }
-        if homes.iter().any(|home| home.binding() == binding) {
-            return None;
-        }
-        if self.source_loop.is_none() {
-            return self.loop_after_terminal_return_text_reference_v1(site, binding, value, flow, homes);
+        if let Some(LiveHomeV1::LoopCarrier { producer: SourceLoopValueProducerV1::Text(producer), .. }) =
+            homes.iter().find(|home| home.binding() == binding)
+        {
+            if let SourceLoopTextProducerV1::Header(basis) = producer {
+                return (basis.header == value && Arc::ptr_eq(&basis.flow, flow)).then(||
+                    LoopTextReadV1 { read: site.clone(), value, producer: producer.clone() });
+            }
         }
         let StoredLocal::LoopText { product } = self.locals.get(&binding)? else {
             return None;
@@ -318,6 +311,22 @@ impl PrefixLocalFlow<'_> {
     ) -> Option<(SourceValueRefV1, SourceLoopTextProducerV1)> {
         if binding.owner() != self.input.owner() || flow.owner() != binding.owner() {
             return None;
+        }
+        if let Some(LiveHomeV1::LoopCarrier {
+            producer: SourceLoopValueProducerV1::Text(SourceLoopTextProducerV1::Header(basis)), ..
+        }) = homes.iter().find(|home| home.binding() == binding) {
+            if Arc::ptr_eq(&basis.flow, flow) {
+                let origin = flow.alias_terminal_with_expression_boundary(
+                    value, |site| self.input.core().variable_ref(site), |_| false,
+                );
+                if origin == Some(basis.header()) {
+                    return Some((basis.header(), SourceLoopTextProducerV1::Header(basis.clone())));
+                }
+                if value == basis.entry() {
+                    let SourceLoopValueProducerV1::Text(entry) = basis.entry_producer() else { return None; };
+                    return Some((basis.entry_origin(), entry.clone()));
+                }
+            }
         }
         let function = self.input.core();
         match self.locals.get(&binding)? {
@@ -397,12 +406,12 @@ impl PrefixLocalFlow<'_> {
                 ))
             }
             StoredLocal::LoopText { product } => {
-                if homes.iter().any(|home| home.binding() == binding) {
-                    return None;
-                }
                 let (origin, producer) =
                     self.source_loop_after_text_for_value_v1(binding, value, flow, product)?;
-                Some((origin, producer))
+                homes.contains(&LiveHomeV1::LoopCarrier {
+                    binding,
+                    producer: SourceLoopValueProducerV1::Text(producer.clone()),
+                }).then_some((origin, producer))
             }
             StoredLocal::TextBranch { source } =>
                 self.current_branch_text_producer_v1(source, binding, value, flow, homes)
@@ -420,10 +429,9 @@ impl PrefixLocalFlow<'_> {
         homes: &[LiveHomeV1],
     ) -> Option<SourceLoopTextProducerV1> {
         let mut current = homes.iter().filter(|home| home.binding() == binding);
-        let matches = match (self.loop_owns_text_join_v1(source.site()), current.next(), current.next()) {
-            (true, None, None) => true,
-            (false, Some(LiveHomeV1::TextBranch(actual)), None) => actual == source,
-            (false, None, None) => source.incoming().iter().all(|(_, _, producer)| {
+        let matches = match (current.next(), current.next()) {
+            (Some(LiveHomeV1::TextBranch(actual)), None) => actual == source,
+            (None, None) => source.incoming().iter().all(|(_, _, producer)| {
                 matches!(producer, SourceLoopTextProducerV1::Static { .. })
             }),
             _ => false,
@@ -546,6 +554,7 @@ impl PrefixLocalFlow<'_> {
         if headers.is_empty() {
             return None;
         }
+        let header_homes = HomesV1::loop_header_v1(homes, &headers, &self.dynamic_declaration_prefixes);
         let active = Rc::new(SourceLoopHeaderEnvironmentV1 {
             source,
             headers,
@@ -554,7 +563,7 @@ impl PrefixLocalFlow<'_> {
             control: Default::default(),
         });
         let previous = self.source_loop.replace(Rc::clone(&active));
-        Some(SourceLoopHeaderCheckpointV1 { active, previous })
+        Some(SourceLoopHeaderCheckpointV1 { active, previous, header_homes, entry_homes: homes.to_vec().into_boxed_slice() })
     }
 
     /// Restore outer assumptions. The summary retains no expression inventory
@@ -650,6 +659,7 @@ impl PrefixLocalFlow<'_> {
             std::mem::take(&mut *checkpoint.active.control.borrow_mut()).finish(body.site());
         self.source_loop = checkpoint.previous;
         Some(SourceLoopScanSummaryV1 {
+            entry_homes: checkpoint.entry_homes,
             condition,
             refused: refused.cloned(),
             source: Rc::clone(&checkpoint.active.source),

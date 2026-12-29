@@ -36,32 +36,6 @@ pub(in crate::mir::builder) fn emit(
     };
     let carrier_materialization = ledger.owned_carrier_materialization_v1(owner, &site);
     let owned_carrier = carrier_materialization.is_some();
-    let after_residency = if text {
-        source
-            .return_text_after_read_v2()
-            .map_err(freeze)?
-            .map(|(_, read)| {
-                state
-                    .observe_binding_value_v2(read.binding())
-                    .map_err(|error| error.to_string())
-            })
-            .transpose()?
-    } else {
-        None
-    };
-    let (displaced, unwind) = match &after_residency {
-        Some(read) => {
-            let function = builder
-                .function_state
-                .current_function
-                .as_ref()
-                .ok_or_else(|| freeze("no-function"))?;
-            let (old, unwind) =
-                ledger.prepare_return_text_after_unwind_v2(&source, read, function)?;
-            (Some(old), Some(unwind))
-        }
-        None => (None, None),
-    };
     let mut prepared_root = ledger
         .expression_root_cleanup_v1(&source)?
         .map(|(operations, faults)| {
@@ -132,16 +106,7 @@ pub(in crate::mir::builder) fn emit(
             &mut emit_call,
         )?
     } else {
-        match &unwind {
-            Some(unwind) => expression_value::emit(
-                builder,
-                state,
-                ledger,
-                &source, None, Some(unwind), None,
-                &mut emit_call,
-            )?,
-            None => expression_value::emit(builder, state, ledger, &source, None, None, None, &mut emit_call)?,
-        }
+        expression_value::emit(builder, state, ledger, &source, None, None, None, &mut emit_call)?
     };
     if carrier_materialization == Some(true) {
         expression_value::materialize_carrier_return_v1(builder, &mut expression, &source)?;
@@ -158,7 +123,7 @@ pub(in crate::mir::builder) fn emit(
         expression_value::finish_residence_with_displaced_continuation(
             builder,
             &mut expression,
-            displaced,
+            None,
         )?
     } else if owned_carrier {
         let crate::mir::instruction::StringInvokeOperand::DynamicCarrier(carrier) = expression.value.as_operand()? else {
@@ -214,7 +179,7 @@ pub(in crate::mir::builder) fn emit(
         terminal,
         continuation,
         expression.purpose_acquisition,
-        after_residency,
+        None,
         builder
             .function_state
             .current_function

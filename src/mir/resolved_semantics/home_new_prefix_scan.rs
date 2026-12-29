@@ -321,7 +321,7 @@ pub(super) fn scan_statement_flow<'a, E>(
             }
             continue;
         }
-        let ASTNode::Local { .. } = statement.node() else {
+        let ASTNode::Local { variables, .. } = statement.node() else {
             if let Some(write) = assignment {
                 if observe_external_write_v1(input, write, locals, homes, unavailable) {
                     continue;
@@ -602,6 +602,15 @@ pub(super) fn scan_statement_flow<'a, E>(
             unavailable,
         )?;
         locals.commit_statement_takes_v1(statement.site(), walk.local_calls, homes, unavailable, &mut walk.borrowed_actuals)?;
+        for ordinal in 0..variables.len() {
+            let declaration = SourceBindingSiteV1::Local {
+                statement: statement.site().clone(),
+                ordinal: ordinal as u32,
+            };
+            if let Some(binding) = function.declaration_binding(&declaration) {
+                locals.record_dynamic_declaration_v1(binding, homes);
+            }
+        }
         let mut calls = walk.local_calls
             .iter()
             .filter(|call| call.statement() == statement.site() && !call.is_expression_value());

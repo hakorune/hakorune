@@ -154,7 +154,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     // The move changes who owes the End.
                     return initializer_carrier_end_v1(&self.local_commits.borrow(), initializer).map(Some);
                 }
-                if !frame.owns_lexical_dynamic_v2() {
+                if !frame.owns_lexical_dynamic_v2() && frame.owned_dynamic_loop_carrier_v2().is_none() {
                     return Err(freeze("rebind-expression/dynamic-carrier-source"));
                 }
                 let site = OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone());
@@ -384,7 +384,6 @@ impl OrdinaryNewClaimLedgerV1 {
             prepare::RootHomePreparationV1::NotSelected => unreachable!(),
             prepare::RootHomePreparationV1::Unavailable => RootHomeExitProgress::Unavailable,
             prepare::RootHomePreparationV1::Prepared { mut order, .. } => {
-                self.adopt_return_text_ends_v1(owner, &exit, &mut order)?;
                 RootHomeExitProgress::Prepared(order)
             }
         };

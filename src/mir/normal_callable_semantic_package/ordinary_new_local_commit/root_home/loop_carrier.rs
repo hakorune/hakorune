@@ -121,18 +121,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             return Ok(projected);
         }
-        let mut unwind = self.prior_home_unwind_for(current)?;
-        use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1 as Root;
-        if let Root::CallArgument { call, .. } = frame.source().root() {
-            let site = OwnedExprSiteV1::new(frame.source().owner(), call.site().clone());
-            self.with_loop_call_text_ends_at_state_v1(
-                &site,
-                frame.prior_homes(),
-                current,
-                &mut unwind,
-            )?;
-        }
-        Ok(unwind)
+        self.prior_home_unwind_for(current)
     }
 
 }

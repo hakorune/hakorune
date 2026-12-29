@@ -103,7 +103,8 @@ impl PrefixLocalFlow<'_> {
             LiveHomeV1::Stable(binding) => *binding,
             LiveHomeV1::Moved { origin, .. } => *origin,
             LiveHomeV1::Text(_) | LiveHomeV1::TextBranch(_) | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
-            | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::Acquired { .. } => return false,
+            | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::Acquired { .. }
+            | LiveHomeV1::LoopCarrier { .. } => return false,
         };
         homes.move_at(index, LiveHomeV1::Moved { origin, binding: to });
         self.consume_argument_home(from);

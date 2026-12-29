@@ -231,9 +231,7 @@ fn emit_lexical_i64_call(
     };
     let mut entered_unwind = unwind.clone();
     entered_unwind.extend(ledger.prior_home_unwind_for(entered_homes)?);
-    ledger.with_loop_call_text_ends_at_state_v1(row.call_site(), prior_homes, entered_homes, &mut entered_unwind)?;
     unwind.extend(ledger.prior_home_unwind_for(before_arguments)?);
-    ledger.with_loop_call_text_ends_at_state_v1(row.call_site(), prior_homes, before_arguments, &mut unwind)?;
     if sealed_arguments.len() != row.argument_sites().len()
         || row.argument_sites().len() != row.target().arity() as usize
     {

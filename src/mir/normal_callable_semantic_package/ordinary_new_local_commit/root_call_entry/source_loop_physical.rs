@@ -53,6 +53,11 @@ impl SourceLoopPhysicalProofV2 {
     pub(in crate::mir) fn bindings(&self) -> &[Binding] {
         &self.owned
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn contains_text_branch_v2(&self, candidate: &BranchTextPhiObservationV1) -> bool {
+        self.graph.forks.iter().flat_map(|fork| &fork.text_joins)
+            .any(|proof| std::ptr::eq(proof.as_ref(), candidate))
+    }
+
     /// Only the completed source Text carriers lend these incoming aliases.
     /// The same indexed PHIs and writer relations retain their source identity.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn visit_text_edges_v2(
@@ -124,6 +129,7 @@ impl PreparedSourceLoopPhysicalCompletionV2<'_, '_> {
         // All source/frame/cleanup/census and both slot checks precede this
         // consuming commit. PhiTxn rechecks its actual rows before moving points.
         let points = self.marker.commit(builder)?;
+        self.parent.require_header_values_v2(&points)?;
         let proof = Rc::new(SourceLoopPhysicalProofV2 {
             graph: self.graph,
             points,

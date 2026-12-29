@@ -39,8 +39,7 @@ impl SourceLoopTextProducerV1 {
 
     pub(crate) fn permits_rebind_end_v1(&self, basis: &Rc<LoopHeaderValueBasisV1>) -> bool {
         match self {
-            Self::Header(original) => Rc::ptr_eq(original, basis)
-                && Self::owns_header_conditionally_v1(basis),
+            Self::Header(original) => Rc::ptr_eq(original, basis),
             Self::Residence(_) => true,
             Self::BranchNormal(source) => source.is_owned_residence_tree_v1()
                 || source.is_loop_header_or_owned_residence_tree_v1(basis),

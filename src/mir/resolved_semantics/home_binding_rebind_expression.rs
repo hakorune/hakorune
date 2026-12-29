@@ -285,7 +285,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             if basis.binding() != *target
                 || basis.source().owner() != source.owner()
                 || basis.entry_producer().class() != Class::Dynamic
-                || !basis.admits_dynamic_carrier_home_v2(&prior_homes) =>
+                || !basis.admits_dynamic_rebind_home_v2(&prior_homes) =>
         {
             return Ok(None)
         }
@@ -439,7 +439,14 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             | BindingRebindDestinationV1::CarrierReplacement(_) => true,
             BindingRebindDestinationV1::DynamicLoopCarrier(basis) => match basis.entry_producer() {
                 SourceLoopValueProducerV1::Dynamic(entry) => entry.invocation_home_v1()
-                    .is_some_and(|home| prior_homes.contains(&LiveHomeV1::Stable(home))),
+                    .is_some_and(|support| {
+                        if support == *target {
+                            basis.owned_dynamic_entry_home_v2().is_some()
+                                && basis.admits_dynamic_rebind_home_v2(&prior_homes)
+                        } else {
+                            prior_homes.contains(&LiveHomeV1::Stable(support))
+                        }
+                    }),
                 _ => false,
             },
             _ => false,

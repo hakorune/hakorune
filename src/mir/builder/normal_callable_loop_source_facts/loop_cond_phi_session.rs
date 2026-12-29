@@ -122,6 +122,18 @@ impl CompletedSourceLoopPhiPointsV2 {
         }
         Ok(phi)
     }
+    pub(in crate::mir) fn completed_header_value_v2(
+        &self, binding: BindingRefV1,
+    ) -> Result<(ValueId, Option<ValueId>), String> {
+        let row = self.points.carriers.get(&binding).ok_or_else(|| freeze("completed-binding"))?;
+        row.header.require_completed_v1()?;
+        let phi = row.header.identity_phi_binding_v1()?;
+        if phi.0 != self.scope.0 || self.phis.get(&self.scope.0).is_none_or(|rows| !rows.contains(&phi.1)) {
+            return Err(freeze("completed-association"));
+        }
+        Ok((row.header.values().0, row.ownership.map(|(header, _)| header)))
+    }
+
     pub(in crate::mir::builder) fn after_point_v2(&self, binding: BindingRefV1)
         -> Result<SourceLoopPointCapabilityV2<'_>, String> {
         let row = self.points.carriers.get(&binding).ok_or_else(|| freeze("completed-binding"))?;

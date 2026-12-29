@@ -191,6 +191,7 @@ impl<'source> PrefixLocalFlow<'source> {
         homes.release_all(declarations);
         for binding in declarations {
             self.locals.remove(binding);
+            self.dynamic_declaration_prefixes.remove(binding);
         }
         normal
     }
@@ -205,7 +206,15 @@ impl<'source> PrefixLocalFlow<'source> {
     ) -> bool {
         self.locals.iter().any(|(binding, stored)| {
             let unproved = match stored {
-                StoredLocal::LoopText { .. } => true,
+                StoredLocal::LoopText { product } => !selected.contains(&LiveHomeV1::LoopCarrier {
+                    binding: *binding,
+                    producer: super::super::SourceLoopValueProducerV1::Text(
+                        super::SourceLoopTextProducerV1::After {
+                            product: std::rc::Rc::clone(product),
+                            binding: *binding,
+                        },
+                    ),
+                }),
                 StoredLocal::TextBranch { source } => !selected.contains(&LiveHomeV1::TextBranch(source.clone())),
                 _ => false,
             };

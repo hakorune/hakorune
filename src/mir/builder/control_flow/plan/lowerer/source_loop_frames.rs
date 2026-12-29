@@ -29,11 +29,6 @@ pub(super) fn emit_return(
     }
     let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
     let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
-    // Preparing the root exit consumes the existing Loop carrier census.
-    let ends = carrier_ends(&claims, &state.borrow(), product, product.return_carriers_v2(source)?,
-        &source.homes.homes().iter().map(|home| home.binding()).collect::<Vec<_>>())?;
-    let prior = product.source.condition.prior_homes().iter().map(|home| home.binding()).collect();
-    claims.attach_loop_return_carrier_ends_v2(input.owner(), &source.site, prior, ends)?;
     let mut exit_prepared = false;
     let (value, read) = if let Some(source_read) = &source.read {
         let mut state = state.borrow_mut();
@@ -99,9 +94,6 @@ pub(super) fn emit_array_append(
         let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
         let mut state = state.borrow_mut();
-        let ends = carrier_ends(&claims, &state, product, product.call_carriers_v2(&site)?,
-            &evaluation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>())?;
-        claims.record_loop_call_text_carrier_ends_v2(site.clone(), product, ends)?;
         let (receiver, emission) = state.take_source_array_push(site.site(), original.selector(), original.arity())?
             .ok_or_else(|| freeze("array-append-source-missing"))?;
         let (source, receiver_read) = emission.field_append_source_v1(&claims)?;
@@ -165,36 +157,6 @@ pub(in crate::mir::builder) fn carrier_ends(
     Ok(ends)
 }
 
-/// Calls evaluated inside a checked frame borrow that frame's original
-/// carrier snapshot through the same Fault-unwind index as scheduled Calls.
-fn prepare_frame_call_unwinds_v2(
-    port: &RawInvocationChildPortV1<'_, '_>,
-    product: &Rc<Product>,
-    evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-) -> Result<(), String> {
-    if evaluation.calls().is_empty() {
-        return Ok(());
-    }
-    let Some(carriers) = product.dynamic_expression_carrier_fault_producers_v2(evaluation.source())? else {
-        return Ok(());
-    };
-    let claims = port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| freeze("claim-ledger-missing"))?;
-    let state = port.source_ledger.callable().ok_or_else(|| freeze("state-missing"))?;
-    let homes = evaluation.prior_homes().iter().map(|home| home.binding()).collect::<Vec<_>>();
-    let ends = carrier_ends(claims, &state.borrow(), product, carriers, &homes)?;
-    for call in evaluation.calls() {
-        let scheduled = product.schedule().calls_v2().any(|step| matches!(step,
-            crate::mir::loop_recipe_contract::SourceLoopScheduledStepV2::Call { observation, .. }
-                if observation.site() == call.site()));
-        if !scheduled {
-            claims.record_loop_call_text_carrier_ends_v2(
-                call.site().clone(), product, ends.clone(),
-            )?;
-        }
-    }
-    Ok(())
-}
-
 pub(super) fn emit_call(
     builder: &mut MirBuilder, port: &mut RawInvocationChildPortV1<'_, '_>, product: &Rc<Product>,
     statement: &crate::mir::resolved_semantics::SourceStmtSiteV1,
@@ -209,27 +171,6 @@ pub(super) fn emit_call(
         return Err(freeze("call-source-drift"));
     }
     let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
-    {
-        // The Call's Fault unwind also owes the live Text carriers' Ends.
-        let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
-        let state = state.borrow();
-        let ends = carrier_ends(
-            &claims,
-            &state,
-            product,
-            product.call_carriers_v2(observation.site())?,
-            &observation
-                .prior_homes()
-                .iter()
-                .map(|home| home.binding())
-                .collect::<Vec<_>>(),
-        )?;
-        claims.record_loop_call_text_carrier_ends_v2(
-            observation.site().clone(),
-            product,
-            ends,
-        )?;
-    }
         let value = if let Some((declaration, binding)) = observation.local_binding() {
         let SourceBindingSiteV1::Local { statement: original_statement, ordinal } = declaration
             else { return Err(freeze("call-local-declaration")); };
@@ -391,7 +332,6 @@ pub(super) fn emit_binding(
                 return Err(freeze("initializer-source-drift"));
             }
             claims.validate_initializer_expression_source_v1(frame)?;
-            prepare_frame_call_unwinds_v2(port, product, frame.evaluation())?;
             let relation = frame
                 .source()
                 .root()
@@ -436,7 +376,6 @@ pub(super) fn emit_binding(
                 return Err(freeze("rebind-source-drift"));
             }
             claims.validate_rebind_expression_source_v1(frame)?;
-            prepare_frame_call_unwinds_v2(port, product, frame.evaluation())?;
             // Rebind consumes this same Loop's lifecycle transition. Keep the
             // original product in scope just as for initializer descent.
             port.with_source_loop_product_v2(Rc::clone(product), |port| {
@@ -455,7 +394,6 @@ pub(super) fn emit_binding(
             if !Rc::ptr_eq(frame, &selected) {
                 return Err(freeze("print-source-drift"));
             }
-            prepare_frame_call_unwinds_v2(port, product, frame.evaluation())?;
             // The straight-line Print writer emits the value and its ends.
             port.with_source_loop_product_v2(Rc::clone(product), |port| {
                 let source = context(port, statement.node())?;
@@ -528,7 +466,6 @@ pub(super) fn lower_condition(
         .ok_or_else(|| freeze("claim-ledger-missing"))?;
     crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(&claims)
         .validate_source_loop_bool_frame_v2(product, index, frame)?;
-    prepare_frame_call_unwinds_v2(port, product, frame.evaluation())?;
     let site = OwnedExprSiteV1::new(input.owner(), frame.source().nodes()[0].site().clone());
     let original = input
         .source()

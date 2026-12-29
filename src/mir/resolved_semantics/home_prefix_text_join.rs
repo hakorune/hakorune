@@ -31,22 +31,9 @@ impl<'source> PrefixLocalFlow<'source> {
         joined.ok()
     }
 
-    pub(super) fn loop_owns_text_join_v1(&self, site: &SourceStmtSiteV1) -> bool {
-        self.current_source_loop_site_v1().is_some_and(|active| {
-            let root = active.node().segments();
-            let join = site.node().segments();
-            join.starts_with(root)
-                && matches!(
-                    join.get(root.len()),
-                    Some(crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_))
-                )
-        })
-    }
-
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_text_joins_v1(
         &self, site: &SourceStmtSiteV1,
     ) -> Vec<std::rc::Rc<BranchNormalTextSourceV1>> {
-        if self.loop_owns_text_join_v1(site) { return Vec::new(); }
         self.locals.values().filter_map(|local| match local {
             StoredLocal::TextBranch { source } if source.site() == site => Some(source.clone()),
             _ => None,

@@ -216,8 +216,7 @@ impl OrdinaryNewClaimLedgerV1 {
         exit: &RootHomeExitKeyV1,
         order: &mut RootHomeCleanupOrderV1,
     ) -> Result<(), String> {
-        self.prepend_root_argument_maps_v1(owner, exit, order)?;
-        self.adopt_return_text_ends_v1(owner, exit, order)
+        self.prepend_root_argument_maps_v1(owner, exit, order)
     }
 
     pub(super) fn prepend_root_argument_maps_v1(
