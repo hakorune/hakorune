@@ -90,7 +90,7 @@ pub(super) fn emit_array_append(
         return Err(freeze("array-append-source-drift"));
     }
     let original = input.core().method_call(site.site()).ok_or_else(|| freeze("array-append-original-missing"))?;
-    if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. } = observation {
+    if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { .. } = observation {
         let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
         let mut state = state.borrow_mut();
@@ -125,38 +125,6 @@ pub(super) fn emit_array_append(
     })
 }
 
-/// Delegate the original Local statement or discarded Call to its sole writer.
-/// The schedule's CallSlot is a slot, never an empty receiver/argument list.
-/// End each original carrier still owed at one Fault/exit point.
-pub(in crate::mir::builder) fn carrier_ends(
-    claims: &crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1,
-    state: &crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState,
-    product: &Product,
-    carriers: Vec<(crate::mir::resolved_semantics::BindingRefV1, crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
-    homes: &[crate::mir::resolved_semantics::BindingRefV1],
-) -> Result<Vec<(crate::mir::normal_callable_semantic_package::RootHomeReleaseSubjectV1, crate::mir::normal_callable_semantic_package::HomeCleanupActionV1)>, String> {
-    use crate::mir::normal_callable_semantic_package::RootHomeReleaseSubjectV1 as Subject;
-    use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
-    let mut ends = Vec::new();
-    for (binding, producer) in carriers {
-        let read = state.observe_binding_value_v2(binding).map_err(|error| error.to_string())?;
-        let subject = match &producer {
-            Producer::Text(text) if text.needs_port_end_v1(homes.contains(&binding)) =>
-                Subject::TextCarrier(binding),
-            Producer::Text(_) => continue,
-            Producer::Dynamic(_) if homes.contains(&binding) == product.displaced_dynamic_entry_home_v2(binding).is_some() =>
-                Subject::Binding(binding),
-            _ => return Err(freeze("carrier-source")),
-        };
-        if let Some(end) = claims.project_loop_carrier_end_v2(
-            &read, &producer, "loop-text-carrier/producer", "loop-text-carrier/end",
-        )? {
-            ends.push((subject, end));
-        }
-    }
-    Ok(ends)
-}
-
 pub(super) fn emit_call(
     builder: &mut MirBuilder, port: &mut RawInvocationChildPortV1<'_, '_>, product: &Rc<Product>,
     statement: &crate::mir::resolved_semantics::SourceStmtSiteV1,
@@ -171,7 +139,7 @@ pub(super) fn emit_call(
         return Err(freeze("call-source-drift"));
     }
     let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
-        let value = if let Some((declaration, binding)) = observation.local_binding() {
+    let value = if let Some((declaration, binding)) = observation.local_binding() {
         let SourceBindingSiteV1::Local { statement: original_statement, ordinal } = declaration
             else { return Err(freeze("call-local-declaration")); };
         if original_statement != statement || input.core().declaration_binding(declaration) != Some(binding) {

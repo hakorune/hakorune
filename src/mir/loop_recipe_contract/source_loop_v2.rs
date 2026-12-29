@@ -58,7 +58,7 @@ pub(crate) struct VerifiedSourceLoopRecipeProductV2 {
     pub(crate) source: Summary,
     schedule: VerifiedSourceLoopScheduleV2,
     pub(crate) execution: Box<[super::source_loop_execution::SourceLoopEvaluationLifecycleV2]>,
-    pub(super) returns: super::source_loop_execution::SourceLoopReturnCarriersV2,
+    pub(super) branch_acquires: super::source_loop_execution::SourceLoopBranchAcquiresV2,
     pub(crate) recipe: VerifiedLoopRecipeV2,
     pub(crate) values: Box<[SourceLoopValueV2]>,
     pub(crate) control: Box<[SourceLoopItemV2]>,
@@ -659,7 +659,7 @@ pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<
     source.validate_for_recipe_v1(input).map_err(|reason| {
         reject(if source.refused.is_some() { SourceLoopRefusalV1::UNAVAILABLE } else { reason.label() })
     })?;
-    let (execution, returns) = super::source_loop_execution::verify(input, &source)?;
+    let (execution, branch_acquires) = super::source_loop_execution::verify(input, &source)?;
     let root = LoopNodeKeyV1::new(0);
     let mut projector = Projector { source: &source, schedule: SourceLoopScheduleDraftV2::default(), recipe: LoopRecipeV2 {
         root_loop: root, loops: Vec::new(), blocks: Vec::new(), items: Vec::new(), bindings: Vec::new(), values: Vec::new(),
@@ -692,5 +692,5 @@ pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<
     let values = projector.values.into_boxed_slice();
     let control = projector.control.into_boxed_slice();
     let bindings = projector.bindings;
-    Ok(VerifiedSourceLoopRecipeProductV2 { source, schedule, execution, returns, recipe, values, control, bindings })
+    Ok(VerifiedSourceLoopRecipeProductV2 { source, schedule, execution, branch_acquires, recipe, values, control, bindings })
 }

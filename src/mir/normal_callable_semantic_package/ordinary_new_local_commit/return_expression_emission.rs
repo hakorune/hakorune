@@ -11,7 +11,6 @@ pub(crate) struct ReturnExpressionContractV1 {
         ValueId,
     pub(super) residence: Option<ReturnExpressionResidenceV1>,
     dynamic_purpose: Option<[(BasicBlockId, MirInstruction); 2]>,
-    after_residency: Option<crate::mir::builder::BindingValueObservationV2>,
 }
 impl super::call_entry::ExpressionEmissionSourceV1 for ReturnExpressionContractV1 {
     fn evaluation(
@@ -315,7 +314,6 @@ impl OrdinaryNewClaimLedgerV1 {
         terminal: Option<(BasicBlockId, MirInstruction)>,
         continuation: Option<(BasicBlockId, MirInstruction)>,
         materialize: Option<[(BasicBlockId, MirInstruction); 2]>,
-        after_residency: Option<crate::mir::builder::BindingValueObservationV2>,
         function: &MirFunction,
     ) -> Result<(), String> {
         let owner = source.source().owner();
@@ -349,7 +347,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if installs.len() != 1
                     || !matches!(installs[0].1, MirInstruction::StringResidenceInstall {
                     value: installed, replaces, returning: false }
-                        if installed == value && replaces.is_some() == after_residency.is_some())
+                        if installed == value && replaces.is_none())
                 {
                     return Err(freeze("expression/residence-original-pair"));
                 }
@@ -359,13 +357,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 })
             }
             Leaf::Value(Class::Dynamic)
-                if installs.is_empty() && after_residency.is_none()
+                if installs.is_empty()
                     && (dynamic_purpose.is_some() || owned_carrier && materialize.is_none()
                         && source.owned_result_nodes().contains(&0)
                         && matches!(body.values.first(), Some(Some(crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1::Operand(
                             crate::mir::instruction::StringInvokeOperand::DynamicCarrier(carrier)))) if *carrier == value)) => None,
             Leaf::Value(Class::I64 | Class::Bool | Class::Null)
-                if installs.is_empty() && after_residency.is_none()
+                if installs.is_empty()
                     && (if source.scalar_carrier_return_v1().is_some() {
                         owned_carrier && dynamic_purpose.is_some()
                     } else {
@@ -380,7 +378,6 @@ impl OrdinaryNewClaimLedgerV1 {
             ReturnExpressionContractV1 {
                 residence,
                 dynamic_purpose,
-                after_residency,
                 source: source.clone(),
                 value,
             },

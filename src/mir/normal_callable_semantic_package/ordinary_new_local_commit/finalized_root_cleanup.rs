@@ -128,7 +128,7 @@ impl FinalizedRootSourceHandoffV1 {
                     else {
                         return Err(freeze("root-exit-unconsumed"));
                     };
-                    let mut expected =
+                    let expected =
                         super::root_home::RootHomeCleanupOrderV1::from_home_end_plans_for_exit(
                             &self.ledger,
                             &self.ledger.local_commits.borrow(),

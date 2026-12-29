@@ -179,7 +179,6 @@ pub(in crate::mir::builder) fn emit(
         terminal,
         continuation,
         expression.purpose_acquisition,
-        None,
         builder
             .function_state
             .current_function

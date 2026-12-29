@@ -685,31 +685,6 @@ impl super::RootHomeFaultSequencesV1 {
 // Entry values are the same once-recorded parameter correspondence used by
 // reads. Only the original take declaration grants this Home and complete End.
 impl super::OrdinaryNewClaimLedgerV1 {
-    /// A Loop's existing carrier transport borrows the boundary between the
-    /// live entry prefix and the Homes acquired in the body.
-    pub(super) fn loop_entry_cleanup_boundary_v1(
-        &self,
-        unwind: &[HomeCleanupActionV1],
-        current: &[LiveHomeV1],
-        entry: &[LiveHomeV1],
-        reason: &str,
-    ) -> Result<usize, String> {
-        if !current.starts_with(entry) {
-            return Err(freeze(reason));
-        }
-        let newest_first: Vec<_> = current.iter().rev().cloned().collect();
-        let rows = self.local_commits.borrow();
-        let (plans, _) = source_home_end_selection_v2(self, &rows, &newest_first, &newest_first)?
-            .ok_or_else(|| freeze(reason))?;
-        let suffix: Vec<_> = plans.into_iter()
-            .filter(|(home, _, _)| entry.contains(home))
-            .map(|(_, _, action)| action)
-            .collect();
-        unwind.strip_suffix(&suffix[..])
-            .map(|prefix| prefix.len())
-            .ok_or_else(|| freeze(reason))
-    }
-
     fn loop_carrier_home_end_v2(
         &self,
         binding: BindingRefV1,

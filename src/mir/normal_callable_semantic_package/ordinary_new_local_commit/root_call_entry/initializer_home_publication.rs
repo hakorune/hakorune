@@ -1,11 +1,6 @@
 //! One prepared transaction publishes the original prefix and installed initializer Home.
 //! No source reclassification, second packet pool or fallible work after insertion.
 use super::*;
-type TextUnwindNodeV1 = (
-    Option<crate::mir::resolved_semantics::source_value_flow::SourceBranchIdentityV1>,
-    usize,
-);
-
 pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Result<(), String> {
     let ledger = prepared.ledger;
     let expected = prepared.destination.expected(ledger, prepared.owner)?;
@@ -327,72 +322,6 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn prepare_return_text_after_unwind_v2(
-        &self,
-        frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
-        read: &crate::mir::builder::BindingValueObservationV2,
-        function: &MirFunction,
-    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
-        self.return_text_after_unwind_v2(
-            frame,
-            read,
-            CallValidationContextV1::Lowering(self),
-            function,
-            None,
-        )
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn return_text_after_unwind_v2(
-        &self,
-        frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
-        read: &crate::mir::builder::BindingValueObservationV2,
-        context: CallValidationContextV1<'_>,
-        function: &MirFunction,
-        finishing: Option<&super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<(InvokeOperation, Vec<HomeCleanupActionV1>), String> {
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            SourceLoopTextProducerV1 as Producer, SourceLoopValueProducerV1 as ValueProducer,
-        };
-        context.require_ledger(self)?;
-        let (_, source) = frame
-            .return_text_after_read_v2()
-            .map_err(freeze)?
-            .ok_or_else(|| freeze("source-loop/text-point-binding"))?;
-        let Producer::After { product, binding } = source.producer() else {
-            return Err(freeze("source-loop/text-point-binding"));
-        };
-        if self
-            .return_expression_evaluation_v1(
-                frame.source().owner(),
-                frame.source().root().statement(),
-            )?
-            .is_none_or(|original| !Rc::ptr_eq(&original, frame))
-            || frame.prior_homes() != product.source.condition.prior_homes()
-            || product.source.headers.get(binding).is_none_or(|basis| {
-                !matches!(
-                    basis.entry_producer(),
-                    ValueProducer::Text(Producer::Static { .. })
-                )
-            })
-        {
-            return Err(freeze("expression/residence-original-pair"));
-        }
-        super::expression_projection::ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
-            *binding, source.producer(), read, context, function, finishing)?;
-        let value = read.loan_text_join_v1(source.producer())?.value();
-        let old =
-            InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::EndIfOwned {
-                value,
-            });
-        // The loop generation was acquired after the retained entry Homes.
-        // Equality above excludes younger ordinary Homes needing earlier End.
-        let mut unwind = vec![old.clone().into()];
-        unwind.extend(self.prior_home_unwind_for(frame.prior_homes())?);
-        Ok((old, unwind))
-    }
-}
-
-impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn prepare_loop_expression_carrier_unwind_v2(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
@@ -471,19 +400,18 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("source-loop/text-point-binding"));
         }
         self.project_loop_carrier_unwind_v2(
-            frame.prior_homes(), product, product.expression_carrier_fault_producers_v2(frame.source())?,
+            product, product.expression_carrier_fault_producers_v2(frame.source())?,
             reads, self.prior_home_unwind_for(frame.prior_homes())?, context, function, finishing,
         )
     }
 
     pub(super) fn project_loop_carrier_unwind_v2(
         &self,
-        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         sources: Vec<(crate::mir::resolved_semantics::BindingRefV1,
             crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
         reads: &[crate::mir::builder::BindingValueObservationV2],
-        mut unwind: Vec<HomeCleanupActionV1>,
+        unwind: Vec<HomeCleanupActionV1>,
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
@@ -507,153 +435,5 @@ impl OrdinaryNewClaimLedgerV1 {
             };
         }
         Ok(unwind)
-    }
-
-    /// Each incoming source must place the joined End at the same cleanup
-    /// position. Compute from original Home suffixes, never branch/map order.
-    fn loop_text_unwind_with_end_v2(
-        &self,
-        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        binding: crate::mir::resolved_semantics::BindingRefV1,
-        producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
-        end: &InvokeOperation,
-        unwind: &[HomeCleanupActionV1],
-    ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1 as Producer;
-        if let Producer::BranchNormal(source) = producer {
-            if source.binding() != binding
-                || !(source.is_owned_residence_tree_v1()
-                    || product.source.headers.get(&binding).is_some_and(|basis| {
-                        source.is_loop_header_or_owned_residence_tree_v1(basis)
-                    }))
-            {
-                return Err(freeze("source-loop/text-point-binding"));
-            }
-        }
-        self.loop_text_unwind_in_query(
-            current,
-            product,
-            binding,
-            producer,
-            end,
-            unwind,
-            &mut std::collections::BTreeSet::new(),
-            &mut std::collections::BTreeMap::new(),
-        )
-    }
-    fn loop_text_unwind_in_query(
-        &self,
-        current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        binding: crate::mir::resolved_semantics::BindingRefV1,
-        producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1,
-        end: &InvokeOperation,
-        unwind: &[HomeCleanupActionV1],
-        active: &mut std::collections::BTreeSet<TextUnwindNodeV1>,
-        completed: &mut std::collections::BTreeMap<TextUnwindNodeV1, Vec<HomeCleanupActionV1>>,
-    ) -> Result<Vec<HomeCleanupActionV1>, String> {
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1;
-        let key = match producer {
-            SourceLoopTextProducerV1::BranchNormal(source) => {
-                (Some(source.identity_v1()), Rc::as_ptr(source) as usize)
-            }
-            _ => (None, producer as *const _ as usize),
-        };
-        crate::mir::resolved_semantics::source_value_flow::with_completed_source_node_v1(
-            key,
-            active,
-            completed,
-            || freeze("source-loop/text-point-binding"),
-            |active, completed| {
-                use crate::mir::resolved_semantics::home_new_prefix::{
-                    LiveHomeV1, SourceLoopTextProducerV1 as Producer,
-                    SourceLoopValueProducerV1 as ValueProducer,
-                };
-                if let Producer::BranchNormal(source) = producer {
-                    if source.binding() != binding {
-                        return Err(freeze("source-loop/text-point-binding"));
-                    }
-                    let mut selected = None;
-                    for (_, _, incoming) in source.incoming() {
-                        let candidate = self.loop_text_unwind_in_query(
-                            current, product, binding, incoming, end, unwind, active, completed,
-                        )?;
-                        if selected
-                            .as_ref()
-                            .is_some_and(|previous| previous != &candidate)
-                        {
-                            return Err(freeze("rebind-expression/old-home-missing"));
-                        }
-                        selected = Some(candidate);
-                    }
-                    return selected.ok_or_else(|| freeze("source-loop/text-point-binding"));
-                }
-                let mut result = unwind.to_vec();
-                let mut replace = |old: &HomeCleanupActionV1| -> Result<(), String> {
-                    let mut indices = unwind
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(index, operation)| (operation == old).then_some(index));
-                    let index = indices
-                        .next()
-                        .ok_or_else(|| freeze("rebind-expression/old-home-missing"))?;
-                    if indices.next().is_some() {
-                        return Err(freeze("rebind-expression/old-home-missing"));
-                    }
-                    result[index] = end.clone().into();
-                    Ok(())
-                };
-                let prior = match producer {
-                    Producer::Header(basis) if basis.binding() == binding => match basis
-                        .entry_producer()
-                    {
-                        ValueProducer::Text(Producer::Residence(acquisition)) => {
-                            let old = self
-                                .prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                            let [old] = old.as_slice() else {
-                                return Err(freeze("rebind-expression/old-text-end"));
-                            };
-                            replace(old)?;
-                            return Ok(result);
-                        }
-                        ValueProducer::Text(Producer::Static { .. }) => {
-                            product.source.condition.prior_homes().to_vec()
-                        }
-                        _ => return Err(freeze("source-loop/text-point-binding")),
-                    },
-                    Producer::Residence(acquisition) if acquisition.binding() == binding => {
-                        let old =
-                            self.prior_home_unwind_for(&[LiveHomeV1::Text(acquisition.clone())])?;
-                        let [old] = old.as_slice() else {
-                            return Err(freeze("rebind-expression/old-text-end"));
-                        };
-                        if unwind.contains(old) {
-                            replace(old)?;
-                            return Ok(result);
-                        }
-                        let original = acquisition
-                            .rebind_origin_v1()
-                            .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
-                        original
-                            .evaluation()
-                            .prior_homes()
-                            .iter()
-                            .filter(|home| home.binding() != binding)
-                            .cloned()
-                            .collect()
-                    }
-                    _ => return Err(freeze("source-loop/text-point-binding")),
-                };
-                if !current.starts_with(&prior) {
-                    return Err(freeze("rebind-expression/old-home-missing"));
-                }
-                let at = self.loop_entry_cleanup_boundary_v1(
-                    unwind, current, &prior, "rebind-expression/old-home-missing",
-                )?;
-                result.insert(at, end.clone().into());
-                Ok(result)
-            },
-        )
     }
 }
