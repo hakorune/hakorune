@@ -384,7 +384,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("local-call-source-missing"));
         }
         let executed = flow
-            .executed_prefixes_v1(self.expected_local_call_binding_sources(owner)?, exit)
+            .executed_prefixes_v1(self.flat_local_call_binding_sources_v1(owner)?, exit)
             .ok_or_else(|| freeze("local-call-source-missing"))?;
         Ok(executed
             .into_iter()
@@ -521,6 +521,14 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<LifecyclePrefixSourceV1>, String> {
+        let flat = self.flat_local_call_binding_sources_v1(owner)?;
+        Ok(LifecyclePrefixSourceV1::direct_children(flat, None))
+    }
+
+    pub(super) fn flat_local_call_binding_sources_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+    ) -> Result<Vec<LifecyclePrefixSourceV1>, String> {
         let completion = self
             .completion_for_owner(owner)
             .ok_or_else(|| freeze("local-call-source-missing"))?;
@@ -528,14 +536,12 @@ impl OrdinaryNewClaimLedgerV1 {
             .cleanup()
             .root_flow()
             .ok_or_else(|| freeze("local-call-source-missing"))?;
-        let routed = self.lifecycle_local_call_sites.borrow();
-        let mut prefixes = flow
-            .lifecycle_prefixes(&routed.local_sites_for(owner))
-            .map_err(freeze)?;
-        // Expression packets own their nested Calls and complete Normal/Fault
-        // graph. Retain their source identity instead of claiming another
-        // standalone prefix group for the same invocation.
-        let expression_calls = self.expression_call_sites_v1(owner)?;
+        // Include Return and New arguments while borrowing the original evaluations.
+        let mut expression_calls = std::collections::BTreeSet::new();
+        self.visit_expression_evaluations_v1(owner, &mut |evaluation| {
+            expression_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
+            Ok(true)
+        })?;
         for terminal in self.terminal_relations_for_owner(owner) {
             let Some(evaluation) =
                 self.return_expression_evaluation_v1(owner, terminal.return_site())?
@@ -570,11 +576,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("local-call-source-missing"));
             }
         }
-        prefixes.retain(|prefix| {
-            !matches!(prefix,
-            LifecyclePrefixSourceV1::Call { site, .. } if expression_calls.contains(site))
-        });
-        Ok(prefixes)
+        let routed = self.lifecycle_local_call_sites.borrow();
+        flow.lifecycle_effects_v1(&routed.local_sites_for(owner), &expression_calls)
+            .map_err(freeze)
     }
 
     /// Test-only sole-exit shorthand — production resolves through

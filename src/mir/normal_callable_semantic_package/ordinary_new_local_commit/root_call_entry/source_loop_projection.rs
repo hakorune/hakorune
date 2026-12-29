@@ -19,15 +19,16 @@ pub(crate) struct EmittedSourceLoopProjectionV2 {
 }
 
 impl EmittedSourceLoopProjectionV2 {
-    fn pending(product: Rc<Product>) -> Result<Rc<Self>, String> {
-        let expected = product.lifecycle_prefixes_v2();
+    fn pending(
+        product: Rc<Product>,
+        expected: Vec<LifecyclePrefixSourceV1>,
+    ) -> Result<Rc<Self>, String> {
         let mut sites = std::collections::BTreeSet::new();
         if expected.iter().any(|row| !sites.insert(row.site())) {
             return Err(freeze("source-loop/child-site-duplicate"));
         }
-        // Verified source coverage binds argument-purpose frames to their
-        // append candidate. Its Call packet owns those children; emitting a
-        // second prefix here would evaluate the arguments twice.
+        // Check that the current driver accounts for the Resolve list.
+        // Argument frames and counted bindings have their own execution records.
         let standalone = product
             .source
             .body_expressions
@@ -376,7 +377,9 @@ impl OrdinaryNewClaimLedgerV1 {
         product: Rc<Product>,
     ) -> Result<(), String> {
         let owner = product.source.source.owner();
-        let packet = EmittedSourceLoopProjectionV2::pending(product)?;
+        let flat = self.flat_local_call_binding_sources_v1(owner)?;
+        let expected = LifecyclePrefixSourceV1::direct_children(flat, Some(product.source.source.site()));
+        let packet = EmittedSourceLoopProjectionV2::pending(product, expected)?;
         if crate::config::env::builder_debug_local_calls() {
             eprintln!(
                 "[local-call-bindings] open-loop owner={owner:?} expected={}",
