@@ -10,8 +10,6 @@ mod validation;
 use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, RootHomeExitKeyV1};
 #[path = "root_home_cleanup_order.rs"]
 mod cleanup_order;
-#[path = "root_home/loop_carrier.rs"]
-mod loop_carrier;
 #[path = "root_home/implicit.rs"]
 mod implicit;
 #[path = "root_home/prepare.rs"]
@@ -138,6 +136,18 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
     ) -> Result<Option<HomeCleanupActionV1>, String> {
+        if frame.text_loop_carrier_v1().is_some() || frame.owned_dynamic_loop_carrier_v2().is_some() {
+            let mut homes = frame.evaluation().prior_homes().iter().filter(|home|
+                home.binding() == frame.target());
+            let (Some(home), None) = (homes.next(), homes.next()) else {
+                return Err(freeze("rebind-expression/old-text-end"));
+            };
+            let mut ends = self.prior_home_unwind_for(std::slice::from_ref(home))?.into_iter();
+            let (Some(end), None) = (ends.next(), ends.next()) else {
+                return Err(freeze("rebind-expression/old-text-end"));
+            };
+            return Ok(Some(end));
+        }
         if let Some(initializer) = frame.replaced_carrier_v1() {
             return initializer_carrier_end_v1(&self.local_commits.borrow(), initializer).map(Some);
         }

@@ -251,7 +251,7 @@ impl SourceLoopPhiSessionV1 {
             (builder.alloc_typed(ty.clone()), builder.alloc_typed(ty))
         }).collect();
         let ownership_destinations: Vec<_> = entries.iter().map(|(binding, _, _, _)| {
-            product.has_owned_dynamic_carrier_v2(*binding).then(||
+            product.source.rebinds_dynamic_carrier_v2(*binding).then(||
                 (builder.alloc_typed(crate::mir::MirType::Bool), builder.alloc_typed(crate::mir::MirType::Bool)))
         }).collect();
         let ownership_flags = if ownership_destinations.iter().any(Option::is_some) {

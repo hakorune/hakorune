@@ -1351,7 +1351,7 @@
     {"path": "apps/tests/corpus/bool-result/in/pick-other-fault.hako", "sha256": "276b996da0dc0e1d6526d4356d2660b089e2ecafffabb5de95636d891701fe9c", "groups": ["A"], "coverage_exe": true, "cadence": "every", "expected": {"exit": 70, "stdout": "Result: 70\n"}},
     {"path": "apps/tests/corpus/bool-result/in/pick-other-positive.hako", "sha256": "dcaba3d4e0aa7391c633392914ac80c1a9c3d5f745b406824c5eb92c25b2064e", "groups": ["A"], "coverage_exe": true, "cadence": "every", "expected": {"exit": 3, "stdout": "true\nResult: 3\n"}},
     {"path": "apps/tests/corpus/bool-result/in/q1.hako", "sha256": "cf37bf977dadb43674230cc491293fa0d7f777aada9189237a25e549f553016f", "groups": ["A"], "coverage_exe": false, "cadence": "every"},
-    {"path": "apps/tests/corpus/bool-result/in/q2.hako", "sha256": "c1ed6055cd10a4054f6e166b8d6e36753cadd6f0cf3ca97b311253e17af61713", "groups": ["A"], "coverage_exe": false, "cadence": "every"},
+    {"path": "apps/tests/corpus/bool-result/in/q2.hako", "sha256": "c1ed6055cd10a4054f6e166b8d6e36753cadd6f0cf3ca97b311253e17af61713", "groups": ["A"], "coverage_exe": true, "cadence": "every", "expected": {"exit": 0, "stdout": "0\n0\n1\nResult: 0\n"}},
     {"path": "apps/tests/corpus/bool-result/in/q3.hako", "sha256": "11eff98df05859e33903ca0fb710eacfcadd5cc7b1d475bbf686d0a10bb9c038", "groups": ["A"], "coverage_exe": false, "cadence": "every"},
     {"path": "apps/tests/corpus/bool-result/in/q4.hako", "sha256": "f221636c6ac8d1d0dc2e685454024addb9e6d98657674d400711c805f00b5157", "groups": ["A"], "coverage_exe": false, "cadence": "every"},
     {"path": "apps/tests/corpus/bool-result/in/r1.hako", "sha256": "7e986910aa598e078600158a56e197a98207ad9f734bb19205775f93ff5fc820", "groups": ["A"], "coverage_exe": false, "cadence": "every"},

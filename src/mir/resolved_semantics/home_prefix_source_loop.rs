@@ -609,6 +609,12 @@ impl PrefixLocalFlow<'_> {
             headers: checkpoint.active.headers.clone(),
             ports: snapshots,
             incoming,
+            rebound_dynamic_carriers: body_expressions.iter().filter_map(|plan| {
+                let frame = plan.rebind_frame()?;
+                (frame.retains_dynamic_root_v2() && checkpoint.active.headers.get(&frame.target())
+                    .is_some_and(|basis| matches!(basis.entry_producer(), SourceLoopValueProducerV1::Dynamic(_))))
+                    .then_some(frame.target())
+            }).collect(),
             body_expressions,
             bool_expressions,
             control,

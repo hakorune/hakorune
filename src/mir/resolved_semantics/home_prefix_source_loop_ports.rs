@@ -110,6 +110,7 @@ pub(crate) struct SourceLoopScanSummaryV1 {
     // Original body expression roots, including roots with no carrier write.
     // Own immutable frames, never the shared inventory or this Loop's slot.
     pub(crate) body_expressions: Box<[super::super::super::HomeExpressionPlanV1]>,
+    pub(super) rebound_dynamic_carriers: BTreeSet<BindingRefV1>,
     pub(crate) bool_expressions:
         Result<Box<[crate::mir::loop_recipe_contract::CheckedLoopBoolExpressionV1]>, SourceLoopRefusalV1>,
     pub(crate) control: Result<super::control::CheckedSourceLoopBodyV1, &'static str>,
@@ -510,6 +511,10 @@ pub(crate) fn verify_incoming(
     Ok(checked.into_boxed_slice())
 }
 impl SourceLoopScanSummaryV1 {
+    pub(crate) fn rebinds_dynamic_carrier_v2(&self, binding: BindingRefV1) -> bool {
+        self.rebound_dynamic_carriers.contains(&binding)
+    }
+
     pub(crate) fn incoming_rows(&self) -> Result<&[CheckedSourceLoopBindingIncomingV1], &'static str> {
         self.incoming.as_deref().map_err(SourceLoopRefusalV1::label)
     }

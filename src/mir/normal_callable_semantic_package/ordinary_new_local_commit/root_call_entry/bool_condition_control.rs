@@ -593,26 +593,6 @@ impl EmittedBoolConditionProjectionV1 {
                     }
                     allowed.extend(producers);
                 }
-                Proof::ScheduledSourceLoopCall { packet, bindings } => {
-                    let observation = self
-                        .frame
-                        .calls()
-                        .iter()
-                        .find(|call| call.site() == packet.call_site())
-                        .ok_or_else(|| freeze("bool-condition/source-loop-call-observation"))?;
-                    let effect = context
-                        .source_loop_bool_call_effect_v2(&self.frame, observation)?
-                        .ok_or_else(|| freeze("bool-condition/source-loop-call-effect"))?;
-                    let original = effect
-                        .lexical_rc_v1()
-                        .ok_or_else(|| freeze("bool-condition/source-loop-call-packet"))?;
-                    if !Rc::ptr_eq(packet, &original)
-                        || effect.bindings() != bindings.as_ref()
-                        || node.entry != node.exit
-                    {
-                        return Err(freeze("bool-condition/source-loop-call-scope"));
-                    }
-                }
             }
         }
         self.materialization

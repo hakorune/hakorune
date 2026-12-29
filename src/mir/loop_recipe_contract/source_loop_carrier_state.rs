@@ -27,14 +27,10 @@ pub(super) fn initial_carrier_state(
     source: &Summary,
 ) -> Result<BTreeMap<Binding, SourceLoopCarrierStateV2>, String> {
     let mut carriers = BTreeMap::new();
-    let replaced: BTreeSet<_> = source.body_expressions.iter().filter_map(|plan| {
-        let frame = plan.rebind_frame()?;
-        frame.retains_dynamic_root_v2().then_some(frame.target())
-    }).collect();
     for (&binding, basis) in &source.headers {
         let producer = match basis.entry_producer() {
             SourceProducer::Text(_) => SourceProducer::Text(TextProducer::Header(Rc::clone(basis))),
-            SourceProducer::Dynamic(entry) if replaced.contains(&binding) => {
+            SourceProducer::Dynamic(entry) if source.rebinds_dynamic_carrier_v2(binding) => {
                 let support = entry.invocation_home_v1().ok_or_else(|| reject("execution-home-binding"))?;
                 if !source.entry_homes.contains(&LiveHomeV1::Stable(support)) {
                     return Err(reject("execution-prior-homes"));

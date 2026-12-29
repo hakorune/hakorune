@@ -391,38 +391,6 @@ impl EmittedBoolConditionProjectionV1 {
                         .collect::<Result<Vec<_>, String>>()?;
                     packet.validate_recorded_projected(&projected, finishing)?;
                 }
-                (
-                    Node::MethodCall,
-                    BoolConditionValueProofV1::ScheduledSourceLoopCall { packet, bindings },
-                ) => {
-                    let observation = self
-                        .frame
-                        .calls()
-                        .iter()
-                        .find(|call| call.site().site() == original.site())
-                        .ok_or_else(|| freeze("bool-condition/call-source"))?;
-                    let effect = context
-                        .source_loop_bool_call_effect_v2(&self.frame, observation)?
-                        .ok_or_else(|| freeze("bool-condition/source-loop-call-effect"))?;
-                    let original_packet = effect
-                        .lexical_rc_v1()
-                        .ok_or_else(|| freeze("bool-condition/source-loop-call-packet"))?;
-                    if !observation.is_expression_value()
-                        || packet.call_site() != observation.site()
-                        || !Rc::ptr_eq(packet, &original_packet)
-                        || effect.bindings() != bindings.as_ref()
-                        || packet.value_in_context_v1(
-                            source.owner(),
-                            observation.arguments(),
-                            context,
-                        )? != node.value
-                        || ledger.lexical_i64_call_source(packet.call_site()) != Some(observation)
-                        || node.entry != node.exit
-                    {
-                        return Err(freeze("bool-condition/source-loop-call-value"));
-                    }
-                    observed_calls.push(observation.site());
-                }
                 (Node::Binary(binary), BoolConditionValueProofV1::Binary { append, operands }) => {
                     let loan = self
                         .frame
@@ -721,8 +689,7 @@ impl EmittedBoolConditionProjectionV1 {
                         }
                     }
                 }
-                BoolConditionValueProofV1::Call { packet, .. }
-                | BoolConditionValueProofV1::ScheduledSourceLoopCall { packet, .. } => {
+                BoolConditionValueProofV1::Call { packet, .. } => {
                     packet.visit_i64_origins_v1(visit)?
                 }
                 BoolConditionValueProofV1::Literal(_)

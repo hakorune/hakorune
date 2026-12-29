@@ -43,8 +43,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                     | LiveHomeV1::Acquired { .. }
                     | LiveHomeV1::Moved { .. }
                     | LiveHomeV1::DynamicRebind(_)
-                    | LiveHomeV1::DynamicBranch(_)
-                    | LiveHomeV1::DynamicLoopAfter { .. },
+                    | LiveHomeV1::DynamicBranch(_),
                 ) => false,
                 // Only loop-carrier rows can lack a source Home.
                 None => matches!(subject, super::super::RootHomeReleaseSubjectV1::TextCarrier(_)),

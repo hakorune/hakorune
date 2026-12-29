@@ -176,8 +176,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             matches!(source.result(),
             crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Handle
             | crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Nullable);
-        let has_result =
-            !owned && (source.local_binding().is_some() || source.is_expression_value());
+        let has_result = !owned && source.local_binding().is_some();
         if self.site() != source.site() || has_result != value.is_some() {
             return Err(freeze("source-loop/call-source"));
         }
@@ -208,13 +207,11 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
     }
 
-    /// Select the Call owner at the original site. A Loop aggregates its
-    /// child bindings, and a Bool projection can read a sibling Call result.
+    /// Select the owner at the original site below the enclosing Loop group.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
     fn matches_lexical_site_v1(&self, site: &OwnedExprSiteV1) -> bool {
         self.site() == site
             && self.source_loop_rc().is_none()
-            && !self.bool_condition().is_some_and(|condition| condition.reads_scheduled_call_v2(site))
     }
 
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
@@ -397,13 +394,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
                 | PrefixPhysicalProofV1::DirectScalar(_)
                 | PrefixPhysicalProofV1::PrintExpression(_)
         )
-    }
-
-    pub(in crate::mir) fn lexical_rc_v1(&self) -> Option<Rc<EmittedLexicalCallProjectionV1>> {
-        match &self.proof {
-            PrefixPhysicalProofV1::Call(Some(packet)) => Some(Rc::clone(packet)),
-            _ => None,
-        }
     }
 
     fn expression_packet_site<C: super::ExpressionEmissionSourceV1>(

@@ -87,10 +87,9 @@ pub(in crate::mir::builder) fn emit_construction(
     // Each element is evaluated, then written once as a checked LiteralAppend.
     // A Fault of either ends the unfinished Array, then unwinds the prior Homes.
     for evaluation in &elements {
-        let unwind = release_first(array, &ledger.owned_array_construction_unwind(&site)?);
-        let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, Some(&unwind), None,
+        let prefix = release_first(array, &[]);
+        let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, Some(&prefix), None,
             &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-literal/value-source")))?;
-        element.body.homes = unwind;
         let (invoke, continuation) = element.finish_array_append(builder, array, false, evaluation,
             (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
         ledger.record_owned_array_literal_element_v1(

@@ -158,29 +158,24 @@ pub(super) fn emit_call(
                 function, receipt.initializer(), receipt.local(), *block)?;
         }
         Some((receipt.initializer(), receipt.local()))
-        } else {
+    } else {
         let original = input.core().method_calls().find(|(site, _)| *site == observation.site().site())
             .map(|(_, call)| call).ok_or_else(|| freeze("call-original-missing"))?;
         let source = context(port, observation.site().site().node())?;
         port.with_prepared_child_source_v1(source, |port| {
             if observation.result() == Class::Unit {
-                    if observation.is_expression_value() {
-                        return Err(freeze("call-unit-expression-result"));
-                    }
                 if !port.try_emit_unit_discard(builder, original.selector(), original.arity() as usize)? {
                     return Err(freeze("call-source-missing"));
                 }
-                    Ok(None)
             } else if let Some(selected) = claims.selected_static_local_source_v1(observation.site())? {
-                    let value = port.emit_local_static_lifecycle_call_v1(builder, selected.target().owner(),
-                        original.selector(), original.arity() as usize)?.ok_or_else(|| freeze("call-source-missing"))?;
-                    Ok(observation.is_expression_value().then_some((value, value)))
-                } else {
-                    let value = port.emit_local_lexical_lifecycle_call_v1(builder, original.selector())?
-                        .ok_or_else(|| freeze("call-source-missing"))?;
-                    Ok(observation.is_expression_value().then_some((value, value)))
-                }
-            })?
+                port.emit_local_static_lifecycle_call_v1(builder, selected.target().owner(),
+                    original.selector(), original.arity() as usize)?.ok_or_else(|| freeze("call-source-missing"))?;
+            } else {
+                port.emit_local_lexical_lifecycle_call_v1(builder, original.selector())?
+                    .ok_or_else(|| freeze("call-source-missing"))?;
+            }
+            Ok(None)
+        })?
     };
     let packet = claims.source_loop_effect_group_v2(product, observation.site())?;
     Ok((packet, value))

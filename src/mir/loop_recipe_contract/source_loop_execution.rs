@@ -303,9 +303,8 @@ fn require_call_homes(call: &LocalCallObservationV1, homes: &[LiveHomeV1]) -> Re
 
 /// A checked BoolCondition is the source owner for effect nodes retained inside
 /// its Bool tree. Its physical projection owns call Invoke, branch reach, and
-/// per-arm Normal/Fault End. Direct root CallSlots keep their separate Call
-/// owner. Keep this outer inventory record effect-free so a skipped RHS is
-/// never described as an acquisition.
+/// per-arm Normal/Fault End. Keep the outer inventory effect-free so a
+/// skipped RHS is never described as an acquisition.
 fn bool_condition_execution(
     input: ResolvedOwnerLoweringInputV1<'_>,
     source: &Summary,
@@ -317,10 +316,7 @@ fn bool_condition_execution(
         || !frame.evaluation().reference_coverage_is_exact() {
         return Err(reject("execution-bool-condition-source"));
     }
-    let projection = super::source_loop_v2::bool_projection(source, frame)?;
-    if let Some((call, _)) = projection.root_call() {
-        require_call_homes(call, homes)?;
-    }
+    super::source_loop_v2::bool_projection(source, frame)?;
     Ok(SourceLoopEvaluationLifecycleV2 {
         source: Rc::clone(frame.source()),
         normal_temporary_ends: Box::new([]),
@@ -629,15 +625,6 @@ pub(super) fn verify(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary)
 }
 
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
-    pub(crate) fn has_owned_dynamic_carrier_v2(
-        &self, binding: BindingRefV1,
-    ) -> bool {
-        self.execution.first().is_some_and(|entry| entry.carriers.iter().any(|state|
-            state.basis.binding() == binding && matches!(state.producer, SourceProducer::Dynamic(_))))
-    }
-}
-
-impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     pub(crate) fn port_dynamic_carrier_fault_producers_v2(
         &self, port: usize,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
@@ -647,7 +634,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
         }
         let edge = port.kind.edge_v1();
         let incoming = self.source.incoming_rows().map_err(reject)?;
-        incoming.iter().filter(|carrier| self.has_owned_dynamic_carrier_v2(carrier.basis.binding()))
+        incoming.iter().filter(|carrier| self.source.rebinds_dynamic_carrier_v2(carrier.basis.binding()))
             .map(|carrier| {
                 let mut rows = carrier.incoming_at_v1(&edge);
                 let row = rows.next().ok_or_else(|| reject("execution-carrier-edge-missing"))?;

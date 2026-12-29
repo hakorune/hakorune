@@ -357,9 +357,7 @@ impl ScheduleCheck<'_, '_> {
                     let scalar = matches!(observation.result(),
                         crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::I64
                         | crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Bool);
-                    let result_required = (observation.local_binding().is_some() && scalar)
-                        || observation.is_expression_value()
-                            && super::source_loop_v2::source_condition_call_v2(self.source, observation);
+                    let result_required = observation.local_binding().is_some() && scalar;
                     let result_class = match observation.result() {
                         crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::I64 => Some(LoopValueClassV2::I64),
                         crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Bool => Some(LoopValueClassV2::Bool),
@@ -418,54 +416,18 @@ impl ScheduleCheck<'_, '_> {
                             if !rows.is_empty() && !is_root_result {
                                 return Err(reject("schedule-frame-call-value"));
                             }
-                            let eager_root = node == 0
-                                && matches!(result_class, LoopValueClassV2::I64 | LoopValueClassV2::Bool);
-                            if eager_root {
-                                let mut imports = projection.imports().iter().enumerate().filter(|(_, (source_node, class))|
-                                    *source_node == node && *class == result_class);
-                                let (ordinal, _) = imports.next().ok_or_else(|| reject_at("schedule-frame-call-slot", 1))?;
-                                if imports.next().is_some()
-                                    || projection.region().nodes.iter().filter(|node| matches!(node,
-                                        super::bool_region::LoopBoolNodeV1::Import { ordinal: actual, class }
-                                            if *actual as usize == ordinal && *class == result_class)).count() != 1 {
-                                    return Err(reject_at("schedule-frame-call-slot", 2));
-                                }
-                                let mut scheduled = steps[..step_index].iter().filter_map(|step| match step {
-                                    SourceLoopScheduledStepV2::Call { site, observation, result: Some(result), .. }
-                                        if site == call.statement() && observation == call => Some(*result),
-                                    _ => None,
-                                });
-                                let value = scheduled.next().ok_or_else(|| reject_at("schedule-frame-call-slot", 3))?;
-                                if scheduled.next().is_some() || rows.len() != 1
-                                    || rows[0].value != frame.result()
-                                    || self.recipe.values.get(value.raw() as usize)
-                                        .is_none_or(|actual| actual.key != value || actual.class != result_class) {
-                                    return Err(reject_at("schedule-frame-call-slot", 4));
-                                }
-                                let mut expressions = block.items[frame.items.clone()].iter().filter_map(|item|
-                                    match &self.recipe.items[item.raw() as usize].item {
-                                        LoopRecipeItemV2::Operation { operation: LoopOperationV2::BoolExpression { inputs, region, result } }
-                                            if *result == frame.result() && region == projection.region() => Some(inputs),
-                                        _ => None,
-                                    });
-                                let inputs = expressions.next().ok_or_else(|| reject_at("schedule-frame-call-slot", 5))?;
-                                if expressions.next().is_some() || inputs.get(ordinal) != Some(&value) {
-                                    return Err(reject_at("schedule-frame-call-slot", 6));
-                                }
-                            } else {
-                                let mut effects = projection.calls().iter().enumerate().filter(|(_, (source_node, _))|
-                                    *source_node == node);
-                                let (ordinal, effect_class) = effects.next()
-                                    .map(|(ordinal, (_, class))| (ordinal, *class))
-                                    .ok_or_else(|| reject("schedule-frame-call-effect"))?;
-                                if effects.next().is_some() || effect_class != result_class
-                                    || projection.region().nodes.iter().filter(|node| matches!(node,
-                                        super::bool_region::LoopBoolNodeV1::Call { ordinal: actual, class }
-                                            if *actual as usize == ordinal && *class == result_class)).count() != 1
-                                    || self.draft.calls_v2().any(|step| matches!(step,
-                                        SourceLoopScheduledStepV2::Call { observation, .. } if observation == call)) {
-                                    return Err(reject("schedule-frame-call-effect"));
-                                }
+                            let mut effects = projection.calls().iter().enumerate().filter(|(_, (source_node, _))|
+                                *source_node == node);
+                            let (ordinal, effect_class) = effects.next()
+                                .map(|(ordinal, (_, class))| (ordinal, *class))
+                                .ok_or_else(|| reject("schedule-frame-call-effect"))?;
+                            if effects.next().is_some() || effect_class != result_class
+                                || projection.region().nodes.iter().filter(|node| matches!(node,
+                                    super::bool_region::LoopBoolNodeV1::Call { ordinal: actual, class }
+                                        if *actual as usize == ordinal && *class == result_class)).count() != 1
+                                || self.draft.calls_v2().any(|step| matches!(step,
+                                    SourceLoopScheduledStepV2::Call { observation, .. } if observation == call)) {
+                                return Err(reject("schedule-frame-call-effect"));
                             }
                         } else {
                             let value = rows.first().ok_or_else(|| reject("schedule-frame-call-value"))?.value;
@@ -485,13 +447,10 @@ impl ScheduleCheck<'_, '_> {
                                 _ => None,
                             });
                         let inputs = conditions.next().ok_or_else(|| reject("schedule-frame-bool-expression"))?;
-                        let eager_calls = projection.imports().iter().filter(|(node, _)| frame.source().nodes().get(*node)
-                            .is_some_and(|source| matches!(source.source(), super::source_loop_v2::Node::MethodCall))).count();
                         if conditions.next().is_some() || inputs.len() != projection.imports().len()
-                            || projection.calls().len() + eager_calls != projection.embedded_slot_count_v1()
-                            || projection.imports().iter().any(|(node, _)| *node != 0
-                                && frame.source().nodes().get(*node).is_some_and(|source|
-                                    matches!(source.source(), super::source_loop_v2::Node::MethodCall)))
+                            || projection.calls().len() != projection.embedded_slot_count_v1()
+                            || projection.imports().iter().any(|(node, _)| frame.source().nodes().get(*node)
+                                .is_some_and(|source| matches!(source.source(), super::source_loop_v2::Node::MethodCall)))
                             || projection.calls().iter().any(|(node, _)| frame.source().nodes().get(*node)
                                 .is_none_or(|source| !matches!(source.source(), super::source_loop_v2::Node::MethodCall))) {
                             return Err(reject("schedule-frame-bool-expression"));

@@ -223,9 +223,9 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let mut unwind = self.prior_home_unwind_for(prior)?;
         if let Some((product, reads)) = loop_reads {
-            unwind = self.project_loop_carrier_unwind_v2(
+            self.validate_loop_carrier_reads_v2(
                 product, product.branch_acquisition_fault_producers_v2(source, arm)?,
-                reads, unwind, context, function, finishing,
+                reads, context, function, finishing,
             )?;
         }
         unwind.splice(0..0, earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)));
