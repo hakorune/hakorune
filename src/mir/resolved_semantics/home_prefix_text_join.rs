@@ -3,7 +3,7 @@ use super::*;
 
 impl<'source> PrefixLocalFlow<'source> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn branch_text_join_v1(
-        &self, other: &Self, binding: BindingRefV1, site: &SourceStmtSiteV1,
+        &self, other: &Self, binding: BindingRefV1, site: &SourceStmtSiteV1, homes: [&HomesV1; 2],
     ) -> Option<std::rc::Rc<BranchNormalTextSourceV1>> {
         let debug = crate::config::env::builder_debug_enabled();
         let flow = self.input.core().expression_source().value_flow()?;
@@ -11,10 +11,15 @@ impl<'source> PrefixLocalFlow<'source> {
             return None;
         }
         use super::source_loop::TextBranchJoinFailureV1 as Failure;
+        let current = |locals: &Self, value, homes: &HomesV1| {
+            let (_, producer) = locals.text_producer_for_value_v1(binding, value, flow, homes)?;
+            (!matches!(&producer, SourceLoopTextProducerV1::Residence(home) if !home.owns_root()))
+                .then_some(producer)
+        };
         let joined = BranchNormalTextSourceV1::prepare(
             flow, self.input.owner(), binding, site,
-            |value| self.branch_text_producer_v1(binding, value, flow),
-            |value| other.branch_text_producer_v1(binding, value, flow),
+            |value| current(self, value, homes[0]),
+            |value| current(other, value, homes[1]),
         );
         if debug {
             let stop = match &joined {
@@ -38,48 +43,5 @@ impl<'source> PrefixLocalFlow<'source> {
             StoredLocal::TextBranch { source } if source.site() == site => Some(source.clone()),
             _ => None,
         }).collect()
-    }
-
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn branch_text_producer_v1(
-        &self, binding: BindingRefV1, value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
-        flow: &std::sync::Arc<crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1>,
-    ) -> Option<SourceLoopTextProducerV1> {
-        match self.locals.get(&binding)? {
-            StoredLocal::StaticText { definition } => {
-                let producer = self.text_producer_for_value_v1(binding, value, flow, &[])
-                    .map(|(_, producer)| producer);
-                if producer.is_none() && crate::config::env::builder_debug_enabled() {
-                    let basis = self.source_loop_header_basis_v1(binding);
-                    let header = basis.and_then(|basis| flow.loop_join(
-                        basis.source().site(), binding,
-                        crate::mir::resolved_semantics::source_value_flow::SourceValueJoinKindV1::LoopHeader,
-                    ));
-                    eprintln!("[home-prefix-branch-text] owner={:?} binding={binding:?} value={value:?} local=StaticText definition={definition:?} origin={:?} active_header={} header_value_matches={} source_header_matches={}",
-                        self.input.owner(), flow.origin(value), basis.is_some(),
-                        basis.is_some_and(|basis| basis.header() == value),
-                        header.is_some_and(|(header, _)| header == value));
-                }
-                producer
-            }
-            StoredLocal::Text { root, acquisition }
-                if *root == binding && acquisition.binding() == binding
-                    && acquisition.is_text_residence() && acquisition.owns_root()
-                    && acquisition.source().owner() == flow.owner() => {
-                let definition = acquisition.source().nodes().first()?.site();
-                let origin = flow.alias_origin_with_expression_boundary(
-                    value,
-                    |site| self.input.core().variable_ref(site),
-                    |site| site == definition,
-                )?;
-                matches!(flow.origin(origin), Some(crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1::Expression(site)) if site == definition)
-                    .then(|| SourceLoopTextProducerV1::Residence(acquisition.clone()))
-            }
-            StoredLocal::TextBranch { source }
-                if source.matches_source(flow, binding, value) =>
-            {
-                Some(SourceLoopTextProducerV1::BranchNormal(std::rc::Rc::clone(source)))
-            }
-            _ => None,
-        }
     }
 }

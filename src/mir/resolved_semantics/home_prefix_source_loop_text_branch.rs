@@ -27,6 +27,27 @@ pub(crate) enum SourceLoopTextProducerV1 {
 }
 
 impl SourceLoopTextProducerV1 {
+    pub(super) fn matches_after_v1(
+        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        binding: BindingRefV1,
+        value: SourceValueRefV1,
+        flow: &Arc<VerifiedSourceValueFlowV1>,
+    ) -> bool {
+        let source = &product.source;
+        let Some(basis) = source.headers.get(&binding) else { return false; };
+        if flow.owner() != binding.owner()
+            || !Arc::ptr_eq(flow, &basis.flow)
+            || !Rc::ptr_eq(&basis.source, &source.source)
+            || !matches!(basis.entry_producer(), SourceLoopValueProducerV1::Text(_))
+            || flow.loop_join(source.source.site(), binding, Join::LoopAfter)
+                .is_none_or(|(after, _)| after != value)
+        {
+            return false;
+        }
+        source.incoming.as_ref().is_ok_and(|incoming| incoming.iter().filter(|row|
+            row.after == value && row.basis.binding() == binding && Rc::ptr_eq(&row.basis, basis)).count() == 1)
+    }
+
     pub(crate) fn permits_rebind_end_v1(&self, basis: &Rc<LoopHeaderValueBasisV1>) -> bool {
         match self {
             Self::Header(original) => Rc::ptr_eq(original, basis),
@@ -289,7 +310,8 @@ impl BranchNormalTextSourceV1 {
                 Arc::ptr_eq(&source.flow, flow) && source.binding == binding
                     && source.value == value
             }
-            _ => false,
+            SourceLoopTextProducerV1::After { product, binding: source } =>
+                *source == binding && SourceLoopTextProducerV1::matches_after_v1(product, binding, value, flow),
         }
     }
 }

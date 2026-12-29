@@ -200,45 +200,55 @@ impl Live {
         };
         // Resolve every incoming against the SAME predecessor state before any
         // simultaneous Phi transfer can change another descriptor's meaning.
-        let mut pending = Vec::new();
-        for (slot, value) in transfers {
-            let Some(origin) = source.origin(*value) else {
-                return false;
-            };
-            let state = match origin {
-                Origin::Static => Carrier::Static,
-                Origin::Raw(value) if self.has_home(value) => Carrier::Owned(value),
-                Origin::Slot(previous) if previous == *slot => match self.carriers.get(&previous) {
-                    Some(state @ (Carrier::Static | Carrier::Owned(_))) => *state,
+        let mut incoming = BTreeMap::new();
+        let mut positions = BTreeMap::new();
+        let mut vacated = std::collections::BTreeSet::new();
+        for &(slot, value) in transfers {
+            let (previous, residence, state) = match source.origin(value) {
+                Some(Origin::Static) => (None, None, Carrier::Static),
+                Some(Origin::Raw(value)) => (None, Some(Residence::Home(value)), Carrier::Owned(value)),
+                Some(Origin::Slot(previous)) => match self.carriers.get(&previous).copied() {
+                    Some(state @ (Carrier::Static | Carrier::Owned(_))) =>
+                        (Some(previous), Some(Residence::Carrier(previous)), state),
                     _ => return false,
                 },
-                // Distinct source carrier lineages need an explicit affine
-                // forwarding proof; a matching payload never supplies it.
-                _ => return false,
+                None => return false,
             };
-            pending.push((*slot, origin, state));
-        }
-        for (slot, origin, state) in pending {
-            if matches!(origin, Origin::Slot(previous) if previous == slot) {
-                continue;
+            if let Some(residence) = residence {
+                let Some(index) = self.homes.iter().position(|home| *home == residence) else {
+                    return false;
+                };
+                if positions.insert(index, slot).is_some() {
+                    return false;
+                }
             }
-            if matches!(self.carriers.get(&slot), Some(Carrier::Static | Carrier::Owned(_))) {
+            if let Some(previous) = previous.filter(|previous| *previous != slot) {
+                vacated.insert(previous);
+            }
+            if incoming.insert(slot, (previous, residence, state)).is_some() {
                 return false;
             }
-            self.homes.retain(|home| *home != Residence::Carrier(slot));
-            match origin {
-                Origin::Raw(value) => {
-                    let Some(index) = self
-                        .homes
-                        .iter()
-                        .position(|home| *home == Residence::Home(value))
-                    else {
-                        return false;
-                    };
-                    self.homes[index] = Residence::Carrier(slot);
-                }
-                Origin::Static => self.homes.push(Residence::Carrier(slot)),
-                Origin::Slot(_) => return false,
+        }
+        if incoming.iter().any(|(&slot, &(previous, _, _))|
+            previous != Some(slot) && !vacated.contains(&slot)
+                && matches!(self.carriers.get(&slot), Some(Carrier::Static | Carrier::Owned(_)))) {
+            return false;
+        }
+        for slot in vacated {
+            self.carriers.insert(slot, Carrier::Ended);
+        }
+        self.homes = self.homes.iter().enumerate().filter_map(|(index, &home)| {
+            if let Some(&slot) = positions.get(&index) {
+                return Some(Residence::Carrier(slot));
+            }
+            // A previous generation ended in this slot. Drop its old position.
+            (!matches!(home, Residence::Carrier(slot) if incoming.contains_key(&slot)))
+                .then_some(home)
+        }).collect();
+        for &(slot, _) in transfers {
+            let (_, residence, state) = incoming[&slot];
+            if residence.is_none() {
+                self.homes.push(Residence::Carrier(slot));
             }
             self.carriers.insert(slot, state);
         }

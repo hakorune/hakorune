@@ -122,16 +122,10 @@ impl LoopTextReadV1 {
                         == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String
             }
             SourceLoopTextProducerV1::After { product, binding: after_binding } => {
-                if *after_binding != binding || product.source.source.owner() != source.owner() { return false; }
-                let Some(basis) = product.source.headers.get(&binding) else { return false; };
-                if !matches!(basis.entry_producer(), SourceLoopValueProducerV1::Text(_))
-                    || basis.flow.read(&self.read, binding) != Some(self.value)
-                    || basis.flow.loop_join(product.source.source.site(), binding, Join::LoopAfter)
-                        .is_none_or(|(after, _)| after != self.value) {
-                    return false;
-                }
-                product.source.incoming.as_ref().is_ok_and(|incoming| incoming.iter().filter(|row|
-                    row.after == self.value && row.basis.binding() == binding && Rc::ptr_eq(&row.basis, basis)).count() == 1)
+                *after_binding == binding
+                    && product.source.headers.get(&binding).is_some_and(|basis|
+                        basis.flow.read(&self.read, binding) == Some(self.value)
+                            && SourceLoopTextProducerV1::matches_after_v1(product, binding, self.value, &basis.flow))
             }
             SourceLoopTextProducerV1::BranchNormal(source) => {
                 source.binding() == binding && source.value() == self.value
@@ -244,16 +238,6 @@ impl PrefixLocalFlow<'_> {
 
     /// Read a Text value at its exact source-loop point. Active loop-body
     /// reads use Header; source-continuation reads use the same product's After.
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn lexical_text_join_reference_v1(
-        &self, site: &SourceExprSiteV1, homes: &[LiveHomeV1],
-    ) -> Option<LoopTextReadV1> {
-        if self.source_loop.is_some() {
-            return None;
-        }
-        self.loop_text_reference_v1(site, homes)
-            .filter(|read| matches!(read.producer(), SourceLoopTextProducerV1::BranchNormal(_)))
-    }
-
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn loop_text_reference_v1(
         &self,
         site: &SourceExprSiteV1,
@@ -265,38 +249,10 @@ impl PrefixLocalFlow<'_> {
         };
         let flow = function.expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
-        if let Some(StoredLocal::TextBranch { source }) = self.locals.get(&binding) {
-            return self.current_branch_text_producer_v1(source, binding, value, flow, homes)
-                .map(|producer| LoopTextReadV1 { read: site.clone(), value, producer });
-        }
-        if let Some(LiveHomeV1::LoopCarrier { producer: SourceLoopValueProducerV1::Text(producer), .. }) =
-            homes.iter().find(|home| home.binding() == binding)
-        {
-            if let SourceLoopTextProducerV1::Header(basis) = producer {
-                return (basis.header == value && Arc::ptr_eq(&basis.flow, flow)).then(||
-                    LoopTextReadV1 { read: site.clone(), value, producer: producer.clone() });
-            }
-        }
-        let StoredLocal::LoopText { product } = self.locals.get(&binding)? else {
-            return None;
-        };
-        let (_, producer) =
-            self.source_loop_after_text_for_value_v1(binding, value, flow, product)?;
-        let SourceLoopTextProducerV1::After {
-            product: exact,
-            binding: exact_binding,
-        } = producer
-        else {
-            return None;
-        };
-        Some(LoopTextReadV1 {
-            read: site.clone(),
-            value,
-            producer: SourceLoopTextProducerV1::After {
-                product: exact,
-                binding: exact_binding,
-            },
-        })
+        let (origin, producer) = self.text_producer_for_value_v1(binding, value, flow, homes)?;
+        (origin == value && matches!(producer, SourceLoopTextProducerV1::Header(_)
+            | SourceLoopTextProducerV1::After { .. } | SourceLoopTextProducerV1::BranchNormal(_)))
+            .then_some(LoopTextReadV1 { read: site.clone(), value, producer })
     }
 
     /// Resolve one exact Text incoming from the current source path. Static
@@ -447,33 +403,9 @@ impl PrefixLocalFlow<'_> {
         flow: &Arc<VerifiedSourceValueFlowV1>,
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
     ) -> Option<(SourceValueRefV1, SourceLoopTextProducerV1)> {
-        let source = &product.source;
-        let basis = source.headers.get(&binding)?;
-        if binding.owner() != self.input.owner()
-            || flow.owner() != binding.owner()
-            || !Arc::ptr_eq(flow, &basis.flow)
-            || !Rc::ptr_eq(&basis.source, &source.source)
-            || basis.entry_producer().class()
-                != crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String
-        { return None; }
-        let (after, _) = flow.loop_join(source.source.site(), binding, Join::LoopAfter)?;
-        if after != value {
-            return None;
-        }
-        let incoming = source.incoming.as_ref().ok()?;
-        let mut rows = incoming.iter().filter(|row| {
-            row.after == after && row.basis.binding() == binding && Rc::ptr_eq(&row.basis, basis)
-        });
-        rows.next()?;
-        rows.next().is_none().then(|| {
-            (
-                after,
-                SourceLoopTextProducerV1::After {
-                    product: Rc::clone(product),
-                    binding,
-                },
-            )
-        })
+        (binding.owner() == self.input.owner()
+            && SourceLoopTextProducerV1::matches_after_v1(product, binding, value, flow))
+            .then(|| (value, SourceLoopTextProducerV1::After { product: product.clone(), binding }))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_source_loop_headers_v1(
@@ -516,6 +448,7 @@ impl PrefixLocalFlow<'_> {
                 }
                 StoredLocal::StaticText { .. }
                 | StoredLocal::Text { .. }
+                | StoredLocal::TextBranch { .. }
                 | StoredLocal::LoopText { .. } => {
                     let (origin, producer) =
                         self.text_producer_for_value_v1(binding, entry, flow, homes)?;

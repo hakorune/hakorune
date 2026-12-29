@@ -301,9 +301,9 @@ mod tests {
                 ));
             }
         }
-        check_static_text_loop_slot();
     }
 
+    #[test]
     fn check_static_text_loop_slot() {
         use crate::mir::verification::geometry::FunctionVerificationGeometry;
         let [entry, header, after, normal, fault, backedge, retry_normal, retry_fault] =
@@ -396,4 +396,79 @@ mod tests {
         approvals.edges.insert((backedge, header), vec![(carried, literal)]);
         assert_eq!(check(&overwrite, &approvals), Err("string-lifetime-join"));
     }
+
+    #[test]
+    fn text_phi_transfers_are_affine() {
+        let [entry, acquired, joined, normal, fault] = [0, 1, 2, 3, 4].map(BasicBlockId);
+        let [frame, lit_a, lit_b, a, b, after_a, after_b, result] =
+            [0, 1, 2, 3, 4, 5, 6, 7].map(ValueId);
+        let check = |incoming: &[(ValueId, ValueId, ValueId)], old_use: Option<bool>| {
+            let mut function = crate::mir::test_support::function(
+                "text_phi_transfer".into(), vec![], MirType::Void, EffectMask::CONTROL, entry,
+            );
+            let mut image = TextSourceImage::default();
+            let mut phis = |from, target, inputs: &[(ValueId, ValueId, ValueId)]| {
+                inputs.iter().map(|&(dst, slot, value)| {
+                    let row = MirInstruction::Phi { dst, inputs: vec![(from, value)], type_hint: Some(MirType::String) };
+                    image.slots.insert(dst, slot);
+                    image.edges.entry((from, target)).or_default().push((slot, value));
+                    image.aliases.push((target, row.clone()));
+                    row
+                }).collect::<Vec<_>>()
+            };
+            let first = phis(entry, acquired, &[(a, a, lit_a), (b, b, lit_b)]);
+            let second = phis(acquired, joined, incoming);
+            image.literals.extend([lit_a, lit_b]);
+
+            let mut normal_rows = Vec::new();
+            let jump = |target| MirInstruction::Jump { target, edge_args: None };
+            let ret = MirInstruction::Return { value: None };
+            let mut joined_end = jump(normal);
+            match old_use {
+                Some(false) => {
+                    let read = MirInstruction::StringLength { dst: result, value: Operand::TextOperand(a) };
+                    image.operations.push((normal, read.clone()));
+                    normal_rows.push(read);
+                }
+                Some(true) => {
+                    joined_end = MirInstruction::Invoke {
+                        operation: InvokeOperation::String(Op::EndIfOwned { value: a }),
+                        fault_frame: frame, normal_landing: normal, fault_landing: fault,
+                    };
+                    image.operations.push((joined, joined_end.clone()));
+                }
+                None => {}
+            }
+            for (id, rows, terminal) in [
+                (entry, vec![
+                    MirInstruction::FaultFrameEnter { dst: frame, mode: FaultFrameMode::RootOwned },
+                    MirInstruction::Const { dst: lit_a, value: ConstValue::String("a".into()) },
+                    MirInstruction::Const { dst: lit_b, value: ConstValue::String("b".into()) },
+                ], jump(acquired)),
+                (acquired, first, jump(joined)),
+                (joined, second, joined_end),
+                (normal, normal_rows, ret),
+                (fault, vec![], MirInstruction::ReturnFault { fault_frame: frame }),
+            ] {
+                let mut block = BasicBlock::new(id);
+                for row in rows { block.add_instruction(row); }
+                block.set_terminator(terminal);
+                function.add_block(block);
+            }
+            function.update_cfg();
+            let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(&function);
+            super::super::lifetime::check(&geometry, Some(&image)).map_err(|(_, reason, _)| reason)
+        };
+
+        assert_eq!(check(&[(after_a, after_a, a)], None), Ok(()), "affine move");
+        assert_eq!(check(&[(after_a, after_a, a)], Some(false)), Err("string-borrow-not-live"), "read after move");
+        assert_eq!(check(&[(after_a, after_a, a)], Some(true)), Err("string-end-order-or-not-live"), "End after move");
+        assert_eq!(
+            check(&[(after_a, after_a, a), (after_b, after_b, a)], None),
+            Err("string-lifetime-join"), "two destinations for the same input",
+        );
+        assert_eq!(check(&[(after_a, b, a)], None), Err("string-lifetime-join"), "overwrite a live destination");
+        assert_eq!(check(&[(after_a, b, a), (after_b, a, b)], None), Ok(()), "simultaneous exchange");
+    }
+
 }

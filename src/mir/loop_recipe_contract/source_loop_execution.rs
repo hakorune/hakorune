@@ -11,6 +11,7 @@ mod carrier_state;
 pub(crate) use carrier_state::{
     SourceLoopCarrierStateV2, SourceLoopCarrierTransitionV2, SourceLoopOldResidenceV2,
 };
+pub(super) use carrier_state::classify_old_residence_v2;
 use carrier_state::{initial_carrier_state, transition_rebind};
 use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as DynamicProducer;
 use std::{rc::Rc, collections::{BTreeMap, BTreeSet}};

@@ -62,23 +62,32 @@ pub(super) fn transition_rebind(
     let state = carriers.get_mut(&rebind.target())
         .filter(|state| Rc::ptr_eq(&state.basis, basis))
         .ok_or_else(|| reject("execution-text-rebind-basis"))?;
-    let old_residence = match (&state.producer, &after) {
+    let old_residence = classify_old_residence_v2(basis, &state.producer, &after)
+        .ok_or_else(|| reject("execution-text-rebind-prior"))?;
+    let before = std::mem::replace(&mut state.producer, after.clone());
+    Ok(Some(SourceLoopCarrierTransitionV2 {
+        basis: Rc::clone(basis), evaluation: Rc::clone(rebind.source()),
+        before, after, old_residence,
+    }))
+}
+
+pub(in crate::mir::loop_recipe_contract) fn classify_old_residence_v2(
+    basis: &Rc<crate::mir::resolved_semantics::home_new_prefix::LoopHeaderValueBasisV1>,
+    before: &SourceProducer,
+    after: &SourceProducer,
+) -> Option<SourceLoopOldResidenceV2> {
+    Some(match (before, after) {
         (SourceProducer::Text(TextProducer::Header(actual)), SourceProducer::Text(_))
         | (SourceProducer::Dynamic(DynamicProducer::Header(actual)), SourceProducer::Dynamic(_))
             if Rc::ptr_eq(actual, basis) => SourceLoopOldResidenceV2::ConditionalHeader,
         (SourceProducer::Text(TextProducer::Residence(_)), SourceProducer::Text(_)) =>
             SourceLoopOldResidenceV2::OwnedResidence,
         (SourceProducer::Dynamic(DynamicProducer::BindingRebind(previous)), SourceProducer::Dynamic(_))
-            if previous.retains_dynamic_root_v2() => SourceLoopOldResidenceV2::OwnedResidence,
+            if previous.retains_dynamic_root_v2() && previous.target() == basis.binding() => SourceLoopOldResidenceV2::OwnedResidence,
         (SourceProducer::Text(TextProducer::BranchNormal(source)), SourceProducer::Text(_))
             if source.is_owned_residence_tree_v1() => SourceLoopOldResidenceV2::OwnedResidence,
         (SourceProducer::Text(TextProducer::BranchNormal(source)), SourceProducer::Text(_))
             if source.is_loop_header_or_owned_residence_tree_v1(basis) => SourceLoopOldResidenceV2::ConditionalHeader,
-        _ => return Err(reject("execution-text-rebind-prior")),
-    };
-    let before = std::mem::replace(&mut state.producer, after.clone());
-    Ok(Some(SourceLoopCarrierTransitionV2 {
-        basis: Rc::clone(basis), evaluation: Rc::clone(rebind.source()),
-        before, after, old_residence,
-    }))
+        _ => return None,
+    })
 }

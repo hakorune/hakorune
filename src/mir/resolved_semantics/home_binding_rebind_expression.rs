@@ -4,7 +4,7 @@ use super::super::{BindingRefV1, SourceExprSiteV1};
 use super::*;
 use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    BranchNormalTextSourceV1, LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
+    LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
 };
 use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1};
 use crate::mir::resolved_semantics::SourcePathSegmentV1;
@@ -35,7 +35,7 @@ pub(crate) enum BindingRebindDestinationV1 {
         previous: TextResidenceAcquisitionV1,
     },
     TextResidence(TextResidenceAcquisitionV1),
-    TextBranch(Rc<BranchNormalTextSourceV1>),
+    TextCarrier(LiveHomeV1),
     TextLoopCarrier(Rc<LoopHeaderValueBasisV1>),
 }
 
@@ -43,7 +43,7 @@ impl BindingRebindDestinationV1 {
     fn same_binding_text_home_v1(&self) -> Option<LiveHomeV1> {
         match self {
             Self::TextResidence(previous) => Some(LiveHomeV1::Text(previous.clone())),
-            Self::TextBranch(previous) => Some(LiveHomeV1::TextBranch(Rc::clone(previous))),
+            Self::TextCarrier(previous) => Some(previous.clone()),
             _ => None,
         }
     }
@@ -91,7 +91,7 @@ impl CheckedBindingRebindFrameV1 {
                 BindingRebindDestinationV1::TextStatic(_)
                     | BindingRebindDestinationV1::TextRetiresScope { .. }
                     | BindingRebindDestinationV1::TextResidence(_)
-                    | BindingRebindDestinationV1::TextBranch(_)
+                    | BindingRebindDestinationV1::TextCarrier(_)
                     | BindingRebindDestinationV1::TextLoopCarrier(_)
             ) || self.replaces_carrier_with_v1(Class::String))
     }
@@ -368,8 +368,8 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
-    if matches!(destination, BindingRebindDestinationV1::TextBranch(_)) {
-        // A joined Home can end before publishing a non-owning literal.
+    if matches!(destination, BindingRebindDestinationV1::TextCarrier(_)) {
+        // A Text carrier can end before publishing a non-owning literal.
         evaluation.keep_text_constant_v1();
     } else if matches!(destination, BindingRebindDestinationV1::TextStatic(_))
         && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())

@@ -43,12 +43,18 @@ fn decide_phi_transient_type_v1(
     let existing = exact_fact(PhiTypeFactSiteV1::ExistingDestination, existing_destination);
     let hint = exact_fact(PhiTypeFactSiteV1::ExplicitTypeHint, type_hint);
 
-    // A typed TextOperand PHI is the one intentional representation-changing
-    // join: each original incoming String value is encoded as a tagged
-    // Static/Owned descriptor on its predecessor edge. It carries no Home;
-    // the source Loop product separately proves any Owned residence.
+    // String and TextOperand can join as a TextOperand when every incoming
+    // representation is known and an edge already carries a TextOperand.
+    let text_incoming = logical_inputs.iter().any(|(_, value)|
+        value_types.get(value) == Some(&MirType::TextOperand))
+        && logical_inputs.iter().all(|(_, value)|
+            matches!(value_types.get(value), Some(MirType::String | MirType::TextOperand)));
+    // The representation change carries no Home. The source proof still
+    // establishes the residence and the independent verifier checks the edges.
     if existing.as_ref().is_some_and(|fact| *fact.ty == MirType::TextOperand)
-        || hint.as_ref().is_some_and(|fact| *fact.ty == MirType::TextOperand) {
+        || hint.as_ref().is_some_and(|fact| *fact.ty == MirType::TextOperand)
+        || existing.is_none() && hint.is_none() && text_incoming
+    {
         if let (Some(first), Some(second)) = (&existing, &hint) {
             require_equal(dst, first, second)?;
         }
