@@ -73,10 +73,18 @@ pub(super) fn normal_port(
             ends.push(home.clone());
         }
     }
-    let retained = homes.iter().filter(|home| !ends.contains(home)).map(LiveHomeV1::binding);
-    let prior = source.condition.prior_homes().iter().map(LiveHomeV1::binding);
-    if ends.as_slice() != port.normal_ends() || !retained.eq(prior) {
+    if ends.as_slice() != port.normal_ends() {
         return Err(reject("execution-normal-home-closure"));
+    }
+    port.next_iteration().map_err(reject)?;
+    // A Break targets After. Header obligations were already sealed on
+    // the original Backedge and Continue ports during the source walk.
+    if matches!(port.kind, crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1::Break(_)) {
+        let retained = homes.iter().filter(|home| !ends.contains(home)).map(LiveHomeV1::binding);
+        let prior = source.condition.prior_homes().iter().map(LiveHomeV1::binding);
+        if !retained.eq(prior) {
+            return Err(reject("execution-normal-home-closure"));
+        }
     }
     verify_carrier_port(source, &port.kind, carriers, homes)?;
     Ok(())

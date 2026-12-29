@@ -213,7 +213,7 @@ pub(super) fn issue(
 /// exact condition site — operator and binding, nothing else. Only the
 /// sealed binary/literal/variable source rows answer here; the caller
 /// alone decides which terminated arm proves non-null.
-pub(super) fn null_guarded_local(
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn null_guarded_local(
     function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     site: &SourceExprSiteV1,
 ) -> Option<(BindingRefV1, ResolvedBinaryOperatorV1)> {
