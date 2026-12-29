@@ -537,6 +537,7 @@ pub(crate) use expression_projection::{
 pub(in crate::mir) use expression_projection::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
     BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchEmissionTableV1, BranchPointRoleV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1, ScalarBindingReadProofV1,
 };

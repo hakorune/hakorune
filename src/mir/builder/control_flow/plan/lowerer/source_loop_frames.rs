@@ -106,9 +106,11 @@ pub(super) fn emit_array_append(
         source: holder, call, candidate, ..
     } = observation else { return Err(freeze("array-append-purpose")); };
     if call != &site { return Err(freeze("array-append-source-drift")); }
-    let nested_argument_frames = product.argument_frames_v2()
-        .filter(|frame| frame.source().root().statement() == statement)
-        .cloned().collect::<Vec<_>>();
+    let flow = port.ordinary_new_claim_ledger.as_ref()
+        .and_then(|claims| claims.completion_for_owner(input.owner()))
+        .and_then(|completion| completion.cleanup().root_flow())
+        .ok_or_else(|| freeze("argument-expression/observation-missing"))?;
+    let nested_argument_frames = flow.argument_frames_at_v1(statement.node()).cloned().collect::<Vec<_>>();
     let source = context(port, statement.node())?;
     port.with_prepared_child_source_v1(source, |port| {
         let packet = port.emit_owned_array_append_v1(
@@ -236,13 +238,16 @@ fn context(
 }
 
 pub(super) fn prepare_if_observer(
-    builder: &MirBuilder, port: &mut RawInvocationChildPortV1<'_, '_>,
-    product: &Rc<Product>, condition: usize,
+    port: &mut RawInvocationChildPortV1<'_, '_>,
+    product: &Rc<Product>, condition: usize, entry: BasicBlockId,
 ) -> Result<Option<Box<dyn crate::mir::builder::if_form::IfFormPhysicalObserverV1>>, String> {
     input(port, product)?;
     let frame = product.schedule().frames().get(condition).ok_or_else(|| freeze("frame-index"))?;
     let source = context(port, frame.prefix().statement().node())?;
-    port.with_prepared_child_source_v1(source, |port| port.if_state_observer_v1(builder, Some(Rc::clone(product))))
+    port.with_prepared_child_source_v1(source, |port| {
+        port.record_draft_point(Some((entry, 0)))?;
+        port.if_state_observer_v1()
+    })
 }
 
 /// Lower a child source Loop through the SAME raw Loop entry as any other

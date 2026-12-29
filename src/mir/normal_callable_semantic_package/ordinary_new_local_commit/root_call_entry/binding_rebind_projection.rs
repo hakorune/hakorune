@@ -282,7 +282,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         if !source.corroborates_original()
             || !self
-                .branch_text_sources_v1(source.binding().owner(), source.site())
+                .branch_text_sources_v1(source.binding().owner(), source.site())?
                 .iter()
                 .any(|original| original == source)
         {

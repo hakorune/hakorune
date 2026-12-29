@@ -1,5 +1,6 @@
 //! Match every new occurrence to an existing child or a source control writer.
 use super::*;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::BranchEmissionTableV1;
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::{self, FinishedBindings};
 use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1 as Producer;
 use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as LoopProducer;
@@ -169,7 +170,7 @@ pub(super) fn validate_owned_v2(
         for point in &fork.dynamic_joins {
             claim(point.relation().identity_phi_binding_v1()?, false)?;
             for binding in point.ownership_bindings_v1()? { claim(binding, false)?; }
-            for binding in point.acquisition_bindings(true) { claim(binding, false)?; }
+            for binding in point.acquisition_bindings() { claim(binding, false)?; }
         }
         for row in fork.normal_jumps() {
             claim(&row, false)?;
@@ -210,10 +211,12 @@ impl SourceLoopPhysicalProofV2 {
     /// Lend only producers already required by this same completed proof.
     /// DCE liveness is not a second source/ownership decision.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_dependency_bindings_v2(
-        &self,
+        &self, ledger: &OrdinaryNewClaimLedgerV1,
     ) -> Result<Vec<Binding>, String> {
         let mut output = Vec::new();
-        for phi in self.graph.forks.iter().flat_map(|fork| &fork.binding_joins) {
+        let rows = ledger.branch_emissions.0.borrow();
+        let merges = || BranchEmissionTableV1::loop_merges(&rows, self.product()).map(|(_, merge)| merge);
+        for phi in merges().flat_map(|merge| &merge.bindings) {
             output.push(phi.original()?.clone());
         }
         for returned in &self.graph.returns {
@@ -228,7 +231,7 @@ impl SourceLoopPhysicalProofV2 {
         for (block, phis) in self.points.phis() {
             output.extend(phis.iter().map(|phi| (*block, phi.clone())));
         }
-        for point in self.graph.forks.iter().flat_map(|fork| &fork.joins) {
+        for point in merges().flat_map(|merge| &merge.scalars) {
             point.relation().append_observed_bindings_v1(&mut output);
         }
         for edge in &self.graph.edges {
@@ -353,7 +356,9 @@ impl SourceLoopPhysicalProofV2 {
         }
         crate::mir::builder::capture_exact_loop_phis_v2(function, &phi_rows)?;
         let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
-        for phi in self.graph.forks.iter().flat_map(|fork| &fork.binding_joins) {
+        let rows = context.ledger().branch_emissions.0.borrow();
+        let merges = || BranchEmissionTableV1::loop_merges(&rows, self.product());
+        for phi in merges().flat_map(|(_, merge)| &merge.bindings) {
             let original = phi.original()?;
             let mapped = match finishing {
                 Some(projection) => projection.relation_binding_with_geometry(&geometry, original)?
@@ -536,24 +541,16 @@ impl SourceLoopPhysicalProofV2 {
                 }
             }
         }
-        for fork in &self.graph.forks {
-            for point in &fork.joins {
-                if !Rc::ptr_eq(point.pending(), &fork.condition_materialization)
-                    || self
-                        .graph
-                        .product
-                        .schedule()
-                        .frames()
-                        .get(fork.condition)
-                        .is_none_or(|frame| frame.prefix().statement() != point.source().site())
-                {
+        for (site, merge) in merges() {
+            for point in &merge.scalars {
+                if !Rc::ptr_eq(point.pending(), &merge.condition) || point.source().site().node() != site {
                     return Err(freeze("source-loop/frame-source"));
                 }
                 point.validate(context, function, finishing)?;
             }
             if let Some(projection) = finishing {
-                for row in fork.normal_jumps() {
-                    projection.structural_jump_binding(function, &row, context.is_finalized())?;
+                for row in &merge.jumps {
+                    projection.structural_jump_binding(function, row, context.is_finalized())?;
                 }
             }
         }

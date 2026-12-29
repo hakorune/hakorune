@@ -393,13 +393,14 @@ mod placement {
                 .iter()
                 .filter(|((_, function), _)| *function == owner)
             {
-                if let Some(entry) = row.entry {
+                let expression_entry = row.split.filter(|(_, _, _, right)| right.is_some()).and(row.condition_entry);
+                if let Some(entry) = row.entry.or(expression_entry) {
                     placement.region(site, None, entry, row.statement_end)?;
                 }
                 if let Some((block, arms, exit, right)) = row.split {
                     placement.branch(block, arms)?;
                     let exit = exit.map(|block| (block, 0));
-                    if let Some(entry) = row.entry {
+                    if let Some(entry) = row.condition_entry.or(row.entry) {
                         let condition = if right.is_some() {
                             Step::Lhs
                         } else {
@@ -424,7 +425,7 @@ mod placement {
                 .filter(|((_, function), _)| *function == owner)
             {
                 for point in row.dynamic.values() {
-                    for binding in point.acquisition_bindings(false) {
+                    for binding in point.acquisition_bindings() {
                         placement.bindings(site, std::slice::from_ref(binding))?;
                     }
                 }
@@ -458,33 +459,6 @@ mod placement {
             }
             for (_, role) in loops.iter().filter(|((function, _), _)| *function == owner) {
                 let graph = &role.source_proof_v2().graph;
-                for fork in &graph.forks {
-                    let source = graph
-                        .product
-                        .schedule()
-                        .frames()
-                        .get(fork.condition)
-                        .ok_or_else(|| freeze("control-placement/loop-fork-source"))?;
-                    let frame = graph
-                        .frames
-                        .get(fork.condition)
-                        .ok_or_else(|| freeze("control-placement/loop-fork-frame"))?;
-                    let site = source.prefix().statement().node();
-                    let branch = fork.condition_materialization.block();
-                    placement.branch(branch, fork.starts)?;
-                    placement.region(
-                        site,
-                        Some(Step::IfCondition),
-                        (frame.entry, 0),
-                        Some(placement.terminal(branch)?),
-                    )?;
-                    placement.if_arms(site, fork.starts, fork.join.map(|join| (join, 0)))?;
-                    for point in &fork.dynamic_joins {
-                        for binding in point.acquisition_bindings(true) {
-                            placement.bindings(site, std::slice::from_ref(binding))?;
-                        }
-                    }
-                }
                 for returned in &graph.returns {
                     placement.binding(returned.source.site.node(), &returned.terminal)?;
                 }

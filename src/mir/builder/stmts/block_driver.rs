@@ -18,7 +18,7 @@ pub(in crate::mir::builder) fn draft_point(builder: &MirBuilder) -> Option<(Basi
 pub(in crate::mir::builder) trait LegacyBlockDescentPortV1 {
     fn len(&self) -> usize;
 
-    fn statement_boundary(&mut self, _index: usize, _point: (BasicBlockId, usize)) {}
+    fn statement_boundary(&mut self, _index: usize, _point: (BasicBlockId, usize)) -> Result<(), String> { Ok(()) }
 
     fn finish_before_result(&mut self, _builder: &mut MirBuilder, _last: Option<ValueId>) -> Result<(), String> {
         Ok(())
@@ -83,7 +83,7 @@ where
         let mut index = 0;
         loop {
             if let Some(point) = draft_point(builder) {
-                port.statement_boundary(index, point);
+                port.statement_boundary(index, point)?;
             }
             if index == total {
                 if total != 0 && !builder.is_current_block_terminated() {

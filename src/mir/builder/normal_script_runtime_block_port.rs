@@ -72,11 +72,11 @@ where
         self.rows.len()
     }
 
-    fn statement_boundary(&mut self, _index: usize, point: (BasicBlockId, usize)) {
+    fn statement_boundary(&mut self, _index: usize, point: (BasicBlockId, usize)) -> Result<(), String> {
         let root = SourcePathV1::program_body().node();
         let item = |index| super::raw_invocation_source_item_site::body_item_site(SourceBodyKindV1::Program, &root, index);
         let next = self.rows.as_slice().first().map(|row| item(row.source_statement_index));
-        self.port.record_statement_boundary(self.previous.map(item), next, point);
+        self.port.record_statement_boundary(self.previous.map(item), next, point)
     }
 
     fn finish_before_result(&mut self, builder: &mut MirBuilder, last: Option<ValueId>) -> Result<(), String> {

@@ -10,20 +10,26 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
     type StatementInput = ASTNode;
     type ExpressionInput = ASTNode;
 
-    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) {
-        if let Some(point) = point {
-            self.record_statement_boundary(None, self.current_source_site_v1(), point);
+    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) -> Result<(), String> {
+        use crate::mir::normal_callable_semantic_package::BranchPointRoleV1;
+        if let (Some(claims), Some(owner), Some(site), Some(point)) = (
+            &self.ordinary_new_claim_ledger, self.callable_owner_v1(), self.current_source_site_v1(), point,
+        ) {
+            claims.branch_emissions.record_point((site, owner), point, BranchPointRoleV1::ConditionEntry)?;
         }
+        Ok(())
     }
 
-    fn record_statement_boundary(&self, previous: Option<SourceNodeSiteV1>, next: Option<SourceNodeSiteV1>, point: (crate::mir::BasicBlockId, usize)) {
+    fn record_statement_boundary(&self, previous: Option<SourceNodeSiteV1>, next: Option<SourceNodeSiteV1>, point: (crate::mir::BasicBlockId, usize)) -> Result<(), String> {
+        use crate::mir::normal_callable_semantic_package::BranchPointRoleV1;
         if let (Some(claims), Some(owner)) = (&self.ordinary_new_claim_ledger, self.callable_owner_v1()) {
-            for (site, is_end) in [(previous, true), (next, false)] {
+            for (site, role) in [(previous, BranchPointRoleV1::StatementEnd), (next, BranchPointRoleV1::StatementEntry)] {
                 if let Some(site) = site {
-                    claims.branch_emissions.record_point((site, owner), point, is_end);
+                    claims.branch_emissions.record_point((site, owner), point, role)?;
                 }
             }
         }
+        Ok(())
     }
 
     fn lower_checked_local_initializer_v1(&mut self, builder: &mut MirBuilder,
@@ -89,9 +95,9 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         super::super::ordinary_new_admission::selected::terminal_map_get::emit_keys_count(builder, &mut state, &ledger, &recipe).map(Some)
     }
 
-    fn prepare_if_state_observer_v1(&mut self, builder: &MirBuilder)
+    fn prepare_if_state_observer_v1(&mut self, _builder: &MirBuilder)
         -> Result<Option<Box<dyn super::super::if_form::IfFormPhysicalObserverV1>>, String> {
-        self.if_state_observer_v1(builder, None)
+        self.if_state_observer_v1()
     }
 
     fn prepare_checked_bool_condition_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>>, String> {

@@ -50,15 +50,16 @@ where
         self.statements.len()
     }
 
-    fn statement_boundary(&mut self, index: usize, point: (BasicBlockId, usize)) {
+    fn statement_boundary(&mut self, index: usize, point: (BasicBlockId, usize)) -> Result<(), String> {
         if let RawInvocationSourceContextV1::Located { site, body_kind: Some(kind), .. } = &self.source {
             let item = |index| super::raw_invocation_source_item_site::body_item_site(*kind, site, index);
             self.child.record_statement_boundary(
                 index.checked_sub(1).map(item),
                 (self.statements.len() > 0).then(|| item(index)),
                 point,
-            );
+            )?;
         }
+        Ok(())
     }
 
     fn finish_fallthrough(&mut self, builder: &mut MirBuilder, end: usize) -> Result<(), String> {

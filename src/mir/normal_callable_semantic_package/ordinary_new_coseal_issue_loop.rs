@@ -44,73 +44,13 @@ pub(super) fn retain_selected_loop_product_v1(
 }
 
 impl super::OrdinaryNewClaimLedgerV1 {
-    /// Borrow branch joins from the SAME selected source-loop product when a
-    /// Loop header reads a pre-loop BranchNormal, or its schedule joins a nested If.
-    /// Root-flow plans do not flatten these source-loop observations.
-    pub(in crate::mir) fn selected_source_loop_branch_joins_v2(
-        &self,
-        owner: FunctionOwnerIdV1,
-        site: &SourceStmtSiteV1,
-    ) -> Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>
-    {
-        let branch_path = site.node().segments();
-        let mut output: Vec<
-            std::rc::Rc<
-                crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1,
-            >,
-        > = Vec::new();
-        for ((actual_owner, loop_site), row) in &self.selected_loop_products {
-            if *actual_owner != owner {
-                continue;
-            }
-            let Ok(retained) = row else {
-                continue;
-            };
-            let Some(Ok(product)) = retained.source_recipe() else {
-                continue;
-            };
-            for basis in product.source.headers.values() {
-                if let crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1::Scalar(
-                    crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1::BranchNormal(source),
-                ) = basis.entry_producer()
-                {
-                    if source.site() == site
-                        && !output.iter().any(|old| old.as_ref() == source.as_ref())
-                    {
-                        output.push(std::rc::Rc::clone(source));
-                    }
-                }
-            }
-            if !branch_path.starts_with(loop_site.node().segments()) {
-                continue;
-            }
-            for join in product
-                .schedule()
-                .branch_joins_v2()
-                .filter(|join| join.source.site() == site)
-            {
-                if !output
-                    .iter()
-                    .any(|old| old.as_ref() == join.source.as_ref())
-                {
-                    output.push(std::rc::Rc::clone(&join.source));
-                }
-            }
-        }
-        output
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn selected_source_loop_text_branch_joins_v2(
-        &self,
-        owner: FunctionOwnerIdV1,
-    ) -> impl Iterator<Item = &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>> {
-        self.selected_loop_products.iter().filter_map(move |((actual_owner, loop_site), row)| {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn selected_source_loop_recipes_v2(
+        &self, owner: FunctionOwnerIdV1,
+    ) -> impl Iterator<Item = &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>> {
+        self.selected_loop_products.iter().filter_map(move |((actual_owner, _), row)| {
             if *actual_owner != owner { return None; }
-            let product = row.as_ref().ok()?.source_recipe()?.as_ref().ok()?;
-            Some(product.schedule().text_branch_joins_v2().filter_map(move |join|
-                join.source.site().node().segments().starts_with(loop_site.node().segments())
-                    .then_some(&join.source)))
-        }).flatten()
+            row.as_ref().ok()?.source_recipe()?.as_ref().ok()
+        })
     }
 
     /// The existing selected row retains original source after affine plan take.

@@ -115,6 +115,13 @@ fn draft_placement_rejects_swapped_branch_and_fault_edges() {
                 .unwrap_err()
                 .contains("split recorded twice"));
             assert_eq!(ledger.branch_emissions.0.borrow()[&site].split, Some(split));
+
+            use crate::mir::normal_callable_semantic_package::BranchPointRoleV1 as Role;
+            let (block, index) = ledger.branch_emissions.0.borrow()[&site].entry.unwrap();
+            ledger.branch_emissions.record_point(site.clone(), (block, index), Role::StatementEntry).unwrap();
+            assert!(ledger.branch_emissions.record_point(site.clone(), (block, index + 1), Role::StatementEntry)
+                .unwrap_err().contains("control-placement/point-drift"));
+            assert_eq!(ledger.branch_emissions.0.borrow()[&site].entry, Some((block, index)));
         },
     );
 }

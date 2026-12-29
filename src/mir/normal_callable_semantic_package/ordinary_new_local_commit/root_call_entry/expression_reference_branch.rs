@@ -4,6 +4,7 @@ mod geometry;
 use super::*;
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use geometry::BranchPhiPhysicalV1;
+pub(in crate::mir) use geometry::{BranchEmissionTableV1, BranchPointRoleV1};
 type TextObservationKeyV1 = (
     crate::mir::resolved_semantics::source_value_flow::SourceBranchIdentityV1,
     usize,
@@ -391,13 +392,8 @@ pub(in crate::mir) struct BranchDynamicAcquisitionV1 {
     pub(in crate::mir) pair: [Binding; 2],
     pub(in crate::mir) bindings: Vec<Binding>,
     pub(in crate::mir) earlier: Vec<ValueId>,
-    pub(in crate::mir) loop_reads: Option<BranchLoopReadV1>,
+    pub(in crate::mir) carrier_reads: Vec<BindingValueObservationV2>,
 }
-
-pub(in crate::mir) type BranchLoopReadV1 = (
-    std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-    Vec<BindingValueObservationV2>,
-);
 
 /// The ownership Phi and the existing value Phi have the same ordered
 /// Normal predecessors. Source ownership determines each incoming flag.
@@ -435,9 +431,8 @@ impl BranchDynamicPhiObservationV1 {
         Ok(owned)
     }
 
-    pub(in crate::mir) fn acquisition_bindings(&self, in_loop: bool) -> impl Iterator<Item = &Binding> {
+    pub(in crate::mir) fn acquisition_bindings(&self) -> impl Iterator<Item = &Binding> {
         self.acquisitions.iter().flatten()
-            .filter(move |acquisition| acquisition.loop_reads.is_some() == in_loop)
             .flat_map(|acquisition| acquisition.bindings.iter())
     }
 

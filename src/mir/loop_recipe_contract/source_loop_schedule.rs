@@ -128,16 +128,6 @@ impl VerifiedSourceLoopScheduleV2 {
             .filter(|step| matches!(step, SourceLoopScheduledStepV2::Program { .. }))
     }
 
-    pub(crate) fn branch_joins_v2(&self) -> impl Iterator<Item = &SourceLoopBranchPhiV2> {
-        self.0.blocks.values().flatten().filter_map(|step| match step {
-            SourceLoopScheduledStepV2::If { joins, .. } => Some(joins.as_slice()), _ => None,
-        }).flatten()
-    }
-    pub(crate) fn text_branch_joins_v2(&self) -> impl Iterator<Item = &SourceLoopTextBranchPhiV2> {
-        self.0.blocks.values().flatten().filter_map(|step| match step {
-            SourceLoopScheduledStepV2::If { text_joins, .. } => Some(text_joins.as_slice()), _ => None,
-        }).flatten()
-    }
     pub(crate) fn map_stores_v2(&self)
         -> impl Iterator<Item = &crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1> {
         self.0.blocks.values().flatten().filter_map(|step| match step {

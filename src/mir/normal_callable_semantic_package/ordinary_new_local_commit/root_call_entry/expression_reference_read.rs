@@ -25,6 +25,7 @@ mod branch;
 use branch::validate_scalar_binding_observation_v1;
 pub(in crate::mir) use branch::{
     BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchEmissionTableV1, BranchPointRoleV1,
 };
 
 #[derive(Debug, Clone)]

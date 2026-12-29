@@ -2,14 +2,6 @@
 use super::*;
 use crate::mir::resolved_semantics::SourcePathSegmentV1;
 
-fn containing_loop(path: &[SourcePathSegmentV1]) -> Option<&[SourcePathSegmentV1]> {
-    use SourcePathSegmentV1 as Segment;
-    let boundary = path.iter().rposition(|step| {
-        matches!(step, Segment::LoopCondition | Segment::LoopBodyRoot | Segment::LoopBody(_))
-    })?;
-    Some(&path[..boundary])
-}
-
 /// Original source membership of one lifecycle prefix, before any physical
 /// observations exist. A Print remains mandatory even with no calls or owners.
 #[derive(Debug, Clone)]
@@ -113,7 +105,7 @@ impl LifecyclePrefixSourceV1 {
             Self::Loop { .. } => self.statement().node(),
             _ => self.site().site().node(),
         };
-        containing_loop(node.segments())
+        SourcePathSegmentV1::nearest_enclosing_loop(node.segments())
     }
 
     pub(crate) fn direct_children<'a>(
@@ -155,11 +147,11 @@ impl RootHomeFlow {
         let path = exit.explicit_site().map(|site| site.node().segments());
         Some(prefixes.filter(|prefix| {
             prefix.loop_owner().is_none_or(|parent| {
-                path.is_some_and(|path| path.len() > parent.len() && path.starts_with(parent))
+                path.is_some_and(|path| SourcePathSegmentV1::is_within_loop(path, parent))
             }) && !matches!(prefix, LifecyclePrefixSourceV1::Loop { .. } if
                 path.is_some_and(|path| {
                     let site = prefix.statement().node().segments();
-                    path.len() > site.len() && path.starts_with(site)
+                    SourcePathSegmentV1::is_within_loop(path, site)
                 }))
                 && prefix.covered_by(row)
         }).cloned().collect())
@@ -171,7 +163,7 @@ impl RootHomeFlow {
         &self,
         frame: &std::rc::Rc<CheckedInitializerExpressionFrameV1>,
     ) -> bool {
-        if let Some(parent) = containing_loop(frame.source().root().statement().node().segments()) {
+        if let Some(parent) = SourcePathSegmentV1::nearest_enclosing_loop(frame.source().root().statement().node().segments()) {
             if self.expression_plans.iter().filter_map(HomeExpressionPlanV1::loop_recipe_v2)
                 .any(|product| product.source.source.site().node().segments() == parent)
             {
@@ -273,7 +265,7 @@ impl RootHomeFlow {
                 }
                 // A Loop child or scalar dependency owes its packet independently
                 // of the statement-level Invoke route.
-                let requires_local_route = containing_loop(call.site().site().node().segments()).is_none()
+                let requires_local_route = SourcePathSegmentV1::nearest_enclosing_loop(call.site().site().node().segments()).is_none()
                     && !self.initializer_scalar_call_dependency_v1(call.site());
                 (!requires_local_route || is_local_route(call.site())).then(|| LifecyclePrefixSourceV1::Call {
                     site: call.site().clone(),

@@ -516,25 +516,16 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(in crate::mir) fn requires_lexical_text_handoff_v1(&self) -> bool {
         let branches = self.branch_emissions.0.borrow();
-        branches.values().any(|branch| !branch.text.is_empty())
+        branches.values().flat_map(|branch| branch.text.values())
+            .any(|point| self.retains_lexical_branch_text_v1(point.source()))
     }
 
-    pub(in crate::mir) fn record_lexical_text_phi_v1(
-        &self,
-        observed: &Rc<BranchTextPhiObservationV1>,
-    ) -> Result<(), String> {
-        let source = observed.source();
-        let selected = self.completion_for_owner(source.binding().owner())
+    pub(super) fn retains_lexical_branch_text_v1(
+        &self, source: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1,
+    ) -> bool {
+        self.completion_for_owner(source.binding().owner())
             .and_then(|completion| completion.cleanup().root_flow())
-            .is_some_and(|flow| flow.retained_text_joins_v1()
-                .any(|root| root.includes_branch_v1(source)));
-        if selected && self.branch_emissions.0.borrow_mut()
-            .entry((source.site().node().clone(), source.binding().owner())).or_default()
-            .text.insert(source.binding(), Rc::clone(observed)).is_some()
-        {
-            return Err(freeze("source-loop/text-branch-obligation"));
-        }
-        Ok(())
+            .is_some_and(|flow| flow.retained_text_joins_v1().any(|root| root.includes_branch_v1(source)))
     }
 
     pub(in crate::mir) fn branch_dynamic_sources_v1(
@@ -564,26 +555,15 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("source-loop/dynamic-branch-source"))
     }
 
-    pub(in crate::mir) fn record_branch_dynamic_phi_v1(
-        &self, observation: &Rc<BranchDynamicPhiObservationV1>,
-    ) -> Result<(), String> {
-        let source = observation.source();
-        let key = (source.site().node().clone(), source.binding().owner());
-        let mut branches = self.branch_emissions.0.borrow_mut();
-        insert_free_v1(&mut branches.entry(key).or_default().dynamic,
-            source.binding(), Rc::clone(observation), || freeze("source-loop/dynamic-branch-source"))
-    }
-
     pub(in crate::mir::normal_callable_semantic_package) fn lexical_text_end_operation_v1(
         &self,
         source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,
     ) -> Result<HomeCleanupActionV1, String> {
         self.require_branch_text_source_v1(source)?;
-        let branches = self.branch_emissions.0.borrow();
-        let observation = branches.get(&(source.site().node().clone(), source.binding().owner()))
-            .and_then(|branch| branch.text.get(&source.binding()))
-            .filter(|observation| observation.source() == source)
-            .ok_or_else(|| freeze("expression/text-producer-kind"))?;
+        let observation = self.branch_emissions.text_observation(source)?;
+        if !self.retains_lexical_branch_text_v1(source) {
+            return Err(freeze("expression/text-producer-kind"));
+        }
         Ok(observation.end_operation_v1().into())
     }
 
@@ -747,9 +727,10 @@ pub(crate) use call_entry::{
 };
 pub(in crate::mir) use call_entry::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
-    BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
-    EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
-    ExpressionReferenceReadV1,
+    BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchEmissionTableV1,
+    BranchPointRoleV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1,
+    BranchTextPhiObservationV1, EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1,
+    ExpressionCallTransientPrefixV1, ExpressionReferenceReadV1,
 };
 pub(crate) use call_entry::{
     BindingRebindExpressionContractV1, EmittedFieldArrayAppendV1, EmittedOwnedArrayAppendV1,
