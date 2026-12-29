@@ -1,6 +1,6 @@
 //! Physical Map progress in the existing local ledger; Completion owns meaning.
 use super::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use crate::mir::instruction::{InvokeCallResultKind, MapInvokeOperation as Map, MapPlacementV1};
 use crate::mir::resolved_semantics::home_new_prefix::{
     LocalCallObservationV1, LocalCallResultClassV1, MapEntryBorrowKindV1,
@@ -506,9 +506,9 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         function: &MirFunction,
         projection: Option<&super::physical_boundary::FinishedBindings>,
-    ) -> Result<(), String> {
+    ) -> Result<BTreeSet<BasicBlockId>, String> {
         if self.map_call_source(site).is_some() {
-            return self.validate_map_call_emission(site, function, projection);
+            return self.validate_map_call_emission(site, function, projection).map(|()| BTreeSet::new());
         }
         let flow = self.map_flow(site)?;
         let rows = self.local_commits.borrow();
@@ -522,11 +522,37 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("map-local-incomplete"));
         }
         let MapProgress::Emitted {
-            result, bindings, ..
+            result, bindings, detail: stores, ..
         } = &row.progress
         else {
             return Err(freeze("map-emission-incomplete"));
         };
+        let mut end = stores.values().map(|range| range.start).min().unwrap_or(bindings.len());
+        let literal = bindings.get(..end).ok_or_else(|| freeze("map-store-receipt-missing"))?;
+        self.validate_map_installations_v1(flow.entries().iter().map(|entry| (entry, *result)), literal)?;
+        let mut covered = BTreeSet::new();
+        for store in flow.stores() {
+            let range = stores.get(store.call()).filter(|range| range.start == end)
+                .ok_or_else(|| freeze("map-store-receipt-missing"))?;
+            let group = bindings.get(range.clone()).ok_or_else(|| freeze("map-store-receipt-missing"))?;
+            covered.extend(self.validate_map_store_v1(store, group, function, projection)?);
+            end = range.end;
+        }
+        if end != bindings.len() || stores.len() != flow.stores().len() {
+            return Err(freeze("map-store-receipt-missing"));
+        }
+        for (id, expected) in bindings {
+            if !super::physical_boundary::check_binding(function, projection, *id, expected)? {
+                return Err(freeze("map-emission-binding-drift"));
+            }
+        }
+        Ok(covered)
+    }
+    pub(super) fn validate_map_installations_v1<'a>(
+        &self,
+        entries: impl Iterator<Item = (&'a MapHomeEntry, ValueId)> + Clone,
+        bindings: &[(BasicBlockId, MirInstruction)],
+    ) -> Result<(), String> {
         let keys: Vec<_> = bindings
             .iter()
             .filter_map(|(_, i)| match i {
@@ -537,7 +563,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 _ => None,
             })
             .collect();
-        if keys != flow.all_entries().map(|e| e.key()).collect::<Vec<_>>() {
+        if keys != entries.clone().map(|(entry, _)| entry.key()).collect::<Vec<_>>() {
             return Err(freeze("map-key-order"));
         }
         let installs: Vec<_> = bindings
@@ -547,15 +573,10 @@ impl OrdinaryNewClaimLedgerV1 {
                 _ => None,
             })
             .collect();
-        if installs.len() != flow.all_entries().count() {
+        if installs.len() != entries.clone().count() {
             return Err(freeze("map-install-count"));
         }
-        let constructor_entries = flow.entries().iter().map(|entry| (entry, Ok(*result)));
-        let stores = flow.stores().iter().map(|store| (
-            store.entry(), self.map_local_store_map_value_v1(store),
-        ));
-        for ((entry, receiver), op) in constructor_entries.chain(stores).zip(installs) {
-            let receiver = receiver?;
+        for ((entry, receiver), op) in entries.zip(installs) {
             match op {
                 Map::InstallIndexed {
                     map, object, value, ..
@@ -640,13 +661,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 _ => return Err(freeze("map-install-source-drift")),
             }
         }
-        for (id, expected) in bindings {
-            if !super::physical_boundary::check_binding(function, projection, *id, expected)? {
-                return Err(freeze("map-emission-binding-drift"));
-            }
-        }
         Ok(())
     }
+
     /// Physical proof of a map-result local Call: exactly one
     /// `Invoke{Call{result:Map}}` whose argument count matches the sealed
     /// relation, one `InvokeNormalResult` producing the recorded value, and

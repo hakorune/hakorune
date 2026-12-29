@@ -628,7 +628,7 @@ impl FinalizedRootSourceHandoffV1 {
                             continue;
                         }
                         LocalCommitV1::Map(map) if map.emitted_bindings().iter().any(is_recorded_text_end_v1) => {
-                            self.ledger.lend_map_fault_ends_v1(site, map, function, projection, &mut originals)?;
+                            map.lend_map_fault_ends_v1(&self.ledger, site, function, projection, &mut originals)?;
                             continue;
                         }
                         _ => {}

@@ -27,7 +27,9 @@ pub(in crate::mir::builder) fn emit(
         .take_exact_lexical_read(store.call().owner(), receiver.node(), binding)
         .map_err(|error| error.to_string())?
         .source_value();
-    if map != ledger.map_local_store_map_value_v1(store)? {
+    let expected = ledger.map_value_at_home_v1(store.support())
+        .ok_or_else(|| freeze("map-store-map-not-emitted"))?;
+    if map != expected {
         return Err(freeze("map-store-receiver-drift"));
     }
     // Newest-first unwind of every Home live at the statement, the Map included.

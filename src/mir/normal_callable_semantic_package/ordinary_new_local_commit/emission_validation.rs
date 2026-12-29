@@ -108,6 +108,26 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
         projection: Option<&super::physical_boundary::FinishedBindings>,
     ) -> Result<(), String> {
+        if let Some(flow) = self.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow()) {
+            use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, MapHomeObservation};
+            let rows = self.local_commits.borrow();
+            for (_, effect, _) in flow.expression_plans().iter().filter_map(|plan| plan.counted_binding_v1()) {
+                if !matches!(rows.get(&effect.site), Some(LocalCommitV1::Counted(_))) {
+                    return Err(freeze("counted-binding/source-missing"));
+                }
+            }
+            for observation in flow.maps() {
+                let MapHomeObservation::SlotMapStore(store) = observation else { continue; };
+                let LiveHomeV1::Acquired { site, .. } = store.support()
+                    else { return Err(freeze("map-store-slot-acquisition")); };
+                let group = match rows.get(site) {
+                    Some(LocalCommitV1::Counted(row)) => row.map_store_ranges.get(store.call())
+                        .and_then(|range| row.bindings.get(range.clone())),
+                    _ => None,
+                }.ok_or_else(|| freeze("map-store-receipt-missing"))?;
+                self.validate_map_store_v1(store, group, function, projection)?;
+            }
+        }
         self.validate_lexical_body_cleanup(owner, function, projection)?;
         let context = CallValidationContextV1::Lowering(self);
         let intervals = super::read_argument::IntervalViewV1::new(function);
