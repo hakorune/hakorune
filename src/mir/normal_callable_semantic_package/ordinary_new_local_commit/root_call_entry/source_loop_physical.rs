@@ -99,17 +99,20 @@ impl SourceLoopPhysicalProofV2 {
         }
         // A Text branch join inside the Loop body carries the same slot: its
         // inputs are the arms' exit values of the carrier it merges.
-        for source in self.product().direct_text_branch_sources_v2()? {
-            let point = ledger.branch_emissions.text_observation(&source)?;
-            let slot = self.points.text_phi_v2(source.binding(), self.header())?.1.dst_value()
-                .ok_or_else(|| freeze("source-loop/phi-kind"))?;
-            let phi = point.relation().identity_phi_binding_v1()?;
-            let MirInstruction::Phi { inputs, .. } = &phi.1 else { return Err(freeze("source-loop/phi-kind")); };
-            for (predecessor, incoming) in inputs {
-                visit(slot, phi, *predecessor, *incoming, &[], &[])?;
+        let source = &self.product().source.source;
+        ledger.with_loop_text_sources_v1(source.owner(), source.site(), |sources| {
+            for source in sources {
+                let point = ledger.branch_emissions.text_observation(source)?;
+                let slot = self.points.text_phi_v2(source.binding(), self.header())?.1.dst_value()
+                    .ok_or_else(|| freeze("source-loop/phi-kind"))?;
+                let phi = point.relation().identity_phi_binding_v1()?;
+                let MirInstruction::Phi { inputs, .. } = &phi.1 else { return Err(freeze("source-loop/phi-kind")); };
+                for (predecessor, incoming) in inputs {
+                    visit(slot, phi, *predecessor, *incoming, &[], &[])?;
+                }
             }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }
 

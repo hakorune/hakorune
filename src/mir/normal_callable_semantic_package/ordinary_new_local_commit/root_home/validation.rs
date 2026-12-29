@@ -271,7 +271,6 @@ impl OrdinaryNewClaimLedgerV1 {
         let pending = self.root_local_call_bindings.borrow();
         let exits = self.root_exits.borrow();
         pending.iter().all(|(owner, groups)| {
-            let _source_scope = self.branch_source_scope_v1(*owner);
             groups.iter().all(|group| {
                 let site = group.site();
                 let Some(completion) = self.completion_for_owner(*owner) else {

@@ -18,6 +18,7 @@ pub(super) struct FunctionSourceInventory {
     seen: BTreeSet<Key>,
     by_site: BTreeMap<SourceStmtSiteV1, Vec<Rc<Branch>>>,
     text_by_site: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
+    loop_text: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
     read_flows: BTreeMap<SourceStmtSiteV1, Vec<Rc<ReadFlow>>>,
     scalars: BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>,
     scalar_error: Option<String>,
@@ -77,7 +78,14 @@ impl FunctionSourceInventory {
         let mut index = Self::default();
         for product in ledger.selected_source_loop_recipes_v2(owner) {
             match product.direct_text_branch_sources_v2() {
-                Ok(sources) => for source in sources { index.retain_text_branch(&source, owner); },
+                Ok(sources) => {
+                    for source in &sources {
+                        index.retain_text_branch(source, owner);
+                    }
+                    if !sources.is_empty() {
+                        index.loop_text.insert(product.source.source.site().clone(), sources);
+                    }
+                }
                 Err(issue) => { index.loop_branch_error.get_or_insert(issue); }
             }
         }
@@ -169,51 +177,31 @@ impl FunctionSourceInventory {
         self.by_site.get(site).cloned().unwrap_or_default()
     }
 }
-#[derive(Debug)]
-pub(super) struct BranchSourceScope {
-    owner: FunctionOwnerIdV1,
-    index: Option<FunctionSourceInventory>,
-}
-/// Lexically restores the previous owner, including every Err/early return.
-/// Holding the guard does not authorize any physical MIR correspondence.
-pub(crate) struct BranchSourceScopeGuard<'a> {
-    ledger: &'a OrdinaryNewClaimLedgerV1,
-    previous: Option<BranchSourceScope>,
-}
-impl Drop for BranchSourceScopeGuard<'_> {
-    fn drop(&mut self) {
-        self.ledger
-            .branch_source_scope
-            .replace(self.previous.take());
-    }
-}
 impl OrdinaryNewClaimLedgerV1 {
-    pub(crate) fn branch_source_scope_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-    ) -> BranchSourceScopeGuard<'_> {
-        BranchSourceScopeGuard {
-            ledger: self,
-            previous: self
-                .branch_source_scope
-                .replace(Some(BranchSourceScope { owner, index: None })),
-        }
-    }
     fn with_source_inventory_v1<R>(
         &self,
         owner: FunctionOwnerIdV1,
         query: impl FnOnce(&FunctionSourceInventory) -> R,
     ) -> R {
-        let mut scope = self.branch_source_scope.borrow_mut();
-        match scope.as_mut().filter(|scope| scope.owner == owner) {
-            Some(scope) => query(
-                scope
-                    .index
-                    .get_or_insert_with(|| FunctionSourceInventory::build(self, owner)),
-            ),
-            None => query(&FunctionSourceInventory::build(self, owner)),
-        }
+        let mut inventories = self.source_inventories.borrow_mut();
+        query(inventories.entry(owner)
+            .or_insert_with(|| FunctionSourceInventory::build(self, owner)))
     }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn with_loop_text_sources_v1<R>(
+        &self,
+        owner: FunctionOwnerIdV1,
+        site: &SourceStmtSiteV1,
+        query: impl FnOnce(&[Rc<TextBranch>]) -> Result<R, String>,
+    ) -> Result<R, String> {
+        self.with_source_inventory_v1(owner, |inventory| {
+            if let Some(error) = &inventory.loop_branch_error {
+                return Err(error.clone());
+            }
+            query(inventory.loop_text.get(site).map_or(&[], Vec::as_slice))
+        })
+    }
+
     pub(super) fn scalar_operation_sources_v1(
         &self,
         owner: FunctionOwnerIdV1,

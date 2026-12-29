@@ -336,7 +336,7 @@ mod unacquired_claims {
 #[derive(Debug)]
 pub(crate) struct OrdinaryNewClaimLedgerV1 {
     physical_validation_scope: RefCell<Option<Rc<local_commit::PhysicalValidationState>>>,
-    branch_source_scope: RefCell<Option<branch_source_index::BranchSourceScope>>,
+    source_inventories: RefCell<BTreeMap<FunctionOwnerIdV1, branch_source_index::FunctionSourceInventory>>,
     /// Lower's unacquired local and return-position claims. A take removes
     /// the row; the pending commit in `local_commits` then follows it.
     pub(in crate::mir) unacquired_new: unacquired_claims::UnacquiredNewClaimsV1,
