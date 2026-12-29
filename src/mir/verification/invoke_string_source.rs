@@ -4,6 +4,7 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
+#[cfg_attr(test, derive(Clone))]
 pub(super) struct TextSourceImage {
     pub(super) slots: BTreeMap<ValueId, ValueId>,
     pub(super) edges: BTreeMap<(BasicBlockId, BasicBlockId), Vec<(ValueId, ValueId)>>,
@@ -258,15 +259,7 @@ mod tests {
             .is_ok());
             for side in [0, 1] {
                 let mut ended = function.clone();
-                let mut image = TextSourceImage {
-                    slots: image.slots.clone(),
-                    edges: image.edges.clone(),
-                    copies: image.copies.clone(),
-                    literals: image.literals.clone(),
-                    aliases: image.aliases.clone(),
-                    operations: image.operations.clone(),
-                    normal_retained: image.normal_retained.clone(),
-                };
+                let mut image = image.clone();
                 let mut read = read.clone();
                 if let MirInstruction::StringIndexOf {
                     value: left,
@@ -308,5 +301,99 @@ mod tests {
                 ));
             }
         }
+        check_static_text_loop_slot();
+    }
+
+    fn check_static_text_loop_slot() {
+        use crate::mir::verification::geometry::FunctionVerificationGeometry;
+        let [entry, header, after, normal, fault, backedge, retry_normal, retry_fault] =
+            [0, 1, 2, 3, 4, 5, 6, 7].map(BasicBlockId);
+        let [frame, literal, carried, exited, repeat, result] = [0, 1, 2, 3, 4, 5].map(ValueId);
+        let mut function = crate::mir::test_support::function(
+            "static_text_loop_slot".into(), vec![MirType::Bool], MirType::Void,
+            EffectMask::CONTROL, entry,
+        );
+        function.params = vec![repeat];
+        let jump = |target| MirInstruction::Jump { target, edge_args: None };
+        let ret = MirInstruction::Return { value: None };
+        let ret_fault = MirInstruction::ReturnFault { fault_frame: frame };
+        let end = |normal_landing, fault_landing| MirInstruction::Invoke {
+            operation: InvokeOperation::String(Op::EndIfOwned { value: exited }),
+            fault_frame: frame,
+            normal_landing,
+            fault_landing,
+        };
+        let phi = |dst, inputs| MirInstruction::Phi { dst, inputs, type_hint: Some(MirType::String) };
+        let carried_phi = phi(carried, vec![(entry, literal), (backedge, carried)]);
+        let exited_phi = phi(exited, vec![(header, carried)]);
+        for (id, rows, terminal) in [
+            (entry, vec![
+                MirInstruction::FaultFrameEnter { dst: frame, mode: FaultFrameMode::RootOwned },
+                MirInstruction::Const { dst: literal, value: ConstValue::String("".into()) },
+            ], jump(header)),
+            (header, vec![carried_phi.clone()], MirInstruction::Branch {
+                condition: repeat, then_bb: backedge, else_bb: after,
+                then_edge_args: None, else_edge_args: None,
+            }),
+            (backedge, vec![], jump(header)),
+            (after, vec![exited_phi.clone()], end(normal, fault)),
+            (normal, vec![], ret.clone()),
+            (fault, vec![], ret_fault.clone()),
+        ] {
+            let mut block = BasicBlock::new(id);
+            for row in rows {
+                block.add_instruction(row);
+            }
+            block.set_terminator(terminal);
+            function.add_block(block);
+        }
+        function.update_cfg();
+        let image = TextSourceImage {
+            slots: BTreeMap::from([(carried, carried), (exited, carried)]),
+            edges: BTreeMap::from([
+                ((entry, header), vec![(carried, literal)]),
+                ((backedge, header), vec![(carried, carried)]),
+                ((header, after), vec![(carried, carried)]),
+            ]),
+            literals: BTreeSet::from([literal]),
+            aliases: vec![(header, carried_phi), (after, exited_phi)],
+            operations: vec![(after, end(normal, fault))],
+            ..Default::default()
+        };
+        let check = |function: &crate::mir::MirFunction, image: &TextSourceImage| {
+            super::super::lifetime::check(&FunctionVerificationGeometry::new(function), Some(image))
+                .map_err(|(_, reason, _)| reason)
+        };
+        assert_eq!(check(&function, &image), Ok(()), "zero iterations and the unchanged backedge");
+
+        for (attempted, on_normal) in [(normal, ret), (fault, ret_fault.clone())] {
+            let mut duplicate = function.clone();
+            let mut approvals = image.clone();
+            let retry = end(retry_normal, retry_fault);
+            duplicate.blocks.get_mut(&attempted).unwrap().set_terminator(retry.clone());
+            approvals.operations.push((attempted, retry));
+            for (landing, terminal) in [(retry_normal, on_normal), (retry_fault, ret_fault.clone())] {
+                let mut block = BasicBlock::new(landing);
+                block.set_terminator(terminal);
+                duplicate.add_block(block);
+            }
+            duplicate.update_cfg();
+            assert_eq!(check(&duplicate, &approvals), Err("string-end-order-or-not-live"), "second End from {attempted:?}");
+        }
+
+        let mut late_read = function.clone();
+        let mut approvals = image.clone();
+        let read = MirInstruction::StringLength { dst: result, value: Operand::TextOperand(exited) };
+        late_read.blocks.get_mut(&normal).unwrap().add_instruction(read.clone());
+        approvals.operations.push((normal, read));
+        assert_eq!(check(&late_read, &approvals), Err("string-borrow-not-live"));
+
+        let mut overwrite = function;
+        let mut approvals = image;
+        let new_phi = phi(carried, vec![(entry, literal), (backedge, literal)]);
+        overwrite.blocks.get_mut(&header).unwrap().instructions[0] = new_phi.clone();
+        approvals.aliases[0] = (header, new_phi);
+        approvals.edges.insert((backedge, header), vec![(carried, literal)]);
+        assert_eq!(check(&overwrite, &approvals), Err("string-lifetime-join"));
     }
 }
