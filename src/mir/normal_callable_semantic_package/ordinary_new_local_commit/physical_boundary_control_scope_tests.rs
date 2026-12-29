@@ -37,7 +37,16 @@ fn scalar_control_fixture(with_cycle: bool) -> (MirFunction, Vec<(BasicBlockId, 
 fn recorded_scalar_call_rechecks_external_branch_and_condition_producer() {
     for with_cycle in [false, true] {
         let (original, bindings) = scalar_control_fixture(with_cycle);
-        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
+        let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &bindings, &[], &[], &Default::default(), &[], &[]);
+        if with_cycle {
+            assert!(boundary.unwrap_err().contains("cycle"));
+            let mut stale = original;
+            stale.blocks.get_mut(&BasicBlockId(0)).unwrap().successors.remove(&BasicBlockId(2));
+            assert!(PhysicalBoundary::capture_with_source_loop_roles_v2(&stale, &bindings, &[], &[], &Default::default(), &[], &[])
+                .unwrap_err().contains("source-loop-feedback-cfg"));
+            continue;
+        }
+        let boundary = boundary.unwrap();
         let mut projection = boundary.project(&original).unwrap();
         boundary.validate_complete(&original, &mut projection, &bindings).unwrap();
         projection.validate_finished_sequences_v1(&original).unwrap();
@@ -52,9 +61,8 @@ fn recorded_scalar_call_rechecks_external_branch_and_condition_producer() {
                 "producer" => changed.blocks.get_mut(&BasicBlockId(0)).unwrap().instructions[0] =
                     MirInstruction::Copy { dst: ValueId(5), src: ValueId(2) },
                 "entry" => changed.entry_block = BasicBlockId(1),
-                "incoming" if !with_cycle => changed.blocks.get_mut(&BasicBlockId(2)).unwrap()
+                "incoming" => changed.blocks.get_mut(&BasicBlockId(2)).unwrap()
                     .set_terminator(MirInstruction::Jump { target: BasicBlockId(1), edge_args: None }),
-                "incoming" => continue, // both cycle blocks already belong to the scope
 
                 "duplicate" | "parameter-collision" => changed.blocks.get_mut(&BasicBlockId(2)).unwrap()
                     .add_instruction(MirInstruction::Copy { dst: if mutation == "duplicate" { ValueId(5) } else { ValueId(1) }, src: ValueId(2) }),

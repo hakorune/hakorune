@@ -513,7 +513,11 @@ impl OrdinaryNewClaimLedgerV1 {
             if proof_projection.is_none() || context.is_finalized() || group.is_rebound() {
                 group.validate_recorded_in_context(context, function, proof_projection)?;
             }
-            group.check_physical_bindings_v1(function, storage_projection)?;
+            group.check_physical_bindings_v1(function, if group.is_rebound() {
+                storage_projection
+            } else {
+                proof_projection.or(storage_projection)
+            })?;
         }
         Ok(())
     }

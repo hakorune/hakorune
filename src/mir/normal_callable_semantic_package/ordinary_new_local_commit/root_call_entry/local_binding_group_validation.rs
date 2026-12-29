@@ -21,6 +21,16 @@ impl RootLifecyclePrefixBindingGroupV1 {
         function: &MirFunction,
         finishing: Option<&FinishedBindings>,
     ) -> Result<(), String> {
+        self.validate_group_v2(context, function, finishing, true)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_group_v2(
+        &self,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&FinishedBindings>,
+        validate_children: bool,
+    ) -> Result<(), String> {
         let coordinates = if self.projected { finishing } else { None };
         // The original list is checked before the affine move. Finalized
         // consumes its independent path proof and checks new rebound lists.
@@ -40,7 +50,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
         match &self.proof {
             PrefixPhysicalProofV1::SharedInitializer(packet) => {
-                packet.validate_shared_v1(context.ledger(), function, coordinates)
+                packet.validate_shared_v1(context.ledger(), function, finishing)
             }
             PrefixPhysicalProofV1::Loop(packet) => packet.validate_completion_v2(
                 context,
@@ -48,6 +58,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
                 self.bindings(),
                 coordinates,
                 finishing,
+                validate_children,
             ),
             PrefixPhysicalProofV1::EvaluatedBinding(EvaluatedBindingProjectionV1::Rebind(
                 packet,

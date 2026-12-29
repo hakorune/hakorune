@@ -74,6 +74,9 @@ impl EmittedSourceLoopProjectionV2 {
     pub(super) fn snapshot(&self) -> Vec<RootLifecyclePrefixBindingGroupV1> {
         self.children.borrow().clone()
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn completed_graph(&self) -> Option<&crate::mir::builder::EmittedSourceLoopGraphV2> {
+        self.completion.get().map(|role| &role.source_proof_v2().graph)
+    }
     pub(super) fn bindings(&self) -> &[(BasicBlockId, MirInstruction)] {
         self.completion
             .get()
@@ -115,6 +118,7 @@ impl EmittedSourceLoopProjectionV2 {
         bindings: &[(BasicBlockId, MirInstruction)],
         coordinates: Option<&super::super::super::physical_boundary::FinishedBindings>,
         finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
+        validate_children: bool,
     ) -> Result<(), String> {
         let role = self
             .completion
@@ -132,7 +136,7 @@ impl EmittedSourceLoopProjectionV2 {
             return Err(freeze("source-loop/original-role-membership"));
         }
         proof.validate_v2(context, function, bindings, coordinates, finishing)?;
-        self.validate_frames_v2(&proof.graph, context, function, finishing)
+        self.validate_frames_v2(&proof.graph, context, function, finishing, validate_children)
             .map(drop)
     }
     pub(super) fn require_completed(&self) -> Result<(), String> {

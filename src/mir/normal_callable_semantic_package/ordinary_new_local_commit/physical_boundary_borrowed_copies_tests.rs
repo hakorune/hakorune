@@ -118,7 +118,7 @@ fn borrowed_copy_boundary_keeps_preserved_full_and_partial_unused_chains() {
 
 #[test]
 fn borrowed_copy_boundary_checks_empty_lifecycle_and_loop_aliases_without_cycle_waiver() {
-    let (original, _, copies) = fixture(true);
+    let (original, _, copies) = fixture(false);
     let boundary = capture(&original, &[], &copies);
     assert!(boundary.nodes.is_empty());
     validate(&boundary, &original, &[]).unwrap();
@@ -138,13 +138,13 @@ fn borrowed_copy_boundary_checks_empty_lifecycle_and_loop_aliases_without_cycle_
             value: Some(ValueId(60)),
         });
     assert!(validate(&boundary, &omitted, &[]).is_err());
-    // Registering the same loop block as lifecycle control still rejects its
-    // real cycle. Alias membership never expands that contraction DAG.
-    assert!(
-        PhysicalBoundary::capture_with_source_loop_roles_v2(&original, &copies[..1], &[], &copies, &Default::default(), &[], &[])
-            .unwrap_err()
-            .contains("cycle")
-    );
+    let (cyclic, _, copies) = fixture(true);
+    for bindings in [&[][..], &copies[..1]] {
+        assert!(
+            PhysicalBoundary::capture_with_source_loop_roles_v2(&cyclic, &bindings.to_vec(), &[], &copies, &Default::default(), &[], &[])
+                .unwrap_err().contains("cycle")
+        );
+    }
 }
 
 #[test]

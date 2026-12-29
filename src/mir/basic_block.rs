@@ -295,6 +295,11 @@ impl BasicBlock {
         self.instructions.len() - phis - usize::from(frame)
     }
 
+    pub(in crate::mir) fn draft_instruction(&self, index: usize) -> Option<&MirInstruction> {
+        let leading = self.instructions.len() - self.draft_instruction_count();
+        self.instructions.get(leading.checked_add(index)?)
+    }
+
     /// Insert instruction at the beginning (after phi instructions)
     pub fn insert_instruction_after_phis(&mut self, instruction: MirInstruction) {
         let phi_count = self.phi_instructions().count();

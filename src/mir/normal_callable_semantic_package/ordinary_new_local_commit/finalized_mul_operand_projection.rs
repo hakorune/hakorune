@@ -76,50 +76,52 @@ impl FinalizedRootSourceHandoffV1 {
         if site.owner() != owner {
             return Err(freeze("borrowed-mul/call-owner"));
         }
-        let mut packets = self.local_calls.get(&owner).into_iter().flatten()
-            .flat_map(|group| group.lexical_packets().map(move |packet| (group, packet)))
-            .filter(|(_, packet)| packet.call_site() == site);
-        let (group, packet) = packets.next().ok_or_else(|| freeze("borrowed-mul/call-group-missing"))?;
-        if packets.next().is_some() { return Err(freeze("borrowed-mul/call-group-duplicate")); }
-        let CallPacketSourceLoanV1::Static {
-            original,
-            observation,
-            ..
-        } = packet.original_source()
-        else {
-            return Err(freeze("borrowed-mul/call-packet-source"));
-        };
-        if !Rc::ptr_eq(original, source) {
-            return Err(freeze("borrowed-mul/call-original-identity"));
-        }
-        let current = self
-            .ledger
-            .lexical_i64_call_source(site)
-            .ok_or_else(|| freeze("borrowed-mul/call-observation-missing"))?;
-        if current != observation
-            || !current.arguments().is_empty()
-            || packet.value_in_context_v1(owner, current.arguments(), CallValidationContextV1::Finalized(self))? != child
-        {
-            return Err(freeze("borrowed-mul/call-observation-drift"));
-        }
-        let (invoke, normal) = packet.outer_bindings()?;
-        // Invoke has no dst; its existing call loan checks retained membership
-        // and recorded projection, including the original Fault landing/frame.
-        self.finished_local_call_binding_v1(owner, group.site(), site, invoke, function, false)?;
-        let (_, invoke) = project_recorded(&function.signature.name, projection, invoke)?;
-        let normal = projection
-            .relation_binding(function, normal)?
-            .ok_or_else(|| freeze("borrowed-mul/call-normal-removed"))?;
-        if normal.1.dst_value() != Some(child)
-            || !matches!((&invoke.1, &normal.1),
-                (MirInstruction::Invoke { normal_landing, .. },
-                 MirInstruction::InvokeNormalResult { invoke_block, .. })
-                if *normal_landing == normal.0 && *invoke_block == invoke.0)
-        {
-            return Err(freeze("borrowed-mul/call-normal-link"));
-        }
-        require_before(function, &invoke, &normal)?;
-        require_before(function, &normal, consumer)
+        CallValidationContextV1::Finalized(self).with_local_call_group_tree_v2(owner, |groups| {
+            let mut packets = groups.iter()
+                .flat_map(|group| group.lexical_packets().map(move |packet| (group, packet)))
+                .filter(|(_, packet)| packet.call_site() == site);
+            let (group, packet) = packets.next().ok_or_else(|| freeze("borrowed-mul/call-group-missing"))?;
+            if packets.next().is_some() { return Err(freeze("borrowed-mul/call-group-duplicate")); }
+            let CallPacketSourceLoanV1::Static {
+                original,
+                observation,
+                ..
+            } = packet.original_source()
+            else {
+                return Err(freeze("borrowed-mul/call-packet-source"));
+            };
+            if !Rc::ptr_eq(original, source) {
+                return Err(freeze("borrowed-mul/call-original-identity"));
+            }
+            let current = self
+                .ledger
+                .lexical_i64_call_source(site)
+                .ok_or_else(|| freeze("borrowed-mul/call-observation-missing"))?;
+            if current != observation
+                || !current.arguments().is_empty()
+                || packet.value_in_context_v1(owner, current.arguments(), CallValidationContextV1::Finalized(self))? != child
+            {
+                return Err(freeze("borrowed-mul/call-observation-drift"));
+            }
+            let (invoke, normal) = packet.outer_bindings()?;
+            // Invoke has no dst; its existing call loan checks retained membership
+            // and recorded projection, including the original Fault landing/frame.
+            self.finished_local_call_binding_v1(owner, group.site(), site, invoke, function, false)?;
+            let (_, invoke) = project_recorded(&function.signature.name, projection, invoke)?;
+            let normal = projection
+                .relation_binding(function, normal)?
+                .ok_or_else(|| freeze("borrowed-mul/call-normal-removed"))?;
+            if normal.1.dst_value() != Some(child)
+                || !matches!((&invoke.1, &normal.1),
+                    (MirInstruction::Invoke { normal_landing, .. },
+                     MirInstruction::InvokeNormalResult { invoke_block, .. })
+                    if *normal_landing == normal.0 && *invoke_block == invoke.0)
+            {
+                return Err(freeze("borrowed-mul/call-normal-link"));
+            }
+            require_before(function, &invoke, &normal)?;
+            require_before(function, &normal, consumer)
+        })
     }
 }
 

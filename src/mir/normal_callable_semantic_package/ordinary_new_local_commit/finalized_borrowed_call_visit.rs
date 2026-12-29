@@ -564,8 +564,7 @@ impl FinalizedRootSourceHandoffV1 {
                 })?;
                 if views.is_empty() { return Ok(()); }
                 let context = CallValidationContextV1::Finalized(self);
-                let mut originals = proof.bindings().to_vec();
-                originals.extend(self.text_call_bindings_v1(*owner).cloned());
+                let mut originals = self.text_call_bindings_v1(*owner)?;
                 // Return-expression packets keep their original scope even
                 // when direct terminal entries have moved into this handoff.
                 for ((exit_owner, _), progress) in self.ledger.root_exits.borrow().iter() {
@@ -623,7 +622,7 @@ impl FinalizedRootSourceHandoffV1 {
                 let function = Self::finished_text_function_v1(module, symbol)?;
                 let context = CallValidationContextV1::Finalized(self);
                 let mut originals = Vec::new();
-                originals.extend(self.text_call_bindings_v1(owner).cloned());
+                originals.extend(self.text_call_bindings_v1(owner)?);
                 context.visit_exit_bindings_v1(owner, |rows| originals.extend_from_slice(rows))?;
                 if let Some(rows) = self.ledger.lexical_cleanup.borrow().get(&owner) {
                     for row in rows { originals.extend_from_slice(&row.bindings); }
@@ -708,8 +707,10 @@ impl FinalizedRootSourceHandoffV1 {
             .ok_or_else(|| freeze("finished-local-call/child-not-finished"))
     }
 
-    fn text_call_bindings_v1(&self, owner: FunctionOwnerIdV1) -> impl Iterator<Item = &(BasicBlockId, MirInstruction)> {
-        self.local_calls.get(&owner).into_iter().flatten().flat_map(|group| group.bindings())
+    fn text_call_bindings_v1(&self, owner: FunctionOwnerIdV1) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        CallValidationContextV1::Finalized(self).with_local_call_group_tree_v2(owner, |groups| {
+            Ok(groups.iter().flat_map(|group| group.bindings()).cloned().collect())
+        })
     }
 
     fn project_text_producer_v1(

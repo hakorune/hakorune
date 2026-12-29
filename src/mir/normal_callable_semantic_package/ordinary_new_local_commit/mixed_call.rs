@@ -70,14 +70,14 @@ impl OrdinaryNewClaimLedgerV1 {
             if packet.value_with_ledger(site.owner(), arguments, self)? != result { return Err(freeze("mixed-call/record-result-drift")); }
             packet.validate_recorded(&bindings)?;
         }
-        {
-            let groups = self.root_local_call_bindings.borrow();
-            let original = groups.get(&site.owner()).into_iter().flatten()
-                .find(|group| group.site() == site).and_then(|group| group.lexical());
+        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(site.owner(), |groups| {
+            let original = groups.iter().find(|group| group.matches_lexical_site_v1(site))
+                .and_then(|group| group.lexical());
             if original.is_none_or(|original| !std::ptr::eq(original, packet.as_ref())) {
                 return Err(freeze("mixed-call/record-packet-drift"));
             }
-        }
+            Ok(())
+        })?;
         let mut rows = self.local_commits.borrow_mut();
         let Some(LocalCommitV1::CallReceived(row)) = rows.get_mut(site) else { return Err(freeze("mixed-call/record-without-begin")); };
         row.progress = CallReceivedProgress::emitted(result, bindings, Some(packet));

@@ -751,8 +751,11 @@ impl OrdinaryNewClaimLedgerV1 {
     }
 
     pub(in crate::mir) fn require_sealed_condition_groups_v1(&self) -> Result<(), String> {
-        for group in self.root_local_call_bindings.borrow().values().flatten() {
-            group.require_sealed_condition_v1()?;
+        let owners: Vec<_> = self.root_local_call_bindings.borrow().keys().copied().collect();
+        for owner in owners {
+            CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(owner, |groups| {
+                groups.iter().try_for_each(|group| group.require_sealed_condition_v1())
+            })?;
         }
         Ok(())
     }

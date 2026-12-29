@@ -441,7 +441,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<physical_boundary::PhysicalBoundary, String> {
         super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
         self.validate_root_cleanup_shape(owner, function)?;
-        let bindings = self.lifecycle_bindings(owner)?;
+        let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
         let copies = self.source_local_copies(owner)?;
         let mut aliases = self.borrowed_ordinary_alias_bindings_v1(owner)?;
         aliases.extend(self.field_alias_copy_bindings_v1(owner)?);

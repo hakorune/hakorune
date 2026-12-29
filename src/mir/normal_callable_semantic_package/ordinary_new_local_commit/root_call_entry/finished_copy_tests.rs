@@ -79,6 +79,8 @@ fn fixture_with_continuation(copy_block: BasicBlockId, discard: bool) -> Fixture
         Some(Rc::clone(&packet)),
     )
     .unwrap();
+    ledger.root_local_call_bindings.borrow_mut()
+        .entry(packet.call_site().owner()).or_default().push(group.clone());
     ledger.root_exits.borrow_mut().insert(
         (packet.call_site().owner(), exit.clone().into()),
         RootHomeExitProgress::Emitted {
@@ -103,7 +105,7 @@ fn source_forwarded_child_copy_is_captured_once_and_validated_at_finish() {
         dependencies,
         vec![(packet.call_site().clone(), copies[0].clone())]
     );
-    let bindings = ledger.lifecycle_bindings(owner).unwrap();
+    let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
     assert_eq!(
         bindings
             .iter()
@@ -126,7 +128,7 @@ fn source_forwarded_child_finish_refuses_missing_changed_and_duplicate_copy() {
     for mutation in 0..3 {
         let (ledger, _, packet, mut physical, copies) = fixture();
         let owner = packet.call_site().owner();
-        let bindings = ledger.lifecycle_bindings(owner).unwrap();
+        let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
         let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
         let projection = boundary.project(&physical).unwrap();
         let block = physical.blocks.get_mut(&copies[0].0).unwrap();
@@ -158,7 +160,7 @@ fn source_forwarded_child_finish_refuses_missing_changed_and_duplicate_copy() {
 fn source_forwarded_copy_survives_block_contraction_and_original_packet_rebind() {
     let (ledger, exit, packet, mut finished, copies) = fixture_at(BasicBlockId(10));
     let owner = packet.call_site().owner();
-    let bindings = ledger.lifecycle_bindings(owner).unwrap();
+    let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
     let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&finished, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
     let child = finished.blocks.remove(&BasicBlockId(10)).unwrap();
     let entry = finished.blocks.get_mut(&BasicBlockId(0)).unwrap();
@@ -230,7 +232,7 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
         .unwrap()
         .local_binding()
         .is_none());
-    let bindings = ledger.lifecycle_bindings(owner).unwrap();
+    let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
     let aliases = ledger.borrowed_ordinary_alias_bindings_v1(owner).unwrap();
     let boundary =
         PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &aliases, &Default::default(), &[], &[]).unwrap();
@@ -268,15 +270,6 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
             projection,
         },
     );
-    let group = RootLifecyclePrefixBindingGroupV1::new(
-        packet.call_site().clone(),
-        vec![
-            packet.invoke.clone(),
-            packet.projection.value().unwrap().clone(),
-        ],
-        Some(Rc::clone(&packet)),
-    )
-    .unwrap();
     let source = FinalizedRootSourceHandoffV1 {
         ledger: Rc::clone(&ledger),
         identity: RootSourceIdentityV1::AppMain(
@@ -284,7 +277,7 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
         owner: ledger.root_owner().unwrap(),
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries: Default::default(),
-        local_calls: [(owner, vec![group])].into(),
+        local_calls: std::mem::take(&mut *ledger.root_local_call_bindings.borrow_mut()),
         construction: Vec::new(),
     };
     let child_symbol = physical.signature.name.clone();

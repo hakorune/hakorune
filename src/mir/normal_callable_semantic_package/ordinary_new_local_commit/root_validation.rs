@@ -93,7 +93,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if function.signature.name != *symbol || !covered.insert(symbol.clone()) {
                 return Err(freeze("child-definition-symbol-drift"));
             }
-            let bindings = self.lifecycle_bindings(owner)?;
+            let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
             let mut projection = boundary.project(function)?;
             // Source consumers borrow only a completely checked physical
             // projection, including its exact dead-producer omissions.
@@ -263,7 +263,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("duplicate-finishing-validation"));
             }
         };
-        let bindings = self.lifecycle_bindings(owner)?;
+        let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
         let mut projection = boundary.project(function)?;
         boundary.validate_complete(function, &mut projection, &bindings)?;
         let _physical_scope = self.physical_validation_scope_v1(function, Some(&projection), false);
@@ -511,20 +511,12 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         // Evaluated and nonowning get Locals retain the same completed receipt
         // and boundary Copy law. Text reuse has no Copy.
-        let roots = self
-            .root_local_call_bindings
-            .borrow()
-            .get(&owner)
-            .cloned()
-            .unwrap_or_default();
-        let groups = RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(&roots);
-        for (local, value, _) in groups
-            .iter()
-            .filter_map(|group| group.initializer_copy_receipt_v1())
-        {
-            result.push((local, value));
-        }
-        Ok(result)
+        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(owner, |groups| {
+            result.extend(groups.iter()
+                .filter_map(|group| group.initializer_copy_receipt_v1())
+                .map(|(local, value, _)| (local, value)));
+            Ok(result)
+        })
     }
 
     pub(super) fn validate_forwarded_copies(
@@ -561,8 +553,24 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(super) fn lifecycle_bindings(
         &self,
         owner: FunctionOwnerIdV1,
+        context: CallValidationContextV1<'_>,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+        use crate::mir::resolved_semantics::SourcePathSegmentV1;
+        context.require_ledger(self)?;
         let mut result = self.main_arguments_original_bindings_v1(owner);
+        context.with_local_call_group_tree_v2(owner, |groups| {
+            for group in groups {
+                result.extend_from_slice(group.bindings());
+                if let Some(frame) = group.source_loop_rc().and_then(|packet| packet.completed_graph())
+                    .and_then(|graph| graph.observed_frame())
+                {
+                    if !result.contains(frame) {
+                        result.push(frame.clone());
+                    }
+                }
+            }
+            Ok(())
+        })?;
         for row in self
             .local_commits
             .borrow()
@@ -611,7 +619,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     result.push(original.clone());
                 }
                 result.extend(
-                    order.return_value_bindings_v1(CallValidationContextV1::Lowering(self))?,
+                    order.return_value_bindings_v1(context)?,
                 );
                 if let Some(original) = order.text_return_hold_binding() {
                     result.push(original.clone());
@@ -684,15 +692,45 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let branches = self.branch_emissions.0.borrow();
-        for point in branches.values().flat_map(|branch| branch.dynamic.values())
-            .filter(|point| point.source().binding().owner() == owner)
-        {
-            for binding in point.acquisition_bindings() {
+        for ((site, branch_owner), row) in branches.iter() {
+            if *branch_owner != owner {
+                continue;
+            }
+            if SourcePathSegmentV1::nearest_enclosing_loop(site.segments()).is_some() {
+                if let Some(merge) = &row.if_merge {
+                    result.extend_from_slice(&merge.jumps);
+                    for binding in &merge.bindings {
+                        result.push(binding.original()?.clone());
+                    }
+                    for point in &merge.scalars {
+                        result.push(point.relation().identity_phi_binding_v1()?.clone());
+                    }
+                }
+                for point in row.text.values() {
+                    result.push(point.relation().identity_phi_binding_v1()?.clone());
+                }
+                for point in row.dynamic.values() {
+                    result.push(point.relation().identity_phi_binding_v1()?.clone());
+                    result.extend(point.ownership_bindings_v1()?.into_iter().cloned());
+                }
+            }
+            for binding in row.dynamic.values().flat_map(|point| point.acquisition_bindings()) {
                 if !result.contains(binding) {
                     result.push(binding.clone());
                 }
             }
         }
+        let mut frames = Vec::new();
+        result.retain(|row| {
+            if !matches!(row.1, MirInstruction::FaultFrameEnter { .. }) {
+                return true;
+            }
+            if frames.contains(row) {
+                return false;
+            }
+            frames.push(row.clone());
+            true
+        });
         Ok(result)
     }
 }

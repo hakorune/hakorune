@@ -111,16 +111,18 @@ impl OrdinaryNewClaimLedgerV1 {
                 order.return_value_bindings_v1(CallValidationContextV1::Lowering(self))?;
             expression.visit_calls_v1(|packet, arguments| lend(packet, arguments, &bindings))?;
         }
-        let groups = self.root_local_call_bindings.borrow();
-        for group in groups.get(&owner).into_iter().flatten() {
-            for packet in group.lexical_packets() {
-                if packet.call_site().owner() != owner {
-                    return Err(freeze("local-stored-receiver/source-drift"));
+        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(owner, |groups| {
+            for group in groups {
+                for packet in group.lexical_packets() {
+                    if packet.call_site().owner() != owner {
+                        return Err(freeze("local-stored-receiver/source-drift"));
+                    }
+                    let arguments = self.original_local_packet_arguments_v1(packet)?;
+                    lend(packet, arguments, group.bindings())?;
                 }
-                let arguments = self.original_local_packet_arguments_v1(packet)?;
-                lend(packet, arguments, group.bindings())?;
             }
-        }
+            Ok(())
+        })?;
         Ok(reads)
     }
 

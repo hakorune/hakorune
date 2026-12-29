@@ -19,7 +19,7 @@ type Roles = BTreeMap<
 pub(in crate::mir) struct SourceLoopPhysicalProofV2 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) graph: EmittedSourceLoopGraphV2,
     points: CompletedSourceLoopPhiPointsV2,
-    owned: Vec<Binding>,
+    direct_writes: Vec<Binding>,
 }
 impl SourceLoopPhysicalProofV2 {
     pub(in crate::mir) fn product(&self) -> &Rc<Product> {
@@ -74,7 +74,7 @@ impl SourceLoopPhysicalProofV2 {
         Ok(edges.map(|edge| (edge.predecessor, edge.target)))
     }
     pub(in crate::mir) fn bindings(&self) -> &[Binding] {
-        &self.owned
+        &self.direct_writes
     }
     /// Only the completed source Text carriers lend these incoming aliases.
     /// The same indexed PHIs and writer relations retain their source identity.
@@ -149,7 +149,7 @@ pub(in crate::mir) struct PreparedSourceLoopPhysicalCompletionV2<'phi, 'ledger> 
     roles: RefMut<'ledger, Roles>,
     marker: PreparedSourceLoopPhiCompletionV2<'phi>,
     graph: EmittedSourceLoopGraphV2,
-    owned: Vec<Binding>,
+    direct_writes: Vec<Binding>,
 }
 impl PreparedSourceLoopPhysicalCompletionV2<'_, '_> {
     pub(in crate::mir) fn commit(
@@ -163,7 +163,7 @@ impl PreparedSourceLoopPhysicalCompletionV2<'_, '_> {
         let proof = Rc::new(SourceLoopPhysicalProofV2 {
             graph: self.graph,
             points,
-            owned: self.owned,
+            direct_writes: self.direct_writes,
         });
         let role = Rc::new(VerifiedLoopCondAfterPhysicalRoleV1::from_source_v2(proof));
         let key = (role.owner(), role.site().clone());
@@ -206,7 +206,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if graph.after.is_some() {
             graph.verify_control_v2(function)?;
         }
-        let children = parent.validate_frames_v2(&graph, context, function, None)?;
+        let children = parent.validate_frames_v2(&graph, context, function, None, true)?;
         for edge in &graph.edges {
             if let Some(cleanup) = &edge.cleanup {
                 cleanup
@@ -214,8 +214,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     .validate_emitted_v2(cleanup, context, function, None)?;
             }
         }
-        let owned = graph.completed_bindings(function)?;
-        validate_owned_v2(context, &graph, &owned, &children, marker.phis(), function)?;
+        let direct_writes = reserve_loop_writes_v2(context, &graph, &children, marker.phis(), function)?;
         let roles = self.loop_cond_after_roles.borrow_mut();
         let site = graph.product.source.source.site().clone();
         if self.completion_for_owner(owner).is_none() || roles.contains_key(&(owner, site)) {
@@ -226,11 +225,11 @@ impl OrdinaryNewClaimLedgerV1 {
             roles,
             marker,
             graph,
-            owned,
+            direct_writes,
         })
     }
 }
 
 #[path = "source_loop_physical_validation.rs"]
 mod validation;
-use validation::validate_owned_v2;
+use validation::reserve_loop_writes_v2;

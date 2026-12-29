@@ -308,13 +308,6 @@ impl FinalizedRootSourceHandoffV1 {
                             entry,
                         )?;
                     }
-                    for group in entry.local_call_groups().iter().filter(|group| group.is_rebound()) {
-                        group.validate_recorded_in_context(
-                            CallValidationContextV1::Finalized(self),
-                            function,
-                            Some(projection),
-                        )?;
-                    }
                     lend_conditional_end_bindings(
                         &mut result,
                         function,
@@ -334,28 +327,21 @@ impl FinalizedRootSourceHandoffV1 {
         }
         // The retained final pool also owns Call-Fault cleanup groups.
         // Never return to the moved lowering packet pool after handoff.
-        for (owner, groups) in &self.local_calls {
-            self.ledger
-                .with_finished_projection(*owner, |symbol, projection| {
-                    if symbol != function.signature.name {
-                        return Ok(());
-                    }
+        let context = CallValidationContextV1::Finalized(self);
+        for &owner in self.local_calls.keys() {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol != function.signature.name {
+                    return Ok(());
+                }
+                context.with_local_call_group_tree_v2(owner, |groups| {
                     for group in groups {
-                        group.validate_recorded_in_context(
-                            CallValidationContextV1::Finalized(self),
-                            function,
-                            Some(projection),
-                        )?;
-                        lend_conditional_end_bindings(
-                            &mut result,
-                            function,
-                            projection,
-                            group.bindings(),
-                            Some(projection),
-                        )?;
+                        group.validate_group_v2(context, function, Some(projection), false)?;
+                        lend_conditional_end_bindings(&mut result, function, projection,
+                            group.bindings(), Some(projection))?;
                     }
                     Ok(())
-                })?;
+                })
+            })?;
         }
         // New's allocation/Birth Fault paths have the same previous-Home End
         // obligations. Reuse only the original Ordinary/Result row verifier.
@@ -483,6 +469,7 @@ impl FinalizedRootSourceHandoffV1 {
         if !constructions.is_empty() || has_root_array_exit {
             self.validate_finalized_root_cleanup_v1(module)?;
         }
+        let context = CallValidationContextV1::Finalized(self);
         let mut result = Vec::new();
         for (owner, site) in constructions {
             self.ledger
@@ -519,7 +506,7 @@ impl FinalizedRootSourceHandoffV1 {
                     if let Some(descriptor) = array.counted_slot_descriptor_v1() {
                         // A saved Get and other Homes' Fault paths borrow this
                         // holder's End obligation from the same finalized ledger.
-                        for original in self.ledger.lifecycle_bindings(owner)? {
+                        for original in self.ledger.lifecycle_bindings(owner, context)? {
                             let MirInstruction::Invoke {
                                 operation: InvokeOperation::OwnedArray(operation), ..
                             } = &original.1 else { continue; };
@@ -561,30 +548,23 @@ impl FinalizedRootSourceHandoffV1 {
                 }
                 Ok(())
             })?;
-        let exits = self.ledger.root_exits.borrow();
-        for ((owner, _), progress) in exits.iter() {
-            let RootHomeExitProgress::Emitted {
-                bindings, entry, ..
-            } = progress
-            else {
-                continue;
-            };
-            let mut candidates = bindings.clone();
-            entry.append_bindings(&mut candidates);
-            let candidates: Vec<_> = candidates
-                .into_iter()
-                .filter(|(_, row)| is_array_operation(row))
-                .collect();
-            if candidates.is_empty() {
-                continue;
+        let mut exit_bindings = std::collections::BTreeMap::<_, Vec<_>>::new();
+        for ((owner, _), progress) in self.ledger.root_exits.borrow().iter() {
+            if let RootHomeExitProgress::Emitted { bindings, entry, .. } = progress {
+                let originals = exit_bindings.entry(*owner).or_default();
+                originals.extend_from_slice(bindings);
+                entry.append_bindings(originals);
             }
-            self.ledger
-                .with_finished_projection(*owner, |symbol, projection| {
-                    if symbol != function.signature.name {
-                        return Ok(());
-                    }
-                    for original in &candidates {
-                        let binding = projection.required_binding(&original, || freeze("array-construction/exit-binding-removed"))?;
+        }
+        for (owner, originals) in exit_bindings {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol != function.signature.name {
+                    return Ok(());
+                }
+                context.with_local_call_group_tree_v2(owner, |groups| {
+                    let groups = groups.iter().flat_map(|group| group.bindings());
+                    for original in groups.chain(&originals).filter(|(_, row)| is_array_operation(row)) {
+                        let binding = projection.required_binding(original, || freeze("array-construction/exit-binding-removed"))?;
                         if !projection.recorded().contains(&binding) {
                             return Err(freeze("array-construction/exit-binding-unrecorded"));
                         }
@@ -593,7 +573,8 @@ impl FinalizedRootSourceHandoffV1 {
                         }
                     }
                     Ok(())
-                })?;
+                })
+            })?;
         }
         Ok(result)
     }

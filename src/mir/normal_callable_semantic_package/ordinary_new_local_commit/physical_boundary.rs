@@ -246,11 +246,7 @@ impl PhysicalBoundary {
             }
         }
         let feedback = phi_policy::source_loop_feedback_v2(&geometry, source_loops)?;
-        let scope: Vec<_> = if source_loops.is_empty() {
-            ids.iter().copied().collect()
-        } else {
-            reachable.iter().copied().collect()
-        };
+        let scope: Vec<_> = reachable.iter().copied().collect();
         require_acyclic_control(function, &scope, &feedback)?;
         let mut source_copies = BTreeMap::new();
         for (local, result) in copies {

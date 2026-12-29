@@ -90,7 +90,7 @@ impl EmittedSourceLoopGraphV2 {
         if block.entry != entry || !function.blocks.contains_key(&block.entry)
             || block.end.is_some_and(|end| !function.blocks.contains_key(&end)) { return Err(reject("block-coordinates")); }
         if let Some((index, (id, instruction))) = block.scope_close.occurrence() {
-            if Some(*id) != block.end || !block.normal || function.blocks[id].instructions.get(index) != Some(instruction) {
+            if Some(*id) != block.end || !block.normal || function.blocks[id].draft_instruction(index) != Some(instruction) {
                 return Err(reject("scope-close"));
             }
         }
@@ -339,7 +339,7 @@ impl EmittedSourceLoopGraphV2 {
             }
             if let Some((index, (block, instruction))) = row.scope_close.occurrence() {
                 if Some(*block) != row.continuation || !row.normal
-                    || function.blocks[block].instructions.get(index) != Some(instruction)
+                    || function.blocks[block].draft_instruction(index) != Some(instruction)
                 {
                     return Err(reject("lexical-close-receipt"));
                 }
