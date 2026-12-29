@@ -114,11 +114,11 @@ impl FaultCleanupPlanV1 {
         Ok(())
     }
 
-    /// An expression body: Normal Ends plus a replaced Home that the replacement owes first
-    /// (S3b-R5). `fault` is the full list; the Fault of the guarded operation closes nothing extra.
+    /// An expression body ends its temporaries, then the previous acquisition.
+    /// Each Fault keeps the unattempted entries of the same full order.
     pub(in crate::mir::builder) fn body(
         mut normal_indices: Vec<usize>,
-        mut fault: Vec<HomeCleanupActionV1>,
+        fault: Vec<HomeCleanupActionV1>,
         displaced: Option<HomeCleanupActionV1>,
     ) -> Result<Self, String> {
         if normal_indices.last().is_some_and(|index| *index >= fault.len())
@@ -126,28 +126,15 @@ impl FaultCleanupPlanV1 {
         {
             return Err(freeze("expression/normal-cleanup-order"));
         }
-        let displaced_after = if let Some(old) = displaced {
-            // A replacement's existing residual order is defined on the
-            // normal temporary prefix before its installed replacement.
-            if !normal_indices.iter().copied().eq(0..normal_indices.len()) {
-                return Err(freeze("expression/normal-cleanup-order"));
-            }
-            crate::mir::normal_callable_semantic_package::order_displaced_home_v2(
-                &mut fault,
-                &mut normal_indices,
-                &old,
-                true,
-            )?
-        } else {
-            None
-        };
+        if let Some(old) = displaced {
+            crate::mir::normal_callable_semantic_package::select_replacement_end_v2(
+                &fault, &mut normal_indices, &old,
+            )?;
+        }
         let normal: Vec<_> = normal_indices.iter().map(|index| fault[*index].clone()).collect();
-        let after_normal = match displaced_after {
-            Some(after) => after,
-            None => (0..normal.len()).map(|step|
-                crate::mir::normal_callable_semantic_package::fault_indices_after_normal_step_v2(fault.len(), &normal_indices, step))
-                .collect::<Result<Vec<_>, _>>()?,
-        };
+        let after_normal = (0..normal.len()).map(|step|
+            crate::mir::normal_callable_semantic_package::fault_indices_after_normal_step_v2(fault.len(), &normal_indices, step))
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(Self::from_residuals(normal, fault, after_normal, Vec::new()))
     }
 

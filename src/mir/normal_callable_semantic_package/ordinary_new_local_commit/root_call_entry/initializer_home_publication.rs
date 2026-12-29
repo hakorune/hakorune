@@ -316,14 +316,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let old = self.project_loop_carrier_end_v2(read, before, reason, reason)?
             .ok_or_else(|| freeze(reason))?;
-        if unwind
-            .iter()
-            .filter(|operation| **operation == old)
-            .count()
-            != 1
-        {
-            return Err(freeze("rebind-expression/old-home-missing"));
-        }
+        super::replacement_end_index_v2(&unwind, &old)?;
         Ok((old, unwind))
     }
 }

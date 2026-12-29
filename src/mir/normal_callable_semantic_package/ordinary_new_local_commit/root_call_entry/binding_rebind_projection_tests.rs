@@ -109,11 +109,11 @@ fn rebind_record_rejects_shared_and_replacement_mutations() {
                 _ => panic!("two sequential Ends after install"),
             }
         }
-        let (id, instruction) = &ends[0];
+        let (id, instruction) = &ends[1];
         let MirInstruction::Invoke { operation, .. } = instruction else {
             unreachable!()
         };
-        assert_eq!(operation, &old, "displaced old value ends first");
+        assert_eq!(operation, &old, "displaced old value ends after the temporary");
         let id = *id;
         let instruction = instruction.clone();
         for duplicate in [false, true] {
@@ -177,7 +177,7 @@ fn rebind_record_rejects_shared_and_replacement_mutations() {
             .visit_finalized_lexical_call_nodes_v1(&changed, |_, _, _, _, _, _, _| Ok(()))
             .unwrap_err();
         eprintln!("EXPR_MUTATION\tRebind\tinstall-after-old-end\t{error}");
-        let (other_id, other_instruction) = ends[1].clone();
+        let (other_id, other_instruction) = ends[0].clone();
         let MirInstruction::Invoke {
             operation: other_operation,
             ..
@@ -187,7 +187,7 @@ fn rebind_record_rejects_shared_and_replacement_mutations() {
         };
         assert_ne!(
             other_operation, old,
-            "the second End owns a different value"
+            "the first End owns the temporary"
         );
         let mut changed = module.clone();
         let function = changed.get_function_mut(&symbol).unwrap();

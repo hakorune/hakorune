@@ -761,5 +761,5 @@ pub(in crate::mir) use root_home::{
 };
 
 pub(crate) use self::root_home::{
-    order_displaced_home_v2, fault_indices_after_normal_step_v2,
+    select_replacement_end_v2, fault_indices_after_normal_step_v2, CarrierHandoffV1,
 };

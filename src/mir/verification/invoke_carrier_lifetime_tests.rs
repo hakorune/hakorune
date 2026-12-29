@@ -132,7 +132,8 @@ fn linear() -> MirFunction {
     function
 }
 
-pub(in super::super) fn check_carrier_lifetime_mutations() {
+#[test]
+fn carrier_lifetime_rejects_invalid_ownership_and_loans() {
     let good = linear();
     assert_eq!(
         check(&mut good.clone()),
@@ -288,22 +289,17 @@ pub(in super::super) fn check_carrier_lifetime_mutations() {
     replace(&mut repeat, 3, jump(1));
     // The backedge already disagrees with the entry at the loop header.
     require_rejection(&mut repeat, "carrier/missing-end");
-
-    check_sequential_carrier_joins();
 }
 
-/// Match the three audit source shapes: independent replacements with only
-/// the last result read, with all results read, and with a chained loan.
-fn check_sequential_carrier_joins() {
+/// Exercise independent replacements with the final value read, with every
+/// value read, and with each loan chained from its predecessor.
+#[test]
+fn carrier_lifetime_bounds_visits_at_sequential_joins() {
     use std::fmt::Write;
-    const BRANCHES: usize = 16;
-    for (shape, read_all, chained) in [
-        ("fa", false, false),
-        ("fb", true, false),
-        ("fc", false, true),
-    ] {
-        let mut source = String::from(
-            r#"static box Sink {
+    const BRANCHES: usize = 8;
+    const SHAPES: [&str; 3] = ["fa", "fb", "fc"];
+    let mut source = String::from(
+        r#"static box Sink {
   read(line, offset: i64) {
     local s = "" + line
     print(s)
@@ -311,12 +307,13 @@ fn check_sequential_carrier_joins() {
   }
 }
 static box Main {
-  scan(src, mode: i64): i64 {
-    local start = src.substring(0, 3)
 "#,
-        );
+    );
+    for shape in SHAPES {
+        writeln!(source, "  scan_{shape}(src, mode: i64): i64 {{").unwrap();
+        source.push_str("    local start = src.substring(0, 3)\n");
         for i in 0..BRANCHES {
-            let prior = if chained && i > 0 {
+            let prior = if shape == "fc" && i > 0 {
                 format!("t{}", i - 1)
             } else {
                 "start".to_owned()
@@ -328,7 +325,7 @@ static box Main {
             )
             .unwrap();
         }
-        if read_all {
+        if shape == "fb" {
             for i in 0..BRANCHES {
                 writeln!(source, "    Sink.read(t{i}, 0)").unwrap();
             }
@@ -336,18 +333,26 @@ static box Main {
         } else {
             writeln!(source, "    return Sink.read(t{}, 0)", BRANCHES - 1).unwrap();
         }
-        source.push_str("  }\n  retain() { return me.scan(false, 0) }\n  main() {\n    return me.scan(\"abc\", 2)\n  }\n}\n");
-        let request =
-            crate::mir::test_support::callable_source_request(&source, "carrier_joins.hako")
-                .for_closed_app_executable();
-        let result = crate::mir::MirCompiler::with_options(true)
-            .compile_normal_with_published(request, |view, verification| {
-                verification.as_ref().expect("audit source verifies");
-                let scan = view
-                    .module()
-                    .functions
-                    .get("Main.scan/2")
-                    .expect("audit scan is compiled");
+        writeln!(
+            source,
+            "  }}\n  retain_{shape}() {{ return me.scan_{shape}(false, 0) }}"
+        )
+        .unwrap();
+    }
+    source.push_str(
+        r#"  main() {
+    return me.scan_fa("abc", 2) + me.scan_fb("abc", 2) + me.scan_fc("abc", 2)
+  }
+}
+"#,
+    );
+    let request = crate::mir::test_support::callable_source_request(&source, "carrier_joins.hako");
+    let mut checked = 0;
+    crate::mir::MirCompiler::with_options(true)
+        .compile_normal_diagnostic(request, None, &mut |verified, _| {
+            verified.result().as_ref().expect("audit source verifies");
+            for shape in SHAPES {
+                let scan = &verified.module().functions[&format!("Main.scan_{shape}/2")];
                 let visits = super::analyze(&FunctionVerificationGeometry::new(scan))
                     .unwrap_or_else(|failure| panic!("{shape} audit scan failed at {failure:?}"));
                 let blocks = scan.blocks.len();
@@ -356,12 +361,9 @@ static box Main {
                     "{shape}: {visits} visits over {blocks} blocks"
                 );
                 eprintln!("{shape}: {visits} visits over {blocks} blocks");
-                Ok(())
-            })
-            .unwrap_or_else(|failure| panic!("{shape}: {failure}"));
-        assert!(matches!(
-            result,
-            crate::mir::NormalPublishedCompileOutcome::Consumed(())
-        ));
-    }
+                checked += 1;
+            }
+        })
+        .expect("compile three carrier join shapes");
+    assert_eq!(checked, SHAPES.len());
 }

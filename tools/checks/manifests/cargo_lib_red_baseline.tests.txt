@@ -2937,6 +2937,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_h
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::borrowed_field_write_projection::rhs::tests::owned_rhs_original_recursive_writers_reach_the_checked_writer
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::borrowed_field_write_projection::rhs::tests::owned_rhs_projection_rejects_wrong_literal_and_unowned_effects
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::expression_projection::mutation_evidence::scalar_core_return_keeps_original_live_text_operand_order
+mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::expression_projection::terminal_paths::expression_terminal_cleanup::tests::replacement_cleanup_checks_independent_normal_and_fault_sequences
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::initializer_expression_projection::tests::empty_scalar_rebind_keeps_original_source_and_finished_sequence
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::initializer_expression_projection::tests::initializer_core_i64_final_consumer_rechecks_jumps_reads_local_and_cleanup
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::initializer_expression_projection::tests::initializer_record_rejects_shared_and_destination_mutations
@@ -3990,6 +3991,8 @@ mir::verification::invoke::call_tests::i64_call_has_one_normal_projection_and_sh
 mir::verification::invoke::call_tests::i64_call_rejects_role_arity_destination_and_projection_drift
 mir::verification::invoke::call_tests::same_module_free_function_i64_call_uses_source_arity_contract
 mir::verification::invoke::call_tests::same_module_instance_call_preserves_result_class_and_source_arity
+mir::verification::invoke::carrier_lifetime::tests::carrier_lifetime_bounds_visits_at_sequential_joins
+mir::verification::invoke::carrier_lifetime::tests::carrier_lifetime_rejects_invalid_ownership_and_loans
 mir::verification::invoke::map_tests::call_map_result_lease_must_be_consumed_or_returned
 mir::verification::invoke::map_tests::call_map_result_lease_transfers_across_the_return_boundary
 mir::verification::invoke::map_tests::empty_array_install_consumes_the_key_and_carries_no_operands

@@ -1,5 +1,6 @@
 //! Exact cleanup stack construction for the one typed acquisition ledger.
 use super::*;
+use crate::mir::normal_callable_semantic_package::CarrierHandoffV1;
 
 pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_temporary_operations_v1(
     frame: &CheckedExpressionEvaluationV1,
@@ -183,7 +184,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_dynamic_
     {
         return Err(freeze("initializer-expression/dynamic-carrier-invoke"));
     }
-    finish_carrier_handoff(builder, &mut expression.body, *value, None, false)
+    finish_carrier_handoff(builder, &mut expression.body, *value, None, CarrierHandoffV1::Pending)
 }
 
 /// I64 purpose completion retains the scalar result and ends only its child
@@ -383,7 +384,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
         let Operand::DynamicCarrier(carrier) = expression.value.as_operand()? else {
             return Err(freeze("expression/return-carrier-origin"));
         };
-        return finish_carrier_handoff(builder, &mut expression.body, *carrier, displaced, true);
+        return finish_carrier_handoff(builder, &mut expression.body, *carrier, displaced, CarrierHandoffV1::Rebind);
     }
     if frame.evaluation().is_text_constant_v1() {
         return finish_body_continuation(builder, &mut expression.body, None, displaced, false);
@@ -511,23 +512,17 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_
     body: &mut EmittedExpressionBodyV1,
     carrier: ValueId,
     displaced: Option<HomeCleanupActionV1>,
-    rebind: bool,
+    handoff: CarrierHandoffV1,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if body.temporaries.last() != Some(&(0, ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) {
         return Err(freeze("expression/return-carrier-origin"));
     }
-    let mut fault = FaultCleanupPlanV1::owed_operations(&body.temporaries, &body.homes)?;
     body.temporaries.pop();
-    let children = body.temporaries.len();
-    // The root leaves the expression only after its child Ends succeed.
-    // A replacement retains its established slot between temporaries and Homes.
-    let first_normal = if rebind { 0 } else { 1 };
-    if children == 0 && displaced.is_none() {
-        fault.remove(0);
-    } else if rebind {
-        fault[..=children].rotate_left(1);
+    let mut fault = FaultCleanupPlanV1::owed_operations(&body.temporaries, &body.homes)?;
+    let mut normal = (0..body.temporaries.len()).collect::<Vec<_>>();
+    if !normal.is_empty() || displaced.is_some() {
+        handoff.place_fault_end(carrier, &mut fault, &mut normal);
     }
-    let normal = (first_normal..first_normal + children).collect();
     finish_body_cleanup(builder, body, normal, fault, displaced)
 }
 

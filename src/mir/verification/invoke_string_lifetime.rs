@@ -385,8 +385,14 @@ pub(super) fn check(
                 .as_ref()
                 .ok_or("string-terminator-missing")?;
             if live.replacement.is_some()
-                && matches!(term, MirInstruction::Invoke { operation, .. }
-            if !matches!(operation, InvokeOperation::String(Op::End { .. } | Op::EndIfOwned { .. })))
+                && matches!(
+                    term, MirInstruction::Invoke { operation, .. }
+                    if !matches!(
+                        operation,
+                        InvokeOperation::String(Op::End { .. } | Op::EndIfOwned { .. })
+                            | InvokeOperation::DynamicCarrierEnd { .. }
+                    )
+                )
             {
                 return Err("string-effect-before-replacement-end");
             }
