@@ -591,8 +591,18 @@ impl PrefixLocalFlow<'_> {
         let control =
             std::mem::take(&mut *checkpoint.active.control.borrow_mut()).finish(body.site());
         self.source_loop = checkpoint.previous;
+        let mut literal_entries: BTreeSet<_> = checkpoint.active.headers.values().filter(|basis|
+            matches!(basis.entry_producer(), SourceLoopValueProducerV1::Text(SourceLoopTextProducerV1::Static { .. })))
+            .map(|basis| basis.binding()).collect();
+        let split_static_entries = if literal_entries.len() < 2 { Vec::new() } else {
+            let ordered = self.input.core().expression_source().initializers()
+                .map(|row| row.binding()).filter(|binding| literal_entries.remove(binding)).collect();
+            if !literal_entries.is_empty() { return None; }
+            ordered
+        };
         Some(SourceLoopScanSummaryV1 {
             entry_homes: checkpoint.entry_homes,
+            split_static_entries,
             condition,
             refused: refused.cloned(),
             source: Rc::clone(&checkpoint.active.source),

@@ -22,9 +22,17 @@ pub(in crate::mir) struct EmittedLoopIncomingV2 {
     pub(in crate::mir) dependencies: Vec<(BasicBlockId, MirInstruction)>,
     pub(in crate::mir) joins: Vec<Rc<LocalSsaPhysicalRelationV1>>,
     pub(in crate::mir) localized: Rc<LocalSsaPhysicalRelationV1>,
+    pub(in crate::mir) entry_phi: Option<(BasicBlockId, MirInstruction)>,
+}
+impl EmittedLoopIncomingV2 {
+    pub(in crate::mir) fn edge_value(&self) -> ValueId {
+        self.entry_phi.as_ref().map_or(self.localized.values().1,
+            |(_, row)| row.dst_value().expect("recorded entry Phi"))
+    }
 }
 pub(in crate::mir) struct EmittedLoopEdgeV2 {
     pub(in crate::mir) source: Edge,
+    pub(in crate::mir) from: BasicBlockId,
     pub(in crate::mir) predecessor: BasicBlockId,
     pub(in crate::mir) target: BasicBlockId,
     pub(in crate::mir) cleanup: Option<EmittedSourceLoopCleanupV2>,
@@ -167,7 +175,11 @@ impl EmittedSourceLoopGraphV2 {
                 if let Some(cleanup) = &edge.cleanup { cleanup.plan.validate_original_emitted_v2(cleanup, context, function)?; }
             }
             let inputs = self.verify_source_edges_v2(builder, state, source.phi_session_v1())?;
-            source.phi_session_v1().prepare_checked_completion_v2(builder, &inputs)
+            let entry_phis = self.edges.iter().flat_map(|edge| &edge.values).filter_map(|value| {
+                let (block, MirInstruction::Phi { dst, inputs, .. }) = value.entry_phi.as_ref()? else { return None; };
+                Some((*block, *dst, inputs.clone()))
+            });
+            source.phi_session_v1().prepare_checked_completion_v2(builder, &inputs, entry_phis)
         })();
         result.map_err(|error| source.phi_session_v1().abort_error(builder, error))
     }
@@ -647,7 +659,7 @@ impl Driver<'_, '_, '_, '_, '_> {
             let plan = claims.prepare_source_loop_port_cleanup_v2(&self.product, index, reads, function)?;
             Some(source_loop_cleanup::emit(builder, &mut self.ledger.borrow_mut(), plan)?)
         } else { None };
-        let predecessor = builder.function_state.current_block.ok_or_else(|| reject("edge-block"))?;
+        let from = builder.function_state.current_block.ok_or_else(|| reject("edge-block"))?;
         let mut values = Vec::new();
         let incoming = self.product.source.incoming_rows().map_err(reject)?;
         let claims = self.port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| reject("claims-missing"))?;
@@ -672,10 +684,29 @@ impl Driver<'_, '_, '_, '_, '_> {
             let localized = builder.function_state.local_ssa_correspondence.loan(function, before, value)
                 .ok_or_else(|| reject("edge-localization"))?;
             localized.verify(function)?;
-            values.push(EmittedLoopIncomingV2 { binding, original_value: expected.value, observation, dependencies, joins, localized });
+            values.push(EmittedLoopIncomingV2 { binding, original_value: expected.value, observation, dependencies, joins, localized, entry_phi: None });
+        }
+        let mut predecessor = from;
+        if source == Edge::LoopEntry {
+            for binding in &self.product.source.split_static_entries {
+                let value = values.iter_mut().find(|row| row.binding == *binding)
+                    .ok_or_else(|| reject("entry-text-binding"))?;
+                let block = builder.next_block_id();
+                crate::mir::builder::emission::branch::emit_jump(builder, block)?;
+                builder.start_new_block(block)?;
+                let dst = builder.alloc_typed(crate::mir::MirType::TextOperand);
+                crate::mir::builder::emission::phi_lifecycle::define_phi_final_with_type_hint(
+                    builder, block, dst, vec![(predecessor, value.localized.values().1)], Some(crate::mir::MirType::TextOperand), "source-loop-entry-text",
+                )?;
+                let function = builder.function_state.current_function.as_ref().ok_or_else(|| reject("function-missing"))?;
+                let relation = builder.function_state.local_ssa_correspondence.loan(function, dst, dst)
+                    .ok_or_else(|| reject("entry-text-phi"))?;
+                value.entry_phi = Some(relation.identity_phi_binding_v1()?.clone());
+                predecessor = block;
+            }
         }
         crate::mir::builder::emission::branch::emit_jump(builder, target)?;
-        self.edges.push(EmittedLoopEdgeV2 { source, predecessor, target, cleanup, values });
+        self.edges.push(EmittedLoopEdgeV2 { source, from, predecessor, target, cleanup, values });
         Ok(())
     }
 }

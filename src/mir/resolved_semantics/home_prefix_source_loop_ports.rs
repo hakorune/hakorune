@@ -100,6 +100,7 @@ pub(super) fn first_path_issue(
 
 pub(crate) struct SourceLoopScanSummaryV1 {
     pub(crate) entry_homes: Box<[LiveHomeV1]>,
+    pub(crate) split_static_entries: Vec<BindingRefV1>,
     pub(crate) condition: Rc<super::super::super::CheckedBoolConditionFrameV1>,
     pub(crate) refused: Option<SourceLoopRefusalV1>,
     pub(crate) source: Rc<RetainedCallableLoopSourceV1>,

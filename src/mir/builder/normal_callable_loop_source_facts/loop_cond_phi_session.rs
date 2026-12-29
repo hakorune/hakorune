@@ -380,6 +380,7 @@ impl SourceLoopPhiSessionV1 {
     /// ownership until the whole-graph caller completes all fallible checks.
     pub(in crate::mir::builder) fn prepare_checked_completion_v2(&self, builder: &mut MirBuilder,
         inputs: &crate::mir::builder::control_flow::plan::lowerer::VerifiedSourceLoopEdgesV2,
+        entry_phis: impl Iterator<Item = (BasicBlockId, ValueId, Vec<(BasicBlockId, ValueId)>)>,
     ) -> Result<PreparedSourceLoopPhiCompletionV2<'_>, String> {
         let result = (|| {
             let state = self.state.borrow();
@@ -456,7 +457,7 @@ impl SourceLoopPhiSessionV1 {
                 .current_function
                 .as_ref()
                 .ok_or_else(|| freeze("function-missing"))?;
-            let rows: crate::mir::builder::control_flow::plan::lowerer::LoopPhiInputRowsV2 =
+            let mut rows: crate::mir::builder::control_flow::plan::lowerer::LoopPhiInputRowsV2 =
                 destinations
                     .into_iter()
                     .map(|(block, value)| {
@@ -470,6 +471,7 @@ impl SourceLoopPhiSessionV1 {
                         }
                     })
                     .collect::<Result<_, String>>()?;
+            rows.extend(entry_phis);
             let phis =
                 crate::mir::builder::control_flow::plan::lowerer::capture_exact_loop_phis_v2(
                     function, &rows,
