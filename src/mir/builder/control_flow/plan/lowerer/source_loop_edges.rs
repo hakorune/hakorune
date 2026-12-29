@@ -6,16 +6,18 @@ use crate::mir::builder::{BindingValueObservationV2, MirBuilder};
 use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
 use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
 use crate::mir::resolved_semantics::{home_new_prefix::SourceLoopPortKindV1 as Port, BindingRefV1};
-use crate::mir::{BasicBlockId, MirInstruction};
-use std::{collections::BTreeMap, rc::Rc};
+use crate::mir::{BasicBlockId, MirInstruction, ValueId};
+use std::{collections::{BTreeMap, BTreeSet}, rc::Rc};
 
 #[derive(Debug)]
 pub(in crate::mir::builder) struct VerifiedSourceLoopEdgesV2 {
     product: Rc<Product>,
     entry_block: BasicBlockId,
     header: BasicBlockId,
-    after: BasicBlockId,
+    after: Option<BasicBlockId>,
     entries: BTreeMap<BindingRefV1, BindingValueObservationV2>,
+    inputs: BTreeMap<(BasicBlockId, ValueId), Vec<(BasicBlockId, ValueId)>>,
+    bridges: super::LoopPhiInputRowsV2,
 }
 impl VerifiedSourceLoopEdgesV2 {
     pub(in crate::mir::builder) fn entry_block(&self) -> BasicBlockId {
@@ -24,7 +26,7 @@ impl VerifiedSourceLoopEdgesV2 {
     pub(in crate::mir::builder) fn product(&self) -> &Rc<Product> {
         &self.product
     }
-    pub(in crate::mir::builder) fn scope(&self) -> (BasicBlockId, BasicBlockId) {
+    pub(in crate::mir::builder) fn scope(&self) -> (BasicBlockId, Option<BasicBlockId>) {
         (self.header, self.after)
     }
     pub(in crate::mir::builder) fn entry(
@@ -32,6 +34,22 @@ impl VerifiedSourceLoopEdgesV2 {
         binding: BindingRefV1,
     ) -> Option<&BindingValueObservationV2> {
         self.entries.get(&binding)
+    }
+    pub(in crate::mir::builder) fn into_phi_inputs(
+        mut self, destinations: Vec<(BasicBlockId, ValueId)>,
+    ) -> Result<super::LoopPhiInputRowsV2, String> {
+        let mut rows = Vec::with_capacity(destinations.len() + self.bridges.len());
+        for (block, dst) in destinations {
+            let mut incoming = self.inputs.remove(&(block, dst))
+                .ok_or_else(|| reject("checked-destination"))?;
+            incoming.sort_unstable_by_key(|(predecessor, _)| *predecessor);
+            rows.push((block, dst, incoming));
+        }
+        if !self.inputs.is_empty() {
+            return Err(reject("checked-destination-census"));
+        }
+        rows.append(&mut self.bridges);
+        Ok(rows)
     }
 }
 impl EmittedSourceLoopGraphV2 {
@@ -51,49 +69,55 @@ impl EmittedSourceLoopGraphV2 {
             .ok_or_else(|| reject("claims"))?;
         let context =
             crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
-        let basis = self
-            .product
-            .source
-            .headers
-            .values()
-            .next()
-            .ok_or_else(|| reject("empty-carriers"))?;
-        let (_, checked_product) = context.source_loop_header_point_v2(basis)?;
-        if !Rc::ptr_eq(&checked_product, &self.product) {
+        let source = &self.product.source.source;
+        let checked_product = claims.retained_source_loop_recipe_v2(source.owner(), source.site())?
+            .ok_or_else(|| reject("original-product"))?;
+        if !Rc::ptr_eq(checked_product, &self.product) {
             return Err(reject("original-product"));
         }
-        if state.owner() != self.product.source.source.owner() || self.header == self.after {
+        if let Some(basis) = self.product.source.headers.values().next() {
+            let (_, original) = context.source_loop_header_point_v2(basis)?;
+            if !Rc::ptr_eq(&original, &self.product) {
+                return Err(reject("original-product"));
+            }
+        }
+        let after = self.after_block();
+        if state.owner() != self.product.source.source.owner() || after == Some(self.header) {
             return Err(reject("source-scope"));
         }
         let original = self.product.source.incoming_rows().map_err(reject)?;
-        let first = original.first().ok_or_else(|| reject("empty-carriers"))?;
-        let census: Vec<_> = first
-            .header_incoming()
-            .iter()
-            .chain(first.after_incoming().iter())
-            .map(|row| &row.edge)
-            .collect();
+        let census = std::iter::once(Edge::LoopEntry)
+            .chain(after.map(|_| Edge::ConditionFalse))
+            .chain(self.product.source.ports.iter().map(|port| port.kind.edge_v1()))
+            .collect::<Vec<_>>();
         if self.edges.len() != census.len()
             || census.iter().enumerate().any(|(index, edge)| {
                 census[..index].contains(edge)
-                    || self.edges.iter().filter(|row| &row.source == *edge).count() != 1
+                    || self.edges.iter().filter(|row| &row.source == edge).count() != 1
             })
         {
             return Err(reject("source-edge-census"));
         }
+        let mut bridges = Vec::new();
+        let mut physical_edges = BTreeSet::new();
         for edge in &self.edges {
             let order = if edge.source == Edge::LoopEntry { self.product.source.split_static_entries.as_slice() } else { &[] };
             let mut predecessor = edge.from;
             for binding in order {
                 let value = edge.values.iter().find(|row| row.binding == *binding).ok_or_else(|| reject("entry-text-binding"))?;
                 let (block, phi) = value.entry_phi.as_ref().ok_or_else(|| reject("entry-text-phi"))?;
-                if !matches!(phi, MirInstruction::Phi { inputs, .. } if inputs.as_slice() == [(predecessor, value.localized.values().1)])
+                let MirInstruction::Phi { dst, inputs, .. } = phi else {
+                    return Err(reject("entry-text-phi"));
+                };
+                let incoming = (predecessor, value.localized.values().1);
+                if inputs.as_slice() != [incoming]
                     || function.blocks.get(block).is_none_or(|body| body.instructions.as_slice() != std::slice::from_ref(phi))
                     || function.blocks.get(&predecessor).and_then(|body| body.terminator.as_ref())
                         != Some(&MirInstruction::Jump { target: *block, edge_args: None })
                 {
                     return Err(reject("entry-text-chain"));
                 }
+                bridges.push((*block, *dst, vec![incoming]));
                 predecessor = *block;
             }
             if predecessor != edge.predecessor || edge.values.iter().filter(|value| value.entry_phi.is_some()).count() != order.len() {
@@ -103,7 +127,7 @@ impl EmittedSourceLoopGraphV2 {
                 edge.source,
                 Edge::LoopEntry | Edge::Backedge | Edge::Continue(_)
             );
-            if edge.target != if header { self.header } else { self.after }
+            if Some(edge.target) != if header { Some(self.header) } else { after }
                 || function
                     .blocks
                     .get(&edge.predecessor)
@@ -113,6 +137,7 @@ impl EmittedSourceLoopGraphV2 {
                         edge_args: None,
                     })
                 || edge.values.len() != original.len()
+                || !physical_edges.insert((edge.target, edge.predecessor))
             {
                 return Err(reject("actual-edge"));
             }
@@ -149,14 +174,18 @@ impl EmittedSourceLoopGraphV2 {
                 _ => return Err(reject("cleanup-role")),
             }
         }
+        phis.verify_ownership_constants_v2(function)?;
+        let mut inputs = BTreeMap::<_, Vec<_>>::new();
         let mut entries = BTreeMap::new();
         let shared = builder.function_state.canonical_control.clone();
         for source in original.iter() {
             let binding = source.basis.binding();
-            for (block, source_rows) in [
-                (self.header, source.header_incoming()),
-                (self.after, source.after_incoming()),
-            ] {
+            if after.is_none() && !source.after_incoming().is_empty() {
+                return Err(reject("source-after-census"));
+            }
+            for (block, source_rows) in std::iter::once((self.header, source.header_incoming()))
+                .chain(after.map(|block| (block, source.after_incoming())))
+            {
                 let mut predecessors = std::collections::BTreeSet::new();
                 for expected in source_rows {
                     let mut edges = self
@@ -194,9 +223,13 @@ impl EmittedSourceLoopGraphV2 {
                         edge.predecessor,
                         value.edge_value(),
                     )?;
-                    phis.define_ownership_edge_v2(
+                    let (dst, ownership) = phis.checked_phi_edge_v2(
                         binding, block, edge.predecessor, &edge.source, &expected.producer,
                     )?;
+                    inputs.entry((block, dst)).or_default().push((edge.predecessor, value.edge_value()));
+                    if let Some((dst, flag)) = ownership {
+                        inputs.entry((block, dst)).or_default().push((edge.predecessor, flag));
+                    }
                 }
                 if predecessors.is_empty() {
                     return Err(reject("predecessor-census"));
@@ -213,8 +246,10 @@ impl EmittedSourceLoopGraphV2 {
             product: Rc::clone(&self.product),
             entry_block,
             header: self.header,
-            after: self.after,
+            after,
             entries,
+            inputs,
+            bridges,
         })
     }
 }

@@ -120,10 +120,15 @@ pub(in crate::mir) struct EmittedLoopReturnV2 {
     pub(in crate::mir) read: Option<crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1>,
     pub(in crate::mir) bindings: Vec<(BasicBlockId, MirInstruction)>,
 }
+#[derive(Debug)]
+pub(in crate::mir) struct EmittedLoopAfterV2 {
+    pub(in crate::mir) block: BasicBlockId,
+    pub(in crate::mir) result: crate::mir::builder::CompletedConstV1,
+}
 pub(in crate::mir) struct EmittedSourceLoopGraphV2 {
     pub(in crate::mir) product: Rc<Product>,
     pub(in crate::mir) header: BasicBlockId,
-    pub(in crate::mir) after: BasicBlockId,
+    pub(in crate::mir) after: Option<EmittedLoopAfterV2>,
     pub(in crate::mir) returns: Vec<EmittedLoopReturnV2>,
     pub(in crate::mir) edges: Vec<EmittedLoopEdgeV2>,
     pub(in crate::mir) frames: Vec<EmittedLoopFrameV2>,
@@ -132,7 +137,6 @@ pub(in crate::mir) struct EmittedSourceLoopGraphV2 {
     pub(in crate::mir) blocks: Vec<EmittedLoopBlockV2>,
     pub(in crate::mir) children: Vec<EmittedLoopChildV2>,
     pub(in crate::mir) programs: Vec<EmittedLoopProgramV2>,
-    pub(in crate::mir) result: crate::mir::builder::CompletedConstV1,
     pub(in crate::mir) carrier_constants: Vec<(BasicBlockId, MirInstruction)>,
     before: BTreeMap<BasicBlockId, (Vec<MirInstruction>, Option<MirInstruction>)>,
     before_frame: Option<(BasicBlockId, MirInstruction)>,
@@ -158,6 +162,10 @@ impl std::fmt::Debug for EmittedSourceLoopGraphV2 {
     }
 }
 impl EmittedSourceLoopGraphV2 {
+    pub(in crate::mir) fn after_block(&self) -> Option<BasicBlockId> {
+        self.after.as_ref().map(|after| after.block)
+    }
+
     pub(in crate::mir) fn prepare_phi_completion_v2<'session>(&self, builder: &mut MirBuilder,
         source: &'session SourceLoopCondPhysicalInputV1<'_, '_>, state: &CallableSemanticLoweringState,
     ) -> Result<crate::mir::builder::normal_callable_loop_source_facts::PreparedSourceLoopPhiCompletionV2<'session>, String> {
@@ -175,11 +183,7 @@ impl EmittedSourceLoopGraphV2 {
                 if let Some(cleanup) = &edge.cleanup { cleanup.plan.validate_original_emitted_v2(cleanup, context, function)?; }
             }
             let inputs = self.verify_source_edges_v2(builder, state, source.phi_session_v1())?;
-            let entry_phis = self.edges.iter().flat_map(|edge| &edge.values).filter_map(|value| {
-                let (block, MirInstruction::Phi { dst, inputs, .. }) = value.entry_phi.as_ref()? else { return None; };
-                Some((*block, *dst, inputs.clone()))
-            });
-            source.phi_session_v1().prepare_checked_completion_v2(builder, &inputs, entry_phis)
+            source.phi_session_v1().prepare_checked_completion_v2(builder, inputs)
         })();
         result.map_err(|error| source.phi_session_v1().abort_error(builder, error))
     }
@@ -282,8 +286,8 @@ pub(in crate::mir) fn emit(builder: &mut MirBuilder, port: &mut RawInvocationChi
     let result = crate::mir::builder::emission::constant::emit_void_recorded(builder)?;
     let after_frame = driver.ledger.borrow().observed_fault_frame_binding_v2(
         builder.function_state.current_function.as_ref().ok_or_else(|| reject("function-missing"))?)?;
-    Ok((EmittedSourceLoopGraphV2 { product, header, after, returns: driver.returns, edges: driver.edges, frames: driver.frames, effects: driver.effects,
-        forks: driver.forks, blocks: driver.blocks, children: driver.children, programs: driver.programs, result,
+    Ok((EmittedSourceLoopGraphV2 { product, header, after: Some(EmittedLoopAfterV2 { block: after, result }), returns: driver.returns, edges: driver.edges, frames: driver.frames, effects: driver.effects,
+        forks: driver.forks, blocks: driver.blocks, children: driver.children, programs: driver.programs,
         carrier_constants: source.phi_session_v1().ownership_constants_v2(), before, before_frame, after_frame },
         entry))
 }

@@ -198,6 +198,15 @@ pub(in crate::mir) fn compute_dominators_with_predecessors(
     }
 }
 
+/// Unique targets in actual terminators, independent of the cached CFG.
+pub(in crate::mir) fn terminator_edges(
+    function: &MirFunction,
+) -> impl Iterator<Item = (BasicBlockId, BasicBlockId)> + '_ {
+    function.blocks.iter().flat_map(|(&source, block)| {
+        block.successors_from_terminator().into_iter().map(move |target| (source, target))
+    })
+}
+
 pub fn compute_reachable_blocks(function: &MirFunction) -> HashSet<BasicBlockId> {
     let mut reachable = HashSet::new();
     let mut worklist = vec![function.entry_block];

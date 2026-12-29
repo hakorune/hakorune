@@ -28,27 +28,50 @@ impl SourceLoopPhysicalProofV2 {
     pub(in crate::mir) fn header(&self) -> BasicBlockId {
         self.graph.header
     }
-    pub(in crate::mir) fn result_binding(&self) -> &(BasicBlockId, MirInstruction) {
-        self.graph.result.original()
+    pub(in crate::mir) fn result_binding(&self) -> Option<&(BasicBlockId, MirInstruction)> {
+        self.graph.after.as_ref().map(|after| after.result.original())
     }
-    pub(in crate::mir) fn after(&self) -> BasicBlockId {
-        self.graph.after
+    pub(in crate::mir) fn after(&self) -> Option<BasicBlockId> {
+        self.graph.after_block()
     }
     pub(in crate::mir) fn points(&self) -> &CompletedSourceLoopPhiPointsV2 {
         &self.points
     }
-    pub(in crate::mir) fn feedback_edges_v2(
+    pub(in crate::mir) fn source_feedback_edges_v2(
         &self,
-    ) -> impl Iterator<Item = (BasicBlockId, BasicBlockId)> + '_ {
-        self.graph
-            .edges
-            .iter()
-            .filter(|edge| {
-                matches!(edge.source,
-            crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::Backedge
-            | crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::Continue(_))
-            })
-            .map(|edge| (edge.predecessor, edge.target))
+    ) -> Result<impl Iterator<Item = (BasicBlockId, BasicBlockId)> + '_, String> {
+        use crate::mir::resolved_semantics::{
+            SourcePathSegmentV1, home_new_prefix::SourceLoopPortKindV1 as Port,
+            source_value_flow::SourceValueEdgeV1 as Edge,
+        };
+        let source = &self.product().source;
+        let mut seen = std::collections::BTreeSet::new();
+        let edges = self.graph.edges.iter().filter(|edge| {
+            matches!(edge.source, Edge::Backedge | Edge::Continue(_))
+        });
+        for edge in edges.clone() {
+            let cleanup = edge.cleanup.as_ref().ok_or_else(|| freeze("source-loop/feedback-source"))?;
+            let port = cleanup.plan.port();
+            let original = source.ports.get(port).ok_or_else(|| freeze("source-loop/feedback-source"))?;
+            let nearest = match &original.kind {
+                Port::Continue(site) => SourcePathSegmentV1::nearest_enclosing_loop(site.node().segments())
+                    == Some(source.source.site().node().segments()),
+                Port::Backedge => true,
+                Port::Break(_) => false,
+            };
+            if !nearest || original.kind.edge_v1() != edge.source
+                || !Rc::ptr_eq(cleanup.plan.product(), self.product())
+                || cleanup.continuation != edge.predecessor || !seen.insert(port)
+            {
+                return Err(freeze("source-loop/feedback-source"));
+            }
+        }
+        if seen.len() != source.ports.iter().filter(|port| {
+            matches!(port.kind, Port::Backedge | Port::Continue(_))
+        }).count() {
+            return Err(freeze("source-loop/feedback-census"));
+        }
+        Ok(edges.map(|edge| (edge.predecessor, edge.target)))
     }
     pub(in crate::mir) fn bindings(&self) -> &[Binding] {
         &self.owned
@@ -65,7 +88,12 @@ impl SourceLoopPhysicalProofV2 {
             let binding = source.basis.binding();
             let header = self.points.text_phi_v2(binding, self.header())?;
             let slot = header.1.dst_value().ok_or_else(|| freeze("source-loop/phi-kind"))?;
-            for (target, rows) in [(self.header(), source.header_incoming()), (self.after(), source.after_incoming())] {
+            if self.after().is_none() && !source.after_incoming().is_empty() {
+                return Err(freeze("source-loop/aggregate-correspondence"));
+            }
+            for (target, rows) in std::iter::once((self.header(), source.header_incoming()))
+                .chain(self.after().map(|block| (block, source.after_incoming())))
+            {
                 let phi = self.points.text_phi_v2(binding, target)?;
                 for expected in rows {
                     let mut edges = self.graph.edges.iter().filter(|edge| edge.source == expected.edge && edge.target == target);
@@ -155,7 +183,7 @@ impl OrdinaryNewClaimLedgerV1 {
         marker: PreparedSourceLoopPhiCompletionV2<'phi>,
         function: &MirFunction,
     ) -> Result<PreparedSourceLoopPhysicalCompletionV2<'phi, '_>, String> {
-        marker.require_source_v2(&graph.product, graph.header, graph.after)?;
+        marker.require_source_v2(&graph.product, graph.header, graph.after_block())?;
         let owner = graph.product.source.source.owner();
         let parent = CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(
             owner,
@@ -175,7 +203,9 @@ impl OrdinaryNewClaimLedgerV1 {
             },
         )?;
         let context = CallValidationContextV1::Lowering(self);
-        graph.verify_control_v2(function)?;
+        if graph.after.is_some() {
+            graph.verify_control_v2(function)?;
+        }
         let children = parent.validate_frames_v2(&graph, context, function, None)?;
         for edge in &graph.edges {
             if let Some(cleanup) = &edge.cleanup {

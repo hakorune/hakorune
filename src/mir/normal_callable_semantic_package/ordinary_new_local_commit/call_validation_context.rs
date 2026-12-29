@@ -109,6 +109,12 @@ impl<'a> CallValidationContextV1<'a> {
             }
         }
         self.require_source_loop_parent_v2(product, true)?;
+        if self.ledger().loop_cond_after_roles.borrow()
+            .get(&(binding.owner(), product.source.source.site().clone()))
+            .and_then(|role| role.after()).is_none()
+        {
+            return Err(freeze("source-loop/after-missing"));
+        }
         Ok(Rc::clone(product))
     }
 

@@ -112,6 +112,39 @@ pub(in crate::mir) struct FinishedBindings {
     threaded_branches: ThreadedBranches,
 }
 
+fn require_acyclic_control(
+    function: &MirFunction,
+    scope: &[BasicBlockId],
+    feedback: &BTreeSet<(BasicBlockId, BasicBlockId)>,
+) -> Result<(), String> {
+    let mut counts: BTreeMap<_, usize> = scope.iter().map(|id| (*id, 0)).collect();
+    for &from in scope {
+        let block = function.blocks.get(&from).ok_or_else(|| fault("missing-block"))?;
+        for to in block.successors_from_terminator() {
+            if feedback.contains(&(from, to)) { continue; }
+            if let Some(count) = counts.get_mut(&to) { *count += 1; }
+        }
+    }
+    let mut ready: Vec<_> = counts.iter().filter_map(|(id, n)| (*n == 0).then_some(*id)).collect();
+    let mut consumed = 0;
+    while let Some(id) = ready.pop() {
+        consumed += 1;
+        for target in function.blocks[&id].successors_from_terminator() {
+            if feedback.contains(&(id, target)) { continue; }
+            if let Some(count) = counts.get_mut(&target) {
+                *count -= 1;
+                if *count == 0 {
+                    ready.push(target);
+                }
+            }
+        }
+    }
+    if consumed != counts.len() {
+        return Err(fault("cycle"));
+    }
+    Ok(())
+}
+
 impl PhysicalBoundary {
 
     fn capture_with_phi_policy_and_source_loops(
@@ -121,7 +154,8 @@ impl PhysicalBoundary {
     ) -> Result<Self, String> {
         let borrowed_copies = OriginalBorrowedCopies::capture(function, bindings, borrowed_copies, read_cones)?;
         let used = used_values(function);
-        let reachable = crate::mir::function::cfg::compute_reachable_blocks(function);
+        let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
+        let reachable = geometry.reachable();
         let mut definitions = BTreeMap::<ValueId, usize>::new();
         for instruction in function
             .blocks
@@ -211,36 +245,13 @@ impl PhysicalBoundary {
                 return Err(fault("original-binding"));
             }
         }
-        let feedback = phi_policy::source_loop_feedback_v2(function, &nodes, source_loops)?;
-        let mut counts: BTreeMap<_, usize> = ids.iter().map(|id| (*id, 0)).collect();
-        for (id, node) in &nodes {
-            for target in &node.edges {
-                if feedback.contains(&(*id, *target)) { continue; }
-                if let Some(count) = counts.get_mut(target) {
-                    *count += 1;
-                }
-            }
-        }
-        let mut ready: Vec<_> = counts
-            .iter()
-            .filter_map(|(id, n)| (*n == 0).then_some(*id))
-            .collect();
-        let mut consumed = 0;
-        while let Some(id) = ready.pop() {
-            consumed += 1;
-            for target in &nodes[&id].edges {
-                if feedback.contains(&(id, *target)) { continue; }
-                if let Some(count) = counts.get_mut(target) {
-                    *count -= 1;
-                    if *count == 0 {
-                        ready.push(*target);
-                    }
-                }
-            }
-        }
-        if consumed != nodes.len() {
-            return Err(fault("cycle"));
-        }
+        let feedback = phi_policy::source_loop_feedback_v2(&geometry, source_loops)?;
+        let scope: Vec<_> = if source_loops.is_empty() {
+            ids.iter().copied().collect()
+        } else {
+            reachable.iter().copied().collect()
+        };
+        require_acyclic_control(function, &scope, &feedback)?;
         let mut source_copies = BTreeMap::new();
         for (local, result) in copies {
             let expected = MirInstruction::Copy {

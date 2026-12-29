@@ -704,7 +704,8 @@ impl super::OrdinaryNewClaimLedgerV1 {
                 if !std::rc::Rc::ptr_eq(proof.product(), product) {
                     return Err(freeze("source-loop/after-home-drift"));
                 }
-                let phi = proof.points().text_phi_v2(binding, proof.after())?;
+                let after = proof.after().ok_or_else(|| freeze("source-loop/after-home-missing"))?;
+                let phi = proof.points().text_phi_v2(binding, after)?;
                 Some(text_end(phi.1.dst_value().ok_or_else(|| freeze("source-loop/after-home-value"))?))
             }
             Producer::Dynamic(Dynamic::Header(basis)) if basis.binding() == binding => {

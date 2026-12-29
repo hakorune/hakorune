@@ -16,6 +16,8 @@ pub(in crate::mir) mod phi_lifecycle; // PHI lifecycle SSOT
 #[cfg(test)]
 mod phi_lifecycle_tests;
 #[cfg(test)]
+pub(in crate::mir) use phi_lifecycle_tests::closed_loop_without_carriers;
+#[cfg(test)]
 mod value_origin_caller_tests;
 pub(in crate::mir::builder) mod value_lifecycle; // Value lifecycle contract (typed → defined)
 pub(in crate::mir::builder) mod value_lifecycle_definition;

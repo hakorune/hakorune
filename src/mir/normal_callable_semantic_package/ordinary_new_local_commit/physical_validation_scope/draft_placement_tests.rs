@@ -395,6 +395,44 @@ fn draft_placement_rejects_swapped_break_and_continue_arms() {
             },
         );
     }
+    with_draft(
+        r#"static box Main { main() {
+            local i = 0
+            local sum = 0
+            loop (i < 3) {
+                local j = 0
+                loop (j < 2) {
+                    j = j + 1
+                    if j == 1 { continue }
+                    sum = sum + 1
+                }
+                i = i + 1
+            }
+            print(sum)
+            return 0
+        } }"#,
+        |ledger, owner, draft| {
+            use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
+            let (from, target) = {
+                let roles = ledger.loop_cond_after_roles.borrow();
+                let (inside, edge) = roles.values().find_map(|role| {
+                    let proof = role.source_proof_v2();
+                    let edge = proof.graph.edges.iter().find(|edge| matches!(edge.source, Edge::Continue(_)))?;
+                    Some((role, edge))
+                }).unwrap();
+                let parent = Step::nearest_enclosing_loop(inside.site().node().segments()).unwrap();
+                let outside = roles.values().find(|role| role.site().node().segments() == parent).unwrap();
+                (edge.predecessor, outside.source_proof_v2().header())
+            };
+            ledger.capture_owner_physical_boundary_v1(owner, draft).unwrap();
+            let mut changed = draft.clone();
+            changed.blocks.get_mut(&from).unwrap().set_terminator(
+                MirInstruction::Jump { target, edge_args: None },
+            );
+            changed.update_cfg();
+            assert!(ledger.capture_owner_physical_boundary_v1(owner, &changed).is_err());
+        },
+    );
 }
 
 fn displace_invoke(

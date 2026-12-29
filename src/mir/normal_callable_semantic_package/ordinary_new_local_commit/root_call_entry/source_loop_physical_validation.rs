@@ -39,7 +39,9 @@ pub(super) fn validate_owned_v2(
             claim(&(*block, row.clone()), false)?;
         }
     }
-    claim(graph.result.original(), false)?;
+    if let Some(after) = &graph.after {
+        claim(after.result.original(), false)?;
+    }
     for constant in &graph.carrier_constants {
         claim(constant, false)?;
     }
@@ -301,7 +303,9 @@ impl SourceLoopPhysicalProofV2 {
             return Err(freeze("source-loop/aggregate-correspondence"));
         }
         if finishing.is_none() {
-            self.graph.verify_control_v2(function)?;
+            if self.graph.after.is_some() {
+                self.graph.verify_control_v2(function)?;
+            }
             for row in &self.owned {
                 if !physical_boundary::check_binding(function, None, row.0, &row.1)? {
                     return Err(freeze("source-loop/original-write"));
@@ -340,7 +344,15 @@ impl SourceLoopPhysicalProofV2 {
                 .verify_relation_geometry_v1(relation, function, finishing)?;
         }
         let mut phi_rows = Vec::new();
+        let mut blocks = Vec::new();
         for (id, phis) in self.points.phis() {
+            if phis.is_empty() {
+                let actual = if let Some(projection) = finishing {
+                    projection.destination(*id).ok_or_else(|| freeze("source-loop/phi-removed"))?
+                } else { *id };
+                blocks.push(actual);
+            }
+
             for phi in phis.iter() {
                 let row = match finishing {
                     Some(projection) => projection
@@ -354,7 +366,7 @@ impl SourceLoopPhysicalProofV2 {
                 phi_rows.push((row.0, dst, inputs));
             }
         }
-        crate::mir::builder::capture_exact_loop_phis_v2(function, &phi_rows)?;
+        crate::mir::builder::capture_exact_loop_phis_v2(function, &blocks, &phi_rows)?;
         let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
         let rows = context.ledger().branch_emissions.0.borrow();
         let merges = || BranchEmissionTableV1::loop_merges(&rows, self.product());

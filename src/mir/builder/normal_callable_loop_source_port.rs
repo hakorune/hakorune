@@ -53,7 +53,7 @@ impl<'ledger> CallableLoopSourceExpressionPortV1<'ledger> {
         header: crate::mir::BasicBlockId,
         after: crate::mir::BasicBlockId,
     ) -> Result<(), String> {
-        session.prepare_checked(builder, product, &self.ledger.borrow(), header, after)
+        session.prepare_checked(builder, product, &self.ledger.borrow(), header, Some(after))
     }
 
     pub(super) const fn new(ledger: &'ledger Rc<RefCell<CallableSemanticLoweringState>>) -> Self {

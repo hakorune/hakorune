@@ -82,26 +82,45 @@ impl PhysicalBoundary {
         Self::capture_with_phi_policy_and_source_loops(function, bindings, copies, borrowed_copies, phi_roles, roles, read_cones)
     }
 }
-pub(super) fn source_loop_feedback_v2(function: &MirFunction, nodes: &BTreeMap<BasicBlockId, Node>,
+pub(super) fn source_loop_feedback_v2(
+    geometry: &crate::mir::verification::geometry::FunctionVerificationGeometry<'_>,
     roles: &[std::rc::Rc<crate::mir::builder::VerifiedLoopCondAfterPhysicalRoleV1>],
 ) -> Result<BTreeSet<(BasicBlockId, BasicBlockId)>, String> {
     let mut feedback = BTreeSet::new();
+    if roles.is_empty() {
+        return Ok(feedback);
+    }
+    // Dominators use cached successors. Reject any disagreement with the
+    // terminators before using that graph to certify a feedback edge.
+    if geometry.blocks.values().any(|block| block.successors != block.successors_from_terminator()) {
+        return Err(fault("source-loop-feedback-cfg"));
+    }
+    let dominators = geometry.dominators();
     for role in roles {
         let proof = role.source_proof_v2();
+        let header = proof.header();
         if role.owner() != proof.product().source.source.owner() || role.site() != proof.product().source.source.site()
-            || role.loop_phis().get(&proof.header()).is_none_or(|rows| rows.is_empty()) {
+            || !dominators.is_reachable(header) {
             return Err(fault("source-loop-feedback-role"));
         }
-        for (from, to) in proof.feedback_edges_v2() {
-            // A partial boundary does not cut an edge beyond its own scope.
-            if !nodes.contains_key(&from) || !nodes.contains_key(&to) { continue; }
-            let expected = MirInstruction::Jump { target: to, edge_args: None };
-            if to != proof.header() || nodes[&from].terminal != expected
-                || function.blocks.get(&from).and_then(|block| block.terminator.as_ref()) != Some(&expected)
-                || !feedback.insert((from, to)) { return Err(fault("source-loop-feedback-edge")); }
+        for (from, to) in proof.source_feedback_edges_v2()? {
+            if to != header || !is_dominating_feedback_jump_v2(geometry, header, from)
+                || !feedback.insert((from, to)) {
+                return Err(fault("source-loop-feedback-edge"));
+            }
         }
     }
     Ok(feedback)
+}
+pub(super) fn is_dominating_feedback_jump_v2(
+    geometry: &crate::mir::verification::geometry::FunctionVerificationGeometry<'_>,
+    header: BasicBlockId,
+    from: BasicBlockId,
+) -> bool {
+    let expected = MirInstruction::Jump { target: header, edge_args: None };
+    let dominators = geometry.dominators();
+    dominators.is_reachable(from) && dominators.dominates(header, from)
+        && geometry.blocks.get(&from).and_then(|block| block.terminator.as_ref()) == Some(&expected)
 }
 pub(super) fn is_source_loop_auxiliary_const_v2(
     roles: &[std::rc::Rc<crate::mir::builder::VerifiedLoopCondAfterPhysicalRoleV1>], function: &MirFunction,
@@ -112,5 +131,5 @@ pub(super) fn is_source_loop_auxiliary_const_v2(
         block.all_instructions().all(|row| !row.used_values().contains(dst))
             && block.return_env.as_ref().is_none_or(|values| !values.contains(dst)))
         && roles.iter().map(|role| role.source_proof_v2())
-            .any(|proof| proof.result_binding() == &(id, row.clone()))
+            .any(|proof| proof.result_binding().is_some_and(|(block, result)| *block == id && result == row))
 }

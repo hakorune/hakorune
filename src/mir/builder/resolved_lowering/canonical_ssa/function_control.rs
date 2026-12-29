@@ -176,20 +176,16 @@ impl FunctionControlV1 {
             .cfg
             .predecessor_witnesses(function)
             .map_err(|error| error.to_string())?;
+        let (bindings, transaction) = self.ssa_parts();
         let mut adapter = MirBindingSsaAdapterV1::new_with_deferred_reachable(
-            builder,
-            self.transaction.as_mut().ok_or_else(inactive)?,
-            deferred_entry,
+            builder, transaction, deferred_entry,
         );
         for block in blocks {
             let witness = witnesses
                 .iter()
                 .find(|row| row.block() == *block)
                 .ok_or_else(|| format!("[freeze:contract][canonical-control/predecessor-witness-missing] block={block}"))?;
-            self.bindings
-                .as_mut()
-                .ok_or_else(inactive)?
-                .seal(&mut adapter, *block, witness)
+            bindings.seal(&mut adapter, *block, witness)
                 .map_err(|error| error.to_string())?;
         }
         Ok(())

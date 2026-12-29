@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 
 impl EmittedSourceLoopGraphV2 {
     pub(in crate::mir) fn verify_control_v2(&self, function: &MirFunction) -> Result<(), String> {
-        if self.result.original().0 != self.after || !matches!(self.result.original().1,
+        let after = self.after.as_ref().ok_or_else(|| reject("loop-result"))?;
+        if after.result.original().0 != after.block || !matches!(after.result.original().1,
             MirInstruction::Const { value: crate::mir::ConstValue::Void, .. }) { return Err(reject("loop-result")); }
         if self.returns.len() != self.product.schedule().returns_v2().count()
             || self.returns.iter().any(|row| self.product.schedule().returns_v2()

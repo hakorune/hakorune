@@ -65,6 +65,27 @@ fn recorded_scalar_call_rechecks_external_branch_and_condition_producer() {
                 boundary.validate_complete(&changed, &mut projected, &bindings)).is_err(), "{mutation}");
         }
     }
+    // The source-loop boundary examines even the unrecorded blocks.
+    let (mut cfg, _) = scalar_control_fixture(true);
+    let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(&cfg);
+    let reachable: Vec<_> = geometry.reachable().iter().copied().collect();
+    assert!(require_acyclic_control(&cfg, &reachable, &BTreeSet::new())
+        .unwrap_err().contains("cycle"));
+    assert!(phi_policy::is_dominating_feedback_jump_v2(&geometry, BasicBlockId(0), BasicBlockId(2)));
+    let certified = BTreeSet::from([(BasicBlockId(2), BasicBlockId(0))]);
+    require_acyclic_control(&cfg, &reachable, &certified).unwrap();
+
+    cfg.blocks.get_mut(&BasicBlockId(1)).unwrap().set_terminator(
+        MirInstruction::Jump { target: BasicBlockId(2), edge_args: None });
+    cfg.blocks.get_mut(&BasicBlockId(2)).unwrap().set_terminator(
+        MirInstruction::Jump { target: BasicBlockId(1), edge_args: None });
+    cfg.update_cfg();
+    let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(&cfg);
+    assert!(!phi_policy::is_dominating_feedback_jump_v2(&geometry, BasicBlockId(1), BasicBlockId(2)));
+    // Even if that edge were excluded, the remaining graph is a DAG. The
+    // preceding rejection therefore depends on the dominance requirement.
+    require_acyclic_control(&cfg, &reachable, &BTreeSet::from([(BasicBlockId(2), BasicBlockId(1))])).unwrap();
+
     // Identical metadata occurrences can be removed independently; the final
     // consumer replays the sealed count, never tuple-wide omission membership.
     for omitted in 0..=2 {

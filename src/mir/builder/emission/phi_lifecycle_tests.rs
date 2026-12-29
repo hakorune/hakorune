@@ -150,7 +150,7 @@ fn a_fully_patched_transaction_commits_once_without_rollback() {
     function.blocks.get_mut(&block(0)).unwrap().set_terminator(MirInstruction::Jump { target: block(1), edge_args: None });
     let rows = vec![(block(1), ValueId::new(10), vec![(block(0), ValueId::new(1))])];
     use crate::mir::builder::control_flow::plan::lowerer::capture_exact_loop_phis_v2 as capture;
-    let observed = capture(function, &rows).unwrap();
+    let observed = capture(function, &[], &rows).unwrap();
     assert_eq!(observed[&block(1)].as_ref(), function.blocks[&block(1)].instructions.as_slice());
     for mutation in 0..8 {
         let mut changed = function.clone();
@@ -178,8 +178,29 @@ fn a_fully_patched_transaction_commits_once_without_rollback() {
             }
             _ => unreachable!(),
         };
-        let error = capture(&changed, &expected).unwrap_err();
+        let error = capture(&changed, &[], &expected).unwrap_err();
         assert!(error.contains(reason), "mutation {mutation}: {error}");
+    }
+
+    let mut backedge = function.clone();
+    backedge.blocks.get_mut(&block(2)).unwrap().set_terminator(
+        MirInstruction::Jump { target: block(1), edge_args: None });
+    let incoming = vec![(block(0), ValueId::new(1)), (block(2), ValueId::new(2))];
+    let flags = vec![(block(0), ValueId::new(20)), (block(2), ValueId::new(21))];
+    let expected = [(block(1), ValueId::new(10), incoming.clone()),
+        (block(1), ValueId::new(11), flags.clone())];
+    backedge.blocks.get_mut(&block(1)).unwrap().instructions = vec![
+        MirInstruction::Phi { dst: ValueId::new(10), inputs: incoming, type_hint: None },
+        MirInstruction::Phi { dst: ValueId::new(11), inputs: flags, type_hint: None },
+    ];
+    capture(&backedge, &[block(1)], &expected).unwrap();
+    for (row, value) in [(0, ValueId::new(1)), (1, ValueId::new(20))] {
+        let mut stale = backedge.clone();
+        let MirInstruction::Phi { inputs, .. } = &mut stale.blocks.get_mut(&block(1)).unwrap().instructions[row]
+            else { unreachable!() };
+        inputs[1].1 = value;
+        assert!(capture(&stale, &[block(1)], &expected)
+            .unwrap_err().contains("plan-phi-drift"));
     }
 }
 
@@ -251,4 +272,29 @@ fn empty_inputs_do_not_complete_a_pending_phi() {
     let error = txn.commit(&mut builder).unwrap_err().to_string();
     assert!(error.contains("provisional_left_unpatched"));
     assert!(!has_phi(&builder, block(1), ValueId::new(10)));
+}
+
+/// Closed control has the entry and Header but no value slots or normal
+/// successor. Exercise the same registration and completion used by a writer.
+pub(in crate::mir) fn closed_loop_without_carriers() -> (MirFunction, Vec<(BasicBlockId, Box<[MirInstruction]>)>) {
+    let mut builder = builder_with_blocks();
+    let header = block(1);
+    let entry = block(0);
+    let after: Option<BasicBlockId> = None;
+    let control = builder.function_state.canonical_control.clone();
+    {
+        let function = builder.function_state.current_function.as_mut().unwrap();
+        function.blocks.remove(&header);
+        function.blocks.remove(&block(2));
+        let mut control = control.borrow_mut();
+        control.cfg.create_block(function, header).unwrap();
+        control.cfg.emit_jump(function, entry, header).unwrap();
+        control.cfg.emit_return(function, header, None).unwrap();
+    }
+    let layout: Vec<_> = std::iter::once(header).chain(after).collect();
+    control.borrow_mut().complete_blocks(&mut builder, &layout, entry).unwrap();
+    builder.finish_function_control_v1().unwrap();
+    let function = builder.function_state.current_function.take().unwrap();
+    let phis = crate::mir::builder::capture_exact_loop_phis_v2(&function, &layout, &[]).unwrap();
+    (function, phis.into_iter().collect())
 }

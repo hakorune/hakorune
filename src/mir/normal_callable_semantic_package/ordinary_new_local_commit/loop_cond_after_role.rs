@@ -26,8 +26,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if role.owner() != owner || role.site() != site {
                 return Err(freeze("loop-cond-after-role-source-drift"));
             }
-            let block = role.block();
-            if !function.blocks.contains_key(&block) {
+            if role.after().is_some_and(|block| !function.blocks.contains_key(&block)) {
                 return Err(freeze("loop-cond-after-block-missing"));
             }
             for (block, prefix) in role.loop_phis() {

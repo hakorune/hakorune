@@ -12,7 +12,9 @@ pub type ValueDefMap = HashMap<ValueId, (BasicBlockId, usize)>;
 pub type ParentMap = HashMap<ValueId, ValueId>;
 
 pub fn build_value_def_map(function: &MirFunction) -> ValueDefMap {
-    instruction_value_definitions(function, false).collect()
+    instruction_value_definitions(function, false)
+        .map(|(value, at, _)| (value, at))
+        .collect()
 }
 
 /// Whether `value` is the constant `null` in `function`.
@@ -22,10 +24,10 @@ pub(in crate::mir) fn is_null_constant_v1(function: &MirFunction, value: ValueId
         MirInstruction::Const { value: super::ConstValue::Null, .. }))
 }
 
-fn instruction_value_definitions(
+pub(in crate::mir) fn instruction_value_definitions(
     function: &MirFunction,
     include_terminators: bool,
-) -> impl Iterator<Item = (ValueId, (BasicBlockId, usize))> + '_ {
+) -> impl Iterator<Item = (ValueId, (BasicBlockId, usize), &MirInstruction)> + '_ {
     function.blocks.iter().flat_map(move |(&block_id, block)| {
         let terminator = block.terminator.iter().filter(move |_| include_terminators);
         block
@@ -34,7 +36,7 @@ fn instruction_value_definitions(
             .chain(terminator)
             .enumerate()
             .filter_map(move |(index, instruction)| {
-                instruction.dst_value().map(|dst| (dst, (block_id, index)))
+                instruction.dst_value().map(|dst| (dst, (block_id, index), instruction))
             })
     })
 }
@@ -50,7 +52,9 @@ pub(in crate::mir) fn indexed_value_definitions(
         .params
         .iter()
         .map(|&pid| (pid, (function.entry_block, usize::MAX)));
-    for (value, (block, index)) in parameters.chain(instruction_value_definitions(function, true)) {
+    for (value, (block, index)) in parameters.chain(
+        instruction_value_definitions(function, true).map(|(value, at, _)| (value, at)),
+    ) {
         if let Some((previous_block, _)) = definitions.insert(value, (block, index)) {
             conflicts.push((value, previous_block, block));
         }
