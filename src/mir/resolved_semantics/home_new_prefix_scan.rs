@@ -523,7 +523,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 selected_seen,
                                 unavailable,
                             )?;
-                            let source_refusal = summary.as_ref().and_then(|summary| summary.refused.clone());
+                            let source_refusal = summary.as_ref().and_then(|pending| pending.summary.refused.clone());
                             if let Some(summary) = summary {
                                 // Retain the exact whole-source logical product; no retry or
                                 // second scan is permitted after selected failure.

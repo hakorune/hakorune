@@ -630,10 +630,8 @@ impl OrdinaryNewClaimLedgerV1 {
         if self
             .retained_source_loop_recipe_v2(owner, product.source.source.site())?
             .is_none_or(|original| !std::rc::Rc::ptr_eq(original, product))
-            || !product
-                .schedule()
-                .returns_v2()
-                .any(|row| std::rc::Rc::ptr_eq(row, source))
+            || crate::mir::resolved_semantics::SourcePathSegmentV1::nearest_enclosing_loop(source.site.node().segments())
+                != Some(product.source.source.site().node().segments())
             || !terminal_matches
             || self
                 .completion_for_owner(owner)

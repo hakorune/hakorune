@@ -16,7 +16,7 @@ mod ports;
 pub(crate) use control::{
     CheckedSourceLoopBodyV1, CheckedSourceLoopStatementV1, SourceLoopReturnV1,
 };
-pub(crate) use ports::{SourceLoopPortKindV1, SourceLoopRefusalV1, SourceLoopScanSummaryV1};
+pub(crate) use ports::{PendingSourceLoopScanV1, SourceLoopPortKindV1, SourceLoopRefusalV1, SourceLoopScanSummaryV1};
 #[path = "home_prefix_source_loop_dynamic.rs"]
 mod dynamic;
 pub(crate) use dynamic::{BranchNormalDynamicSourceV1, DynamicBranchInputV1, LoopDynamicReadV1, SourceLoopDynamicProducerV1};
@@ -539,7 +539,7 @@ impl PrefixLocalFlow<'_> {
         header: &Self,
         condition: Rc<super::super::CheckedBoolConditionFrameV1>,
         calls: &[super::super::LocalCallObservationV1],
-    ) -> Option<SourceLoopScanSummaryV1> {
+    ) -> Option<PendingSourceLoopScanV1> {
         if !self
             .source_loop
             .as_ref()
@@ -553,11 +553,12 @@ impl PrefixLocalFlow<'_> {
         ) {
             return None;
         }
-        let mut snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
-        for port in &mut snapshots {
-            port.next_iteration = port.verify_next_iteration(header, &checkpoint.header_homes);
-        }
+        let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
         let refused = checkpoint.active.refused.get();
+        let next_iteration = snapshots
+            .iter()
+            .try_for_each(|port| port.verify_next_iteration(header, &checkpoint.header_homes))
+            .map_err(SourceLoopRefusalV1::from);
         let incoming = ports::verify_incoming(
             self,
             &checkpoint.active.source,
@@ -630,7 +631,7 @@ impl PrefixLocalFlow<'_> {
             if !literal_entries.is_empty() { return None; }
             ordered
         };
-        Some(SourceLoopScanSummaryV1 {
+        let summary = SourceLoopScanSummaryV1 {
             entry_homes: checkpoint.entry_homes,
             split_static_entries,
             condition,
@@ -648,7 +649,8 @@ impl PrefixLocalFlow<'_> {
             body_expressions,
             bool_expressions,
             control,
-        })
+        };
+        Some(PendingSourceLoopScanV1::new(summary, next_iteration))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn note_source_loop_refusal_v1(

@@ -169,8 +169,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 }).peekable();
                 if appends.peek().is_none() { return Ok(None); }
                 for (observation, loop_site, call) in appends {
-                    if call.owner() != owner || self.retained_source_loop_recipe_v2(owner, loop_site)?
-                        .and_then(|product| product.array_append_v2(call)) != Some(observation) {
+                    if call.owner() != owner || self.retained_source_loop_recipe_v2(owner, loop_site)?.is_none()
+                        || flow.original_array_append_at_v1(call)? != Some(observation) {
                         return Err(freeze("implicit-field-array/source-membership"));
                     }
                 }

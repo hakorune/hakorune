@@ -93,7 +93,7 @@ impl IfStateObserverV1 {
         use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
         let mut earlier = Vec::new();
         for join in &mut self.dynamic_joins {
-            let DynamicBranchInputV1::Acquire { value, .. } = &join.source.incoming()[index].2 else {
+            let DynamicBranchInputV1::Acquire { value, prior, .. } = &join.source.incoming()[index].2 else {
                 continue;
             };
             let binding = join.source.binding();
@@ -106,7 +106,7 @@ impl IfStateObserverV1 {
             let operand = DynamicMaterializationOperandV1::for_constant(original, value)
                 .ok_or("Dynamic If materialization operand missing")?;
             let carrier_reads = claims.branch_acquisition_loop_v1(&join.source)?.map(|product| {
-                state.observe_loop_carrier_reads_v2(product.branch_acquisition_fault_producers_v2(&join.source, index)?)
+                state.observe_loop_carrier_reads_v2(product.source.carriers_in_prior_homes_v2(prior)?)
             }).transpose()?.unwrap_or_default();
             let function = builder.function_state.current_function.as_ref().ok_or("Dynamic If function missing")?;
             let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);

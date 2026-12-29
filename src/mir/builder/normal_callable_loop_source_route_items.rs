@@ -10,6 +10,7 @@ use crate::mir::callable_result_representation::{
     VerifiedCallableResultRepresentationV1, VerifiedStaticCallResultPublicationHandoffV1,
 };
 use crate::mir::resolved_semantics::{FunctionOwnerIdV1, SourceExprSiteV1, SourceStmtSiteV1};
+use super::CheckedLoopCallSourcesV1;
 
 #[path = "normal_callable_loop_source_route_checked_recipe.rs"]
 mod checked_recipe;
@@ -490,6 +491,7 @@ impl CallableLoopSourceTargetProbeV1 {
         mut self,
         items: &[CallableLoopSourceItemBindingV1],
         product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        sources: &CheckedLoopCallSourcesV1<'_>,
     ) -> Result<Self, CallableLoopSourceRouteRejectV1> {
         let owner = product.source.source.owner();
         let mut core_methods = self
@@ -500,7 +502,7 @@ impl CallableLoopSourceTargetProbeV1 {
             .collect::<std::collections::BTreeMap<_, _>>();
         let mut dynamic_invocations =
             std::collections::BTreeMap::<SourceExprSiteV1, CallableLoopDynamicInvocationSourceV1>::new();
-        for evaluation in product.checked_expression_evaluations_v2() {
+        for evaluation in sources.evaluations() {
             for (node, core) in evaluation.cores() {
                 if !core.matches_plan(evaluation.source(), *node) {
                     return Err(CallableLoopSourceRouteRejectV1::SourceItemForeign);
@@ -543,7 +545,7 @@ impl CallableLoopSourceTargetProbeV1 {
         // the same outer `push` call, but that is not a second disposition.
         // Transfer only the exact resolver item after checking the packet's
         // owner and candidate relation; conflicting owners remain refusals.
-        for observation in product.schedule().blocks_array_appends_v2() {
+        for observation in sources.appends() {
             use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1;
             let call = observation.append_call_v1().ok_or(CallableLoopSourceRouteRejectV1::SourceItemForeign)?;
             let item = items
@@ -589,7 +591,7 @@ impl CallableLoopSourceTargetProbeV1 {
                 .cloned()
                 .collect();
         }
-        for store in product.schedule().map_stores_v2() {
+        for store in sources.map_stores() {
             let item = CallableLoopSourceItemBindingV1::from_resolved(owner, store.source())?;
             let site = item.call_site();
             if !items.contains(&item) || self.uncovered.contains(site)

@@ -336,7 +336,8 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
         if crate::config::env::builder_debug_local_calls() {
             eprintln!("[local-call-bindings] generic-loop-issuer function={function_name} checked={checked_source_selected}");
         }
-        match CallableGenericLoopSourceFactsIssuerV1::issue_once(payload, retained) {
+        let claims = callable_ledger.and_then(|ledger| ledger.borrow().ordinary_new_claim_ledger().cloned());
+        match CallableGenericLoopSourceFactsIssuerV1::issue_once(payload, retained, claims.as_deref()) {
             CallableGenericLoopSourceFactsDispositionV1::LoopCondReady(source_facts) => {
                 let source_ledger = callable_ledger.ok_or_else(|| {
                     "[freeze:contract][callable-loop/loop-cond/source-port-ledger-missing]"

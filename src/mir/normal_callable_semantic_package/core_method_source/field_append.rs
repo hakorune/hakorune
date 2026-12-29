@@ -3,14 +3,14 @@
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
 use crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1;
 use crate::mir::resolved_semantics::{NamedArrayFieldResidenceRequirementV1, NamedArrayRequirementV1,
-    VerifiedResolverCoreMethodCallableContractV1, CoreMethodHomeResultRelationV1,
+    home_new_prefix::NamedArrayHomeObservationV1, VerifiedResolverCoreMethodCallableContractV1, CoreMethodHomeResultRelationV1,
     CoreMethodHomeParameterRelationV1, CoreMethodHomeSchemaV1, ResolvedLoopPlacementV1, OwnedExprSiteV1};
 use std::rc::Rc;
 
 #[derive(Debug, Clone)]
 enum FieldArrayAppendOriginalV1 {
     CheckedInteger {
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        observation: NamedArrayHomeObservationV1,
         site: OwnedExprSiteV1,
     },
     StatementText(Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedFieldArrayTextAppendV1>),
@@ -27,8 +27,10 @@ impl FieldArrayAppendSourceLoanV1 {
         match &self.original { FieldArrayAppendOriginalV1::StatementText(frame) => Some(frame), _ => None }
     }
     pub(crate) fn checked_integer_observation_v1(&self) -> Option<&crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1> {
-        let FieldArrayAppendOriginalV1::CheckedInteger { product, site } = &self.original else { return None; };
-        product.array_append_v2(site)
+        match &self.original {
+            FieldArrayAppendOriginalV1::CheckedInteger { observation, .. } => Some(observation),
+            FieldArrayAppendOriginalV1::StatementText(_) => None,
+        }
     }
     pub(crate) fn checked_integer_evaluation_v1(&self) -> Option<&Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>> {
         use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1;
@@ -42,9 +44,9 @@ impl FieldArrayAppendSourceLoanV1 {
     }
     pub(crate) fn same_source(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.completion, &other.completion) && match &other.original {
-            FieldArrayAppendOriginalV1::CheckedInteger { product, site } => matches!(&self.original,
-                FieldArrayAppendOriginalV1::CheckedInteger { product: original, site: current }
-                    if Rc::ptr_eq(original, product) && current == site),
+            FieldArrayAppendOriginalV1::CheckedInteger { observation, site } => matches!(&self.original,
+                FieldArrayAppendOriginalV1::CheckedInteger { observation: original, site: current }
+                    if current == site && original == observation),
             FieldArrayAppendOriginalV1::StatementText(frame) => self.matches_text_frame(frame),
         }
     }
@@ -80,12 +82,9 @@ impl FieldArrayAppendSourceLoanV1 {
         { return Err(fault("source-owner")); }
         let flow = self.completion.cleanup().root_flow().ok_or_else(|| fault("home-flow-missing"))?;
         match &self.original {
-            FieldArrayAppendOriginalV1::CheckedInteger { product, site } => {
-                let observation = self.checked_integer_observation_v1().ok_or_else(|| fault("original-call"))?;
+            FieldArrayAppendOriginalV1::CheckedInteger { observation, site } => {
                 let requirement = self.integer_requirement()?;
-                if !ledger.retained_source_loop_recipe_v2(owner, product.source.source.site())?
-                    .is_some_and(|original| Rc::ptr_eq(original, product))
-                    || flow.named_arrays().iter().filter(|original| *original == observation).count() != 1
+                if flow.original_array_append_at_v1(site)? != Some(observation)
                     || requirement.owner() != owner || requirement.call() != site.site()
                 { return Err(fault("home-source-membership")); }
             }
@@ -163,10 +162,16 @@ impl OrdinaryNewClaimLedgerV1 {
         let product = self.retained_source_loop_recipe_v2(contract.owner(), contract.loop_site())?
             .ok_or_else(|| fault("loop-source-missing"))?;
         let site = OwnedExprSiteV1::new(contract.owner(), contract.call_site().clone());
+        let completion = self.completion_source_for_owner_v1(contract.owner())
+            .ok_or_else(|| fault("completion-missing"))?;
+        let flow = completion.cleanup().root_flow().ok_or_else(|| fault("home-flow-missing"))?;
+        let observation = flow.original_array_append_at_v1(&site)?
+            .filter(|row| matches!(row, NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site, .. }
+                if loop_site == contract.loop_site())).ok_or_else(|| fault("original-call"))?;
         let source = FieldArrayAppendSourceLoanV1 {
-            original: FieldArrayAppendOriginalV1::CheckedInteger { product: Rc::clone(product), site },
+            original: FieldArrayAppendOriginalV1::CheckedInteger { observation: observation.clone(), site },
             receiver_site: contract.receiver_site().clone(),
-            completion: Rc::clone(self.completion_source_for_owner_v1(contract.owner()).ok_or_else(|| fault("completion-missing"))?),
+            completion: Rc::clone(completion),
         };
         if !Rc::ptr_eq(source.integer_requirement()?, requirement)
             || !contract.frame().matches(product.source.source.frame())

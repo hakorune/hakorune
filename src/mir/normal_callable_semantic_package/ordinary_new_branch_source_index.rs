@@ -140,13 +140,14 @@ impl FunctionSourceInventory {
             })
             .err();
         // Preserve the base's Phi order and numbering by visiting expression reads before loop Scalar demands.
+        let returns = ledger.terminal_relations_for_owner(owner);
         for product in loops {
             for basis in product.source.headers.values() {
                 if let LoopProducer::Scalar(Producer::BranchNormal(source)) = basis.entry_producer() {
                     index.retain_branch_scalar(&source, owner);
                 }
             }
-            match product.direct_scalar_branch_sources_v2() {
+            match product.direct_scalar_branch_sources_v2(returns.iter().copied()) {
                 Ok(sources) => for source in sources { index.retain_branch_scalar(&source, owner); },
                 Err(issue) => { index.loop_branch_error.get_or_insert(issue); }
             }
@@ -398,7 +399,7 @@ mod tests {
             .unwrap();
         let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
         let source = flow.expression_plans().iter().find_map(|plan| plan.loop_recipe_v2())
-            .unwrap().direct_scalar_branch_sources_v2().unwrap().pop().unwrap();
+            .unwrap().direct_scalar_branch_sources_v2(ledger.terminal_relations_for_owner(owner)).unwrap().pop().unwrap();
         let producer = Producer::BranchNormal(Rc::clone(&source));
         for expression_first in [true, false] {
             let mut index = FunctionSourceInventory::default();

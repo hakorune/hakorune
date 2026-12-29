@@ -233,10 +233,11 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some((_, _, DynamicBranchInputV1::Acquire { prior, .. })) = source.incoming().get(arm) else {
             return Err(refuse());
         };
+        self.require_branch_dynamic_source_v1(source)?;
         let mut unwind = self.prior_home_unwind_for(prior)?;
         if let Some(product) = self.branch_acquisition_loop_v1(source)? {
             self.validate_loop_carrier_reads_v2(
-                product, product.branch_acquisition_fault_producers_v2(source, arm)?,
+                product, product.source.carriers_in_prior_homes_v2(prior)?,
                 carrier_reads, context, function, finishing,
             )?;
         } else if !carrier_reads.is_empty() {

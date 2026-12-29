@@ -36,7 +36,6 @@ pub(crate) struct SourceLoopPortSnapshotV1 {
     homes: Box<[LiveHomeV1]>,
     crossed: Box<[ScopeId]>,
     normal_ends: Box<[LiveHomeV1]>,
-    pub(super) next_iteration: Result<(), &'static str>,
     covered: Box<[SourceStmtSiteV1]>,
     calls: BTreeSet<OwnedExprSiteV1>,
     pub(crate) unavailable: Option<HomePrefixUnavailableV1>,
@@ -51,10 +50,6 @@ impl SourceLoopPortSnapshotV1 {
     }
     pub(crate) fn crossed_scopes(&self) -> &[ScopeId] {
         &self.crossed
-    }
-
-    pub(crate) fn next_iteration(&self) -> Result<(), &'static str> {
-        self.next_iteration
     }
 
     /// Check the original Header assumptions on this path after its lexical
@@ -164,6 +159,26 @@ pub(super) fn first_path_issue(
     ports: &[SourceLoopPortSnapshotV1], first: Option<&SourceLoopRefusalV1>,
 ) -> Option<SourceLoopRefusalV1> {
     first.cloned().or_else(|| ports.iter().find_map(|port| port.unavailable.clone().map(Into::into)))
+}
+
+/// The source walk has checked every port. Only a successful seal lets the
+/// loop summary enter Recipe assembly. Keep the decision out of the retained
+/// product so the old writer has no next-iteration evidence to interpret.
+pub(crate) struct PendingSourceLoopScanV1 {
+    pub(crate) summary: SourceLoopScanSummaryV1,
+    next_iteration: Result<(), SourceLoopRefusalV1>,
+}
+impl PendingSourceLoopScanV1 {
+    pub(super) fn new(
+        summary: SourceLoopScanSummaryV1, next_iteration: Result<(), SourceLoopRefusalV1>,
+    ) -> Self {
+        Self { summary, next_iteration }
+    }
+
+    pub(crate) fn seal(self) -> Result<SourceLoopScanSummaryV1, SourceLoopRefusalV1> {
+        self.next_iteration?;
+        Ok(self.summary)
+    }
 }
 
 pub(crate) struct SourceLoopScanSummaryV1 {
@@ -735,7 +750,6 @@ impl PrefixLocalFlow<'_> {
             homes: homes.to_vec().into_boxed_slice(),
             crossed,
             normal_ends: normal_ends.into_boxed_slice(),
-            next_iteration: Err("source Loop Header edge unchecked"),
             covered: covered.to_vec().into_boxed_slice(),
             calls: calls.clone(),
             unavailable,

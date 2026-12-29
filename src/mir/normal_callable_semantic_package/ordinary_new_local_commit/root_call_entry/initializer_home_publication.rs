@@ -269,17 +269,16 @@ impl OrdinaryNewClaimLedgerV1 {
         if !Rc::ptr_eq(&retained, product) {
             return Err(freeze("rebind-expression/old-text-end"));
         }
-        let before = product
-            .carrier_rebind_before_v2(frame)?
+        let before = product.source.evaluation_carriers_v2(frame.evaluation())?.into_iter()
+            .find_map(|(binding, producer)| (binding == frame.target()).then_some(producer))
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
         context.require_ledger(self)?;
         let reason = "rebind-expression/old-text-end";
         use crate::mir::resolved_semantics::home_new_prefix::{
-            LiveHomeV1, SourceLoopDynamicProducerV1 as Dynamic, SourceLoopTextProducerV1 as Text,
             SourceLoopValueProducerV1 as Producer,
         };
         use super::expression_projection::ExpressionReferenceReadV1;
-        match before {
+        match &before {
             Producer::Text(source) => ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
                 frame.target(), source, read, context, function, finishing,
             )?,
@@ -288,16 +287,7 @@ impl OrdinaryNewClaimLedgerV1 {
             )?,
             Producer::Scalar(_) => return Err(freeze(reason)),
         };
-        if matches!(before, Producer::Text(text) if !text.permits_rebind_end_v1(basis)) {
-            return Err(freeze(reason));
-        }
-        let previous = match before {
-            Producer::Text(Text::Residence(source)) => LiveHomeV1::Text(source.clone()),
-            Producer::Text(Text::BranchNormal(source)) => LiveHomeV1::TextBranch(Rc::clone(source)),
-            Producer::Dynamic(Dynamic::BindingRebind(source)) => LiveHomeV1::DynamicRebind(Rc::clone(source)),
-            _ => LiveHomeV1::LoopCarrier { binding: frame.target(), producer: before.clone() },
-        };
-        if !frame.evaluation().prior_homes().contains(&previous) {
+        if matches!(&before, Producer::Text(text) if !text.permits_rebind_end_v1(basis)) {
             return Err(freeze(reason));
         }
         Ok(())
@@ -318,7 +308,7 @@ impl OrdinaryNewClaimLedgerV1 {
         context.require_ledger(self)?;
         context.require_original_source_loop_v2(product)?;
         self.validate_loop_carrier_reads_v2(
-            product, product.expression_carrier_fault_producers_v2(frame.source())?,
+            product, product.source.evaluation_carriers_v2(frame)?,
             reads, context, function, finishing,
         )
     }

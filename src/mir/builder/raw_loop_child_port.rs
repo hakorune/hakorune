@@ -115,14 +115,19 @@ fn source_target_for_loop(
         RawInvocationRootLineageV1::Cataloged(key) => Some(key),
         _ => None,
     });
-    let checked = {
-        let state = callable_ledger.borrow();
-        match state.ordinary_new_claim_ledger() {
-            Some(claims) => claims.retained_source_loop_recipe_v2(state.owner(),
-                &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(parent_site.clone()))?.cloned(),
-            None => None,
-        }
+    let owner = callable_ledger.borrow().owner();
+    let claims = callable_ledger.borrow().ordinary_new_claim_ledger().cloned();
+    let checked = match &claims {
+        Some(claims) => claims.retained_source_loop_recipe_v2(owner,
+            &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(parent_site.clone()))?.cloned(),
+        None => None,
     };
+    let checked_sources = checked.as_ref().map(|product| {
+        let flow = claims.as_ref().and_then(|claims| claims.completion_for_owner(owner))
+            .and_then(|completion| completion.cleanup().root_flow())
+            .ok_or("[freeze:contract][callable-loop/source-target] SourceCoverageForeign")?;
+        Ok::<_, &str>(super::normal_callable_loop_source_route::CheckedLoopCallSourcesV1::new(product, flow))
+    }).transpose()?;
     let dynamic_source_calls = if checked.is_none() {
         let state = callable_ledger.borrow();
         let Some(claims) = state.ordinary_new_claim_ledger() else {
@@ -189,8 +194,8 @@ fn source_target_for_loop(
         }
         // A scheduled Call owns its argument tree and consumes publication in
         // the existing Local/Call writer. Generic frames keep staged handoffs.
-        let delegated = checked.as_ref().is_some_and(|product| product.delegates_call_v2(
-            &crate::mir::resolved_semantics::OwnedExprSiteV1::new(callable_ledger.borrow().owner(), item.call_site().clone())));
+        let delegated = checked_sources.as_ref().is_some_and(|sources| sources.delegates_call(
+            &crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, item.call_site().clone())));
         if consume_publication && !delegated {
             let declarations = declarations.ok_or_else(|| {
                 "[freeze:contract][callable-loop/static-publication/catalog-missing]".to_owned()
@@ -243,9 +248,9 @@ fn source_target_for_loop(
         core_methods,
         instance_methods.into_boxed_slice(),
     );
-    let probe = match checked.as_ref() {
-        Some(product) => probe
-            .with_checked_recipe_call_dispositions_v2(&items, product)
+    let probe = match checked.as_ref().zip(checked_sources.as_ref()) {
+        Some((product, sources)) => probe
+            .with_checked_recipe_call_dispositions_v2(&items, product, sources)
             .map_err(|error| {
                 if crate::config::env::builder_debug_enabled() { eprintln!("[loop-source-target] stage=checked owner={:?} loop={:?} issue={error:?}", callable_ledger.borrow().owner(), product.source.source.site()); }
                 format!("[freeze:contract][callable-loop/source-target] {error:?}")

@@ -57,16 +57,16 @@ pub(in crate::mir::builder) struct LoweredBoolConditionV1 {
     nodes: Option<Vec<Node>>,
     entry: Binding,
     seal: Option<BoolConditionSealV1>,
-    source_loop: Option<(Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>, usize)>,
+    source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     observed_if: Option<Rc<IfConditionMaterializationV1>>,
 }
 impl LoweredBoolConditionV1 {
     pub(in crate::mir::builder) fn value(&self) -> ValueId { self.value }
     pub(in crate::mir::builder) fn observer(&mut self) -> &mut dyn IfFormPhysicalObserverV1 { self }
     pub(in crate::mir::builder) fn observe_source_loop_v2(&mut self,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>, index: usize,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
     ) -> &mut dyn IfFormPhysicalObserverV1 {
-        self.source_loop = Some((product, index));
+        self.source_loop = Some(product);
         self
     }
     pub(in crate::mir::builder) fn into_observed_if(self) -> Option<Rc<IfConditionMaterializationV1>> {
@@ -146,12 +146,12 @@ impl LoweredBoolConditionV1 {
         Ok(())
     }
     pub(in crate::mir::builder) fn prepare_source_loop_branch_v2(&mut self, function: &MirFunction,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>, index: usize,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         materialization: Rc<crate::mir::builder::ConditionMaterializationV1>, targets: (BasicBlockId, BasicBlockId),
     ) -> Result<(), String> {
         let (nodes, prefix) = self.take_projection_v2(function, &materialization, Some(&product))?;
         let (packet, seal) = EmittedBoolConditionProjectionV1::prepare_source_loop_v2(Rc::clone(&self.frame), nodes,
-            self.entry.clone(), prefix, materialization, product, index, targets, &self.ledger, function)?;
+            self.entry.clone(), prefix, materialization, product, targets, &self.ledger, function)?;
         self.publish_projection_v2(packet, seal)
     }
     pub(in crate::mir::builder) fn seal_source_loop_branch_v2(&mut self, function: &MirFunction,
@@ -163,8 +163,8 @@ impl LoweredBoolConditionV1 {
 }
 impl IfFormPhysicalObserverV1 for LoweredBoolConditionV1 {
     fn before_branches(&mut self, function: &MirFunction, pending: Rc<IfConditionMaterializationV1>) -> Result<(), String> {
-        if let Some((product, index)) = self.source_loop.as_ref() {
-            return self.prepare_source_loop_branch_v2(function, Rc::clone(product), *index,
+        if let Some(product) = self.source_loop.as_ref() {
+            return self.prepare_source_loop_branch_v2(function, Rc::clone(product),
                 Rc::clone(pending.materialization()), pending.arms());
         }
         let (nodes, prefix) = self.take_projection_v2(function, pending.materialization(), None)?;

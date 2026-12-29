@@ -249,8 +249,8 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
     >,
     pub(in crate::mir::builder) source_input:
         Option<crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'port>>,
-    /// Existing source Loop product retained only while one scheduled child
-    /// lowers; its checked argument frames remain owned by that product.
+    /// The active Loop's affine physical parent while one scheduled child
+    /// lowers. The original function flow supplies argument frames.
     pub(in crate::mir::builder) active_source_loop_product:
         Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     pub(in crate::mir::builder) ordinary_new_claim_ledger:

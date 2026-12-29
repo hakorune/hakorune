@@ -175,7 +175,7 @@ impl SourceLoopExitV2 {
         )?.ok_or_else(|| freeze("source-loop/cleanup-end-unavailable"))?;
         let full = full.into_iter()
             .map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
-        let carriers = self.product.port_dynamic_carrier_fault_producers_v2(self.port)?;
+        let carriers = self.product.source.port_dynamic_carrier_fault_producers_v2(self.port)?;
         if carriers.len() != self.carrier_reads.len() {
             return Err(freeze("source-loop/cleanup-carrier-order"));
         }

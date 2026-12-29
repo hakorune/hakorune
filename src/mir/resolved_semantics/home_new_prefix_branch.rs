@@ -531,6 +531,9 @@ pub(super) fn observe_if_statement<'a, E>(
         }
     }
     let dynamic_joins = join_locals.lexical_dynamic_joins_v1(statement.site());
+    if both_paths_available && branch_issue.is_none() {
+        finish_branch_initializers_v1(input, locals, &dynamic_joins);
+    }
     locals.record_source_loop_if_v1(
         statement.site(), *bundle, then_control_body, else_control_body,
         then_path.terminated, else_path.terminated, both_paths_available && branch_issue.is_none(), dynamic_joins,
@@ -542,6 +545,31 @@ pub(super) fn observe_if_statement<'a, E>(
     *path_calls = join_calls;
     *unavailable = branch_issue;
     Ok(false)
+}
+
+fn finish_branch_initializers_v1(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    locals: &PrefixLocalFlow<'_>,
+    joins: &[std::rc::Rc<BranchNormalDynamicSourceV1>],
+) {
+    for proof in joins {
+        let Some(initializer) = input.core().expression_source().sole_initializer(proof.binding()) else {
+            continue;
+        };
+        let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. } = initializer.declaration_site() else {
+            continue;
+        };
+        let Some(homes) = locals.pending_initializer_homes_v1(statement) else { continue; };
+        let Some(plan) = super::expression_plan::qualify_branch_literal_initializer_v1(input, initializer, proof, &homes)
+        else { continue; };
+        let mut installation = locals.expression_installation();
+        if !installation.approve(&plan) {
+            locals.note_source_loop_refusal_v1("duplicate source expression execution root");
+            return;
+        }
+        installation.commit();
+        locals.record_completed_loop_initializer_v1(statement, plan);
+    }
 }
 
 /// Default-off: which refusal gate left this `If` uncovered.

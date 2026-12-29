@@ -54,7 +54,7 @@ impl RetainedSourceLoopProductV1 {
     pub(crate) fn retain_source_recipe_v2(
         &self,
         input: ResolvedOwnerLoweringInputV1<'_>,
-        summary: crate::mir::resolved_semantics::home_new_prefix::SourceLoopScanSummaryV1,
+        pending: crate::mir::resolved_semantics::home_new_prefix::PendingSourceLoopScanV1,
     ) -> Result<
         std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         String,
@@ -63,7 +63,7 @@ impl RetainedSourceLoopProductV1 {
             .source
             .as_ref()
             .ok_or("[freeze:contract][source-loop/row-source-missing]")?;
-        if !std::rc::Rc::ptr_eq(source, &summary.source) {
+        if !std::rc::Rc::ptr_eq(source, &pending.summary.source) {
             return Err("[freeze:contract][source-loop/row-source-drift]".into());
         }
         if self.source_recipe.get().is_some() {
@@ -77,9 +77,9 @@ impl RetainedSourceLoopProductV1 {
         {
             return Err("[freeze:contract][source-loop/row-plan-drift]".into());
         }
-        let source_refusal = summary.refused.clone();
+        let source_refusal = pending.summary.refused.clone();
         let product = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(
-            input, summary,
+            input, pending,
         )
         .map(std::rc::Rc::new)
         .map_err(|reason| {

@@ -57,8 +57,8 @@ pub(crate) struct SourceLoopItemV2 {
 pub(crate) struct VerifiedSourceLoopRecipeProductV2 {
     pub(crate) source: Summary,
     schedule: VerifiedSourceLoopScheduleV2,
+    #[cfg(test)]
     pub(crate) execution: Box<[super::source_loop_execution::SourceLoopEvaluationLifecycleV2]>,
-    pub(super) branch_acquires: super::source_loop_execution::SourceLoopBranchAcquiresV2,
     pub(crate) recipe: VerifiedLoopRecipeV2,
     pub(crate) values: Box<[SourceLoopValueV2]>,
     pub(crate) control: Box<[SourceLoopItemV2]>,
@@ -71,63 +71,21 @@ impl PartialEq for VerifiedSourceLoopRecipeProductV2 {
 }
 impl Eq for VerifiedSourceLoopRecipeProductV2 {}
 impl VerifiedSourceLoopRecipeProductV2 {
-    pub(crate) fn carrier_rebind_before_v2(
-        &self, frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
-    ) -> Result<Option<&SourceProducer>, String> {
-        let mut rows = self.schedule().frames().iter().zip(self.execution.iter())
-            .filter(|(scheduled, _)| matches!(scheduled.prefix(), Prefix::BindingRebind { frame: original, .. }
-                if Rc::ptr_eq(original, frame)));
-        let (_, execution) = rows.next().ok_or_else(|| reject("schedule-original-frame"))?;
-        if rows.next().is_some() || !Rc::ptr_eq(&execution.source, frame.source()) {
-            return Err(reject("schedule-original-frame"));
-        }
-        Ok(execution.carrier_transition.as_ref().map(|transition| &transition.before))
-    }
-    pub(crate) fn array_append_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1)
-        -> Option<&crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1> {
-        if site.owner() != self.source.source.owner() { return None; }
-        source_array_append_v2(&self.source, &SourceStmtSiteV1::from_node(site.site().node().clone()))
-    }
     pub(crate) fn schedule(&self) -> &VerifiedSourceLoopScheduleV2 { &self.schedule }
-    /// Every checked expression evaluation retained by this Loop source
-    /// product, including argument and condition subframes that may belong to
-    /// lexical instance calls rather than scheduled static-call steps.
-    pub(crate) fn checked_expression_evaluations_v2(
-        &self,
-    ) -> impl Iterator<Item = &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>
-    {
-        let scheduled = self.schedule.frames().iter().filter_map(|frame| match frame.prefix() {
-            Prefix::BoolCondition { frame, .. } => Some(frame.evaluation()),
-            Prefix::InitializerExpression { frame, .. } => Some(frame.evaluation()),
-            Prefix::BindingRebind { frame, .. } => Some(frame.evaluation()),
-            Prefix::PrintExpression { frame, .. } => Some(frame.evaluation()),
-            _ => None,
-        });
-        let append_evaluations = self.schedule().blocks_array_appends_v2().filter_map(|observation| match observation {
-            crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. }
-            | crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { value_evaluation: Some(evaluation), .. } =>
-                Some(evaluation.as_ref()),
-            _ => None,
-        });
-        scheduled.chain(append_evaluations)
-            .chain(std::iter::once(self.source.condition.evaluation()))
-            .chain(
-            self.source.body_expressions.iter().flat_map(|plan| {
-                plan.evaluation()
-                    .into_iter()
-                    .chain(plan.argument_frame().map(|frame| frame.evaluation()))
-                    .chain(plan.condition_frame().map(|frame| frame.evaluation()))
-            }),
-        )
-    }
     #[cfg(test)]
     pub(crate) fn assert_schedule_for_test(&self, input: ResolvedOwnerLoweringInputV1<'_>) {
         super::source_loop_schedule::assert_original_schedule_for_test(input, self);
     }
-    pub(crate) fn direct_scalar_branch_sources_v2(&self)
-        -> Result<Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>, String>
-    {
-        let mut sources = demanded_branch_joins_v2(&self.source)?;
+    pub(crate) fn direct_scalar_branch_sources_v2<'a>(
+        &self, returns: impl IntoIterator<Item = &'a crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1>,
+    ) -> Result<Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::TerminalRelationV1;
+        let reads = returns.into_iter().filter_map(|relation| match relation {
+            TerminalRelationV1::Scalar(row) if self.owns_branch_site(row.return_site()) =>
+                row.original_read_v1().map(|read| read.producer()),
+            _ => None,
+        });
+        let mut sources = demanded_branch_joins_from_reads_v2(&self.source, reads)?;
         sources.retain(|source| self.owns_branch_site(source.site()));
         Ok(sources)
     }
@@ -154,29 +112,6 @@ impl VerifiedSourceLoopRecipeProductV2 {
             && crate::mir::resolved_semantics::SourcePathSegmentV1::is_within_loop(
                 node.segments(), self.source.source.site().node().segments(),
             )
-    }
-    /// These qualified argument frames execute inside the SAME scheduled Call,
-    /// not the Loop frame emitter. Source summary verification binds their Arc,
-    /// original ordinal and complete reference coverage before product issuance.
-    pub(crate) fn scheduled_call_arguments_v2(&self) -> impl Iterator<Item = &crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1> {
-        self.source.body_expressions.iter().filter_map(|plan| plan.argument_frame().map(|frame| frame.as_ref()))
-            .filter(|frame| match frame.source().root() {
-                crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument { call, ordinal, statement } =>
-                    self.schedule.calls_v2().any(|step| matches!(step, SourceLoopScheduledStepV2::Call { site, observation, .. }
-                        if site == statement && observation.site().owner() == call.owner()
-                            && observation.site().site() == call.site()
-                            && call.arguments().get(*ordinal as usize).is_some_and(|argument|
-                                argument.ordinal() == *ordinal && frame.source().nodes().first().is_some_and(|root| root.site() == argument.site())))),
-                _ => false,
-            })
-    }
-    pub(crate) fn delegates_call_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1) -> bool {
-        site.owner() == self.source.source.owner() && (self.schedule.calls_v2().any(|step|
-            matches!(step, SourceLoopScheduledStepV2::Call { observation, .. } if observation.site() == site))
-            || self.checked_expression_evaluations_v2().any(|evaluation|
-                evaluation.calls().iter().any(|call| call.site() == site))
-            || self.scheduled_call_arguments_v2().any(|frame| frame.source().nodes().iter()
-                .any(|node| node.site() == site.site() && matches!(node.source(), Node::MethodCall))))
     }
 
 }
@@ -346,6 +281,14 @@ pub(super) fn producer_value_v2(producer: &Producer, source: &Summary, recipe: &
 /// incoming producer of a later join. No classifier or alternate flow is built.
 pub(super) fn demanded_branch_joins_v2(source: &Summary)
     -> Result<Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>, String> {
+    demanded_branch_joins_from_reads_v2(
+        source, source_returns_v2(source).into_iter().filter_map(|row| row.read.as_ref().map(|read| read.producer())),
+    )
+}
+
+fn demanded_branch_joins_from_reads_v2<'a>(
+    source: &Summary, reads: impl IntoIterator<Item = &'a Producer>,
+) -> Result<Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>, String> {
     fn visit(producer: &Producer, output: &mut Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>) {
         if let Producer::BranchNormal(join) = producer {
             if output.iter().any(|old| old == join) { return; }
@@ -370,10 +313,8 @@ pub(super) fn demanded_branch_joins_v2(source: &Summary)
             }
         }
     }
-    for source in source_returns_v2(source) {
-        if let Some(read) = &source.read {
-            visit(read.producer(), &mut output);
-        }
+    for read in reads {
+        visit(read, &mut output);
     }
     for carrier in source.incoming_rows().map_err(reject)? {
         for incoming in carrier.header_incoming().iter().chain(carrier.after_incoming().iter()) {
@@ -470,6 +411,75 @@ impl std::fmt::Debug for VerifiedSourceLoopRecipeProductV2 {
             .field("values", &self.values).field("control", &self.control).finish_non_exhaustive()
     }
 }
+impl Summary {
+    pub(crate) fn evaluation_carriers_v2(
+        &self, frame: &Evaluation,
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
+        let mut originals = self.body_expressions.iter().filter_map(|plan| plan.evaluation())
+            .filter(|original| std::ptr::eq(*original, frame));
+        if originals.next().is_none() || originals.next().is_some() {
+            return Err(reject("schedule-original-frame"));
+        }
+        self.carriers_in_prior_homes_v2(frame.prior_homes())
+    }
+
+    pub(crate) fn carriers_in_prior_homes_v2(
+        &self, homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
+    ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopDynamicProducerV1 as Dynamic};
+        self.headers.iter().filter(|(&binding, basis)| {
+            matches!(basis.entry_producer(), SourceProducer::Text(_))
+                || self.rebinds_dynamic_carrier_v2(binding)
+        }).map(|(&binding, basis)| {
+            let mut matching = homes.iter().filter(|home| home.binding() == binding);
+            let home = matching.next().ok_or_else(|| reject("execution-carrier-home"))?;
+            let producer = match home {
+                LiveHomeV1::Text(acquisition) => SourceProducer::Text(TextProducer::Residence(acquisition.clone())),
+                LiveHomeV1::TextBranch(source) => SourceProducer::Text(TextProducer::BranchNormal(Rc::clone(source))),
+                LiveHomeV1::DynamicRebind(frame) => SourceProducer::Dynamic(Dynamic::BindingRebind(Rc::clone(frame))),
+                LiveHomeV1::LoopCarrier { producer: producer @ (SourceProducer::Text(TextProducer::Header(original))
+                    | SourceProducer::Dynamic(Dynamic::Header(original))), .. }
+                    if Rc::ptr_eq(original, basis) => producer.clone(),
+                _ => return Err(reject("execution-carrier-home")),
+            };
+            if matching.next().is_some() || producer.class() != basis.entry_producer().class() {
+                return Err(reject("execution-carrier-home"));
+            }
+            Ok((binding, producer))
+        }).collect()
+    }
+
+    pub(crate) fn port_dynamic_carrier_fault_producers_v2(
+        &self, port: usize,
+    ) -> Result<Vec<(BindingRefV1, crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>, String> {
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            SourceLoopDynamicProducerV1 as Dynamic, SourceLoopValueProducerV1 as Producer,
+        };
+        let port = self.ports.get(port).ok_or_else(|| reject("execution-normal-port"))?;
+        if port.normal_ends().is_empty() {
+            return Ok(Vec::new());
+        }
+        let edge = port.kind.edge_v1();
+        let incoming = self.incoming_rows().map_err(reject)?;
+        incoming.iter().filter(|carrier| self.rebinds_dynamic_carrier_v2(carrier.basis.binding()))
+            .map(|carrier| {
+                let mut rows = carrier.incoming_at_v1(&edge);
+                let row = rows.next().ok_or_else(|| reject("execution-carrier-edge-missing"))?;
+                if rows.next().is_some() {
+                    return Err(reject("execution-carrier-edge-duplicate"));
+                }
+                // An unchanged source alias still denotes the current Header
+                // on this physical edge, as in the original port verifier.
+                let producer = if row.producer == *carrier.basis.entry_producer() {
+                    Producer::Dynamic(Dynamic::Header(Rc::clone(&carrier.basis)))
+                } else {
+                    row.producer.clone()
+                };
+                Ok((carrier.basis.binding(), producer))
+            }).collect()
+    }
+}
+
 pub(super) fn reject(reason: &str) -> String { format!("[freeze:contract][source-loop/v2/{reason}]") }
 fn evaluation_class(frame: &Evaluation, node: usize) -> Result<LoopValueClassV2, String> {
     // A proven Text Array get still uses its Dynamic carrier. A Null literal
@@ -601,12 +611,18 @@ pub(super) fn verify_text_add_source_v2(frame: &Evaluation, node: usize,
     }
     Ok(())
 }
-pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<'_>, source: Summary)
-    -> Result<VerifiedSourceLoopRecipeProductV2, String> {
+pub(crate) fn produce_source_loop_recipe_v2(
+    input: ResolvedOwnerLoweringInputV1<'_>,
+    pending: crate::mir::resolved_semantics::home_new_prefix::PendingSourceLoopScanV1,
+) -> Result<VerifiedSourceLoopRecipeProductV2, String> {
+    let source = &pending.summary;
     source.validate_for_recipe_v1(input).map_err(|reason| {
         reject(if source.refused.is_some() { SourceLoopRefusalV1::UNAVAILABLE } else { reason.label() })
     })?;
-    let (execution, branch_acquires) = super::source_loop_execution::verify(input, &source)?;
+    // Earlier errors in the old writer's execution inputs still win. The
+    // next-iteration decision was already made by the original source walk.
+    let execution = super::source_loop_execution::verify(input, source)?;
+    let source = pending.seal().map_err(|reason| reject(reason.label()))?;
     let root = LoopNodeKeyV1::new(0);
     let mut projector = Projector { source: &source, schedule: SourceLoopScheduleDraftV2::default(), recipe: LoopRecipeV2 {
         root_loop: root, loops: Vec::new(), blocks: Vec::new(), items: Vec::new(), bindings: Vec::new(), values: Vec::new(),
@@ -640,5 +656,14 @@ pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<
     let values = projector.values.into_boxed_slice();
     let control = projector.control.into_boxed_slice();
     let bindings = projector.bindings;
-    Ok(VerifiedSourceLoopRecipeProductV2 { source, schedule, execution, branch_acquires, recipe, values, control, bindings })
+    Ok(VerifiedSourceLoopRecipeProductV2 {
+        source,
+        schedule,
+        #[cfg(test)]
+        execution,
+        recipe,
+        values,
+        control,
+        bindings,
+    })
 }

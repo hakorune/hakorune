@@ -28,26 +28,26 @@ impl<'a> CallValidationContextV1<'a> {
     pub(in crate::mir) fn validate_source_loop_bool_frame_v2(
         self,
         product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        index: usize,
+        statement: &SourceStmtSiteV1,
         frame: &std::rc::Rc<
             crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1,
         >,
     ) -> Result<(), String> {
-        use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1 as Prefix;
+        use crate::mir::resolved_semantics::SourcePathSegmentV1;
         use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1 as Root;
-        let original = product
-            .schedule()
-            .frames()
-            .get(index)
-            .ok_or_else(|| freeze("bool-condition/loop-frame-index"))?;
-        if !matches!(original.prefix(), Prefix::BoolCondition { frame: source, .. } if std::rc::Rc::ptr_eq(source, frame))
-            || if index == 0 {
-                !matches!(frame.source().root(), Root::LoopCondition { .. })
-                    || !std::rc::Rc::ptr_eq(frame, &product.source.condition)
-            } else {
-                !matches!(frame.source().root(), Root::IfCondition { .. })
-            }
-        {
+        let source = frame.source();
+        let loop_site = product.source.source.site();
+        let owner = product.source.source.owner();
+        let purpose_matches = if statement == loop_site {
+            matches!(source.root(), Root::LoopCondition { .. }) && Rc::ptr_eq(frame, &product.source.condition)
+        } else {
+            matches!(source.root(), Root::IfCondition { .. })
+                && SourcePathSegmentV1::nearest_enclosing_loop(statement.node().segments())
+                    == Some(loop_site.node().segments())
+                && self.ledger().bool_condition_frame_v1(owner, statement)?
+                    .is_some_and(|original| Rc::ptr_eq(&original, frame))
+        };
+        if source.owner() != owner || source.root().statement() != statement || !purpose_matches {
             return Err(freeze("bool-condition/loop-source-purpose"));
         }
         self.require_original_source_loop_v2(product)

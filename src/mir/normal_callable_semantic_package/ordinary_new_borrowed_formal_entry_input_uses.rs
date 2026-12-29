@@ -96,18 +96,8 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             forwarded.insert((site.clone(), *binding));
         }
-        let mut plans: Vec<_> = flow.into_iter().flat_map(|flow| flow.expression_plans()).collect();
-        let loops: Vec<_> = plans.iter().filter_map(|plan| plan.loop_recipe_v2()).collect();
-        let mut calls: Vec<_> = flow.into_iter().flat_map(|flow| flow.local_calls()).collect();
-        for product in &loops {
-            if product.source.source.owner() != contract.owner { return Err(freeze("static-input/qualified-use-identity")); }
-            plans.extend(product.source.body_expressions.iter());
-            for step in product.schedule().calls_v2() {
-                if let crate::mir::loop_recipe_contract::SourceLoopScheduledStepV2::Call { observation, .. } = step {
-                    if !calls.contains(&observation) { calls.push(observation); }
-                }
-            }
-        }
+        let plans = flow.into_iter().flat_map(|flow| flow.expression_plans());
+        let calls = flow.into_iter().flat_map(|flow| flow.local_calls());
         let mut assignments = BTreeSet::new();
         let mut evaluation_reads = BTreeSet::new();
         for plan in plans {

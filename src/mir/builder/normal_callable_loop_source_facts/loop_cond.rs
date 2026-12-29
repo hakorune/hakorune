@@ -154,8 +154,11 @@ impl SourceLoopCondPhysicalInputV1<'_, '_> {
             );
         }
         if let Some(product) = &self.source_recipe {
-            CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(product, self.owner, &self.parent_site, &self.source_items)
-                .map_err(|error| format!("[freeze:contract][source-loop/call-coverage] {error:?}"))?;
+            self.source_port.with_root_flow_v1(|flow| {
+                let sources = crate::mir::builder::normal_callable_loop_source_route::CheckedLoopCallSourcesV1::new(product, flow);
+                CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(&sources, self.owner, &self.parent_site, &self.source_items)
+                    .map_err(|error| format!("[freeze:contract][source-loop/call-coverage] {error:?}"))
+            })?;
         }
         if self.source_items.iter().any(|item| {
             !item
@@ -342,16 +345,17 @@ impl<'source> CallableLoopCondSourceFactsV1<'source> {
             route_token,
             source_recipe,
         } = self;
-        let (owner, parent_site, projection, source_items) =
-            route_token.into_physical_parts().map_err(|error| {
+        let source_port = CallableLoopSourceExpressionPortV1::new(source_ledger);
+        let (owner, parent_site, projection, source_items) = source_port.with_root_flow_v1(|flow| {
+            route_token.into_physical_parts(flow).map_err(|error| {
                 format!("[freeze:contract][callable-loop/loop-cond/input] {error:?}")
-            })?;
+            })
+        })?;
         if source_ledger.borrow().owner() != owner {
             return Err(
                 "[freeze:contract][callable-loop/loop-cond/source-port-owner-mismatch]".to_owned(),
             );
         }
-        let source_port = CallableLoopSourceExpressionPortV1::new(source_ledger);
         let condition = _condition;
         let body = _body;
         let parent_source = _parent_source;
@@ -422,6 +426,7 @@ pub(super) fn issue<'source>(
     source_target_probe: CallableLoopSourceTargetProbeV1,
     call_free: Option<VerifiedCallableLoopCallFreeCoverageV1>,
     source_recipe: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+    flow: &crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow,
 ) -> Result<CallableLoopCondSourceFactsV1<'source>, CallableGenericLoopSourceFactsRouteErrorV1> {
     let function_origin = function_origin.ok_or_else(|| {
         CallableGenericLoopSourceFactsRouteErrorV1::LoopCondRouteRejected(
@@ -440,7 +445,7 @@ pub(super) fn issue<'source>(
     })?;
     let route_token = CallableLoopSourceRouteTokenV1::issue_checked_recipe_v2(
         owner, parent_site, function_origin, source_kind, projection,
-        Rc::clone(&source_recipe), source_items, source_target_probe, call_free,
+        Rc::clone(&source_recipe), source_items, source_target_probe, call_free, flow,
     ).map_err(CallableGenericLoopSourceFactsRouteErrorV1::LoopCondRouteRejected)?;
     Ok(CallableLoopCondSourceFactsV1 {
         _parent_source: parent_source,
