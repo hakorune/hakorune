@@ -865,3 +865,46 @@ include!("physical_program_json_owned_fields_tests.rs");
 
 #[path = "physical_program_json_owned_object_layout_tests.rs"]
 mod owned_object_layout_tests;
+
+#[test]
+fn integer_negation_wire_rejects_swapped_operands() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let mut compiler = MirCompiler::with_options(false);
+        compiler.set_repl_mode(true);
+        compiler.compile_normal_with_published(
+            request("static box Main {
+              f(n: i64): i64 { return -n }
+              main() { print(me.f(4)); return 0 }
+            }"),
+            |view, verification| -> Result<(), String> {
+                assert!(verification.is_ok(), "{verification:?}");
+                let input = view.issue_lifecycle_physical_abi_input()?;
+                let function = &view.module().functions["Main.f/1"];
+                let (dst, operand) = function.blocks.values().flat_map(crate::mir::BasicBlock::all_instructions)
+                    .find_map(|row| match row {
+                        MirInstruction::UnaryOp { dst, op: crate::mir::UnaryOp::Neg, operand } => Some((*dst, *operand)),
+                        _ => None,
+                    }).expect("original MIR Neg");
+                let wire: Value = serde_json::from_str(&emit_lifecycle_physical_abi_json(&input)?).unwrap();
+                let functions = wire["functions"].as_array().unwrap();
+                let callee = crate::mir::test_support::published_function(functions, "Main.f/1").unwrap();
+                let rows = callee["blocks"].as_array().unwrap().iter()
+                    .find_map(|block| {
+                        let rows = block["instructions"].as_array()?;
+                        rows.iter().any(|row| row["instruction"]["op"] == "sub").then_some(rows)
+                    }).expect("expanded Neg rows");
+                let position = rows.iter().position(|row| row["instruction"]["op"] == "sub").unwrap();
+                let zero = &rows[position - 1];
+                let row = &rows[position]["instruction"];
+                let constant = ValueId(zero["instruction"]["dst"].as_u64().unwrap().try_into().unwrap());
+                assert!(verify_integer_negation(zero, row, constant, dst, operand).is_ok());
+                let mut reversed = row.clone();
+                reversed["lhs"] = row["rhs"].clone();
+                reversed["rhs"] = row["lhs"].clone();
+                assert!(verify_integer_negation(zero, &reversed, constant, dst, operand).is_err());
+                Ok(())
+            },
+        ).unwrap();
+    });
+}

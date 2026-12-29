@@ -1620,6 +1620,7 @@ mir::compiler::normal_default_pipeline::published_backend_view::physical_program
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::direct_physical_input_accepts_unit_root
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::exact_i64_birth_formals_keep_their_declaration_to_the_physical_input
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::installed_owned_array_child_publishes_residence_marks
+mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::integer_negation_wire_rejects_swapped_operands
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::map_argument_edge_serializes_corroborated_map_pair
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::map_array_length_publishes_typed_i64_operation
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program_json::tests::map_install_borrowed_array_publishes_ordered_map_elements

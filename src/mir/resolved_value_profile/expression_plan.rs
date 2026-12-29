@@ -181,10 +181,21 @@ impl ExpressionSourcePlanV1 {
         self.nodes.iter().position(|node| node.site() == unary.operand())
     }
 
-    pub(crate) fn not_operand_node_v1(&self, index: usize) -> Option<usize> {
+    pub(crate) fn unary_operand_node_v1(&self, index: usize) -> Option<(crate::mir::UnaryOp, usize)> {
+        use crate::mir::{resolved_semantics::ResolvedUnaryOperatorV1, UnaryOp};
         let ExpressionNodeSourceV1::Unary(unary) = self.nodes.get(index)?.source() else { return None; };
-        if !unary.is_not_v1() { return None; }
-        self.nodes.iter().position(|node| node.site() == unary.operand())
+        let op = match unary.operator() {
+            ResolvedUnaryOperatorV1::Not => UnaryOp::Not,
+            ResolvedUnaryOperatorV1::Minus => UnaryOp::Neg,
+            _ => return None,
+        };
+        let operand = self.nodes.iter().position(|node| node.site() == unary.operand())?;
+        Some((op, operand))
+    }
+
+    pub(crate) fn not_operand_node_v1(&self, index: usize) -> Option<usize> {
+        let (op, operand) = self.unary_operand_node_v1(index)?;
+        (op == crate::mir::UnaryOp::Not).then_some(operand)
     }
 
     /// A Boolean context: the root of a condition, and wherever they are

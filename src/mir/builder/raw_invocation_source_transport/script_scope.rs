@@ -68,7 +68,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             .source()
             .root_input()
             .map_err(|error| format!("[freeze:contract][mir/script-semantic/source-proof] {error:?}"))?;
-        super::comparison_domain::refuse_addition_v1(
+        super::comparison_domain::refuse_fixed_arithmetic_v1(
             &crate::mir::resolved_semantics::comparison_domain_record::ComparisonDomainRecordV1::of(
                 root_input,
                 |_| None,

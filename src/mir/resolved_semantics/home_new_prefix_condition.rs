@@ -244,7 +244,7 @@ fn selects(
                     )
                 });
         }
-        if let Some(operand) = source.not_operand_node_v1(index) {
+        if let Some((_, operand)) = source.unary_operand_node_v1(index) {
             return supported(source, operand);
         }
         matches!(

@@ -17,7 +17,7 @@ pub(in crate::mir::builder) fn refuse_comparison_domain_v1(
         ledger.observed_comparison_operand_class_v1(owner, site)
     };
     let record = ComparisonDomainRecordV1::of(input, observed);
-    refuse_addition_v1(&record)?;
+    refuse_fixed_arithmetic_v1(&record)?;
     match record.first_refused() {
         Some((family, left, right)) => Err(format!(
             "[freeze:contract][comparison/operand-domain-unsupported] operator={family:?} lhs={left:?} rhs={right:?}"
@@ -26,7 +26,16 @@ pub(in crate::mir::builder) fn refuse_comparison_domain_v1(
     }
 }
 
-pub(super) fn refuse_addition_v1(record: &ComparisonDomainRecordV1) -> Result<(), String> {
+pub(super) fn refuse_fixed_arithmetic_v1(record: &ComparisonDomainRecordV1) -> Result<(), String> {
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
+    if let Some(operand) = record.refused_negation() {
+        let tag = if operand == ExpressionValueClassV1::F64 {
+            crate::mir::backend_capability::FLOAT_EXECUTION_UNSUPPORTED_TAG
+        } else {
+            "[freeze:contract][operator/operand-domain-unsupported]"
+        };
+        return Err(format!("{tag} operator=Neg operand={operand:?}"));
+    }
     match record.first_refused_addition() {
         Some((left, right)) => Err(format!(
             "[freeze:contract][addition/operand-domain-unsupported] lhs={left:?} rhs={right:?}"

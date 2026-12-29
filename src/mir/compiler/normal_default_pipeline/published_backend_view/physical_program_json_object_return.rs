@@ -37,14 +37,14 @@ pub(in crate::mir::compiler::normal_default_pipeline::published_backend_view) fn
     at: (BasicBlockId, u32),
     instruction: &MirInstruction,
 ) -> Result<Option<Value>, String> {
-    encode_object_return_with_coordinates(function, at, instruction, &BoolNotProjection::default())
+    encode_object_return_with_coordinates(function, at, instruction, &UnaryProjection::default())
 }
 
 pub(super) fn encode_object_return_with_coordinates(
     function: &PublishedLifecyclePhysicalFunctionV1<'_>,
     at: (BasicBlockId, u32),
     instruction: &MirInstruction,
-    coordinates: &BoolNotProjection,
+    coordinates: &UnaryProjection,
 ) -> Result<Option<Value>, String> {
     let Some(rows) = function.role().object_return_outcomes() else {
         return Ok(None);

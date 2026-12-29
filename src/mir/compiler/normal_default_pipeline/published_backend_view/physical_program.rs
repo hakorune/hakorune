@@ -555,7 +555,7 @@ pub(super) fn issue_function_with_module<'module>(
             let portable_install = portable_root && matches!(instruction,
                 MirInstruction::StringResidenceInstall { replaces: None, returning: false, .. });
             if !gap_recorded
-                && typed_bool_not(instruction, &function.metadata.value_types).is_none()
+                && typed_wire_unary(instruction, &function.metadata.value_types).is_none()
                 && !portable_install && local_slot_copy.is_none() && !source_count_binding(id, instruction) && !source_initializer_install(id, instruction) && !source_shared_binding(id, instruction) && !source_end_binding(id, instruction) && !main_argument_binding(id, instruction) && !source_array_binding(id, instruction) && !scalar_bindings
                 .iter()
                 .any(|(bound_block, bound)| *bound_block == id && bound == instruction)
@@ -669,16 +669,18 @@ pub(super) fn issue_function_with_module<'module>(
     })
 }
 
-pub(super) fn typed_bool_not(
+pub(super) fn typed_wire_unary(
     instruction: &MirInstruction,
     types: &std::collections::BTreeMap<ValueId, crate::mir::MirType>,
-) -> Option<(ValueId, ValueId)> {
-    let MirInstruction::UnaryOp { dst, op: crate::mir::UnaryOp::Not, operand } = instruction else {
-        return None;
+) -> Option<(crate::mir::UnaryOp, ValueId, ValueId)> {
+    use crate::mir::{MirType, UnaryOp};
+    let MirInstruction::UnaryOp { dst, op, operand } = instruction else { return None; };
+    let ty = match op {
+        UnaryOp::Not => MirType::Bool,
+        UnaryOp::Neg => MirType::Integer,
+        UnaryOp::BitNot => return None,
     };
-    (types.get(dst) == Some(&crate::mir::MirType::Bool)
-        && types.get(operand) == Some(&crate::mir::MirType::Bool))
-        .then_some((*dst, *operand))
+    (types.get(dst) == Some(&ty) && types.get(operand) == Some(&ty)).then_some((*op, *dst, *operand))
 }
 
 fn validate_instruction_with_context(

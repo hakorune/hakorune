@@ -3,7 +3,7 @@ use crate::mir::MirModule;
 
 #[path = "float_execution_capability.rs"]
 mod float_execution;
-pub(crate) use float_execution::enforce_float_execution_supported_v1;
+pub(crate) use float_execution::{enforce_float_execution_supported_v1, FLOAT_EXECUTION_UNSUPPORTED_TAG};
 
 /// Selected published callers validate the borrowed final image, never a repair clone.
 pub(crate) fn enforce_published_backend_supported(
