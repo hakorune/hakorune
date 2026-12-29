@@ -2533,7 +2533,7 @@
       "backend_policy": "",
       "classification_source": "pending_review",
       "current_carrier": "ConstValue::Void",
-      "evidence": "value: ConstValue::Void,",
+      "evidence": "matches!(instruction, MirInstruction::Const { value: ConstValue::Void, .. })",
       "evidence_kind": "mir_constant_carrier",
       "layer": "test",
       "migration_action": "",

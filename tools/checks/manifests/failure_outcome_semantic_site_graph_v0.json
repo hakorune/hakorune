@@ -1023,7 +1023,7 @@
       "token": "ConstValue::Void"
     },
     {
-      "evidence": "value: ConstValue::Void,",
+      "evidence": "matches!(instruction, MirInstruction::Const { value: ConstValue::Void, .. })",
       "evidence_id": "src/mir/builder/stmts/if_statement_raw_tests.rs:ConstValue::Void#1",
       "evidence_kind": "mir_constant_carrier",
       "source_path": "src/mir/builder/stmts/if_statement_raw_tests.rs",
