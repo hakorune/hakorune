@@ -1,6 +1,7 @@
 //! Actual-MIR null observations: direct sentinel, available carriers and executable lifetime.
 //! Source plans never authorize these checks; publication retains its separate source closure.
 use super::*;
+use crate::mir::verification::scalar_origin::direct_null;
 use crate::mir::{ConstValue, MirType, ValueId};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -50,18 +51,6 @@ fn definition<'a>(
         .map(|(block, _, row)| (block, row))
 }
 
-pub(super) fn direct_null(function: &super::FunctionVerificationGeometry<'_>, value: ValueId) -> bool {
-    matches!(
-        definition(function, value),
-        Some((
-            _,
-            MirInstruction::Const {
-                value: ConstValue::Null,
-                ..
-            }
-        ))
-    )
-}
 pub(super) fn is_carrier_observation(row: &MirInstruction) -> bool {
     matches!(row, MirInstruction::NullCompare { .. } | MirInstruction::Compare {
         op: crate::mir::CompareOp::DynamicScalarEquality { .. }, ..

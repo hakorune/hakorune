@@ -2,11 +2,14 @@
 //! Source sites and producer loans are deliberately not evidence here.
 use super::{cfg, geometry::FunctionVerificationGeometry, invoke};
 use crate::mir::function::LocalContractWriteKind;
+use crate::mir::instruction::{
+    DynamicMaterializationOperandV1 as Operand, InvokeNormalResultKind, InvokeOperation,
+};
 use crate::mir::type_contracts::local_slot::{is_exact_numeric_local_type, local_slot_contract};
 use crate::mir::verification_types::VerificationError;
 #[cfg(test)]
 use crate::mir::{BasicBlockId, MirFunction};
-use crate::mir::{MirInstruction, MirModule, MirType, ValueId};
+use crate::mir::{BinaryOp, ConstValue, MirInstruction, MirModule, MirType, ValueId};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +99,7 @@ impl<'geometry, 'module> FinishedI64OriginsV1<'geometry, 'module> {
         }
         cfg::check_phi_predecessors_with(function, geometry.predecessors(), geometry.reachable())?;
         if let Some(module) = self.module {
-            invoke::check_function_structure_in_module(module, geometry, None)?;
+            invoke::check_function_structure_in_module(module, geometry)?;
             invoke::check_counted_function(module, geometry, super::ModuleVerifyLaneV1::Report)?;
         } else {
             invoke::check_function_with_geometry(geometry)?;
@@ -204,9 +207,10 @@ impl OriginQuery<'_, '_> {
                     local_slot_id,
                     write_kind: LocalContractWriteKind::Init,
                     ..
-                } if local_slot_contract(self.geometry.as_function(), *local_slot_id).is_some_and(
-                    |contract| is_exact_numeric_local_type(Some(&contract.declared_type_name)),
-                ) =>
+                } if local_slot_contract(self.geometry.as_function(), *local_slot_id)
+                    .is_some_and(|contract| {
+                        is_exact_numeric_local_type(Some(&contract.declared_type_name))
+                    }) =>
                 {
                     vec![*src]
                 }
@@ -231,22 +235,203 @@ impl OriginQuery<'_, '_> {
                 pending.push(input);
             }
         }
-        let mut grounded = HashSet::new();
-        while let Some(current) = bases.pop() {
-            if grounded.insert(current) {
-                if let Some(parents) = reverse.get(&current) {
-                    bases.extend(parents.iter().copied());
-                }
-            }
-        }
-        Ok(if grounded.len() != nodes.len() {
-            SameI64Definition::Unresolved
-        } else if different {
-            SameI64Definition::Different
-        } else {
-            SameI64Definition::Same
-        })
+        Ok(
+            if !all_dependencies_grounded(nodes.len(), &reverse, bases) {
+                SameI64Definition::Unresolved
+            } else if different {
+                SameI64Definition::Different
+            } else {
+                SameI64Definition::Same
+            },
+        )
     }
+}
+
+pub(super) fn direct_null(function: &FunctionVerificationGeometry<'_>, value: ValueId) -> bool {
+    matches!(
+        function.definition(value),
+        Some((
+            _,
+            _,
+            MirInstruction::Const {
+                value: ConstValue::Null,
+                ..
+            }
+        ))
+    )
+}
+
+pub(super) fn valid_dynamic_materialization(
+    function: &FunctionVerificationGeometry<'_>,
+    operation: &InvokeOperation,
+) -> bool {
+    match operation {
+        InvokeOperation::DynamicMaterializeBorrowed { operand } => {
+            check_materialization_operand(function, *operand, false)
+        }
+        _ => true,
+    }
+}
+
+pub(in crate::mir) fn check_borrowed_call_integer_v1(
+    function: &FunctionVerificationGeometry<'_>,
+    value: ValueId,
+) -> bool {
+    function.strict_edge_errors().is_empty()
+        && check_materialization_operand(function, Operand::I64(value), true)
+}
+
+fn check_materialization_operand(
+    function: &FunctionVerificationGeometry<'_>,
+    operand: Operand,
+    require_normal_placement: bool,
+) -> bool {
+    let expected = match operand {
+        Operand::Tagged(_) => return true, // The borrowed-use verifier owns this loan.
+        Operand::I64(_) => MirType::Integer,
+        Operand::Bool(_) => MirType::Bool,
+        Operand::StaticText(value) => {
+            return function.definition_count(value) == 1
+                && function
+                    .definition(value)
+                    .is_some_and(|(_, _, definition)| {
+                        if let MirInstruction::Const {
+                            value: ConstValue::String(_),
+                            ..
+                        } = definition
+                        {
+                            true
+                        } else {
+                            false
+                        }
+                    });
+        }
+        Operand::Null(value) => {
+            return function.definition_count(value) == 1 && direct_null(function, value);
+        }
+    };
+    // Copy and PHI cannot create a scalar. Every dependency must come from
+    // a compatible producer, and closed cycles without a seed are invalid.
+    let mut work = vec![operand.value()];
+    let mut seen = HashSet::new();
+    let mut parents = HashMap::<ValueId, Vec<ValueId>>::new();
+    let mut seeds = Vec::new();
+    while let Some(value) = work.pop() {
+        if !seen.insert(value) {
+            continue;
+        }
+        if function.definition_count(value) != 1 {
+            return false;
+        }
+        if let Some(index) = function.params.iter().position(|param| *param == value) {
+            if expected != MirType::Integer
+                || crate::mir::type_contracts::parameter_entry::exact_i64_parameter_abi(
+                    function, index,
+                )
+                .is_none()
+            {
+                return false;
+            }
+            seeds.push(value);
+            continue;
+        }
+        let Some((block, _, definition)) = function.definition(value) else {
+            return false;
+        };
+        if definition
+            .scalar_read_result_v1()
+            .is_some_and(|(_, kind)| kind == expected)
+        {
+            seeds.push(value);
+            continue;
+        }
+        let dependencies = match definition {
+            MirInstruction::Const {
+                value: ConstValue::Integer(_),
+                ..
+            } if expected == MirType::Integer => vec![],
+            MirInstruction::Const {
+                value: ConstValue::Bool(_),
+                ..
+            }
+            | MirInstruction::Compare { .. }
+                if expected == MirType::Bool =>
+            {
+                vec![]
+            }
+            MirInstruction::InvokeNormalResult { invoke_block, .. } => match function
+                .blocks
+                .get(invoke_block)
+                .and_then(|block| block.terminator.as_ref())
+            {
+                Some(MirInstruction::Invoke {
+                    operation,
+                    normal_landing,
+                    fault_landing,
+                    ..
+                }) if (!require_normal_placement
+                    || (*normal_landing == block
+                        && normal_landing != fault_landing
+                        && function
+                            .actual_predecessors()
+                            .get(&block)
+                            .map(Vec::as_slice)
+                            == Some(&[*invoke_block])))
+                    && ((expected == MirType::Integer
+                        && operation.normal_result_kind()
+                            == Some(InvokeNormalResultKind::I64))
+                        || (expected == MirType::Bool
+                            && operation.normal_result_kind()
+                                == Some(InvokeNormalResultKind::Bool))) =>
+                {
+                    vec![]
+                }
+                _ => return false,
+            },
+            MirInstruction::BinOp { op, lhs, rhs, .. }
+                if (expected == MirType::Integer
+                    && matches!(
+                        op,
+                        BinaryOp::Add
+                            | BinaryOp::Sub
+                            | BinaryOp::Mul
+                            | BinaryOp::Div
+                            | BinaryOp::Mod
+                    ))
+                    || (expected == MirType::Bool
+                        && matches!(op, BinaryOp::And | BinaryOp::Or)) =>
+            {
+                vec![*lhs, *rhs]
+            }
+            MirInstruction::Copy { src, .. } => vec![*src],
+            MirInstruction::Phi { inputs, .. } if !inputs.is_empty() => {
+                inputs.iter().map(|(_, input)| *input).collect()
+            }
+            _ => return false,
+        };
+        if dependencies.is_empty() {
+            seeds.push(value);
+        }
+        for input in dependencies {
+            parents.entry(input).or_default().push(value);
+            work.push(input);
+        }
+    }
+    all_dependencies_grounded(seen.len(), &parents, seeds)
+}
+
+fn all_dependencies_grounded(
+    count: usize,
+    reverse: &HashMap<ValueId, Vec<ValueId>>,
+    mut bases: Vec<ValueId>,
+) -> bool {
+    let mut grounded = HashSet::new();
+    while let Some(current) = bases.pop() {
+        if grounded.insert(current) {
+            bases.extend(reverse.get(&current).into_iter().flatten().copied());
+        }
+    }
+    grounded.len() == count
 }
 
 #[cfg(test)]

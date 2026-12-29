@@ -35,7 +35,7 @@ mod hako_alloc_page_lifecycle;
 mod inline_required;
 mod invoke;
 pub(in crate::mir) use invoke::{
-    check_borrowed_call_integer_v1, check_object_end, check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
+    check_object_end, check_string_call_source_uses, requires_borrowed_call_argument_source_uses,
     requires_dynamic_field_source_uses, object_end_steps_v1,
 };
 mod legacy;
@@ -44,6 +44,7 @@ mod numeric_substrate;
 pub(crate) mod return_outcome;
 mod rune_contracts;
 pub(crate) mod scalar_origin;
+pub(in crate::mir) use scalar_origin::check_borrowed_call_integer_v1;
 mod string_kernel;
 mod uses;
 pub(crate) mod utils; // Phase 257 P1-2: Made public for loop_header_phi_builder
@@ -188,7 +189,6 @@ impl MirVerifier {
                 invoke::check_function_structure_in_module(
                     module,
                     &geometries[&(function as *const MirFunction)],
-                    root,
                 )
             );
         }

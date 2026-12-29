@@ -1,4 +1,4 @@
-use super::super::{dynamic_materialization, FunctionVerificationGeometry};
+use super::{check_carrier_lifetime, FunctionVerificationGeometry};
 use crate::mir::instruction::{DynamicMaterializationOperandV1, FaultFrameMode, InvokeOperation};
 use crate::mir::{
     BasicBlock, BasicBlockId as Block, ConstValue, EffectMask, MirFunction, MirInstruction as Row,
@@ -115,7 +115,7 @@ fn phi(dst: u32, edges: &[(u32, u32)], kind: MirType) -> Row {
 
 fn check(function: &mut MirFunction) -> Result<(), (Block, &'static str)> {
     function.update_cfg();
-    dynamic_materialization::check_carrier_lifetime(&FunctionVerificationGeometry::new(function))
+    check_carrier_lifetime(&FunctionVerificationGeometry::new(function))
 }
 
 fn require_rejection(function: &mut MirFunction, expected: &'static str) {
@@ -132,7 +132,7 @@ fn linear() -> MirFunction {
     function
 }
 
-pub(super) fn check_carrier_lifetime_mutations() {
+pub(in super::super) fn check_carrier_lifetime_mutations() {
     let good = linear();
     assert_eq!(
         check(&mut good.clone()),
@@ -261,6 +261,13 @@ pub(super) fn check_carrier_lifetime_mutations() {
     block(&mut moved, 10, vec![], ret());
     require_rejection(&mut moved, "carrier/use-not-live");
 
+    let mut missing_on_owned = joined.clone();
+    replace(&mut missing_on_owned, 4, branch(8, 10, 7));
+    block(&mut missing_on_owned, 10, vec![], branch(9, 12, 11));
+    block(&mut missing_on_owned, 12, vec![], branch(8, 5, 7));
+    block(&mut missing_on_owned, 11, vec![], ret());
+    require_rejection(&mut missing_on_owned, "carrier/missing-end");
+
     joined.blocks.get_mut(&Block(4)).unwrap().instructions[1] =
         phi(8, &[(2, 6), (3, 5)], MirType::Bool);
     require_rejection(&mut joined, "carrier/phi-ownership");
@@ -279,5 +286,82 @@ pub(super) fn check_carrier_lifetime_mutations() {
         "a fresh obligation on every iteration"
     );
     replace(&mut repeat, 3, jump(1));
-    require_rejection(&mut repeat, "carrier/acquire-overwrites-owner");
+    // The backedge already disagrees with the entry at the loop header.
+    require_rejection(&mut repeat, "carrier/missing-end");
+
+    check_sequential_carrier_joins();
+}
+
+/// Match the three audit source shapes: independent replacements with only
+/// the last result read, with all results read, and with a chained loan.
+fn check_sequential_carrier_joins() {
+    use std::fmt::Write;
+    const BRANCHES: usize = 16;
+    for (shape, read_all, chained) in [
+        ("fa", false, false),
+        ("fb", true, false),
+        ("fc", false, true),
+    ] {
+        let mut source = String::from(
+            r#"static box Sink {
+  read(line, offset: i64) {
+    local s = "" + line
+    print(s)
+    return offset
+  }
+}
+static box Main {
+  scan(src, mode: i64): i64 {
+    local start = src.substring(0, 3)
+"#,
+        );
+        for i in 0..BRANCHES {
+            let prior = if chained && i > 0 {
+                format!("t{}", i - 1)
+            } else {
+                "start".to_owned()
+            };
+            writeln!(source, "    local t{i} = {prior}").unwrap();
+            writeln!(
+                source,
+                "    if mode > {i} {{\n      t{i} = start.substring(0, 2)\n    }}"
+            )
+            .unwrap();
+        }
+        if read_all {
+            for i in 0..BRANCHES {
+                writeln!(source, "    Sink.read(t{i}, 0)").unwrap();
+            }
+            source.push_str("    return 0\n");
+        } else {
+            writeln!(source, "    return Sink.read(t{}, 0)", BRANCHES - 1).unwrap();
+        }
+        source.push_str("  }\n  retain() { return me.scan(false, 0) }\n  main() {\n    return me.scan(\"abc\", 2)\n  }\n}\n");
+        let request =
+            crate::mir::test_support::callable_source_request(&source, "carrier_joins.hako")
+                .for_closed_app_executable();
+        let result = crate::mir::MirCompiler::with_options(true)
+            .compile_normal_with_published(request, |view, verification| {
+                verification.as_ref().expect("audit source verifies");
+                let scan = view
+                    .module()
+                    .functions
+                    .get("Main.scan/2")
+                    .expect("audit scan is compiled");
+                let visits = super::analyze(&FunctionVerificationGeometry::new(scan))
+                    .unwrap_or_else(|failure| panic!("{shape} audit scan failed at {failure:?}"));
+                let blocks = scan.blocks.len();
+                assert!(
+                    visits > BRANCHES && visits <= 4 * blocks,
+                    "{shape}: {visits} visits over {blocks} blocks"
+                );
+                eprintln!("{shape}: {visits} visits over {blocks} blocks");
+                Ok(())
+            })
+            .unwrap_or_else(|failure| panic!("{shape}: {failure}"));
+        assert!(matches!(
+            result,
+            crate::mir::NormalPublishedCompileOutcome::Consumed(())
+        ));
+    }
 }

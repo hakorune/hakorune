@@ -1,184 +1,91 @@
-//! Verify acquisition and lifetime of opaque carriers from completed SSA.
-//! The Invoke's ordinary use and edge checks require that operands reach the acquisition.
-use crate::mir::instruction::{DynamicMaterializationOperandV1 as Operand, InvokeNormalResultKind, InvokeOperation};
+//! Verify dynamic carrier ownership and loans on completed MIR.
+use crate::mir::function::cfg::compute_reachable_rpo;
+use crate::mir::instruction::{InvokeNormalResultKind, InvokeOperation};
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
-use crate::mir::{BasicBlockId, BinaryOp, ConstValue, MirInstruction, MirType, ValueId};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-
-pub(super) fn check(
-    function: &FunctionVerificationGeometry<'_>,
-    block: BasicBlockId,
-    operation: &InvokeOperation,
-) -> Option<super::VerificationError> {
-    let InvokeOperation::DynamicMaterializeBorrowed { operand } = operation else {
-        return None;
-    };
-    (!check_operand(function, *operand, false))
-        .then(|| super::error(block, "dynamic-materialization-operand"))
-}
-
-pub(in crate::mir) fn check_borrowed_call_integer_v1(
-    function: &FunctionVerificationGeometry<'_>,
-    value: ValueId,
-) -> bool {
-    function.strict_edge_errors().is_empty() && check_operand(function, Operand::I64(value), true)
-}
-
-fn check_operand(function: &FunctionVerificationGeometry<'_>, operand: Operand, require_normal_placement: bool) -> bool {
-    let expected = match operand {
-        Operand::Tagged(_) => return true, // The borrowed-use verifier owns this loan.
-        Operand::I64(_) => MirType::Integer,
-        Operand::Bool(_) => MirType::Bool,
-        Operand::StaticText(value) => {
-            return function.definition_count(value) == 1
-                && function.definition(value).is_some_and(|(_, _, definition)| {
-                    if let MirInstruction::Const { value: ConstValue::String(_), .. } = definition {
-                        true
-                    } else {
-                        false
-                    }
-                });
-        }
-        Operand::Null(value) => {
-            return function.definition_count(value) == 1
-                && super::null_compare::direct_null(function, value);
-        }
-    };
-    // Copy and PHI cannot create a scalar. Every dependency must come from
-    // a compatible producer, and closed cycles without a seed are invalid.
-    let mut work = vec![operand.value()];
-    let mut seen = HashSet::new();
-    let mut parents = HashMap::<ValueId, Vec<ValueId>>::new();
-    let mut seeds = Vec::new();
-    while let Some(value) = work.pop() {
-        if !seen.insert(value) {
-            continue;
-        }
-        if function.definition_count(value) != 1 {
-            return false;
-        }
-        if let Some(index) = function.params.iter().position(|param| *param == value) {
-            if expected != MirType::Integer
-                || crate::mir::type_contracts::parameter_entry::exact_i64_parameter_abi(
-                    function, index,
-                )
-                .is_none()
-            {
-                return false;
-            }
-            seeds.push(value);
-            continue;
-        }
-        let Some((block, _, definition)) = function.definition(value) else {
-            return false;
-        };
-        if definition
-            .scalar_read_result_v1()
-            .is_some_and(|(_, kind)| kind == expected)
-        {
-            seeds.push(value);
-            continue;
-        }
-        let dependencies = match definition {
-            MirInstruction::Const {
-                value: ConstValue::Integer(_),
-                ..
-            } if expected == MirType::Integer => vec![],
-            MirInstruction::Const {
-                value: ConstValue::Bool(_),
-                ..
-            }
-            | MirInstruction::Compare { .. }
-                if expected == MirType::Bool =>
-            {
-                vec![]
-            }
-            MirInstruction::InvokeNormalResult { invoke_block, .. } => match function
-                .blocks
-                .get(invoke_block)
-                .and_then(|block| block.terminator.as_ref())
-            {
-                Some(MirInstruction::Invoke { operation, normal_landing, fault_landing, .. })
-                    if (!require_normal_placement || (*normal_landing == block
-                        && normal_landing != fault_landing
-                        && function.actual_predecessors().get(&block).map(Vec::as_slice) == Some(&[*invoke_block])))
-                    && ((expected == MirType::Integer
-                        && operation.normal_result_kind() == Some(InvokeNormalResultKind::I64))
-                        || (expected == MirType::Bool
-                            && operation.normal_result_kind()
-                                == Some(InvokeNormalResultKind::Bool))) =>
-                {
-                    vec![]
-                }
-                _ => return false,
-            },
-            MirInstruction::BinOp { op, lhs, rhs, .. }
-                if (expected == MirType::Integer
-                    && matches!(
-                        op,
-                        BinaryOp::Add
-                            | BinaryOp::Sub
-                            | BinaryOp::Mul
-                            | BinaryOp::Div
-                            | BinaryOp::Mod
-                    ))
-                    || (expected == MirType::Bool
-                        && matches!(op, BinaryOp::And | BinaryOp::Or)) =>
-            {
-                vec![*lhs, *rhs]
-            }
-            MirInstruction::Copy { src, .. } => vec![*src],
-            MirInstruction::Phi { inputs, .. } if !inputs.is_empty() => {
-                inputs.iter().map(|(_, input)| *input).collect()
-            }
-            _ => return false,
-        };
-        if dependencies.is_empty() {
-            seeds.push(value);
-        }
-        for input in dependencies {
-            parents.entry(input).or_default().push(value);
-            work.push(input);
-        }
-    }
-    let mut grounded = HashSet::new();
-    while let Some(value) = seeds.pop() {
-        if grounded.insert(value) {
-            seeds.extend(parents.get(&value).into_iter().flatten().copied());
-        }
-    }
-    grounded.len() == seen.len()
-}
+use crate::mir::{BasicBlockId, ConstValue, MirInstruction, ValueId};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet, HashMap};
 
 type Failure = (BasicBlockId, &'static str);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Residence {
-    Owned,
-    Alias(ValueId),
-    Loan(ValueId),
-    Passive,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Flag {
+    False,
+    True,
+    Either,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+impl From<bool> for Flag {
+    fn from(bit: bool) -> Self {
+        if bit {
+            Self::True
+        } else {
+            Self::False
+        }
+    }
+}
+
+type Supports = BTreeSet<ValueId>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Residence {
+    Owned,
+    Alias(Supports),
+    Borrowed(Supports),
+    // Owned on the true edge of the paired flag. None marks a dead loan on
+    // the false edge. A dead loan must not discard the other edge's owner.
+    Joined(Option<Supports>),
+}
+
+impl Residence {
+    fn may_own(&self) -> bool {
+        matches!(self, Self::Owned | Self::Joined(_))
+    }
+}
+
+#[derive(Clone, Debug, Default)]
 struct State {
     values: BTreeMap<ValueId, Residence>,
-    flags: BTreeMap<ValueId, bool>,
+    flags: BTreeMap<ValueId, Flag>,
     faulted: bool,
 }
 
 impl State {
-    fn root(&self, mut value: ValueId, read: bool) -> Option<ValueId> {
-        for _ in 0..=self.values.len() {
-            match self.values.get(&value)? {
-                Residence::Owned => return Some(value),
-                Residence::Passive if read => return Some(value),
-                Residence::Alias(source) => value = *source,
-                Residence::Loan(source) if read => value = *source,
-                _ => return None,
+    fn root(&self, value: ValueId, read: bool) -> Option<ValueId> {
+        let mut pending = vec![(value, false)];
+        let mut visited = BTreeMap::new();
+        let mut owner = None;
+        while let Some((source, leaving)) = pending.pop() {
+            if leaving {
+                visited.insert(source, true);
+                continue;
             }
+            match visited.get(&source) {
+                Some(true) => continue,
+                Some(false) => return None,
+                None => {}
+            }
+            let supports = match self.values.get(&source)? {
+                Residence::Owned => {
+                    if !read && owner.replace(source).is_some_and(|prior| prior != source) {
+                        return None;
+                    }
+                    continue;
+                }
+                Residence::Alias(supports) => supports,
+                Residence::Borrowed(supports) | Residence::Joined(Some(supports)) if read => {
+                    supports
+                }
+                _ => return None,
+            };
+            visited.insert(source, false);
+            pending.push((source, true));
+            pending.extend(supports.iter().map(|&support| (support, false)));
         }
-        None
+        if read {
+            Some(value)
+        } else {
+            owner
+        }
     }
 
     fn forget(&mut self, value: ValueId) {
@@ -187,11 +94,109 @@ impl State {
             if self.values.remove(&value).is_none() {
                 continue;
             }
-            pending.extend(self.values.iter().filter_map(|(&alias, residence)| {
-                matches!(residence, Residence::Alias(base) | Residence::Loan(base) if *base == value)
-                    .then_some(alias)
-            }));
+            for (&alias, resident) in &mut self.values {
+                match resident {
+                    Residence::Alias(supports) | Residence::Borrowed(supports)
+                        if supports.contains(&value) =>
+                    {
+                        pending.push(alias)
+                    }
+                    Residence::Joined(loan)
+                        if loan.as_ref().is_some_and(|s| s.contains(&value)) =>
+                    {
+                        *loan = None;
+                    }
+                    _ => {}
+                }
+            }
         }
+    }
+
+    fn narrow(&mut self, flag: ValueId, bit: bool, paired: &BTreeMap<ValueId, ValueId>) {
+        self.flags.insert(flag, Flag::from(bit));
+        let mut dead = Vec::new();
+        for (&carrier, resident) in &mut self.values {
+            if let Residence::Joined(loan) = resident {
+                if paired.get(&carrier) != Some(&flag) {
+                    continue;
+                }
+                if bit {
+                    *resident = Residence::Owned;
+                } else if let Some(supports) = loan.take() {
+                    *resident = Residence::Borrowed(supports);
+                } else {
+                    dead.push(carrier);
+                }
+            }
+        }
+        for carrier in dead {
+            self.forget(carrier);
+        }
+    }
+
+    fn join(
+        &mut self,
+        incoming: Self,
+        paired: &BTreeMap<ValueId, ValueId>,
+    ) -> Result<bool, &'static str> {
+        use Residence::{Alias, Borrowed, Joined, Owned};
+        let mut changed = incoming.faulted && !self.faulted;
+        self.faulted |= incoming.faulted;
+        self.flags.retain(|flag, saved| {
+            let Some(next) = incoming.flags.get(flag) else {
+                changed = true;
+                return false;
+            };
+            if saved != next && *saved != Flag::Either {
+                *saved = Flag::Either;
+                changed = true;
+            }
+            true
+        });
+        for (&carrier, next) in &incoming.values {
+            if !self.values.contains_key(&carrier) && next.may_own() {
+                return Err("carrier/missing-end");
+            }
+        }
+        let mut dead = Vec::new();
+        for (&carrier, saved) in &mut self.values {
+            let Some(next) = incoming.values.get(&carrier) else {
+                if saved.may_own() {
+                    return Err("carrier/missing-end");
+                }
+                dead.push(carrier);
+                continue;
+            };
+            if saved == next {
+                continue;
+            }
+            if !paired.contains_key(&carrier) && saved.may_own() != next.may_own() {
+                return Err("carrier/missing-end");
+            }
+            let joined = match (&*saved, next) {
+                (Alias(left), Alias(right)) => Alias(left.union(right).copied().collect()),
+                (Borrowed(left), Borrowed(right))
+                | (Alias(left), Borrowed(right))
+                | (Borrowed(left), Alias(right)) => Borrowed(left.union(right).copied().collect()),
+                (Owned, Borrowed(loan)) | (Borrowed(loan), Owned) => Joined(Some(loan.clone())),
+                (Owned, Joined(loan)) | (Joined(loan), Owned) => Joined(loan.clone()),
+                (Joined(None), Borrowed(_) | Joined(_))
+                | (Borrowed(_) | Joined(_), Joined(None)) => Joined(None),
+                (Joined(Some(left)), Joined(Some(right)))
+                | (Borrowed(left), Joined(Some(right)))
+                | (Joined(Some(left)), Borrowed(right)) => {
+                    Joined(Some(left.union(right).copied().collect()))
+                }
+                _ => return Err("carrier/phi-ownership"),
+            };
+            changed |= *saved != joined;
+            *saved = joined;
+        }
+        for carrier in dead {
+            changed = true;
+            self.forget(carrier);
+        }
+        Ok(changed)
     }
 }
 
@@ -381,7 +386,7 @@ impl<'a, 'f> CarrierImage<'a, 'f> {
         Ok(())
     }
 
-    fn flag(&self, state: &State, value: ValueId) -> Option<bool> {
+    fn flag(&self, state: &State, value: ValueId) -> Option<Flag> {
         let value = self.uncopy(value);
         match self.function.definition(value) {
             Some((
@@ -391,7 +396,7 @@ impl<'a, 'f> CarrierImage<'a, 'f> {
                     value: ConstValue::Bool(bit),
                     ..
                 },
-            )) => Some(*bit),
+            )) => Some(Flag::from(*bit)),
             _ => state.flags.get(&value).copied(),
         }
     }
@@ -425,7 +430,7 @@ impl<'a, 'f> CarrierImage<'a, 'f> {
         let mut flags = Vec::new();
         for dst in phis {
             let source = self.input(*dst, from).ok_or((into, "carrier/phi-edge"))?;
-            let resident = state.values.get(&source).copied();
+            let resident = state.values.get(&source).cloned();
             let readable = state.root(source, true).is_some();
             if !readable && !self.passive(source) {
                 return Err((into, "carrier/phi-not-live"));
@@ -441,11 +446,17 @@ impl<'a, 'f> CarrierImage<'a, 'f> {
                         return Err((into, "carrier/flag-origin"));
                     }
                     let resident = resident.ok_or((into, "carrier/phi-not-live"))?;
-                    if (resident == Residence::Owned) != bit || !moves.insert(source) {
+                    let actual = match resident {
+                        Residence::Owned => Flag::True,
+                        Residence::Borrowed(_) => Flag::False,
+                        Residence::Joined(_) => Flag::Either,
+                        Residence::Alias(_) => return Err((into, "carrier/phi-ownership")),
+                    };
+                    if actual != bit || !moves.insert(source) {
                         return Err((into, "carrier/phi-ownership"));
                     }
                     resident
-                } else if bit {
+                } else if bit == Flag::True {
                     let owner = state
                         .root(source, false)
                         .ok_or((into, "carrier/phi-ownership"))?;
@@ -454,30 +465,30 @@ impl<'a, 'f> CarrierImage<'a, 'f> {
                     }
                     Residence::Owned
                 } else if readable {
-                    Residence::Loan(source)
+                    Residence::Borrowed(Supports::from([source]))
                 } else {
-                    Residence::Passive
+                    Residence::Borrowed(Supports::new())
                 }
             } else if readable {
                 if source == *dst {
                     continue;
                 }
-                Residence::Alias(source)
+                Residence::Alias(Supports::from([source]))
             } else {
-                Residence::Passive
+                Residence::Borrowed(Supports::new())
             };
             results.push((*dst, result));
         }
         for source in moves {
             state.forget(source);
         }
-        for &(value, _) in &results {
-            if state.values.get(&value) == Some(&Residence::Owned) {
+        for (value, _) in &results {
+            if state.values.get(value).is_some_and(Residence::may_own) {
                 return Err((into, "carrier/phi-overwrites-owner"));
             }
-            state.forget(value);
+            state.forget(*value);
         }
-        state.values.extend(results.iter().copied());
+        state.values.extend(results.iter().cloned());
         state.flags.extend(flags);
         if results
             .into_iter()
@@ -493,16 +504,31 @@ impl<'a, 'f> CarrierImage<'a, 'f> {
 pub(super) fn check_carrier_lifetime(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Failure> {
+    analyze(function).map(|_| ())
+}
+
+fn analyze(function: &FunctionVerificationGeometry<'_>) -> Result<usize, Failure> {
     let image = CarrierImage::build(function)?;
     if image.carried.is_empty() {
-        return Ok(());
+        return Ok(0);
     }
-    let mut pending = VecDeque::from([(function.entry_block, State::default())]);
-    let mut seen = BTreeSet::new();
-    while let Some((id, mut state)) = pending.pop_front() {
-        if !seen.insert((id, state.clone())) {
-            continue;
-        }
+    let entry = function.entry_block;
+    // The edge transfer installs all PHIs before merging. Each block has one
+    // saved entry state, which is widened by new predecessors and loop edges.
+    let mut inputs = BTreeMap::from([(entry, State::default())]);
+    // Process forward edges before their joins. The order is a scheduling
+    // hint only; the transfer below still follows actual terminator edges.
+    let ranks: HashMap<_, _> = compute_reachable_rpo(function)
+        .into_iter()
+        .enumerate()
+        .map(|(rank, block)| (block, rank))
+        .collect();
+    let priority = |block| (ranks.get(&block).copied().unwrap_or(usize::MAX), block);
+    let mut pending = BTreeSet::from([priority(entry)]);
+    let mut visits = 0;
+    while let Some((_, id)) = pending.pop_first() {
+        visits += 1;
+        let mut state = inputs[&id].clone();
         let block = function.blocks.get(&id).ok_or((id, "carrier/block"))?;
         for row in block.all_instructions() {
             if matches!(
@@ -539,15 +565,11 @@ pub(super) fn check_carrier_lifetime(
             }
         }
         let successors = block.successors_from_terminator();
-        if successors.is_empty()
-            && state
-                .values
-                .values()
-                .any(|value| *value == Residence::Owned)
-        {
+        if successors.is_empty() && state.values.values().any(Residence::may_own) {
             return Err((id, "carrier/missing-end"));
         }
         for target in successors {
+            let mut next = state.clone();
             if let Some(MirInstruction::Branch {
                 condition,
                 then_bb,
@@ -555,15 +577,17 @@ pub(super) fn check_carrier_lifetime(
                 ..
             }) = &block.terminator
             {
-                if then_bb != else_bb
-                    && image
-                        .flag(&state, *condition)
-                        .is_some_and(|bit| bit != (target == *then_bb))
-                {
-                    continue;
+                if then_bb != else_bb {
+                    let bit = target == *then_bb;
+                    match image.flag(&state, *condition) {
+                        Some(Flag::Either) => {
+                            next.narrow(image.uncopy(*condition), bit, &image.paired)
+                        }
+                        Some(known) if known != Flag::from(bit) => continue,
+                        _ => {}
+                    }
                 }
             }
-            let mut next = state.clone();
             next.faulted |= matches!(&block.terminator,
                 Some(MirInstruction::Invoke { fault_landing, .. }) if *fault_landing == target);
             if let Some(&(landing, value)) = image
@@ -576,8 +600,24 @@ pub(super) fn check_carrier_lifetime(
                 }
             }
             image.edge(id, target, &mut next)?;
-            pending.push_back((target, next));
+            let changed = match inputs.entry(target) {
+                Entry::Vacant(slot) => {
+                    slot.insert(next);
+                    true
+                }
+                Entry::Occupied(mut slot) => slot
+                    .get_mut()
+                    .join(next, &image.paired)
+                    .map_err(|reason| (target, reason))?,
+            };
+            if changed {
+                pending.insert(priority(target));
+            }
         }
     }
-    Ok(())
+    Ok(visits)
 }
+
+#[cfg(test)]
+#[path = "invoke_carrier_lifetime_tests.rs"]
+pub(super) mod tests;

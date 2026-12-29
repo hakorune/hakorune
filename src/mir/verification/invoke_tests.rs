@@ -1,5 +1,3 @@
-#[path = "invoke_carrier_tests.rs"]
-mod carrier_tests;
 
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::verification::invoke::check_function_with_geometry;
@@ -385,7 +383,7 @@ fn invoke_normal_definition_and_backend_fence_survive_optimization() {
 
 #[test]
 fn invoke_rejects_fault_result_use_and_invalid_origin_shapes() {
-    carrier_tests::check_carrier_lifetime_mutations();
+    super::carrier_lifetime::tests::check_carrier_lifetime_mutations();
     use crate::mir::{BasicBlockId, MirVerifier};
     for mutation in 0..7 {
         let mut function = allocation_invoke_function();
