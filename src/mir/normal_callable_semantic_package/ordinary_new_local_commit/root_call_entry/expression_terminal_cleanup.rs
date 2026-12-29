@@ -446,32 +446,19 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         if let Some(carrier) = dynamic_replacement {
             full.insert(normal_indices.len(), InvokeOperation::DynamicCarrierEnd { carrier }.into());
         }
-        let displaced_after = displaced
-            .map(|old| {
-                super::super::super::order_displaced_home_v2(
-                    &mut full,
-                    &mut normal_indices,
-                    old,
-                    residence.is_some() || dynamic_replacement.is_some() || replaces_carrier
-                        || self.frame.is_text_constant_v1() && live.is_empty(),
-                )
-            })
-            .transpose()?
-            .flatten();
+        let (normal_ends, residuals) = expected_terminal_cleanup(
+            full,
+            normal_indices,
+            displaced,
+            residence.is_some() || dynamic_replacement.is_some() || replaces_carrier
+                || self.frame.is_text_constant_v1() && live.is_empty(),
+        )?;
         let stop = match finishing {
             Some(projection) => projection
                 .destination(continuation.0)
                 .ok_or_else(|| freeze("print-expression/continuation-removed"))?,
             None => continuation.0,
         };
-        let normal_ends: Vec<_> = normal_indices.iter().map(|index| full[*index].clone()).collect();
-        let residuals = (0..normal_indices.len()).map(|step| {
-            let indices = match displaced_after.as_ref() {
-                Some(after) => after[step].clone(),
-                None => super::super::super::fault_indices_after_normal_step_v2(full.len(), &normal_indices, step)?,
-            };
-            Ok(indices.into_iter().map(|index| full[index].clone()).collect())
-        }).collect::<Result<Vec<_>, String>>()?;
         covered.extend(paths::validate_to_continuation_v2(
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
             &mut |_, operation| Ok(operation.clone()), &text_arrays,
@@ -526,3 +513,57 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         Ok(covered)
     }
 }
+
+
+/// Derive the obligations from the acquired temporaries, the prospective
+/// residence and the source-ordered Homes, independently of the emitter.
+fn expected_terminal_cleanup(
+    mut full: Vec<HomeCleanupActionV1>,
+    mut normal_indices: Vec<usize>,
+    displaced: Option<&HomeCleanupActionV1>,
+    replacement_installed: bool,
+) -> Result<(Vec<HomeCleanupActionV1>, Vec<Vec<HomeCleanupActionV1>>), String> {
+    if let Some(old) = displaced {
+        let mut old_slots = full.iter().enumerate().filter(|(_, action)| *action == old);
+        let old_slot = old_slots.next().ok_or_else(|| freeze("rebind-expression/old-home-missing"))?.0;
+        if !replacement_installed || old_slots.next().is_some() || normal_indices.contains(&old_slot) {
+            return Err(freeze("rebind-expression/old-home-duplicate"));
+        }
+
+        if normal_indices.is_empty() {
+            normal_indices.push(old_slot);
+        } else {
+            let home_start = normal_indices.len() + 1;
+            let old_position = old_slot.checked_sub(home_start)
+                .ok_or_else(|| freeze("rebind-expression/old-home-order"))?;
+            let mut homes = full.split_off(home_start);
+            let replacement = full.pop().expect("replacement before the Homes");
+            let old = homes.remove(old_position);
+            // Old End Fault: the replacement has not inherited the old slot.
+            let mut residuals = vec![full.iter().cloned()
+                .chain([replacement.clone()]).chain(homes.iter().cloned()).collect()];
+            // The old End succeeded. Faults of the following temporary Ends
+            // see the replacement in the old Home's declaration position.
+            homes.insert(old_position, replacement);
+            residuals.extend((1..=full.len()).map(|attempted| {
+                full[attempted..].iter().chain(&homes).cloned().collect()
+            }));
+            full.insert(0, old);
+            return Ok((full, residuals));
+        }
+    }
+
+    let mut attempted = vec![false; full.len()];
+    let normal = normal_indices.iter().map(|&index| full[index].clone()).collect();
+    let residuals = normal_indices.into_iter().map(|index| {
+        attempted[index] = true;
+        full.iter().zip(&attempted).filter(|(_, attempted)| !**attempted)
+            .map(|(action, _)| action.clone()).collect()
+    }).collect();
+    Ok((normal, residuals))
+}
+
+
+#[cfg(test)]
+#[path = "expression_terminal_cleanup_tests.rs"]
+mod tests;
