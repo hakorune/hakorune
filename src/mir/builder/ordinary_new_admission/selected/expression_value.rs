@@ -307,9 +307,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(result);
             continue;
         }
-        if let Some(operand) = source.not_operand_node_v1(index) {
-            // The one value of `not`: the truth a condition reads, negated.
-            let truth = if frame.truth_node_v1(operand) {
+        if let Some((op, operand)) = source.unary_operand_node_v1(index) {
+            let boolean = op == crate::mir::UnaryOp::Not;
+            let input = if boolean && frame.truth_node_v1(operand) {
                 let pending = FaultCleanupPlanV1::pending(&temporaries,
                     if root_cleanup.is_some() { &[] } else { &homes })?;
                 emit_checked_scalar_condition_v1(builder, frame, operand, &values, None,
@@ -319,9 +319,14 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             };
             let result = builder.next_value_id();
             let block = builder.function_state.current_block.ok_or_else(|| freeze("no-block"))?;
+            let (ty, value) = if boolean {
+                (MirType::Bool, EvaluatedExpressionValueV1::Bool(result))
+            } else {
+                (MirType::Integer, EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(result)))
+            };
             bindings.push((block, crate::mir::builder::ops::unary::emit_unary_row_v1(
-                builder, result, crate::mir::UnaryOp::Not, truth, MirType::Bool)?));
-            values[index] = Some(EvaluatedExpressionValueV1::Bool(result));
+                builder, result, op, input, ty)?));
+            values[index] = Some(value);
             continue;
         }
         if let Some(tail) = source.transparent_tail_node_v1(index) {

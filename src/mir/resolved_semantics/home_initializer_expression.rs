@@ -198,7 +198,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     signed_root_sum: Option<Rc<crate::mir::resolved_semantics::source_value_class::SourceValueSumV1>>,
     // A selected source Loop body evaluates even a scalar literal or plain
     // read through one complete frame; the caller proves that context.
-    loop_scalar_frame: bool,
+    scalar_frame_requested: bool,
     entry_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<(BindingRefV1, BindingRefV1)>,
     entry_refinement: &mut impl FnMut(
         &SourceExprSiteV1,
@@ -349,8 +349,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
                 .iter()
                 .any(|read| read.requirement().node() == 0 && read.signed_only())
             && !signed_current
-            && !loop_scalar_frame
+            && !scalar_frame_requested
             && source.nodes()[0].binary().is_none()
+            && source.unary_operand_node_v1(0).is_none()
             && !copy_root)
     {
         return Ok(None);

@@ -108,6 +108,12 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 ordered.push(self.require_unique(|row| original_const_matches_v1(literal, *value, row))?.clone());
                 continue;
             }
+            if let Some((op, operand)) = source.unary_operand_node_v1(index) {
+                let result = self.values[index].as_ref().and_then(EvaluatedExpressionValueV1::value)
+                    .ok_or_else(|| freeze("expression/not-operand"))?;
+                ordered.extend(self.unary_bindings_v1(op, operand, result)?);
+                continue;
+            }
             if let Some(EvaluatedExpressionValueV1::Bool(value)) = self.values[index].as_ref() {
                 if source.nodes()[index].binary().is_some() {
                     ordered.extend(scalar_condition_bindings_v1(
@@ -118,8 +124,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         *value,
                         self.original,
                     )?);
-                } else if let Some(operand) = source.not_operand_node_v1(index) {
-                    ordered.extend(self.not_bindings_v1(operand, *value)?);
                 } else {
                     ordered.push(
                         self.require_unique(|row| row.dst_value() == Some(*value))?
@@ -213,15 +217,14 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(ordered)
     }
 
-    /// The rows of one `not`: its operand's truth test, when the operand is
-    /// not already a Bool, then the negation itself.
-    pub(super) fn not_bindings_v1(&self, operand: usize, result: ValueId) -> Result<Vec<Binding>, String> {
+    /// The original unary row and the truth test required by a Boolean operand.
+    pub(super) fn unary_bindings_v1(&self, op: crate::mir::UnaryOp, operand: usize, result: ValueId) -> Result<Vec<Binding>, String> {
         let row = self.require_unique(|row| matches!(row, MirInstruction::UnaryOp {
-            dst, op: crate::mir::UnaryOp::Not, .. } if *dst == result))?;
-        let MirInstruction::UnaryOp { operand: truth, .. } = row.1 else { unreachable!() };
-        let mut rows = if self.frame.truth_node_v1(operand) {
-            scalar_condition_bindings_v1(self.frame, operand, self.values, None, truth, self.original)?
-        } else if self.values[operand].as_ref().and_then(|value| value.value()) == Some(truth) {
+            dst, op: emitted, .. } if *dst == result && *emitted == op))?;
+        let MirInstruction::UnaryOp { operand: input, .. } = row.1 else { unreachable!() };
+        let mut rows = if op == crate::mir::UnaryOp::Not && self.frame.truth_node_v1(operand) {
+            scalar_condition_bindings_v1(self.frame, operand, self.values, None, input, self.original)?
+        } else if self.values[operand].as_ref().and_then(|value| value.value()) == Some(input) {
             Vec::new()
         } else {
             return Err(freeze("expression/not-operand"));

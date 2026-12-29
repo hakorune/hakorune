@@ -20,6 +20,7 @@ pub(crate) type RefusedComparisonV1 =
 pub(crate) struct ComparisonDomainRecordV1 {
     verdicts: BTreeMap<SourceExprSiteV1, ComparisonDomainVerdictV1>,
     additions: BTreeMap<SourceExprSiteV1, RefusedAdditionV1>,
+    refused_negation: Option<crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1>,
 }
 
 /// A `+` of two source-fixed classes the law does not join.
@@ -72,7 +73,34 @@ impl ComparisonDomainRecordV1 {
                     .then(|| (binary.site().clone(), (left, right)))
             })
             .collect();
-        Self { verdicts, additions }
+        use crate::mir::resolved_value_profile::expression_class::{unary_expression_class_v1, ExpressionValueClassV1 as Value};
+        use DynamicOperatorValueClassV1 as Class;
+        let refused_negation = source.unaries().filter(|unary| unary.operator() == super::ResolvedUnaryOperatorV1::Minus
+            && source.negative_float_immediate(unary.site()).is_none()).find_map(|unary| {
+            let operand = unary.operand();
+            let fixed = class(operand).or_else(|| {
+                let literal = source.literal(operand).or_else(|| source.literal(&reaching_definition_v1(input, operand)?));
+                match literal? {
+                    ResolvedLiteralSourceV1::Float(_) => Some(Class::Float),
+                    ResolvedLiteralSourceV1::Null => Some(Class::Null),
+                    _ => None,
+                }
+            })?;
+            let value = match fixed {
+                Class::I64 | Class::NormalInteger => Value::I64,
+                Class::Bool => Value::Bool,
+                Class::String => Value::String,
+                Class::Null => Value::Null,
+                Class::Float => Value::F64,
+                Class::Dynamic => return None,
+            };
+            unary_expression_class_v1(crate::mir::UnaryOp::Neg, value).is_err().then_some(value)
+        });
+        Self { verdicts, additions, refused_negation }
+    }
+
+    pub(crate) fn refused_negation(&self) -> Option<crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1> {
+        self.refused_negation
     }
 
     /// The first refused `+` of the function, by source site.

@@ -30,6 +30,20 @@ pub(crate) enum ExpressionClassIssueV1 {
     FloatExecutionUnavailable,
 }
 
+pub(crate) fn unary_expression_class_v1(
+    op: crate::mir::UnaryOp,
+    operand: ExpressionValueClassV1,
+) -> Result<ExpressionValueClassV1, ExpressionClassIssueV1> {
+    use crate::mir::UnaryOp;
+    use ExpressionValueClassV1 as Class;
+    match (op, operand) {
+        (UnaryOp::Not, Class::Bool | Class::I64 | Class::Dynamic) => Ok(Class::Bool),
+        (UnaryOp::Neg, Class::I64) => Ok(Class::I64),
+        (UnaryOp::Neg, Class::F64) => Err(ExpressionClassIssueV1::FloatExecutionUnavailable),
+        _ => Err(ExpressionClassIssueV1::Unproven),
+    }
+}
+
 /// Whether the operator's I64 result exists on the Normal path alone: its value is
 /// produced without a Fault exit. Divide/Modulo Fault on a zero divisor and the
 /// shifts on an out-of-range count, so a class of I64 for them is not a Normal-only

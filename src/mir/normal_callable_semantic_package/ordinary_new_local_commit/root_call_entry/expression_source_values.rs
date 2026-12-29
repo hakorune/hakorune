@@ -313,10 +313,13 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 self.require_unique(|row| original_const_matches_v1(literal, *dst, row))?;
                 continue;
             }
-            if let (Some(operand), Some(EvaluatedExpressionValueV1::Bool(result))) =
-                (source.not_operand_node_v1(index), value)
-            {
-                self.not_bindings_v1(operand, *result)?;
+            if let Some((op, operand)) = source.unary_operand_node_v1(index) {
+                let result = match (op, value) {
+                    (crate::mir::UnaryOp::Not, Some(EvaluatedExpressionValueV1::Bool(value)))
+                    | (crate::mir::UnaryOp::Neg, Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(value)))) => *value,
+                    _ => return Err(freeze("expression/reference-source-node")),
+                };
+                self.unary_bindings_v1(op, operand, result)?;
                 continue;
             }
             if let (Node::Binary(_), Some(EvaluatedExpressionValueV1::Bool(result))) =

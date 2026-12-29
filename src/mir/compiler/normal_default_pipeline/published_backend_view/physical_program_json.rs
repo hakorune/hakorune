@@ -18,7 +18,7 @@ use super::physical_abi::{
     PublishedLifecycleOperationDiagnosticSiteV1, PublishedLifecyclePhysicalAbiInputV1,
 };
 use super::physical_program::{
-    typed_bool_not, PublishedLifecyclePhysicalFunctionV1, PublishedLifecyclePhysicalProgramV1,
+    PublishedLifecyclePhysicalFunctionV1, PublishedLifecyclePhysicalProgramV1,
 };
 
 #[path = "physical_program_json_call_transport.rs"]
@@ -33,6 +33,9 @@ mod operation;
 pub(super) use call_transport::corroborate_function as corroborate_borrowed_function_snapshot;
 #[cfg(test)]
 pub(super) use object_return::encode_object_return;
+#[cfg(test)]
+use numeric::verify_integer_negation;
+use numeric::UnaryProjection;
 use operation::encode_invoke;
 
 const SCHEMA: &str = "hako.published-lifecycle-physical-program.v2";
@@ -48,7 +51,7 @@ pub(super) fn emit_lifecycle_physical_program_value(
 fn emit_program_with_coordinates(
     program: &PublishedLifecyclePhysicalProgramV1<'_>,
     abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
-) -> Result<(Value, Vec<BoolNotProjection>), String> {
+) -> Result<(Value, Vec<UnaryProjection>), String> {
     call_transport::verify_borrowed_projection(program, abi_input)?;
     encode_program(
         program.functions(),
@@ -61,8 +64,8 @@ fn encode_program(
     physical_functions: &[PublishedLifecyclePhysicalFunctionV1<'_>],
     abi_input: Option<&PublishedLifecyclePhysicalAbiInputV1<'_>>,
     diagnostic_sites: Option<&[PublishedLifecycleOperationDiagnosticSiteV1]>,
-) -> Result<(Value, Vec<BoolNotProjection>), String> {
-    let coordinates = physical_functions.iter().map(BoolNotProjection::issue)
+) -> Result<(Value, Vec<UnaryProjection>), String> {
+    let coordinates = physical_functions.iter().map(UnaryProjection::issue)
         .collect::<Result<Vec<_>, _>>()?;
     let (births, ordinary) = function_ordinals(physical_functions)?;
     let mut plugin_declarations = PluginWireDeclarations::default();
@@ -147,71 +150,6 @@ fn encode_program(
         wire["plugin_declarations"] = Value::Array(declarations);
     }
     Ok((wire, coordinates))
-}
-
-// This expansion reuses the Bool equality wire operation without altering the source MIR.
-#[derive(Default)]
-struct BoolNotProjection {
-    blocks: BTreeMap<BasicBlockId, (u32, ValueId)>,
-}
-
-impl BoolNotProjection {
-    fn issue(function: &PublishedLifecyclePhysicalFunctionV1<'_>) -> Result<Self, String> {
-        let first_not = function.blocks().iter().filter_map(|block| {
-            let row = block.instructions().iter().find(|row|
-                typed_bool_not(row.instruction(), function.value_types()).is_some())?;
-            Some((block.id(), row.index()))
-        });
-        let mut first_not = first_not.peekable();
-        if first_not.peek().is_none() {
-            return Ok(Self::default());
-        }
-
-        let (definitions, _) = crate::mir::value_origin::indexed_value_definitions(function.function());
-        let uses = function.function().blocks.values()
-            .flat_map(crate::mir::BasicBlock::all_instructions)
-            .flat_map(MirInstruction::used_values);
-        let max_id = definitions.keys().chain(function.value_types().keys()).copied()
-            .chain(uses).map(|id| id.0).max().unwrap_or_default();
-        let mut next = max_id;
-        let mut blocks = BTreeMap::new();
-        for (block, index) in first_not {
-            next = next.checked_add(1).ok_or_else(|| fault("bool-not-value-id"))?;
-            blocks.insert(block, (index, ValueId(next)));
-        }
-        Ok(Self { blocks })
-    }
-
-    fn index(&self, block: BasicBlockId, source_index: u32) -> Result<u32, String> {
-        // The C wire uses dense indices. Source evidence always keeps its original index.
-        let offset = u32::from(self.blocks.get(&block).is_some_and(|(first, _)| *first <= source_index));
-        source_index.checked_add(offset).ok_or_else(|| fault("instruction-index"))
-    }
-
-    fn encode(
-        &self,
-        block: BasicBlockId,
-        index: u32,
-        row: &MirInstruction,
-        function: &PublishedLifecyclePhysicalFunctionV1<'_>,
-        instructions: &mut Vec<Value>,
-    ) -> Result<bool, String> {
-        let Some((dst, operand)) = typed_bool_not(row, function.value_types()) else {
-            return Ok(false);
-        };
-        let (first, false_value) = self.blocks.get(&block).ok_or_else(|| fault("bool-not-block"))?;
-        if index == *first {
-            instructions.push(json!({
-                "index": index,
-                "instruction": encode_bool_constant(*false_value, false),
-            }));
-        }
-        instructions.push(json!({
-            "index": self.index(block, index)?,
-            "instruction": encode_comparison(dst, operand, *false_value, "eq"),
-        }));
-        Ok(true)
-    }
 }
 
 /// The executable seed profile has no source-derived layouts or parameter
@@ -353,7 +291,7 @@ pub(crate) fn emit_lifecycle_physical_abi_json(
 fn encode_usize_returns(
     input: &PublishedLifecyclePhysicalAbiInputV1<'_>,
     functions: &mut [Value],
-    coordinates: &[BoolNotProjection],
+    coordinates: &[UnaryProjection],
 ) -> Result<Vec<Value>, String> {
     input.usize_returns().iter().map(|row| {
         let function = functions.get_mut(row.function as usize)
@@ -457,7 +395,7 @@ type CallContext<'module> = (
     &'module [PublishedLifecyclePhysicalFunctionV1<'module>],
     &'module PublishedLifecyclePhysicalFunctionV1<'module>,
     (crate::mir::BasicBlockId, u32),
-    &'module BoolNotProjection,
+    &'module UnaryProjection,
 );
 
 #[allow(clippy::too_many_arguments)]

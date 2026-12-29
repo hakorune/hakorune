@@ -105,9 +105,8 @@ pub(super) fn observe<E>(
         return declined(statement.site(), 5);
     };
     let copy_requested = source.contains_copy_v1();
-    // A `not` over literals and locals is this frame's own value. A member
-    // read or a Call under it keeps the road it had on its own.
-    let unary_root = source.not_operand_node_v1(0).is_some()
+    // A scalar unary operation can use this frame's own value.
+    let unary_root = source.unary_operand_node_v1(0).is_some()
         && source.nodes().iter().all(|node| matches!(node.source(),
             ExpressionNodeSourceV1::Unary(_) | ExpressionNodeSourceV1::Binary(_)
                 | ExpressionNodeSourceV1::Literal(_) | ExpressionNodeSourceV1::Reference(_)));
@@ -126,10 +125,10 @@ pub(super) fn observe<E>(
     // evaluation frame, including a scalar literal or a plain read.
     let loop_scalar_requested = locals.in_source_loop_v1() && (root_reference || matches!(source.nodes()[0].source(),
         ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::Bool(_))));
-    // A negative Float literal is one constant of this frame; the ordinary
-    // lowering would compute it with a Float negation.
-    let float_literal = input.core().expression_source().negative_float_immediate(site).is_some();
-    if !copy_requested && !arithmetic_requested && !float_literal
+    let literal = input.core().expression_source();
+    let float_literal = literal.negative_float_immediate(site).is_some();
+    let signed_literal = float_literal || literal.negative_integer_immediate(site).is_some();
+    if !copy_requested && !arithmetic_requested && !signed_literal
         && !loop_scalar_requested
         && !root_reference
         && !root_compare
@@ -275,7 +274,7 @@ pub(super) fn observe<E>(
         && signed_root_sum.is_none()
         && !arithmetic_requested
         && !loop_scalar_requested && !copy_requested && !unary_root
-        && !float_literal
+        && !signed_literal
     {
         if debug {
             eprintln!("[initializer-expression] statement={:?} site={site:?} no admissible call or root", statement.site());
@@ -298,7 +297,7 @@ pub(super) fn observe<E>(
             }
         },
         signed_root_sum,
-        loop_scalar_requested,
+        loop_scalar_requested || signed_literal,
         &mut |site| super::argument_expression::entry_formal_reference(input, locals, site),
         &mut |site, binding, root| locals.entry_null_exclusion(site, binding, root),
         &local_text,
