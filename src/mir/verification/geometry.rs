@@ -20,6 +20,7 @@ pub(in crate::mir) struct FunctionVerificationFacts {
     dominators: OnceCell<cfg::DominatorTree>,
     reachable: OnceCell<HashSet<BasicBlockId>>,
     use_errors: OnceCell<uses::FunctionUseErrors>,
+    used_values: OnceCell<HashSet<ValueId>>,
 }
 pub(super) type InvokeProjections = BTreeMap<BasicBlockId, (usize, BasicBlockId, ValueId)>;
 
@@ -70,6 +71,16 @@ impl<'a> FunctionVerificationGeometry<'a> {
                 .iter()
                 .filter(|(old, _, _)| *old == value)
                 .count()
+    }
+    /// Absence is a property of the complete MIR, including unreachable blocks.
+    pub(in crate::mir) fn value_is_absent(&self, value: ValueId) -> bool {
+        // The definition index includes parameters and all instruction definitions.
+        !self.definitions().contains_key(&value)
+            && !self.facts.used_values.get_or_init(|| {
+                self.blocks.values().flat_map(|block| {
+                    block.used_values().into_iter().chain(block.return_env.iter().flatten().copied())
+                }).collect()
+            }).contains(&value)
     }
     /// Exact instruction identity; callers retain their parameter-collision policy.
     pub(in crate::mir) fn matches_exact_definition(
