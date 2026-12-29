@@ -469,6 +469,272 @@ mod tests {
         );
         assert_eq!(check(&[(after_a, b, a)], None), Err("string-lifetime-join"), "overwrite a live destination");
         assert_eq!(check(&[(after_a, b, a), (after_b, a, b)], None), Ok(()), "simultaneous exchange");
+
+        super::join_tests::ordered_end_uses_only_coowned_pairs_after_a_three_position_join();
+        super::join_tests::ending_a_slot_already_spent_on_one_incoming_edge_is_rejected();
     }
 
+}
+
+#[cfg(test)]
+mod join_tests {
+    use super::*;
+    use crate::mir::instruction::FaultFrameMode;
+    use crate::mir::verification::geometry::FunctionVerificationGeometry;
+    use crate::mir::{BasicBlock, ConstValue, EffectMask, MirFunction, MirType};
+
+    fn block(
+        function: &mut MirFunction,
+        id: u32,
+        rows: impl IntoIterator<Item = MirInstruction>,
+        term: MirInstruction,
+    ) {
+        let mut block = BasicBlock::new(BasicBlockId(id));
+        for row in rows {
+            block.add_instruction(row);
+        }
+        block.set_terminator(term);
+        function.add_block(block);
+    }
+
+    fn jump(id: u32) -> MirInstruction {
+        MirInstruction::Jump {
+            target: BasicBlockId(id),
+            edge_args: None,
+        }
+    }
+
+    fn invoke(operation: Op, normal: u32, fault: u32) -> MirInstruction {
+        MirInstruction::Invoke {
+            operation: InvokeOperation::String(operation),
+            fault_frame: ValueId(0),
+            normal_landing: BasicBlockId(normal),
+            fault_landing: BasicBlockId(fault),
+        }
+    }
+
+    fn check(function: &mut MirFunction, image: &TextSourceImage) -> Result<(), &'static str> {
+        function.update_cfg();
+        super::super::lifetime::check(&FunctionVerificationGeometry::new(function), Some(image))
+            .map_err(|(_, reason, _)| reason)
+    }
+
+    fn fixture() -> MirFunction {
+        let mut function = crate::mir::test_support::function(
+            "joined_text".into(),
+            vec![MirType::Bool],
+            MirType::Void,
+            EffectMask::CONTROL,
+            BasicBlockId(0),
+        );
+        let condition = ValueId(1);
+        function.params = vec![condition];
+        block(
+            &mut function,
+            0,
+            [
+                MirInstruction::FaultFrameEnter {
+                    dst: ValueId(0),
+                    mode: FaultFrameMode::RootOwned,
+                },
+                MirInstruction::Const {
+                    dst: ValueId(2),
+                    value: ConstValue::String("literal".into()),
+                },
+            ],
+            MirInstruction::Branch {
+                condition,
+                then_bb: BasicBlockId(1),
+                else_bb: BasicBlockId(5),
+                then_edge_args: None,
+                else_edge_args: None,
+            },
+        );
+        function
+    }
+
+    fn end(
+        image: &mut TextSourceImage,
+        at: u32,
+        value: ValueId,
+        normal: u32,
+        fault: u32,
+    ) -> MirInstruction {
+        let row = invoke(Op::EndIfOwned { value }, normal, fault);
+        image.operations.push((BasicBlockId(at), row.clone()));
+        row
+    }
+
+    fn fault() -> MirInstruction {
+        MirInstruction::ReturnFault {
+            fault_frame: ValueId(0),
+        }
+    }
+
+    pub(super) fn ordered_end_uses_only_coowned_pairs_after_a_three_position_join() {
+        let [x, y, z] = [10, 11, 12].map(ValueId);
+        let [a0, a1, b0, b1] = [3, 4, 5, 6].map(ValueId);
+        let mut image = TextSourceImage::default();
+        let mut function = fixture();
+        let materialize = || Op::Materialize {
+            value: Operand::StaticText {
+                utf8: "owned".into(),
+            },
+        };
+        let receive = |dst, from| {
+            [
+                MirInstruction::InvokeNormalResult {
+                    dst,
+                    invoke_block: BasicBlockId(from),
+                },
+                MirInstruction::StringResidenceInstall {
+                    value: dst,
+                    replaces: None,
+                    returning: false,
+                },
+            ]
+        };
+        for (start, first, second) in [(1, a0, a1), (5, b0, b1)] {
+            block(
+                &mut function,
+                start,
+                [],
+                invoke(materialize(), start + 1, 30),
+            );
+            block(
+                &mut function,
+                start + 1,
+                receive(first, start),
+                invoke(materialize(), start + 2, start + 3),
+            );
+            block(
+                &mut function,
+                start + 2,
+                receive(second, start + 1),
+                jump(9),
+            );
+            block(
+                &mut function,
+                start + 3,
+                [],
+                invoke(Op::End { value: first }, start + 19, 30),
+            );
+            block(&mut function, start + 19, [], jump(30));
+        }
+        let mut phis = Vec::new();
+        for (dst, left, right) in [(x, a0, ValueId(2)), (y, a1, b1), (z, ValueId(2), b0)] {
+            let inputs = vec![(BasicBlockId(3), left), (BasicBlockId(7), right)];
+            let phi = MirInstruction::Phi {
+                dst,
+                inputs: inputs.clone(),
+                type_hint: None,
+            };
+            image.slots.insert(dst, dst);
+            image.aliases.push((BasicBlockId(9), phi.clone()));
+            for (predecessor, value) in inputs {
+                image
+                    .edges
+                    .entry((predecessor, BasicBlockId(9)))
+                    .or_default()
+                    .push((dst, value));
+            }
+            phis.push(phi);
+        }
+        image.literals.insert(ValueId(2));
+        let first = end(&mut image, 9, y, 10, 13);
+        block(&mut function, 9, phis, first);
+        for (at, value, normal, fault) in [
+            (10, x, 11, 14),
+            (11, z, 12, 30),
+            (13, x, 15, 14),
+            (14, z, 16, 30),
+        ] {
+            let term = end(&mut image, at, value, normal, fault);
+            block(&mut function, at, [], term);
+        }
+        block(
+            &mut function,
+            12,
+            [],
+            MirInstruction::Return { value: None },
+        );
+        block(&mut function, 15, [], jump(14));
+        block(&mut function, 16, [], jump(30));
+        block(&mut function, 30, [], fault());
+        assert_eq!(
+            check(&mut function, &image),
+            Ok(()),
+            "x<y<z and z<y<x; y is newest when owned"
+        );
+
+        for (value, wrong, reason) in [
+            (
+                x,
+                Op::EndIfOwned { value: x },
+                "string-end-order-or-not-live",
+            ),
+            (
+                z,
+                Op::EndIfOwned { value: z },
+                "string-end-order-or-not-live",
+            ),
+            (y, Op::End { value: y }, "string-end-result-missing"),
+        ] {
+            let mut broken = function.clone();
+            let mut approved = image.clone();
+            let row = invoke(wrong, 10, 13);
+            broken
+                .blocks
+                .get_mut(&BasicBlockId(9))
+                .unwrap()
+                .set_terminator(row.clone());
+            approved.operations[0] = (BasicBlockId(9), row);
+            assert_eq!(check(&mut broken, &approved), Err(reason), "{value:?}");
+        }
+    }
+
+    pub(super) fn ending_a_slot_already_spent_on_one_incoming_edge_is_rejected() {
+        let mut function = fixture();
+        let slot = ValueId(3);
+        let mut image = TextSourceImage::default();
+        let entry = BasicBlockId(0);
+        let phi = MirInstruction::Phi {
+            dst: slot,
+            inputs: vec![(entry, ValueId(2))],
+            type_hint: None,
+        };
+        image.slots.insert(slot, slot);
+        image.literals.insert(ValueId(2));
+        image
+            .edges
+            .insert((entry, BasicBlockId(1)), vec![(slot, ValueId(2))]);
+        image.aliases.push((BasicBlockId(1), phi.clone()));
+        function
+            .blocks
+            .get_mut(&entry)
+            .unwrap()
+            .set_terminator(jump(1));
+        block(
+            &mut function,
+            1,
+            [phi],
+            MirInstruction::Branch {
+                condition: ValueId(1),
+                then_bb: BasicBlockId(2),
+                else_bb: BasicBlockId(5),
+                then_edge_args: None,
+                else_edge_args: None,
+            },
+        );
+        let early = end(&mut image, 2, slot, 5, 8);
+        block(&mut function, 2, [], early);
+        let joined = end(&mut image, 5, slot, 7, 8);
+        block(&mut function, 5, [], joined);
+        block(&mut function, 7, [], MirInstruction::Return { value: None });
+        block(&mut function, 8, [], fault());
+        assert_eq!(
+            check(&mut function, &image),
+            Err("string-end-order-or-not-live")
+        );
+    }
 }
