@@ -337,7 +337,10 @@ impl BranchEmissionTableV1 {
         product: &'a crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
     ) -> impl Iterator<Item = (&'a SourceNodeSiteV1, &'a BranchMergeV1)> {
         let source = &product.source.source;
-        rows.iter().filter_map(move |((site, owner), row)| {
+        let prefix = source.site().node();
+        rows.range((prefix.clone(), source.owner())..)
+            .take_while(move |((site, _), _)| site.segments().starts_with(prefix.segments()))
+            .filter_map(move |((site, owner), row)| {
             let merge = row.if_merge.as_ref()?;
             (*owner == source.owner()
                 && SourcePathSegmentV1::nearest_enclosing_loop(site.segments())

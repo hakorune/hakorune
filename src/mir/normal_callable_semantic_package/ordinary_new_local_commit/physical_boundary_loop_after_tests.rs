@@ -198,6 +198,24 @@ fn source_phi_role_rejects_extra_predecessor_and_finished_prefix_drift() {
 
 #[test]
 fn source_normal_predecessor_role_is_checked_without_phis() {
+    let (closed, phis) = crate::mir::builder::emission::closed_loop_without_carriers();
+    let [(header, prefix)] = phis.as_slice() else { panic!("only the closed Header"); };
+    assert!(prefix.is_empty());
+    let roles = BTreeMap::from([(*header, (prefix.clone(), Some(closed.entry_block)))]);
+    let bindings = [(*header, closed.blocks[header].terminator.clone().unwrap())];
+    let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(
+        &closed, &bindings, &[], &[], &roles, &[], &[],
+    ).unwrap();
+    let guard = boundary.projected(&closed).unwrap();
+    let symbol = closed.signature.name.clone();
+    let roots = BTreeMap::from([(symbol.clone(), guard.control_producer_bindings_v1().unwrap()
+        .iter().filter_map(|(_, instruction)| instruction.dst_value()).collect())]);
+    let mut module = crate::mir::MirModule::new("closed-zero-carriers".into());
+    module.functions.insert(symbol.clone(), closed);
+    crate::mir::optimizer::MirOptimizer::new().optimize_module_with_required_roots(&mut module, &roots);
+    assert!(validate(&boundary, &module.functions[&symbol], &bindings));
+    crate::mir::verification::MirVerifier::new_strict().verify_module(&module).unwrap();
+
     let (function, bindings) = join_fixture(1, false, false);
     let roles = std::collections::BTreeMap::from([(
         BasicBlockId(3),

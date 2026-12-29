@@ -50,7 +50,6 @@ impl OrdinaryNewClaimLedgerV1 {
         self.seal_physical_observations_v1(owner)?;
         self.main_arguments_bindings_v1(function)?;
         {
-            let _source_scope = self.branch_source_scope_v1(owner);
             let _physical_scope = self.physical_validation_scope_v1(function, None, false);
             self.validate_terminal_unit_return(owner, function)?;
             self.validate_root_home_exit(owner, function, None)?;
@@ -80,7 +79,6 @@ impl OrdinaryNewClaimLedgerV1 {
             .collect();
         let mut covered = BTreeSet::new();
         for owner in owners {
-            let _source_scope = self.branch_source_scope_v1(owner);
             let mut states = self.child_physical_validation.borrow_mut();
             let state = states
                 .get_mut(&owner)
@@ -156,7 +154,6 @@ impl OrdinaryNewClaimLedgerV1 {
         projection: &super::physical_boundary::FinishedBindings,
         child: bool,
     ) -> Result<(), String> {
-        let _source_scope = self.branch_source_scope_v1(owner);
         self.validate_new_emissions(owner, function, Some(projection))?;
         if !child {
             self.validate_terminal_unit_return(owner, function)?;

@@ -9,13 +9,12 @@ use std::rc::Rc;
 pub(in crate::mir) struct VerifiedLoopCondAfterPhysicalRoleV1 {
     owner: FunctionOwnerIdV1,
     site: SourceStmtSiteV1,
-    block: BasicBlockId,
     proof: Rc<crate::mir::normal_callable_semantic_package::SourceLoopPhysicalProofV2>,
 }
 impl VerifiedLoopCondAfterPhysicalRoleV1 {
     pub(in crate::mir) const fn owner(&self) -> FunctionOwnerIdV1 { self.owner }
     pub(in crate::mir) fn site(&self) -> &SourceStmtSiteV1 { &self.site }
-    pub(in crate::mir) const fn block(&self) -> BasicBlockId { self.block }
+    pub(in crate::mir) fn after(&self) -> Option<BasicBlockId> { self.proof.after() }
     pub(in crate::mir) fn loop_phis(&self) -> &BTreeMap<BasicBlockId, Box<[MirInstruction]>> {
         self.proof.points().phis()
     }
@@ -23,8 +22,7 @@ impl VerifiedLoopCondAfterPhysicalRoleV1 {
         &self.proof
     }
     pub(in crate::mir) fn from_source_v2(proof: Rc<crate::mir::normal_callable_semantic_package::SourceLoopPhysicalProofV2>) -> Self {
-        Self { owner: proof.product().source.source.owner(), site: proof.product().source.source.site().clone(),
-            block: proof.after(), proof }
+        Self { owner: proof.product().source.source.owner(), site: proof.product().source.source.site().clone(), proof }
     }
 }
 

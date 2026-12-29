@@ -340,7 +340,7 @@ impl OrdinaryNewClaimLedgerV1 {
             borrowed_i64_results: lexical_instance_call::BorrowedResultCohortV1::default(),
             borrowed_entry_values: RefCell::new(BTreeMap::new()),
             physical_validation_scope: RefCell::new(None),
-            branch_source_scope: RefCell::new(None),
+            source_inventories: RefCell::new(BTreeMap::new()),
             scalar_emissions: Default::default(),
             lexical_instance_calls: Default::default(),
             root_instance_call_expected: RefCell::new(BTreeSet::new()),

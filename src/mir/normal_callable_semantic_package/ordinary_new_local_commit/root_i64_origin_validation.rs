@@ -13,7 +13,6 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let groups = self.root_local_call_bindings.borrow();
         for (owner, roots) in groups.iter().filter(|(_, roots)| !roots.is_empty()) {
-            let _source_scope = self.branch_source_scope_v1(*owner);
             let validate = |symbol: &str, projection: &physical_boundary::FinishedBindings| {
                 let function = module
                     .functions

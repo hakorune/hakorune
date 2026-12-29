@@ -2,6 +2,26 @@
 use super::*;
 use super::super::source_loop_schedule::SourceLoopDynamicBranchPhiV2;
 
+use crate::mir::resolved_semantics::home_new_prefix::{BranchNormalScalarSourceV1, BranchNormalTextSourceV1};
+
+pub(super) type BranchDemandsV2<Source> = BTreeMap<SourceStmtSiteV1, Vec<Rc<Source>>>;
+
+fn take_branch_demands_v2<Source>(
+    index: &mut Option<BranchDemandsV2<Source>>,
+    site: &SourceStmtSiteV1,
+    prepare: impl FnOnce() -> Result<Vec<Rc<Source>>, String>,
+    source_site: impl Fn(&Source) -> &SourceStmtSiteV1,
+) -> Result<Vec<Rc<Source>>, String> {
+    if index.is_none() {
+        let mut rows = BranchDemandsV2::new();
+        for source in prepare()? {
+            rows.entry(source_site(&source).clone()).or_default().push(source);
+        }
+        *index = Some(rows);
+    }
+    Ok(index.as_mut().and_then(|rows| rows.remove(site)).unwrap_or_default())
+}
+
 pub(super) struct Projector<'a> {
     pub(super) source: &'a Summary,
     pub(super) schedule: SourceLoopScheduleDraftV2,
@@ -9,6 +29,8 @@ pub(super) struct Projector<'a> {
     pub(super) bindings: BTreeMap<BindingRefV1, LoopBindingKeyV1>,
     pub(super) values: Vec<SourceLoopValueV2>,
     pub(super) control: Vec<SourceLoopItemV2>,
+    pub(super) scalar_demands: Option<BranchDemandsV2<BranchNormalScalarSourceV1>>,
+    pub(super) text_demands: Option<BranchDemandsV2<BranchNormalTextSourceV1>>,
 }
 impl Projector<'_> {
     pub(super) fn value(&mut self, class: LoopValueClassV2) -> LoopValueKeyV1 {
@@ -542,7 +564,10 @@ impl Projector<'_> {
                     }
                     let LoopRecipeItemV2::If { else_block, .. } = self.recipe.items[item.raw() as usize].item else { unreachable!() };
                     let mut joins = Vec::new();
-                    for source in demanded_branch_joins_v2(self.source)?.into_iter().filter(|source| source.site() == site) {
+                    for source in take_branch_demands_v2(
+                        &mut self.scalar_demands, site, || demanded_branch_joins_v2(self.source),
+                        BranchNormalScalarSourceV1::site,
+                    )? {
                         if !source.corroborates_original() { return Err(reject("scalar-obligation")); }
                         let [(_, _, yes), (_, _, no)] = source.incoming() else { return Err(reject("scalar-obligation")); };
                         let then_value = producer_value_v2(yes, self.source, &self.recipe, &self.values,
@@ -560,8 +585,10 @@ impl Projector<'_> {
                         ));
                     }
                     let mut text_joins = Vec::new();
-                    for source in demanded_text_branch_joins_v2(self.source)?
-                        .into_iter().filter(|source| source.site() == site) {
+                    for source in take_branch_demands_v2(
+                        &mut self.text_demands, site, || demanded_text_branch_joins_v2(self.source),
+                        BranchNormalTextSourceV1::site,
+                    )? {
                         if !source.corroborates_original() { return Err(reject("text-branch-obligation")); }
                         let (yes, no) = source.normal_producers();
                         let then_value = text_producer_value_v2(yes, self.source, &self.recipe,

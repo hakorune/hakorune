@@ -14,7 +14,8 @@ impl PlanLowerer {
         let (graph, entry) = super::source_loop_driver::emit(builder, port, source)?;
         let marker = graph.prepare_phi_completion_v2(builder, source, &ledger.borrow())?;
         let product = Rc::clone(&graph.product);
-        let result = graph.result.value();
+        let result = graph.after.as_ref()
+            .ok_or("[freeze:contract][source-loop/completion/after]")?.result.value();
         let claims = ledger.borrow().ordinary_new_claim_ledger().cloned()
             .ok_or_else(|| "[freeze:contract][source-loop/completion/claims]".to_owned())?;
         // Restore both existing projections, then prepare every source locator

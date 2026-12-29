@@ -453,7 +453,7 @@ mod placement {
                         site.node(),
                         Some(Step::LoopBodyRoot),
                         (arms.0, 0),
-                        Some((role.block(), 0)),
+                        role.after().map(|block| (block, 0)),
                     )?;
                 }
             }

@@ -143,10 +143,8 @@ impl<'a> FunctionVerificationGeometry<'a> {
     pub(in crate::mir) fn actual_predecessors(&self) -> &BTreeMap<BasicBlockId, Vec<BasicBlockId>> {
         self.facts.actual_predecessors.get_or_init(|| {
             let mut result = BTreeMap::<_, Vec<_>>::new();
-            for (id, block) in &self.function.blocks {
-                for target in block.successors_from_terminator() {
-                    result.entry(target).or_default().push(*id);
-                }
+            for (source, target) in cfg::terminator_edges(self.function) {
+                result.entry(target).or_default().push(source);
             }
             result
         })

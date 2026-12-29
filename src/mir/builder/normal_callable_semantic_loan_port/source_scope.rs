@@ -111,8 +111,6 @@ pub(super) fn with_callable_source_scope<'port, 'collector, 'source, R>(
         RawInvocationSourceTransportV1<()>,
     ) -> Result<R, String>,
 ) -> Result<R, String> {
-    let source_scope_ledger = Rc::clone(&ordinary_new_claim_ledger);
-    let _source_scope = source_scope_ledger.branch_source_scope_v1(input.owner());
     let transport = RawInvocationSourceTransportV1::root((), lineage);
     let mut state = CallableSemanticLoweringState::from_exact_source_with_dynamic_source_and_core_methods(
         input,

@@ -594,19 +594,29 @@ impl FinalizedRootSourceHandoffV1 {
         module: &MirModule,
         visit: &mut impl FnMut(&MirFunction, &FinalizedTextCarrierViewV2) -> Result<(), String>,
     ) -> Result<(), String> {
-        let mut loop_sources = Vec::new();
-        for role in self.ledger.loop_cond_after_roles.borrow().values() {
-            loop_sources.extend(role.source_proof_v2().product().direct_text_branch_sources_v2()?);
+        use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1};
+        let loops = self.ledger.loop_cond_after_roles.borrow();
+        for (owner, site) in loops.keys() {
+            self.ledger.with_loop_text_sources_v1(*owner, site, |_| Ok(()))?;
         }
         let branches = self.ledger.branch_emissions.0.borrow();
         let mut owners = BTreeMap::<_, Vec<_>>::new();
         for proof in branches.values().flat_map(|branch| branch.text.values()) {
             let source = proof.source();
-            if self.ledger.retains_lexical_branch_text_v1(source)
-                && !loop_sources.iter().any(|original| Rc::ptr_eq(original, source))
-            {
-                owners.entry(source.binding().owner()).or_default().push(proof);
+            if !self.ledger.retains_lexical_branch_text_v1(source) {
+                continue;
             }
+            let owner = source.binding().owner();
+            if let Some(path) = SourcePathSegmentV1::nearest_enclosing_loop(source.site().node().segments()) {
+                let site = SourceStmtSiteV1::from_node(SourceNodeSiteV1::from_segments(path.to_vec()));
+                if loops.contains_key(&(owner, site.clone()))
+                    && self.ledger.with_loop_text_sources_v1(owner, &site, |sources|
+                        Ok(sources.iter().any(|original| Rc::ptr_eq(original, source))))?
+                {
+                    continue;
+                }
+            }
+            owners.entry(owner).or_default().push(proof);
         }
         for (owner, proofs) in owners {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
@@ -618,7 +628,6 @@ impl FinalizedRootSourceHandoffV1 {
                 if let Some(rows) = self.ledger.lexical_cleanup.borrow().get(&owner) {
                     for row in rows { originals.extend_from_slice(&row.bindings); }
                 }
-                let _source_scope = self.ledger.branch_source_scope_v1(owner);
                 let rows = self.ledger.local_commits.borrow();
                 for (site, row) in rows.iter().filter(|(_, row)| row.owner() == owner) {
                     use super::root_cleanup_graph::ordered_paths::{is_recorded_text_end_v1, lend_recorded_text_ends_v1};

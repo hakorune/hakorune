@@ -611,7 +611,8 @@ pub(crate) fn produce_source_loop_recipe_v2(input: ResolvedOwnerLoweringInputV1<
     let mut projector = Projector { source: &source, schedule: SourceLoopScheduleDraftV2::default(), recipe: LoopRecipeV2 {
         root_loop: root, loops: Vec::new(), blocks: Vec::new(), items: Vec::new(), bindings: Vec::new(), values: Vec::new(),
         inputs: Vec::new(), carriers: Vec::new(), read_only_inputs: Vec::new(), exits: Vec::new(),
-    }, bindings: BTreeMap::new(), values: Vec::new(), control: Vec::new() };
+    }, bindings: BTreeMap::new(), values: Vec::new(), control: Vec::new(),
+        scalar_demands: None, text_demands: None };
     let incoming = source.incoming_rows().map_err(reject)?;
     for row in incoming.iter() {
         let basis = &row.basis;
