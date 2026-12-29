@@ -361,7 +361,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::BodyInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             Err("unexpected Print body demand".to_owned())
         }
 
@@ -369,7 +369,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::StatementInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             Err("unexpected Print statement demand".to_owned())
         }
 

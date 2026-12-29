@@ -80,7 +80,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         match input.kind {
             BranchKindV1::Then => {
                 self.record("then-lower");
@@ -98,7 +98,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         with_raw_script_port(|raw_port| raw_port.lower_statement(builder, input))
     }
 
@@ -289,7 +289,7 @@ fn assert_simple_if_termination_shape(
     builder: &MirBuilder,
     then_returns: bool,
     else_returns: bool,
-) -> (BasicBlockId, BasicBlockId, BasicBlockId) {
+) -> (BasicBlockId, BasicBlockId, Option<BasicBlockId>) {
     let function = builder.function_state.current_function.as_ref().unwrap();
     let (then_bb, else_bb) = function
         .blocks
@@ -301,10 +301,8 @@ fn assert_simple_if_termination_shape(
             _ => None,
         })
         .expect("one If header Branch");
-    let merge_bb = builder
-        .function_state
-        .current_block
-        .expect("If merge current block");
+    let merge_bb = builder.function_state.current_block;
+    assert_eq!(merge_bb.is_some(), !(then_returns && else_returns));
 
     for (label, block_id, returns) in [
         ("then", then_bb, then_returns),
@@ -319,7 +317,7 @@ fn assert_simple_if_termination_shape(
             );
         } else {
             assert!(
-                matches!(block.terminator, Some(MirInstruction::Jump { target, .. }) if target == merge_bb),
+                matches!(block.terminator, Some(MirInstruction::Jump { target, .. }) if Some(target) == merge_bb),
                 "{label}: {:?}",
                 block.terminator
             );
@@ -330,12 +328,9 @@ fn assert_simple_if_termination_shape(
     // a one-sided join that does not need a result/variable Phi.
     let expected_predecessors = [(then_bb, then_returns), (else_bb, else_returns)]
         .into_iter().filter_map(|(block, returns)| (!returns).then_some(block)).collect();
-    assert_eq!(
-        function.blocks[&merge_bb].predecessors,
-        expected_predecessors,
-        "merge={merge_bb:?} cfg={:?}",
-        cfg_snapshot(builder)
-    );
+    if let Some(merge_bb) = merge_bb {
+        assert_eq!(function.blocks[&merge_bb].predecessors, expected_predecessors);
+    }
     (then_bb, else_bb, merge_bb)
 }
 
@@ -631,6 +626,7 @@ fn if_driver_implicit_false_never_requests_else() {
         ]
     );
     let (then_bb, else_bb, merge_bb) = assert_simple_if_termination_shape(&builder, false, false);
+    let merge_bb = merge_bb.expect("Both arms continue");
     let function = builder.function_state.current_function.as_ref().unwrap();
     assert!(function.blocks[&then_bb].successors.contains(&merge_bb));
     assert!(function.blocks[&else_bb].successors.contains(&merge_bb));
@@ -673,7 +669,8 @@ fn if_driver_preserves_termination_and_variable_phi_shapes() {
         let mut builder = builder(&format!("if_driver_termination_{label}/0"));
         let _scope = LexicalScopeGuard::new(&mut builder);
 
-        drive_if_statement_v1(&mut builder, &mut port, &input).unwrap();
+        let continuation = drive_if_statement_v1(&mut builder, &mut port, &input).unwrap();
+        assert_eq!(continuation.is_none(), then_returns && else_returns);
 
         let (_, _, merge_bb) =
             assert_simple_if_termination_shape(&builder, then_returns, else_returns);
@@ -688,9 +685,23 @@ fn if_driver_preserves_termination_and_variable_phi_shapes() {
         );
         if label == "both_fallthrough" {
             let function = builder.function_state.current_function.as_ref().unwrap();
-            assert!(!function.blocks[&merge_bb].instructions.iter()
+            assert!(!function.blocks[&merge_bb.expect("Both arms continue")].instructions.iter()
                 .any(|instruction| matches!(instruction, MirInstruction::Phi { .. })));
         }
+    }
+
+    {
+        let mut builder = builder("closed_void_callable/0");
+        let scope = LexicalScopeGuard::new(&mut builder);
+        let unit = ASTNode::Return { value: None, span: Span::unknown() };
+        let input = if_input(vec![unit.clone()], Some(vec![unit]));
+        let mut port = RecordingIfPortV1::new(None);
+        assert_eq!(drive_if_statement_v1(&mut builder, &mut port, &input).unwrap(), None);
+        drop(scope);
+        let draft = builder.finalize_function_draft_with_sources_v1(false, None, None).unwrap();
+        assert_eq!(draft.signature.return_type, crate::mir::MirType::Void);
+        assert_eq!(draft.blocks.values().filter(|block|
+            matches!(block.terminator, Some(MirInstruction::Return { .. }))).count(), 2);
     }
 
     let mut builder = builder("if_driver_variable_phi/0");

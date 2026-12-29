@@ -100,7 +100,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIndexPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("body descent is outside Index".to_owned())
     }
 
@@ -108,7 +108,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIndexPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("statement descent is outside Index".to_owned())
     }
 

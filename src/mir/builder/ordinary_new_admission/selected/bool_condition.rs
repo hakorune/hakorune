@@ -113,9 +113,6 @@ impl LoweredBoolConditionV1 {
                         else { return Err(freeze("bool-condition/call-frame")) };
                     prefix.push(definition(function, fault_frame)?.ok_or_else(|| freeze("bool-condition/frame-definition"))?);
                 },
-                // The enclosing source Loop emitted this CallSlot before the
-                // condition frame. Keep the packet as a value proof without
-                // importing its effect bindings into the condition prefix.
                 Proof::Binary { append, operands } => {
                     prefix.push(append.clone());
                     if let Some(comparison) = crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {

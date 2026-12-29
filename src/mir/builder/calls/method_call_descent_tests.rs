@@ -111,7 +111,7 @@ impl RecursiveChildLoweringPortV1 for DistinctMethodCallPort {
     type StatementInput = ();
     type ExpressionInput = DistinctExpressionInput;
 
-    fn lower_body(&mut self, _builder: &mut MirBuilder, _input: ()) -> Result<ValueId, String> {
+    fn lower_body(&mut self, _builder: &mut MirBuilder, _input: ()) -> Result<Option<ValueId>, String> {
         Err("body descent is outside this fixture".to_string())
     }
 
@@ -119,7 +119,7 @@ impl RecursiveChildLoweringPortV1 for DistinctMethodCallPort {
         &mut self,
         _builder: &mut MirBuilder,
         _input: (),
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("statement descent is outside this fixture".to_string())
     }
 

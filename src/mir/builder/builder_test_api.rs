@@ -28,7 +28,7 @@ impl MirBuilder {
         &mut self,
         result: ValueId,
     ) -> Result<crate::mir::MirModule, String> {
-        self.finalize_module_with_root_validation(result, None, |_| {
+        self.finalize_module_with_root_validation(Some(result), None, |_| {
             Ok(crate::mir::function::RootOrdinaryNewObservation::NotIssued)
         })
     }

@@ -177,19 +177,14 @@ impl MirBuilder {
         implicit_end: Option<&super::super::port_aware_function_draft_impl::ImplicitCallableEndV1>,
     ) -> Result<MirFunction, String> {
         if let Some(end) = implicit_end { end.validate_finalized_body_v1(self)?; }
-        // Void return追加（必要な場合）
-        if !returns_value {
-            if let Some(ref mut f) = self.function_state.current_function {
-                if let Some(block) = f.get_block(self.function_state.current_block.unwrap()) {
-                    if !block.is_terminated() {
-                        if implicit_end.is_some() {
-                            return Err("[freeze:contract][implicit-exit/unconsumed]".into());
-                        }
-                        let void_val = crate::mir::builder::emission::constant::emit_void(self)?;
-                        self.emit_instruction(MirInstruction::Return { value: Some(void_val) })?;
-                    }
-                }
+        if !returns_value && self.function_state.current_function.is_some()
+            && !self.checked_current_block_terminated()?
+        {
+            if implicit_end.is_some() {
+                return Err("[freeze:contract][implicit-exit/unconsumed]".into());
             }
+            let value = crate::mir::builder::emission::constant::emit_void(self)?;
+            self.emit_instruction(MirInstruction::Return { value: Some(value) })?;
         }
 
         if let Some(ref mut f) = self.function_state.current_function {

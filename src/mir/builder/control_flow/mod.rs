@@ -55,6 +55,6 @@ impl super::MirBuilder {
                 ),
             },
             checked.as_mut().map(|lowered| lowered.observer()),
-        )
+        )?.ok_or("[freeze:contract][if-form/expression-value-missing]".into())
     }
 }

@@ -62,7 +62,7 @@ impl RecursiveChildLoweringPortV1 for RecordingLocalPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("unexpected body descent".to_string())
     }
 
@@ -70,7 +70,7 @@ impl RecursiveChildLoweringPortV1 for RecordingLocalPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("unexpected statement descent".to_string())
     }
 
@@ -172,7 +172,7 @@ impl RecursiveChildLoweringPortV1 for RecordingRawAstPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("unexpected body descent".to_string())
     }
 
@@ -180,7 +180,7 @@ impl RecursiveChildLoweringPortV1 for RecordingRawAstPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("unexpected statement descent".to_string())
     }
 

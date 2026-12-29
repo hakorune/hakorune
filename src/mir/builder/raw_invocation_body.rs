@@ -58,7 +58,7 @@ where
         &mut self,
         builder: &mut MirBuilder,
         index: usize,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let statement = self
             .statements
             .next()

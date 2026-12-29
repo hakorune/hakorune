@@ -283,7 +283,7 @@ mod tests {
                     )
                 })
             }
-            .expect("selected Array");
+            .expect("selected Array").expect("normal value");
 
             assert_eq!(array_write_count(&selected), expected_writes);
             assert_eq!(
@@ -322,7 +322,7 @@ mod tests {
                 )
             })
         }
-        .expect("selected Map");
+        .expect("selected Map").expect("normal value");
 
         assert_eq!(map_write_count(&selected), 4);
         assert_eq!(

@@ -165,7 +165,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::BodyInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             unreachable!("math argument descent requests expressions only")
         }
 
@@ -173,7 +173,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::StatementInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             unreachable!("math argument descent requests expressions only")
         }
 

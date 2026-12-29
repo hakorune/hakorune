@@ -75,7 +75,7 @@ impl RecursiveChildLoweringPortV1 for RecordingBinaryPortV1 {
     type StatementInput = ();
     type ExpressionInput = ExpressionInputV1;
 
-    fn lower_body(&mut self, _builder: &mut MirBuilder, _input: ()) -> Result<ValueId, String> {
+    fn lower_body(&mut self, _builder: &mut MirBuilder, _input: ()) -> Result<Option<ValueId>, String> {
         Err("body descent is outside BIN0-S0".to_string())
     }
 
@@ -83,7 +83,7 @@ impl RecursiveChildLoweringPortV1 for RecordingBinaryPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: (),
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("statement descent is outside BIN0-S0".to_string())
     }
 

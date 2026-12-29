@@ -94,9 +94,9 @@ pub(super) enum NormalCallableSemanticPackageMode<'package> {
 /// A finished wrapper body returns a value for the existing root finalizer.
 #[derive(Debug)]
 pub(in crate::mir::builder) enum ProgramRootCompletionV1 {
-    WrapperBody(ValueId),
+    WrapperBody(Option<ValueId>),
     ScriptBody {
-        wrapper_value: ValueId,
+        wrapper_value: Option<ValueId>,
         normal_tail: Option<ScriptNormalTailV1>,
     },
 }
@@ -604,7 +604,7 @@ impl MirBuilder {
     /// Unit, never the value its last statement evaluated.
     fn finish_app_main_result(
         &mut self,
-        lowered_value: ValueId,
+        lowered_value: Option<ValueId>,
     ) -> Result<ProgramRootCompletionV1, String> {
         // A join which every branch left by `return` is never reached.
         let falls_through = !self.is_current_block_terminated()
@@ -616,7 +616,7 @@ impl MirBuilder {
                     crate::mir::function::cfg::compute_reachable_blocks(function).contains(&block)
                 });
         let value = if falls_through {
-            super::emission::constant::emit_void(self)?
+            Some(super::emission::constant::emit_void(self)?)
         } else {
             lowered_value
         };
@@ -626,19 +626,19 @@ impl MirBuilder {
     fn finish_script_result(
         &mut self,
         tail: ScriptTailV1,
-        lowered_value: ValueId,
+        lowered_value: Option<ValueId>,
     ) -> Result<ProgramRootCompletionV1, String> {
         let fallthrough = !self.is_current_block_terminated();
         let wrapper_value = if tail == ScriptTailV1::Statement && fallthrough {
-            super::emission::constant::emit_void(self)?
+            Some(super::emission::constant::emit_void(self)?)
         } else {
             lowered_value
         };
         Ok(ProgramRootCompletionV1::ScriptBody {
             wrapper_value,
-            normal_tail: fallthrough.then_some(ScriptNormalTailV1 {
+            normal_tail: wrapper_value.filter(|_| fallthrough).map(|value| ScriptNormalTailV1 {
                 selection: tail,
-                value: wrapper_value,
+                value,
             }),
         })
     }

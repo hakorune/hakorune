@@ -287,7 +287,7 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::BodyInput,
-    ) -> Result<ValueId, String>;
+    ) -> Result<Option<ValueId>, String>;
 
     fn lower_body_for_effects_v1(
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
@@ -299,7 +299,7 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::StatementInput,
-    ) -> Result<ValueId, String>;
+    ) -> Result<Option<ValueId>, String>;
 
     fn lower_expression(
         &mut self,

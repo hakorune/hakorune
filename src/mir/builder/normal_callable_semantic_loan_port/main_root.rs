@@ -28,7 +28,7 @@ pub(super) fn lower_app_main_root_body_v1(
     parameters: &[String],
     runtime_inputs: Option<&crate::mir::builder::NormalRuntimeInputSnapshotV1>,
     body: Vec<ASTNode>,
-) -> Result<ValueId, String> {
+) -> Result<Option<ValueId>, String> {
     let catalog_key = {
         let catalog = builder
             .comp_ctx

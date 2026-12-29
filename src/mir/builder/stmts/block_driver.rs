@@ -22,16 +22,18 @@ pub(in crate::mir::builder) trait LegacyBlockDescentPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         index: usize,
-    ) -> Result<ValueId, String>;
+    ) -> Result<Option<ValueId>, String>;
 }
 
 pub(in crate::mir::builder) fn legacy_block_value_v1(
     builder: &mut MirBuilder,
     last: Option<ValueId>,
-) -> Result<ValueId, String> {
+) -> Result<Option<ValueId>, String> {
     match last {
-        Some(value) => Ok(value),
-        None => crate::mir::builder::emission::constant::emit_void(builder),
+        None if !builder.is_current_block_terminated() => {
+            crate::mir::builder::emission::constant::emit_void(builder).map(Some)
+        }
+        _ => Ok(last),
     }
 }
 
@@ -87,12 +89,12 @@ where
             );
             let value = port.lower_statement(builder, index)?;
             if result_index.is_none_or(|result_index| result_index == index) {
-                result_value = Some(value);
+                result_value = value;
             }
             index += 1;
 
             if is_current_block_terminated(builder)? {
-                result_value = Some(value);
+                result_value = value;
                 trace.emit_if(
                     "debug",
                     "build_block",

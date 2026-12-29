@@ -380,7 +380,7 @@ where
         &mut self,
         builder: &mut MirBuilder,
         input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let source = self.next_body()?;
         self.child
             .with_prepared_child_source_v1(source, |child| child.lower_body(builder, input))
@@ -399,7 +399,7 @@ where
         &mut self,
         builder: &mut MirBuilder,
         input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let Some((body, index)) = self.statement_body.as_mut() else {
             return self.child.lower_statement(builder, input);
         };
@@ -425,7 +425,8 @@ where
                         .child
                         .lower_expression(builder, ASTNode::Program { statements, span }),
                     source => self.child.with_prepared_child_source_v1(source, |child| {
-                        child.lower_body(builder, statements)
+                        child.lower_body(builder, statements)?
+                            .ok_or("[freeze:contract][raw-structured/body-value-missing]".into())
                     }),
                 }
             }

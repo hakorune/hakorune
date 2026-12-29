@@ -83,7 +83,7 @@ impl MirBuilder {
         &mut self, condition_val: ValueId, condition_debug: Option<ASTNode>,
         has_explicit_else: bool, lower_branch: LowerBranch,
         observer: Option<&mut dyn IfFormPhysicalObserverV1>,
-    ) -> Result<ValueId, String>
+    ) -> Result<Option<ValueId>, String>
     where LowerBranch: FnMut(&mut MirBuilder, IfBranchKindV1) -> Result<ValueId, String>,
     {
         self.lower_if_form_v1(
@@ -100,7 +100,7 @@ impl MirBuilder {
         has_explicit_else: bool,
         lower_branch: impl FnMut(&mut MirBuilder, IfBranchKindV1) -> Result<(), String>,
         observer: Option<&mut dyn IfFormPhysicalObserverV1>,
-    ) -> Result<(), String> {
+    ) -> Result<Option<()>, String> {
         self.lower_if_form_v1(
             condition_val, condition_debug, has_explicit_else, lower_branch,
             |_| Ok(()), |_, _| Ok(()), observer,
@@ -116,7 +116,7 @@ impl MirBuilder {
         implicit_else: fn(&mut MirBuilder) -> Result<T, String>,
         merge_result: fn(&mut MirBuilder, [(Option<BasicBlockId>, T); 2]) -> Result<T, String>,
         mut observer: Option<&mut dyn IfFormPhysicalObserverV1>,
-    ) -> Result<T, String> {
+    ) -> Result<Option<T>, String> {
         // Unarmed callers keep the exact existing path and acquire no packet.
         let cursor = if observer.is_some() {
             Some(super::condition_materialization::ConditionMaterializationCaptureV1::begin(self, condition_val)?)
@@ -237,7 +237,7 @@ impl MirBuilder {
         if let Some(observer) = observer.as_deref_mut() {
             observer.finished_branch(self, IfBranchKindV1::Then)?;
         }
-        let then_exit = self.reachable_branch_exit(then_block, self.current_block()?)?;
+        let then_exit = self.reachable_branch_exit(then_block)?;
         let mut then_var_map_end = self.function_state.variable_ctx.variable_map.clone();
         if then_exit.is_some() {
             // Scope leave for then-branch
@@ -276,7 +276,7 @@ impl MirBuilder {
             observer.finished_branch(self, IfBranchKindV1::Else)?;
         }
         let mut else_var_map_end = self.function_state.variable_ctx.variable_map.clone();
-        let else_exit = self.reachable_branch_exit(else_block, self.current_block()?)?;
+        let else_exit = self.reachable_branch_exit(else_block)?;
         if else_exit.is_some() {
             // Scope leave for else-branch
             self.hint_scope_leave(0);
@@ -322,6 +322,20 @@ impl MirBuilder {
                 .emitted_branch(function, pending, (pre_branch_bb, actual.clone()))?;
         }
 
+        if normal_exits == [None, None] {
+            self.function_state.current_block = None;
+            self.function_state.variable_ctx.variable_map = pre_if_var_map;
+            if let Some(observer) = observer {
+                let joined = super::ssa::binding::branch::BranchBindingProjectionV1 {
+                    exits: normal_exits.to_vec(),
+                    slots: observer.source_slots_v1().to_vec(),
+                    ..Default::default()
+                };
+                observer.completed_merge(self, normal_exits, &joined)?;
+            }
+            return Ok(None);
+        }
+
         // merge: primary result via helper, then delta-based variable merges
         // Ensure PHIs are first in the block by suppressing entry pin copies here
         self.suppress_next_entry_pin_copy();
@@ -342,9 +356,12 @@ impl MirBuilder {
                 else_var_map_end.remove(name);
             }
         }
-        if then_exit.is_some() && else_exit.is_some() {
-            self.function_state.variable_ctx.variable_map = pre_if_var_map.clone();
-        }
+        let reaching_names = match (then_exit, else_exit) {
+            (Some(_), None) => &then_var_map_end,
+            (None, Some(_)) => &else_var_map_end,
+            _ => &pre_if_var_map,
+        };
+        self.function_state.variable_ctx.variable_map.clone_from(reaching_names);
         for name in then_var_map_end.keys() {
             if else_var_map_end.contains_key(name.as_str()) {
                 self.hint_join_result(name.as_str());
@@ -365,6 +382,6 @@ impl MirBuilder {
         self.pop_if_merge();
         // Pop merge debug region
         self.debug_pop_region();
-        Ok(result)
+        Ok(Some(result))
     }
 }

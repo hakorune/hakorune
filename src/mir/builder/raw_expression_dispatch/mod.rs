@@ -5,7 +5,7 @@
 mod block_expr;
 mod explicit_extern_source_port;
 mod nonmain_static_box_lifecycle;
-mod statement_surface;
+pub(in crate::mir::builder) mod statement_surface;
 mod static_box_state;
 use super::stmts::variable_assignment_completion::RawNoDisplacedHomeV1;
 #[cfg(test)]
@@ -382,7 +382,8 @@ impl super::MirBuilder {
                     return Err(reject_sync_box_lowering_v1(&name));
                 }
                 if is_static && name == "Main" {
-                    port.lower_static_main_box(self, name.clone(), methods.clone())
+                    port.lower_static_main_box(self, name.clone(), methods.clone())?
+                        .ok_or("[freeze:contract][raw-expression/no-main-value]".into())
                 } else if is_static {
                     PreparedRawNonMainStaticBoxLifecycleV1::prepare(name, methods)
                         .lower_with_port_v1(self, port)

@@ -31,7 +31,7 @@ impl RecursiveChildLoweringPortV1 for RecordingPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("FunctionCall route test does not lower a body")
     }
 
@@ -39,7 +39,7 @@ impl RecursiveChildLoweringPortV1 for RecordingPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("FunctionCall route test does not lower a statement")
     }
 

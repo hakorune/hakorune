@@ -16,7 +16,7 @@ impl RecursiveChildLoweringPortV1 for DefaultPort {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("test port does not lower bodies")
     }
 
@@ -24,7 +24,7 @@ impl RecursiveChildLoweringPortV1 for DefaultPort {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("test port does not lower statements")
     }
 
@@ -92,11 +92,11 @@ impl RecursiveChildLoweringPortV1 for BinaryCompletionPort {
     type StatementInput = ASTNode;
     type ExpressionInput = ASTNode;
 
-    fn lower_body(&mut self, _: &mut MirBuilder, _: Vec<ASTNode>) -> Result<ValueId, String> {
+    fn lower_body(&mut self, _: &mut MirBuilder, _: Vec<ASTNode>) -> Result<Option<ValueId>, String> {
         unreachable!("binary test does not lower bodies")
     }
 
-    fn lower_statement(&mut self, _: &mut MirBuilder, _: ASTNode) -> Result<ValueId, String> {
+    fn lower_statement(&mut self, _: &mut MirBuilder, _: ASTNode) -> Result<Option<ValueId>, String> {
         unreachable!("binary test does not lower statements")
     }
 

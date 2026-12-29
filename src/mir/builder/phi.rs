@@ -31,7 +31,7 @@ impl MirBuilder {
             .filter_map(|(exit, value)| exit.map(|block| (block, value)))
             .collect();
         match inputs.as_slice() {
-            [] => crate::mir::builder::emission::constant::emit_void(self),
+            [] => Err("[freeze:contract][if-form/no-normal-result]".into()),
             [(_, value)] => Ok(*value),
             _ => {
                 if let Some(function) = self.function_state.current_function.as_mut() {

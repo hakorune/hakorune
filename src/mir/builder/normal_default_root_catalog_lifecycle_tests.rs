@@ -379,6 +379,7 @@ fn source_backed_app_main_root_uses_cataloged_scope() {
         "main",
         "source-backed App Main root must lower through its package scope",
     );
+    script_cover::assert_closed_returns();
 }
 
 #[test]

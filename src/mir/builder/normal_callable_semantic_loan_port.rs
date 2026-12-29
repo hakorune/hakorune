@@ -204,7 +204,7 @@ impl RecursiveChildLoweringPortV1
         &mut self,
         builder: &mut MirBuilder,
         input: Vec<ASTNode>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.inner.lower_body(builder, input)
     }
 
@@ -218,7 +218,7 @@ impl RecursiveChildLoweringPortV1
         &mut self,
         builder: &mut MirBuilder,
         input: ASTNode,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.inner.lower_statement(builder, input)
     }
 
@@ -299,7 +299,7 @@ impl RawBoxMethodChildPortV1 for NormalCallableSemanticPackagePortAdapterV1<'_, 
         builder: &mut MirBuilder,
         box_name: String,
         methods: BoxMethodInventoryV1,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.inner.lower_static_main_box(builder, box_name, methods)
     }
 

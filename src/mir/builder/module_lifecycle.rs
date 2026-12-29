@@ -74,7 +74,7 @@ pub(in crate::mir::builder) trait RootCallableCapturePortV1:
         builder: &mut super::MirBuilder,
         body: Vec<ASTNode>,
         result_index: Option<usize>,
-    ) -> Result<ValueId, String>;
+    ) -> Result<Option<ValueId>, String>;
 
     /// Lower the source-backed App Main root body inside its exact callable
     /// source scope.  Compatibility ports keep the existing body lowering;
@@ -87,7 +87,7 @@ pub(in crate::mir::builder) trait RootCallableCapturePortV1:
         parameters: &[String],
         runtime_inputs: Option<&super::NormalRuntimeInputSnapshotV1>,
         body: Vec<ASTNode>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         if let Some(runtime) = runtime_inputs {
             builder.materialize_legacy_main_parameters_v1(parameters, runtime.script_args())?;
         }
@@ -234,7 +234,7 @@ impl RootCallableCapturePortV1 for RawInvocationChildPortV1<'_, '_> {
         builder: &mut super::MirBuilder,
         body: Vec<ASTNode>,
         result_index: Option<usize>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.lower_body_with_result_v1(
             builder, body, result_index, super::stmts::block_driver::legacy_block_value_v1,
         )
@@ -381,7 +381,7 @@ impl super::MirBuilder {
 
     pub(super) fn finalize_module_with_root_validation(
         &mut self,
-        result_value: ValueId,
+        result_value: Option<ValueId>,
         phi_source: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
         validate_root: impl FnOnce(
             &crate::mir::MirFunction,
@@ -392,31 +392,24 @@ impl super::MirBuilder {
         self.hint_scope_leave(0);
         // A root whose completion returns no value keeps its Unit type when its
         // end already returns, whatever its last statement evaluated.
-        let unit_body_end = self.function_state.current_block
-            .zip(self.function_state.current_function.as_ref())
-            .is_some_and(|(block, function)| {
-                function.get_block(block).is_some_and(|block| block.is_terminated())
-            })
+        let unit_body_end = self.is_current_block_terminated()
             && phi_source
                 .and_then(|ledger| ledger.root_owner().and_then(|owner| ledger.completion_for_owner(owner)))
                 .is_some_and(|completion| !completion.returns_value());
-        if let Some(block_id) = self.function_state.current_block {
-            if let Some(ref mut function) = self.function_state.current_function {
-                if let Some(block) = function.get_block_mut(block_id) {
-                    if !block.is_terminated() {
-                        block.add_instruction(MirInstruction::Return {
-                            value: Some(result_value),
-                        });
-                    }
-                    let result_type = if unit_body_end {
-                        Some(MirType::Void)
-                    } else {
-                        self.function_state.type_ctx.value_types.get(&result_value).cloned()
-                    };
-                    if let Some(mt) = result_type {
-                        function.signature.return_type = mt;
-                    }
+        let result_type = if unit_body_end {
+            Some(MirType::Void)
+        } else {
+            result_value.and_then(|value| self.function_state.type_ctx.value_types.get(&value).cloned())
+        };
+        if let Some(function) = self.function_state.current_function.as_mut() {
+            if let Some(block) = self.function_state.current_block.and_then(|id| function.get_block_mut(id)) {
+                if !block.is_terminated() {
+                    let value = result_value.ok_or("[freeze:contract][mir/root-result/missing]")?;
+                    block.add_instruction(MirInstruction::Return { value: Some(value) });
                 }
+            }
+            if let Some(ty) = result_type {
+                function.signature.return_type = ty;
             }
         }
 
