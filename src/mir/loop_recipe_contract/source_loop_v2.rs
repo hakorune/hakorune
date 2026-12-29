@@ -124,11 +124,36 @@ impl VerifiedSourceLoopRecipeProductV2 {
     pub(crate) fn assert_schedule_for_test(&self, input: ResolvedOwnerLoweringInputV1<'_>) {
         super::source_loop_schedule::assert_original_schedule_for_test(input, self);
     }
-    pub(crate) fn owns_expression_v2(&self, source: &Rc<Source>) -> bool {
-        source_returns_v2(&self.source).iter().any(|row| Rc::ptr_eq(source, &row.source))
-            || Rc::ptr_eq(source, self.source.condition.source())
-            || self.source.body_expressions.iter().any(|frame| Rc::ptr_eq(source, frame.source()))
-            || self.checked_expression_evaluations_v2().any(|evaluation| Rc::ptr_eq(source, evaluation.source()))
+    pub(crate) fn direct_scalar_branch_sources_v2(&self)
+        -> Result<Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>, String>
+    {
+        let mut sources = demanded_branch_joins_v2(&self.source)?;
+        sources.retain(|source| self.owns_branch_site(source.site()));
+        Ok(sources)
+    }
+
+    fn owns_branch_site(&self, site: &crate::mir::resolved_semantics::SourceStmtSiteV1) -> bool {
+        crate::mir::resolved_semantics::SourcePathSegmentV1::nearest_enclosing_loop(site.node().segments())
+            == Some(self.source.source.site().node().segments())
+    }
+
+    pub(crate) fn direct_text_branch_sources_v2(&self)
+        -> Result<Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>>, String>
+    {
+        let mut sources = demanded_text_branch_joins_v2(&self.source)?;
+        sources.retain(|source| self.owns_branch_site(source.site()));
+        Ok(sources)
+    }
+
+    pub(crate) fn contains_source_node_v2(
+        &self,
+        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        node: &crate::mir::resolved_semantics::SourceNodeSiteV1,
+    ) -> bool {
+        owner == self.source.source.owner()
+            && crate::mir::resolved_semantics::SourcePathSegmentV1::is_within_loop(
+                node.segments(), self.source.source.site().node().segments(),
+            )
     }
     /// These qualified argument frames execute inside the SAME scheduled Call,
     /// not the Loop frame emitter. Source summary verification binds their Arc,
@@ -145,13 +170,6 @@ impl VerifiedSourceLoopRecipeProductV2 {
                 _ => false,
             })
     }
-    /// Exact argument-purpose frames retained by this Loop's source census.
-    /// Nested conditional calls are not CallSlots, but their arguments still
-    /// use these original checked frames when the BoolCondition owner emits
-    /// the call effect at its source reach.
-    pub(crate) fn argument_frames_v2(&self) -> impl Iterator<Item = &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>> {
-        self.source.body_expressions.iter().filter_map(|plan| plan.argument_frame())
-    }
     pub(crate) fn delegates_call_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1) -> bool {
         site.owner() == self.source.source.owner() && (self.schedule.calls_v2().any(|step|
             matches!(step, SourceLoopScheduledStepV2::Call { observation, .. } if observation.site() == site))
@@ -160,18 +178,7 @@ impl VerifiedSourceLoopRecipeProductV2 {
             || self.scheduled_call_arguments_v2().any(|frame| frame.source().nodes().iter()
                 .any(|node| node.site() == site.site() && matches!(node.source(), Node::MethodCall))))
     }
-    pub(crate) fn owns_call_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1) -> bool {
-        site.owner() == self.source.source.owner() && (std::iter::once(self.source.condition.source())
-            .chain(self.source.body_expressions.iter().map(|frame| frame.source()))
-            .any(|source| source.nodes().iter().any(|node| node.site() == site.site()
-                && matches!(node.source(), Node::MethodCall | Node::DirectCall)))
-            || self.schedule.calls_v2().any(|step| matches!(step,
-                SourceLoopScheduledStepV2::Call { observation, .. } if observation.site() == site))
-            || self.schedule.blocks_array_appends_v2().any(|observation|
-                observation.append_call_v1() == Some(site) || matches!(observation,
-                    crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { candidate, .. }
-                        if candidate == site)))
-    }
+
 }
 /// Visit the original checked Program nodes without flattening their source bodies.
 pub(super) fn source_programs_v2(source: &Summary) -> Vec<&Statement> {

@@ -498,7 +498,7 @@ impl Driver<'_, '_, '_, '_, '_> {
         let condition_value = lowered.value();
         self.frame(builder, condition, entry, condition_value, None, None)?;
 
-        let state = super::source_loop_frames::prepare_if_observer(builder, self.port, &self.product, condition)?;
+        let state = super::source_loop_frames::prepare_if_observer(self.port, &self.product, condition, entry)?;
         let mut binding_joins = Vec::new();
         let continuation = {
             let mut observers = IfObserversV1 {

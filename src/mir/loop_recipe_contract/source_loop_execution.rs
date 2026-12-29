@@ -573,10 +573,7 @@ fn body(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary, tree: &Body,
                         use crate::mir::resolved_semantics::home_new_prefix::{DynamicBranchInputV1, HomesV1};
                         for branch in dynamic_joins {
                             for (arm, carriers) in [&a_carriers, &b_carriers].into_iter().enumerate() {
-                                if let DynamicBranchInputV1::Acquire { loop_body, .. } = &branch.incoming()[arm].2 {
-                                    if !loop_body {
-                                        return Err(reject("execution-branch-home-join"));
-                                    }
+                                if matches!(&branch.incoming()[arm].2, DynamicBranchInputV1::Acquire { .. }) {
                                     branch_acquires.push((Rc::clone(branch), arm, carriers.values().cloned().collect()));
                                 }
                             }

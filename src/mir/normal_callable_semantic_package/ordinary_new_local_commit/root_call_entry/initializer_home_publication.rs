@@ -317,9 +317,6 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         context.require_ledger(self)?;
         context.require_original_source_loop_v2(product)?;
-        if !product.owns_expression_v2(frame.source()) {
-            return Err(freeze("source-loop/text-point-binding"));
-        }
         self.validate_loop_carrier_reads_v2(
             product, product.expression_carrier_fault_producers_v2(frame.source())?,
             reads, context, function, finishing,

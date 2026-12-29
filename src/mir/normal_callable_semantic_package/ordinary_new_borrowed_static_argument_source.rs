@@ -391,10 +391,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Ok(None);
         };
-        let mut matches = flow
-            .expression_plans()
-            .iter()
-            .filter_map(|plan| plan.argument_frame())
+        let mut matches = flow.argument_frames_v1()
             .filter(|frame| {
                 retained.is_none_or(|retained| Rc::ptr_eq(retained, frame))
                     && frame.matches_argument_site_v1(call, ordinal, site)
@@ -420,17 +417,8 @@ impl OrdinaryNewClaimLedgerV1 {
         String,
     > {
         let Some(rows) = self.borrowed_formal_actuals.get(call) else {
-            let root = self.root_flow_argument_expression_frame_v1(call, ordinal, site, None)?;
-            let loop_frame = self.source_loop_argument_expression_frame_v2(call, ordinal, site)?;
-            let frame = match (root, loop_frame) {
-                (Some(root), Some(loop_frame)) if Rc::ptr_eq(&root, &loop_frame) => Some(root),
-                (Some(_), Some(_)) => {
-                    return Err(freeze("argument-expression/root-flow-ambiguous"))
-                }
-                (Some(frame), None) | (None, Some(frame)) => Some(frame),
-                (None, None) => None,
-            };
-            return frame.ok_or_else(|| freeze("argument-expression/observation-missing"));
+            return self.root_flow_argument_expression_frame_v1(call, ordinal, site, None)?
+                .ok_or_else(|| freeze("argument-expression/observation-missing"));
         };
         let prepared = self
             .require_borrowed_formal_ingress_v1(|| freeze("argument-expression/source-missing"))?;

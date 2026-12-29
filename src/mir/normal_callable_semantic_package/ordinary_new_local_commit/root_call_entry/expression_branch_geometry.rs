@@ -1,4 +1,6 @@
 use super::*;
+use std::{cell::RefCell, collections::BTreeMap};
+use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, SourceNodeSiteV1, SourcePathSegmentV1};
 
 /// The physical join shared by the source-qualified branch observations.
 #[derive(Debug)]
@@ -192,7 +194,7 @@ impl BranchDynamicAcquisitionV1 {
             return Err(refuse());
         }
         let pending = context.ledger().branch_acquisition_pending(
-            source, arm, &self.earlier, self.loop_reads.as_ref(), context, function, finishing,
+            source, arm, &self.earlier, &self.carrier_reads, context, function, finishing,
         )?;
         let arrays = context.ledger().planned_text_array_releases(incoming.0.owner());
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
@@ -203,32 +205,216 @@ impl BranchDynamicAcquisitionV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn branch_acquisition_loop_v1(
+        &self,
+        source: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1,
+    ) -> Result<Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>, String> {
+        use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1};
+        let Some(path) = SourcePathSegmentV1::nearest_enclosing_loop(source.site().node().segments()) else {
+            return Ok(None);
+        };
+        let site = SourceStmtSiteV1::from_node(SourceNodeSiteV1::from_segments(path.to_vec()));
+        self.retained_source_loop_recipe_v2(source.binding().owner(), &site)?
+            .map(Some).ok_or_else(|| freeze("source-loop/dynamic-branch-correlation"))
+    }
+
     pub(in crate::mir) fn branch_acquisition_pending(
         &self,
         source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
         arm: usize,
         earlier: &[ValueId],
-        loop_reads: Option<&BranchLoopReadV1>,
+        carrier_reads: &[BindingValueObservationV2],
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&Finished>,
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
         let refuse = || freeze("source-loop/dynamic-branch-correlation");
-        let Some((_, _, DynamicBranchInputV1::Acquire { prior, loop_body, .. })) = source.incoming().get(arm) else {
+        let Some((_, _, DynamicBranchInputV1::Acquire { prior, .. })) = source.incoming().get(arm) else {
             return Err(refuse());
         };
-        if *loop_body != loop_reads.is_some() {
-            return Err(refuse());
-        }
         let mut unwind = self.prior_home_unwind_for(prior)?;
-        if let Some((product, reads)) = loop_reads {
+        if let Some(product) = self.branch_acquisition_loop_v1(source)? {
             self.validate_loop_carrier_reads_v2(
                 product, product.branch_acquisition_fault_producers_v2(source, arm)?,
-                reads, context, function, finishing,
+                carrier_reads, context, function, finishing,
             )?;
+        } else if !carrier_reads.is_empty() {
+            return Err(refuse());
         }
         unwind.splice(0..0, earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)));
         Ok(unwind)
+    }
+}
+
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) type BranchSiteV1 = (SourceNodeSiteV1, FunctionOwnerIdV1);
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) type BranchSplitV1 = (
+    BasicBlockId,
+    (BasicBlockId, BasicBlockId),
+    Option<BasicBlockId>,
+    Option<BasicBlockId>,
+);
+
+#[derive(Debug, Clone, Copy)]
+pub(in crate::mir) enum BranchPointRoleV1 {
+    StatementEntry,
+    StatementEnd,
+    ConditionEntry,
+}
+
+#[derive(Debug, Default)]
+pub(in crate::mir) struct BranchEmissionTableV1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) RefCell<BTreeMap<BranchSiteV1, BranchEmissionV1>>,
+);
+
+#[derive(Debug, Default)]
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct BranchEmissionV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) split: Option<BranchSplitV1>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) entry: Option<(BasicBlockId, usize)>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) statement_end: Option<(BasicBlockId, usize)>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) condition_entry: Option<(BasicBlockId, usize)>,
+    if_merge: Option<BranchMergeV1>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) text: BTreeMap<BindingRefV1, Rc<BranchTextPhiObservationV1>>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) dynamic: BTreeMap<BindingRefV1, Rc<BranchDynamicPhiObservationV1>>,
+}
+
+#[derive(Debug)]
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct BranchMergeV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) condition: Rc<crate::mir::builder::IfConditionMaterializationV1>,
+    // A Jump's original block is the Normal predecessor after arm cleanup.
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) jumps: Vec<(BasicBlockId, crate::mir::MirInstruction)>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) bindings: Vec<crate::mir::builder::BranchBindingPhiV1>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) scalars: Vec<Rc<BranchScalarPhiObservationV1>>,
+}
+
+impl BranchEmissionTableV1 {
+    pub(in crate::mir) fn record_if_merge(
+        &self,
+        site: BranchSiteV1,
+        condition: Rc<crate::mir::builder::IfConditionMaterializationV1>,
+        exits: [Option<BasicBlockId>; 2],
+        bindings: &[crate::mir::builder::BranchBindingPhiV1],
+        scalars: &[Rc<BranchScalarPhiObservationV1>],
+        function: &crate::mir::MirFunction,
+    ) -> Result<(), String> {
+        let target = condition.merge();
+        let merge = exits.iter().any(Option::is_some).then_some(target);
+        let jumps = exits
+            .into_iter()
+            .flatten()
+            .map(|block| {
+                match function
+                    .blocks
+                    .get(&block)
+                    .and_then(|body| body.terminator.as_ref())
+                {
+                    Some(jump @ crate::mir::MirInstruction::Jump { target: actual, .. })
+                        if *actual == target =>
+                    {
+                        Ok((block, jump.clone()))
+                    }
+                    _ => Err(
+                        "[freeze:contract][if-form/outer-branch-drift] Normal exit Jump".to_owned(),
+                    ),
+                }
+            })
+            .collect::<Result<_, _>>()?;
+        self.record_split(
+            site.clone(),
+            (condition.block(), condition.arms(), merge, None),
+        )?;
+        self.0.borrow_mut().entry(site).or_default().if_merge = Some(BranchMergeV1 {
+            condition,
+            jumps,
+            bindings: bindings.to_vec(),
+            scalars: scalars.to_vec(),
+        });
+        Ok(())
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn loop_merges<'a>(
+        rows: &'a BTreeMap<BranchSiteV1, BranchEmissionV1>,
+        product: &'a crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+    ) -> impl Iterator<Item = (&'a SourceNodeSiteV1, &'a BranchMergeV1)> {
+        let source = &product.source.source;
+        rows.iter().filter_map(move |((site, owner), row)| {
+            let merge = row.if_merge.as_ref()?;
+            (*owner == source.owner()
+                && SourcePathSegmentV1::nearest_enclosing_loop(site.segments())
+                    == Some(source.site().node().segments()))
+            .then_some((site, merge))
+        })
+    }
+
+    pub(in crate::mir) fn record_split(
+        &self,
+        site: BranchSiteV1,
+        split: BranchSplitV1,
+    ) -> Result<(), String> {
+        let mut rows = self.0.borrow_mut();
+        let row = rows.entry(site).or_default();
+        if row.split.is_some() {
+            return Err(format!(
+                "[freeze:contract][if-form/outer-branch-drift] split recorded twice: {split:?}"
+            ));
+        }
+        row.split = Some(split);
+        Ok(())
+    }
+
+    pub(in crate::mir) fn record_point(
+        &self,
+        site: BranchSiteV1,
+        point: (BasicBlockId, usize),
+        role: BranchPointRoleV1,
+    ) -> Result<(), String> {
+        let mut rows = self.0.borrow_mut();
+        let row = rows.entry(site.clone()).or_default();
+        let slot = match role {
+            BranchPointRoleV1::StatementEntry => &mut row.entry,
+            BranchPointRoleV1::StatementEnd => &mut row.statement_end,
+            BranchPointRoleV1::ConditionEntry => &mut row.condition_entry,
+        };
+        if let Some(previous) = *slot {
+            if previous != point {
+                return Err(format!("[freeze:contract][control-placement/point-drift] {site:?} {role:?}: {previous:?} != {point:?}"));
+            }
+        } else {
+            *slot = Some(point);
+        }
+        Ok(())
+    }
+
+    pub(in crate::mir) fn record_text_phi(
+        &self,
+        observed: &Rc<BranchTextPhiObservationV1>,
+    ) -> Result<(), String> {
+        let source = observed.source();
+        let mut branches = self.0.borrow_mut();
+        let row = branches.entry((source.site().node().clone(), source.binding().owner())).or_default();
+        insert_free_v1(&mut row.text, source.binding(), Rc::clone(observed),
+            || freeze("source-loop/text-branch-obligation"))
+    }
+
+    pub(in crate::mir) fn record_dynamic_phi(
+        &self, observation: &Rc<BranchDynamicPhiObservationV1>,
+    ) -> Result<(), String> {
+        let source = observation.source();
+        let key = (source.site().node().clone(), source.binding().owner());
+        let mut branches = self.0.borrow_mut();
+        insert_free_v1(&mut branches.entry(key).or_default().dynamic,
+            source.binding(), Rc::clone(observation), || freeze("source-loop/dynamic-branch-source"))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn text_observation(
+        &self,
+        source: &Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalTextSourceV1>,
+    ) -> Result<Rc<BranchTextPhiObservationV1>, String> {
+        let branches = self.0.borrow();
+        branches.get(&(source.site().node().clone(), source.binding().owner()))
+            .and_then(|branch| branch.text.get(&source.binding()))
+            .filter(|observation| observation.source() == source)
+            .cloned()
+            .ok_or_else(|| freeze("expression/text-producer-kind"))
     }
 }

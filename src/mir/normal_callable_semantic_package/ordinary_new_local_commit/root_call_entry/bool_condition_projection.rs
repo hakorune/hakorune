@@ -600,7 +600,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("bool-condition/argument-frame-membership"));
         }
         let mut output = Vec::new();
-        for argument_frame in flow.expression_plans().iter().filter_map(|plan| plan.argument_frame()) {
+        for argument_frame in flow.argument_frames_at_v1(statement.node()) {
             let ExpressionPlanRootV1::CallArgument { call, ordinal, statement: argument_statement } =
                 argument_frame.source().root() else { continue };
             if argument_statement != statement || call.owner() != owner {
@@ -693,7 +693,7 @@ impl OrdinaryNewClaimLedgerV1 {
         bindings.extend(self.original_borrowed_field_write_bindings_v1(owner, false)?);
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
-            bindings.extend(proof.source_dependency_bindings_v2()?);
+            bindings.extend(proof.source_dependency_bindings_v2(self)?);
         }
         Ok(bindings
             .into_iter()

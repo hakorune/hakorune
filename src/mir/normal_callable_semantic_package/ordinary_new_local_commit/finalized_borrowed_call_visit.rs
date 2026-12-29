@@ -534,7 +534,7 @@ impl FinalizedRootSourceHandoffV1 {
             self.ledger.with_finished_projection(*owner, |symbol, projection| {
                 let function = Self::finished_text_function_v1(module, symbol)?;
                 let mut views = std::collections::BTreeMap::<ValueId, FinalizedTextCarrierViewV2>::new();
-                proof.visit_text_edges_v2(|slot, original_phi, predecessor, incoming, originals, normal_ends| {
+                proof.visit_text_edges_v2(&self.ledger, |slot, original_phi, predecessor, incoming, originals, normal_ends| {
                     let phi = projection.relation_binding(function, original_phi)?
                         .ok_or_else(|| freeze("source-loop/phi-removed"))?;
                     let predecessor = projection.destination(predecessor)
@@ -594,19 +594,20 @@ impl FinalizedRootSourceHandoffV1 {
         module: &MirModule,
         visit: &mut impl FnMut(&MirFunction, &FinalizedTextCarrierViewV2) -> Result<(), String>,
     ) -> Result<(), String> {
-        let loops = self.ledger.loop_cond_after_roles.borrow();
+        let mut loop_sources = Vec::new();
+        for role in self.ledger.loop_cond_after_roles.borrow().values() {
+            loop_sources.extend(role.source_proof_v2().product().direct_text_branch_sources_v2()?);
+        }
         let branches = self.ledger.branch_emissions.0.borrow();
         let mut owners = BTreeMap::<_, Vec<_>>::new();
         for proof in branches.values().flat_map(|branch| branch.text.values()) {
-            let owner = proof.source().binding().owner();
-            if loops.iter().any(|((loop_owner, _), role)| *loop_owner == owner
-                && role.source_proof_v2().contains_text_branch_v2(proof))
+            let source = proof.source();
+            if self.ledger.retains_lexical_branch_text_v1(source)
+                && !loop_sources.iter().any(|original| Rc::ptr_eq(original, source))
             {
-                continue;
+                owners.entry(source.binding().owner()).or_default().push(proof);
             }
-            owners.entry(owner).or_default().push(proof);
         }
-        drop(loops);
         for (owner, proofs) in owners {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
                 let function = Self::finished_text_function_v1(module, symbol)?;

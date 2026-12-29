@@ -237,7 +237,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             if let Some(frame) = frame {
                 let consume = self.lexical_self_receiver_locator_consumer_v1()?;
                 let source_loop = self.active_source_loop_product.clone();
-                let argument_frames = self.retained_loop_argument_frames_v1(&site);
+                let argument_frames = self.retained_loop_argument_frames_v1(&site)?;
                 let port = std::cell::RefCell::new(&mut *self);
                 let issue_static = |builder: &mut MirBuilder,
                     original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
@@ -291,14 +291,14 @@ impl RawInvocationChildPortV1<'_, '_> {
         Ok(value)
     }
     fn retained_loop_argument_frames_v1(&self, site: &crate::mir::resolved_semantics::SourceNodeSiteV1)
-        -> Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>>
+        -> Result<Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>>, String>
     {
-        self.active_source_loop_product.as_ref().map(|product| {
-            product.source.body_expressions.iter()
-                .filter(|plan| plan.source().root().statement().node() == site)
-                .filter_map(|plan| plan.argument_frame().cloned())
-                .collect()
-        }).unwrap_or_default()
+        let Some(product) = &self.active_source_loop_product else { return Ok(Vec::new()) };
+        let flow = self.ordinary_new_claim_ledger.as_ref()
+            .and_then(|claims| claims.completion_for_owner(product.source.source.owner()))
+            .and_then(|completion| completion.cleanup().root_flow())
+            .ok_or_else(|| freeze("argument-expression/observation-missing"))?;
+        Ok(flow.argument_frames_at_v1(site).cloned().collect())
     }
 
     pub(in crate::mir::builder) fn emit_checked_print_value_v1(
@@ -541,7 +541,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             return Err(freeze("initializer-expression/source-drift"));
         }
         let consume = self.lexical_self_receiver_locator_consumer_v1()?;
-        let retained_argument_frames = self.retained_loop_argument_frames_v1(&site);
+        let retained_argument_frames = self.retained_loop_argument_frames_v1(&site)?;
         let source_loop = self.active_source_loop_product.clone();
         let port = std::cell::RefCell::new(self);
         let issue_static = |builder: &mut MirBuilder,

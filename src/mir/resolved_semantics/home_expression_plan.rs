@@ -525,6 +525,17 @@ impl super::RootHomeFlow {
     pub(crate) fn expression_plans(&self) -> &[HomeExpressionPlanV1] {
         &self.expression_plans
     }
+    pub(crate) fn argument_frames_v1(&self) -> impl Iterator<Item = &Rc<CheckedArgumentExpressionFrameV1>> {
+        self.expression_plans().iter().filter_map(HomeExpressionPlanV1::argument_frame)
+    }
+
+    pub(crate) fn argument_frames_at_v1<'a>(
+        &'a self, site: &'a crate::mir::resolved_semantics::SourceNodeSiteV1,
+    ) -> impl Iterator<Item = &'a Rc<CheckedArgumentExpressionFrameV1>> {
+        self.argument_frames_v1()
+            .filter(move |frame| frame.source().root().statement().node() == site)
+    }
+
     pub(crate) fn scalar_operations(
         &self,
     ) -> impl Iterator<Item = &std::rc::Rc<ExpressionScalarOperationLoanV1>> {

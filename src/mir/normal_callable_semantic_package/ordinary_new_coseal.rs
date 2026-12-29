@@ -18,43 +18,6 @@ use std::{
     rc::Rc,
 };
 
-type BranchSiteV1 = (SourceNodeSiteV1, FunctionOwnerIdV1);
-type BranchSplitV1 = (BasicBlockId, (BasicBlockId, BasicBlockId), Option<BasicBlockId>, Option<BasicBlockId>);
-
-#[derive(Debug, Default)]
-pub(in crate::mir) struct BranchEmissionTableV1(RefCell<BTreeMap<BranchSiteV1, BranchEmissionV1>>);
-
-#[derive(Debug, Default)]
-struct BranchEmissionV1 {
-    split: Option<BranchSplitV1>,
-    entry: Option<(BasicBlockId, usize)>,
-    statement_end: Option<(BasicBlockId, usize)>,
-    text: BTreeMap<BindingRefV1, Rc<BranchTextPhiObservationV1>>,
-    dynamic: BTreeMap<BindingRefV1, Rc<BranchDynamicPhiObservationV1>>,
-}
-
-impl BranchEmissionTableV1 {
-    pub(in crate::mir) fn record_split(&self, site: BranchSiteV1, split: BranchSplitV1) -> Result<(), String> {
-        let mut rows = self.0.borrow_mut();
-        let row = rows.entry(site).or_default();
-        if row.split.is_some() {
-            return Err(format!("[freeze:contract][if-form/outer-branch-drift] split recorded twice: {split:?}"));
-        }
-        row.split = Some(split);
-        Ok(())
-    }
-
-    pub(in crate::mir) fn record_point(&self, site: BranchSiteV1, point: (BasicBlockId, usize), at_end: bool) {
-        let mut rows = self.0.borrow_mut();
-        let row = rows.entry(site).or_default();
-        if at_end {
-            row.statement_end = Some(point);
-        } else {
-            row.entry.get_or_insert(point);
-        }
-    }
-}
-
 // The source projection is extended while input cohorts are finishing, then
 // replaced by the checked result at the same exact source sites.
 #[derive(Debug)]
@@ -104,7 +67,7 @@ use crate::mir::resolved_semantics::{
     BindingRefV1, OwnedExprSiteV1, SourceBindingSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
     SourcePathSegmentV1, SourceStmtSiteV1,
 };
-use crate::mir::{BasicBlockId, Effect, EffectMask};
+use crate::mir::{Effect, EffectMask};
 use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1};
 
 #[path = "ordinary_new_call_routes.rs"]
@@ -194,6 +157,7 @@ pub(crate) use local_commit::{
 pub(in crate::mir) use local_commit::{
     validate_expression_acquisition_prefix_v1, validate_expression_acquisition_scope_v1,
     BranchDynamicAcquisitionV1, BranchDynamicPhiObservationV1, BranchReadPhiObservationV1, BranchScalarPhiObservationV1, BranchTextPhiObservationV1,
+    BranchEmissionTableV1, BranchPointRoleV1,
     EvaluatedExpressionValueV1, ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
     ExpressionReferenceReadV1,
 };

@@ -110,7 +110,7 @@ where
         ));
     }
 
-    port.record_draft_point(super::super::stmts::block_driver::draft_point(builder));
+    port.record_draft_point(super::super::stmts::block_driver::draft_point(builder))?;
     let left_input = port.short_circuit_left_input(input)?;
     let lhs = drive_legacy_expression_v1(builder, port, left_input)?;
 

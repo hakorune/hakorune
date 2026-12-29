@@ -574,15 +574,9 @@ impl PrefixLocalFlow<'_> {
                 let segments = plan.source().root().statement().node().segments();
                 // A child Loop's condition and body plans belong to that
                 // child's own product, never to this Loop's execution roots.
-                let body_expression = segments.starts_with(prefix)
-                    && matches!(
-                        segments.get(prefix.len()),
-                        Some(crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_))
-                    )
-                    && !segments.iter().skip(prefix.len() + 1).any(|segment| matches!(segment,
-                        crate::mir::resolved_semantics::SourcePathSegmentV1::LoopCondition
-                            | crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBodyRoot
-                            | crate::mir::resolved_semantics::SourcePathSegmentV1::LoopBody(_)))
+                use crate::mir::resolved_semantics::SourcePathSegmentV1 as Segment;
+                let body_expression = Segment::nearest_enclosing_loop(segments) == Some(prefix)
+                    && matches!(segments.get(prefix.len()), Some(Segment::LoopBody(_)))
                     && !self.input.source().exact_stmt(plan.source().root().statement())
                         .is_ok_and(|statement| matches!(statement.node(), crate::ast::ASTNode::Loop { .. }));
                 let loop_condition_argument = plan.argument_frame().is_some_and(|frame| {

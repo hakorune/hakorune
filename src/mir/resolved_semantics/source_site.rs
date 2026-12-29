@@ -86,6 +86,21 @@ pub enum SourcePathSegmentV1 {
 }
 
 impl SourcePathSegmentV1 {
+    fn is_loop_boundary(&self) -> bool {
+        matches!(self, Self::LoopCondition | Self::LoopBodyRoot | Self::LoopBody(_))
+    }
+
+    pub(crate) fn nearest_enclosing_loop(path: &[Self]) -> Option<&[Self]> {
+        let boundary = path.iter().rposition(Self::is_loop_boundary)?;
+        Some(&path[..boundary])
+    }
+
+    pub(crate) fn is_within_loop(path: &[Self], loop_path: &[Self]) -> bool {
+        path.strip_prefix(loop_path)
+            .and_then(|tail| tail.first())
+            .is_some_and(Self::is_loop_boundary)
+    }
+
     /// A root-body statement's order and the rest of its path, for a declared
     /// body (`Body`) and a Script's Program body alike.
     pub(crate) fn root_statement(segments: &[Self]) -> Option<(u32, &[Self])> {

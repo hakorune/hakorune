@@ -50,9 +50,6 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
         evaluation: &CheckedExpressionEvaluationV1,
         read_for: &(dyn Fn(usize) -> Option<&'a ExpressionReferenceReadV1> + 'a),
         context: CallValidationContextV1<'_>,
-        expected_product: Option<
-            &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        >,
         relations: &mut Vec<Rc<LocalSsaPhysicalRelationV1>>,
     ) -> Result<(), String> {
         for (&node, reference) in evaluation.references() {
@@ -65,9 +62,7 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
             match source.producer() {
                 Producer::LoopHeader(_) => {
                     let product = context.source_loop_point_product_v2(source.producer())?;
-                    if !product.owns_expression_v2(evaluation.source())
-                        || expected_product.is_some_and(|expected| !Rc::ptr_eq(expected, &product))
-                    {
+                    if !product.contains_source_node_v2(evaluation.source().owner(), source.read().node()) {
                         return Err(freeze("bool-condition/loop-header-source-scope"));
                     }
                     let read = read_for(node)
@@ -96,7 +91,6 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
                             rebind.evaluation(),
                             &|node| packet.reference_read_v1(node),
                             context,
-                            expected_product,
                             relations,
                         )
                     })?;
@@ -107,7 +101,6 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
                             initializer.evaluation(),
                             &|node| packet.reference_read_v1(node),
                             context,
-                            expected_product,
                             relations,
                         )
                     })?;
@@ -149,12 +142,24 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
             _ => {}
         }
     }
+    if let Some(expected) = expected_product {
+        let source = frame.source();
+        let product = &expected.source.source;
+        let root = source.root().statement().node();
+        let nearest = crate::mir::resolved_semantics::SourcePathSegmentV1::nearest_enclosing_loop(root.segments());
+        let retained = context.ledger().retained_source_loop_recipe_v2(product.owner(), product.site())?;
+        if !retained.is_some_and(|original| Rc::ptr_eq(original, expected))
+            || source.owner() != product.owner()
+            || (root != product.site().node() && nearest != Some(product.site().node().segments()))
+        {
+            return Err(freeze("bool-condition/loop-header-source-scope"));
+        }
+    }
     let mut relations = Vec::new();
     collect(
         frame.evaluation(),
         &|node| reads.get(&node).copied(),
         context,
-        expected_product,
         &mut relations,
     )?;
     Ok(relations)

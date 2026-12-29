@@ -53,15 +53,11 @@ impl SourceLoopPhysicalProofV2 {
     pub(in crate::mir) fn bindings(&self) -> &[Binding] {
         &self.owned
     }
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn contains_text_branch_v2(&self, candidate: &BranchTextPhiObservationV1) -> bool {
-        self.graph.forks.iter().flat_map(|fork| &fork.text_joins)
-            .any(|proof| std::ptr::eq(proof.as_ref(), candidate))
-    }
-
     /// Only the completed source Text carriers lend these incoming aliases.
     /// The same indexed PHIs and writer relations retain their source identity.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn visit_text_edges_v2(
-        &self, mut visit: impl FnMut(ValueId, &Binding, BasicBlockId, ValueId, &[Binding], &[Binding]) -> Result<(), String>,
+        &self, ledger: &OrdinaryNewClaimLedgerV1,
+        mut visit: impl FnMut(ValueId, &Binding, BasicBlockId, ValueId, &[Binding], &[Binding]) -> Result<(), String>,
     ) -> Result<(), String> {
         use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
         let incoming = self.product().source.incoming_rows().map_err(freeze)?;
@@ -103,15 +99,14 @@ impl SourceLoopPhysicalProofV2 {
         }
         // A Text branch join inside the Loop body carries the same slot: its
         // inputs are the arms' exit values of the carrier it merges.
-        for fork in &self.graph.forks {
-            for point in &fork.text_joins {
-                let slot = self.points.text_phi_v2(point.source().binding(), self.header())?.1.dst_value()
-                    .ok_or_else(|| freeze("source-loop/phi-kind"))?;
-                let phi = point.relation().identity_phi_binding_v1()?;
-                let MirInstruction::Phi { inputs, .. } = &phi.1 else { return Err(freeze("source-loop/phi-kind")); };
-                for (predecessor, incoming) in inputs {
-                    visit(slot, phi, *predecessor, *incoming, &[], &[])?;
-                }
+        for source in self.product().direct_text_branch_sources_v2()? {
+            let point = ledger.branch_emissions.text_observation(&source)?;
+            let slot = self.points.text_phi_v2(source.binding(), self.header())?.1.dst_value()
+                .ok_or_else(|| freeze("source-loop/phi-kind"))?;
+            let phi = point.relation().identity_phi_binding_v1()?;
+            let MirInstruction::Phi { inputs, .. } = &phi.1 else { return Err(freeze("source-loop/phi-kind")); };
+            for (predecessor, incoming) in inputs {
+                visit(slot, phi, *predecessor, *incoming, &[], &[])?;
             }
         }
         Ok(())

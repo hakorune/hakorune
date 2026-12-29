@@ -566,16 +566,6 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
         let mut result = self.main_arguments_original_bindings_v1(owner);
-        let branches = self.branch_emissions.0.borrow();
-        for point in branches.values().flat_map(|branch| branch.dynamic.values())
-            .filter(|point| point.source().binding().owner() == owner)
-        {
-            for binding in point.acquisition_bindings(false) {
-                if !result.contains(binding) {
-                    result.push(binding.clone());
-                }
-            }
-        }
         for row in self
             .local_commits
             .borrow()
@@ -693,6 +683,16 @@ impl OrdinaryNewClaimLedgerV1 {
                     if !result.contains(&binding) {
                         result.push(binding);
                     }
+                }
+            }
+        }
+        let branches = self.branch_emissions.0.borrow();
+        for point in branches.values().flat_map(|branch| branch.dynamic.values())
+            .filter(|point| point.source().binding().owner() == owner)
+        {
+            for binding in point.acquisition_bindings() {
+                if !result.contains(binding) {
+                    result.push(binding.clone());
                 }
             }
         }

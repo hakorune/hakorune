@@ -214,7 +214,7 @@ where
         field: &str, reads: [crate::mir::normal_callable_semantic_package::FieldWriteValueV1; 2],
     ) -> Result<(), String> { self.child.emit_borrowed_field_write_v1(builder, source, field, reads) }
 
-    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) {
+    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) -> Result<(), String> {
         self.child.record_draft_point(point)
     }
 

@@ -22,6 +22,7 @@ pub(super) struct FunctionSourceInventory {
     scalars: BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>,
     scalar_error: Option<String>,
     visitor_error: Option<String>,
+    loop_branch_error: Option<String>,
 }
 impl FunctionSourceInventory {
     fn retain(&mut self, source: &Producer, owner: FunctionOwnerIdV1) {
@@ -74,8 +75,11 @@ impl FunctionSourceInventory {
     }
     fn build(ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1) -> Self {
         let mut index = Self::default();
-        for source in ledger.selected_source_loop_text_branch_joins_v2(owner) {
-            index.retain_text_branch(source, owner);
+        for product in ledger.selected_source_loop_recipes_v2(owner) {
+            match product.direct_text_branch_sources_v2() {
+                Ok(sources) => for source in sources { index.retain_text_branch(&source, owner); },
+                Err(issue) => { index.loop_branch_error.get_or_insert(issue); }
+            }
         }
         if let Some(flow) = ledger
             .completion_for_owner(owner)
@@ -129,8 +133,29 @@ impl FunctionSourceInventory {
                 Ok(true)
             })
             .err();
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as LoopProducer;
+        for product in ledger.selected_source_loop_recipes_v2(owner) {
+            for basis in product.source.headers.values() {
+                if let LoopProducer::Scalar(Producer::BranchNormal(source)) = basis.entry_producer() {
+                    index.retain_loop_scalar(&source, owner);
+                }
+            }
+            match product.direct_scalar_branch_sources_v2() {
+                Ok(sources) => for source in sources { index.retain_loop_scalar(&source, owner); },
+                Err(issue) => { index.loop_branch_error.get_or_insert(issue); }
+            }
+        }
         index
     }
+
+    fn retain_loop_scalar(&mut self, source: &Rc<Branch>, owner: FunctionOwnerIdV1) {
+        if source.binding().owner() != owner { return; }
+        let rows = self.by_site.entry(source.site().clone()).or_default();
+        if !rows.iter().any(|old| old == source) {
+            rows.push(Rc::clone(source));
+        }
+    }
+
     fn scalar_rows(
         &self,
     ) -> Result<&BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>, String>
@@ -286,9 +311,11 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(in crate::mir) fn branch_text_sources_v1(
         &self, owner: FunctionOwnerIdV1, site: &SourceStmtSiteV1,
-    ) -> Vec<Rc<TextBranch>> {
-        self.with_source_inventory_v1(owner, |index|
-            index.text_by_site.get(site).cloned().unwrap_or_default())
+    ) -> Result<Vec<Rc<TextBranch>>, String> {
+        self.with_source_inventory_v1(owner, |index| match &index.loop_branch_error {
+            Some(error) => Err(error.clone()),
+            None => Ok(index.text_by_site.get(site).cloned().unwrap_or_default()),
+        })
     }
 
     pub(in crate::mir) fn branch_scalar_sources_v1(
@@ -296,22 +323,9 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         site: &SourceStmtSiteV1,
     ) -> Result<Vec<Rc<Branch>>, String> {
-        let mut output =
-            self.with_source_inventory_v1(owner, |index| match &index.visitor_error {
-                Some(error) => Err(error.clone()),
-                None => Ok(index.at(site)),
-            })?;
-        // Recipes outside Completion are a separate retained source inventory;
-        // keep their exact site/prefix gate instead of inventing a Loop registry.
-        let mut loops = FunctionSourceInventory::default();
-        for source in self.selected_source_loop_branch_joins_v2(owner, site) {
-            loops.retain(&Producer::BranchNormal(source), owner);
-        }
-        for source in loops.at(site) {
-            if !output.iter().any(|old| old == &source) {
-                output.push(source);
-            }
-        }
-        Ok(output)
+        self.with_source_inventory_v1(owner, |index| match index.visitor_error.as_ref().or(index.loop_branch_error.as_ref()) {
+            Some(error) => Err(error.clone()),
+            None => Ok(index.at(site)),
+        })
     }
 }

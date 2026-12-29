@@ -239,44 +239,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(value)
     }
 
-    /// Borrow the argument frame retained by the active source Loop for one
-    /// nested call. Loop conditions keep these frames in the Loop summary,
-    /// outside the completed root-flow inventory.
-    pub(in crate::mir) fn source_loop_argument_expression_frame_v2(
-        &self,
-        call: &OwnedExprSiteV1,
-        ordinal: u32,
-        site: &crate::mir::resolved_semantics::SourceExprSiteV1,
-    ) -> Result<
-        Option<
-            Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>,
-        >,
-        String,
-    > {
-        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(call.owner(), |groups| {
-            let mut selected = None;
-            for parent in groups.iter().filter_map(|group| group.source_loop_rc()) {
-                let product = parent.product();
-                if !product.owns_call_v2(call) { continue; }
-                for frame in product.argument_frames_v2() {
-                    let Some((original, original_ordinal)) = frame.source().root().call_argument() else { continue };
-                    if original.arguments().get(*original_ordinal as usize).is_none() {
-                        return Err(freeze("source-loop/argument-frame-identity"));
-                    }
-                    if !frame.matches_argument_site_v1(call, ordinal, site)
-                        || !product.owns_expression_v2(frame.source())
-                    {
-                        continue;
-                    }
-                    if selected.is_some() {
-                        return Err(freeze("argument-expression/root-flow-ambiguous"));
-                    }
-                    selected = Some(Rc::clone(frame));
-                }
-            }
-            Ok(selected)
-        })
-    }
 
 }
 

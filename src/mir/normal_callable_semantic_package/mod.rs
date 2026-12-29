@@ -170,7 +170,7 @@ pub(crate) use model::{
     QualifiedReceiverCatalogTakeV1, VerifiedNormalCallableSemanticPackageV1,
     VerifiedQualifiedReceiverCatalogRelationV1,
 };
-pub(in crate::mir) use ordinary_new_coseal::BorrowedArraySetSourceLoanV1;
+pub(in crate::mir) use ordinary_new_coseal::{BorrowedArraySetSourceLoanV1, BranchPointRoleV1};
 pub(in crate::mir) use ordinary_new_coseal::BorrowedCompareCarrierOperandLoanV1;
 pub(in crate::mir) type BorrowedCompareCarriers = [Option<BorrowedCompareCarrierOperandLoanV1>; 2];
 pub(in crate::mir) use ordinary_new_coseal::BorrowedCompareIntegerLiteralMaterializationV1;

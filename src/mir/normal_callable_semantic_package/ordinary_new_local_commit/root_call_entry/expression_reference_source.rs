@@ -256,7 +256,7 @@ pub(super) fn loop_text_reference_relation_v1(
     if matches!(
         producer,
         crate::mir::resolved_semantics::home_new_prefix::SourceLoopTextProducerV1::Header(_)
-    ) && !product.owns_expression_v2(frame.source())
+    ) && !product.contains_source_node_v2(frame.source().owner(), source.read().node())
     {
         return Err(freeze("source-loop/text-point-binding"));
     }
@@ -606,7 +606,7 @@ pub(super) fn validate_source_identity(
     }
     if matches!(source.producer(), Producer::LoopHeader(_)) {
         let product = context.source_loop_point_product_v2(source.producer())?;
-        if !product.owns_expression_v2(plan) {
+        if !product.contains_source_node_v2(plan.owner(), source.read().node()) {
             return Err(freeze("expression/loop-header-source-scope"));
         }
     }

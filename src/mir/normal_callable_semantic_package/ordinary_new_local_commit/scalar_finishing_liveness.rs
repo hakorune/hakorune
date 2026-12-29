@@ -127,7 +127,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut loop_dependencies = Vec::new();
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
-            loop_dependencies.extend(proof.source_dependency_bindings_v2()?);
+            loop_dependencies.extend(proof.source_dependency_bindings_v2(self)?);
         }
         retain(loop_dependencies)?;
         roots.insert(symbol.to_owned(), required);

@@ -89,7 +89,6 @@ pub(crate) enum DynamicBranchInputV1 {
         definition: SourceExprSiteV1,
         value: crate::mir::ConstValue,
         prior: HomesV1,
-        loop_body: bool,
     },
 }
 
@@ -353,7 +352,6 @@ impl PrefixLocalFlow<'_> {
             let value = function.expression_source().literal(definition)?.home_neutral_constant()?;
             Some(Input::Acquire {
                 definition: definition.clone(), value, prior: prior.clone(),
-                loop_body: locals.in_source_loop_v1(),
             })
         };
         let source = BranchNormalDynamicSourceV1::prepare_normal(flow, owner, binding, site,
