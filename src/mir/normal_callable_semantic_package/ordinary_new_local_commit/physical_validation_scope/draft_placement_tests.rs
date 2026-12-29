@@ -1,0 +1,627 @@
+use super::*;
+use crate::mir::normal_callable_semantic_package::{
+    brand_catalog_tests, PackagePhysicalSelectionV1,
+};
+
+use crate::mir::instruction::StringInvokeOperation;
+use crate::mir::resolved_semantics::SourcePathSegmentV1 as Step;
+
+fn with_draft(
+    source: &str,
+    check: impl FnOnce(&OrdinaryNewClaimLedgerV1, FunctionOwnerIdV1, &MirFunction),
+) {
+    let package = brand_catalog_tests::issue_with_brand_catalog_selection(
+        source,
+        PackagePhysicalSelectionV1::ClosedAppExecutable,
+    )
+    .unwrap();
+    let main = package
+        .declaration_catalog()
+        .source_backed_app_main()
+        .unwrap();
+    let owner = package
+        .batch()
+        .declarations()
+        .find(|row| row.identity().same_as(main.parser_identity()))
+        .unwrap()
+        .owner();
+    let ledger = &package.ordinary_new_claim_ledger;
+    let draft = brand_catalog_tests::lower_app_main_for_test(
+        &mut crate::mir::MirBuilder::new(),
+        &package,
+        None,
+    )
+    .unwrap();
+    ledger.seal_physical_observations_v1(owner).unwrap();
+    validate_draft_placement(ledger, owner, &draft).unwrap();
+
+    check(ledger, owner, &draft);
+}
+
+#[test]
+fn draft_placement_rejects_swapped_branch_and_fault_edges() {
+    with_draft(
+        r#"static box Main { main() {
+                local n = 1
+                print("before")
+                if n > 0 { print("then") } else { print("else") }
+                print("after")
+                return 0
+            } }"#,
+        |ledger, owner, draft| {
+            let (site, split) = ledger
+                .branch_emissions
+                .0
+                .borrow()
+                .iter()
+                .find_map(|(site, row)| row.split.map(|split| (site.clone(), split)))
+                .unwrap();
+            let mut wrong_arm = draft.clone();
+            let block = wrong_arm.blocks.get_mut(&split.0).unwrap();
+            let mut branch = block.terminator.clone().unwrap();
+            let MirInstruction::Branch {
+                then_bb,
+                else_bb,
+                then_edge_args,
+                else_edge_args,
+                ..
+            } = &mut branch
+            else {
+                panic!("if branch")
+            };
+            std::mem::swap(then_bb, else_bb);
+            std::mem::swap(then_edge_args, else_edge_args);
+            block.set_terminator(branch);
+            assert!(validate_draft_placement(ledger, owner, &wrong_arm)
+                .unwrap_err()
+                .contains("control-placement/branch-edge"));
+
+            let mut wrong_fault = draft.clone();
+            let block = wrong_fault
+                .blocks
+                .values_mut()
+                .find(|block| {
+                    matches!(
+                        block.terminator,
+                        Some(MirInstruction::Invoke {
+                            operation: InvokeOperation::String(
+                                crate::mir::instruction::StringInvokeOperation::Print { .. }
+                            ),
+                            ..
+                        })
+                    )
+                })
+                .unwrap();
+            let mut invoke = block.terminator.clone().unwrap();
+            let MirInstruction::Invoke {
+                normal_landing,
+                fault_landing,
+                ..
+            } = &mut invoke
+            else {
+                panic!("print Invoke")
+            };
+            std::mem::swap(normal_landing, fault_landing);
+            block.set_terminator(invoke);
+            assert!(validate_draft_placement(ledger, owner, &wrong_fault)
+                .unwrap_err()
+                .contains("control-placement/entry"));
+
+            let mut duplicate = split;
+            duplicate.1 = (split.1 .1, split.1 .0);
+            assert!(ledger
+                .branch_emissions
+                .record_split(site.clone(), duplicate)
+                .unwrap_err()
+                .contains("split recorded twice"));
+            assert_eq!(ledger.branch_emissions.0.borrow()[&site].split, Some(split));
+        },
+    );
+}
+
+fn print_binding(
+    group: &RootLifecyclePrefixBindingGroupV1,
+) -> Option<&(BasicBlockId, MirInstruction)> {
+    group.bindings().iter().find(|(_, row)| {
+        matches!(
+            row,
+            MirInstruction::Invoke {
+                operation: InvokeOperation::String(StringInvokeOperation::Print { .. }),
+                ..
+            }
+        )
+    })
+}
+
+fn rebind(
+    group: &RootLifecyclePrefixBindingGroupV1,
+    binding: &(BasicBlockId, MirInstruction),
+    replacement: (BasicBlockId, MirInstruction),
+) -> RootLifecyclePrefixBindingGroupV1 {
+    group.with_bindings(
+        group
+            .bindings()
+            .iter()
+            .map(|row| {
+                if row == binding {
+                    replacement.clone()
+                } else {
+                    row.clone()
+                }
+            })
+            .collect(),
+    )
+}
+
+fn move_invoke(
+    mir: &mut MirFunction,
+    row: &(BasicBlockId, MirInstruction),
+    into: BasicBlockId,
+) -> MirInstruction {
+    let block = mir.blocks.get_mut(&into).unwrap();
+    let MirInstruction::Invoke { operation, .. } = &row.1 else {
+        panic!("expected Invoke")
+    };
+    let mut replacement = block.terminator.clone().unwrap();
+    let MirInstruction::Invoke {
+        operation: destination,
+        ..
+    } = &mut replacement
+    else {
+        panic!("expected Invoke destination")
+    };
+    *destination = operation.clone();
+    block.set_terminator(replacement.clone());
+    replacement
+}
+
+#[test]
+fn draft_placement_rejects_relocated_prints_and_effect_census_drift() {
+    with_draft(
+        r#"static box Main { main() {
+            local i = 0
+            print("before")
+            loop(i < 2) {
+                print("loop-one")
+                print("loop-two")
+                if i == 1 { print("inner") }
+                i = i + 1
+            }
+            if i < 3 {
+                print("then-one")
+                print("then-two")
+            } else {
+                print("else-one")
+            }
+            print("tail")
+            return 0
+        } }"#,
+        |ledger, owner, draft| {
+            CallValidationContextV1::Lowering(ledger)
+                    .with_local_call_group_tree_v2(owner, |groups| {
+                        let at = |path: &[Step]| {
+                            groups
+                                .iter()
+                                .position(|group| {
+                                    group.site().site().node().segments().starts_with(path)
+                                        && print_binding(group).is_some()
+                                })
+                                .unwrap_or_else(|| panic!("print group {path:?}"))
+                        };
+                        let before = at(&[Step::Body(1)]);
+                        let loop_first = at(&[Step::Body(2), Step::LoopBody(0)]);
+                        let loop_if = at(&[Step::Body(2), Step::LoopBody(2), Step::IfThen(0)]);
+                        let then_first = at(&[Step::Body(3), Step::IfThen(0)]);
+                        let then_second = at(&[Step::Body(3), Step::IfThen(1)]);
+                        let else_first = at(&[Step::Body(3), Step::IfElse(0)]);
+                        for (from, to) in [
+                            (loop_first, before),
+                            (before, then_first),
+                            (loop_first, loop_if),
+                            (then_first, then_second),
+                            (then_first, else_first),
+                        ] {
+                            let mut mutated = draft.clone();
+                            let mut changed_groups = groups.to_vec();
+                            let original = print_binding(&groups[from]).unwrap();
+                            let target = print_binding(&groups[to]).unwrap();
+                            let moved = move_invoke(&mut mutated, original, target.0);
+                            let replaced = move_invoke(&mut mutated, target, original.0);
+                            changed_groups[from] =
+                                rebind(&groups[from], original, (target.0, moved));
+                            changed_groups[to] =
+                                rebind(&groups[to], target, (original.0, replaced));
+                            let error = placement::validate_groups(
+                                ledger,
+                                owner,
+                                &mutated,
+                                &changed_groups,
+                            )
+                            .unwrap_err();
+                            assert!(
+                                error.contains("control-placement/interval"),
+                                "{from} → {to}: {error}"
+                            );
+                        }
+
+                    let loop_site = SourceNodeSiteV1::from_segments(vec![Step::Body(2), Step::LoopBody(0)]);
+                    let has_driver_boundary = ledger.branch_emissions.0.borrow()
+                        .get(&(loop_site, owner)).is_some_and(|row| row.entry.zip(row.statement_end).is_some());
+                    let recursive_body = ledger.loop_cond_after_roles.borrow().iter()
+                        .any(|((function, _), role)| *function == owner && role.source_proof_v2().graph.forks.is_empty());
+                    if recursive_body {
+                        assert!(has_driver_boundary, "the recursive loop uses the statement driver");
+                    }
+                    if has_driver_boundary {
+                        let row = print_binding(&groups[loop_first]).unwrap();
+                        let target = print_binding(&groups[loop_if]).unwrap().0;
+                        let changed = displace_invoke(draft, row, target);
+                        let mut rebound = groups.to_vec();
+                        rebound[loop_first] = rebind(&groups[loop_first], row, (target, row.1.clone()));
+                        let error = placement::validate_groups(ledger, owner, &changed, &rebound).unwrap_err();
+                        assert!(error.contains("control-placement/interval"), "{error}");
+                        eprintln!("recursive loop: driver recorded both points and the sunk print was refused");
+                    }
+
+                        let mut mutated = draft.clone();
+                        let row = print_binding(&groups[then_first]).unwrap();
+                        let MirInstruction::Invoke { normal_landing, .. } = row.1 else {
+                            unreachable!()
+                        };
+                        mutated.blocks.get_mut(&row.0).unwrap().set_terminator(
+                            MirInstruction::Jump {
+                                target: normal_landing,
+                                edge_args: None,
+                            },
+                        );
+                        let mut missing = groups.to_vec();
+                        missing.remove(then_first);
+                        let error = placement::validate_groups(ledger, owner, &mutated, &missing)
+                            .unwrap_err();
+                        assert!(error.contains("effect-census/missing"), "{error}");
+
+                        let mut mutated = draft.clone();
+                        let row = print_binding(&groups[before]).unwrap();
+                        let unreachable_id =
+                            BasicBlockId(mutated.blocks.keys().map(|id| id.0).max().unwrap() + 1);
+                        let mut unreachable = crate::mir::BasicBlock::new(unreachable_id);
+                        unreachable.set_terminator(row.1.clone());
+                        mutated.blocks.insert(unreachable_id, unreachable);
+                        let mut relocated = groups.to_vec();
+                        relocated[before] =
+                            rebind(&groups[before], row, (unreachable_id, row.1.clone()));
+                        let error = placement::validate_groups(ledger, owner, &mutated, &relocated)
+                            .unwrap_err();
+                        assert!(error.contains("control-placement/unreachable"), "{error}");
+
+                    let mut extra = groups.to_vec();
+                    let row = print_binding(&groups[before]).unwrap();
+                    let mut mutated = draft.clone();
+                    let mut extra_block = crate::mir::BasicBlock::new(unreachable_id);
+                    extra_block.set_terminator(row.1.clone());
+                    let mut first = row.1.clone();
+                    let MirInstruction::Invoke { normal_landing, .. } = &mut first else { unreachable!() };
+                    *normal_landing = unreachable_id;
+                    mutated.blocks.get_mut(&row.0).unwrap().set_terminator(first.clone());
+                    mutated.blocks.insert(unreachable_id, extra_block);
+                    extra[before] = rebind(&groups[before], row, (row.0, first));
+                    extra.push(rebind(&groups[before], row, (unreachable_id, row.1.clone())));
+                    let error = placement::validate_groups(ledger, owner, &mutated, &extra).unwrap_err();
+                        assert!(
+                            error.contains("effect-census/extra-or-duplicate"),
+                            "{error}"
+                        );
+
+                        {
+                            let mut routes = ledger.lifecycle_local_call_sites.borrow_mut();
+                            let effects = routes
+                                .effects
+                                .get_mut(&owner)
+                                .unwrap()
+                                .as_mut()
+                                .unwrap()
+                                .as_mut()
+                                .unwrap();
+                            let mut duplicated = effects.to_vec();
+                            let duplicate = duplicated
+                                .iter()
+                                .find(|effect| effect.site() == groups[before].site())
+                                .unwrap()
+                                .clone();
+                            duplicated.push(duplicate);
+                            *effects = duplicated.into();
+                        }
+                        let error = validate_draft_placement(ledger, owner, draft).unwrap_err();
+                        assert!(error.contains("effect-census/duplicate-source"), "{error}");
+                        Ok(())
+                    })
+                    .unwrap();
+        },
+    );
+}
+
+#[test]
+fn draft_placement_rejects_swapped_break_and_continue_arms() {
+    for transfer in ["break", "continue"] {
+        with_draft(
+            &format!(
+                "static box Main {{ main() {{
+                local i = 0
+                loop(i < 5) {{
+                    i = i + 1
+                    if i == 3 {{ {transfer} }}
+                }}
+                return i
+            }} }}"
+            ),
+            |ledger, owner, draft| {
+                let branch = draft
+                    .blocks
+                    .iter()
+                    .filter_map(|(block, row)| {
+                        matches!(row.terminator, Some(MirInstruction::Branch { .. }))
+                            .then_some(*block)
+                    })
+                    .nth(1)
+                    .expect("loop and transfer branches");
+                let mut changed = draft.clone();
+                let block = changed.blocks.get_mut(&branch).unwrap();
+                let mut terminator = block.terminator.clone().unwrap();
+                let MirInstruction::Branch {
+                    then_bb,
+                    else_bb,
+                    then_edge_args,
+                    else_edge_args,
+                    ..
+                } = &mut terminator
+                else {
+                    unreachable!()
+                };
+                std::mem::swap(then_bb, else_bb);
+                std::mem::swap(then_edge_args, else_edge_args);
+                block.set_terminator(terminator);
+                let error = validate_draft_placement(ledger, owner, &changed).unwrap_err();
+                assert!(
+                    error.contains("control-placement/branch-edge"),
+                    "{transfer}: {error}"
+                );
+            },
+        );
+    }
+}
+
+fn displace_invoke(
+    draft: &MirFunction,
+    original: &(BasicBlockId, MirInstruction),
+    target: BasicBlockId,
+) -> MirFunction {
+    let mut changed = draft.clone();
+    let MirInstruction::Invoke { normal_landing, .. } = original.1 else {
+        panic!("expected Invoke")
+    };
+    changed
+        .blocks
+        .get_mut(&original.0)
+        .unwrap()
+        .set_terminator(MirInstruction::Jump {
+            target: normal_landing,
+            edge_args: None,
+        });
+    // Leave the target's original Branch/Jump and its edges intact to
+    // isolate placement from the independent branch-geometry check.
+    let target = changed.blocks.get_mut(&target).unwrap();
+    target.instructions.push(original.1.clone());
+    target.instruction_spans.push(crate::ast::Span::unknown());
+    changed
+}
+
+#[test]
+fn draft_placement_rejects_prints_crossing_pure_control_boundaries() {
+    for control in ["if i < 2 { i = i + 1 }", "loop(i < 2) { i = i + 1 }"] {
+        with_draft(
+            &format!(
+                r#"static box Main {{ main() {{
+                local i = 0
+                print("before")
+                {control}
+                print("after")
+                return 0
+            }} }}"#
+            ),
+            |ledger, owner, draft| {
+                CallValidationContextV1::Lowering(ledger)
+                    .with_local_call_group_tree_v2(owner, |groups| {
+                        let branch = draft
+                            .blocks
+                            .iter()
+                            .find_map(|(id, block)| {
+                                matches!(block.terminator, Some(MirInstruction::Branch { .. }))
+                                    .then_some(*id)
+                            })
+                            .unwrap();
+                        let records = ledger.branch_emissions.0.borrow();
+                        let (before_branch, _) = records
+                            .iter()
+                            .find(|((site, _), _)| site.segments() == [Step::Body(2)])
+                            .unwrap()
+                            .1
+                            .entry
+                            .unwrap();
+                        let directions = if control.starts_with("loop") {
+                            vec![(1, branch), (3, before_branch)]
+                        } else {
+                            vec![(3, before_branch)]
+                        };
+                        for (index, target) in directions {
+                            let position = groups
+                                .iter()
+                                .position(|group| {
+                                    group
+                                        .site()
+                                        .site()
+                                        .node()
+                                        .segments()
+                                        .starts_with(&[Step::Body(index)])
+                                        && print_binding(group).is_some()
+                                })
+                                .unwrap();
+                            let row = print_binding(&groups[position]).unwrap();
+                            let changed = displace_invoke(draft, row, target);
+                            let mut rebound = groups.to_vec();
+                            rebound[position] =
+                                rebind(&groups[position], row, (target, row.1.clone()));
+                            let error =
+                                placement::validate_groups(ledger, owner, &changed, &rebound)
+                                    .unwrap_err();
+                            assert!(
+                                error.contains("control-placement/interval"),
+                                "{control} statement {index}: {error}"
+                            );
+                        }
+                        Ok(())
+                    })
+                    .unwrap();
+            },
+        );
+    }
+}
+
+#[test]
+fn draft_placement_rejects_displaced_condition_calls() {
+    use crate::mir::compiler::{MirCompiler, NormalCompileRequestV1};
+
+    for (control, is_loop) in [
+        ("loop(Main.pred(i)) { i = i + 1 }", true),
+        ("if Main.pred(i) && Main.pred(i + 1) { i = i + 1 }", false),
+    ] {
+        let text = format!(
+            "static box Main {{
+                pred(v: i64) {{ return v < 2 }}
+                main() {{
+                    local i = 0
+                    {control}
+                    return i
+                }}
+            }}"
+        );
+        let source = crate::mir::test_support::callable_source(&text, Default::default());
+        let request =
+            NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default());
+        MirCompiler::with_options(false)
+            .compile_normal_with_published(request, |view, verification| -> Result<(), String> {
+                assert!(verification.is_ok(), "{verification:?}");
+                let draft = &view.module().functions["main"];
+                let geometry = FunctionVerificationGeometry::new(draft);
+                let dominators = geometry.dominators();
+                let calls: Vec<_> = draft
+                    .blocks
+                    .iter()
+                    .filter_map(|(id, block)| {
+                        let row = block.terminator.as_ref()?;
+                        matches!(
+                            row,
+                            MirInstruction::Invoke {
+                                operation: InvokeOperation::Call { .. },
+                                ..
+                            }
+                        )
+                        .then(|| (*id, row.clone()))
+                    })
+                    .collect();
+                assert_eq!(calls.len(), if is_loop { 1 } else { 2 });
+                let dominates = |start, end| dominators.dominates(start, end);
+                let row = calls
+                    .iter()
+                    .find(|row| calls.iter().all(|first| dominates(first.0, row.0)))
+                    .unwrap();
+                let source_site = SourceNodeSiteV1::from_segments(vec![Step::Body(1)]);
+                // Publication may reindex the draft. Locate the same control
+                // points from the fixture's finished CFG when mutating it.
+                let (site, entry, split, target) = if is_loop {
+                    let header = draft
+                        .blocks
+                        .iter()
+                        .find_map(|(id, block)| {
+                            let Some(MirInstruction::Jump { target, .. }) = block.terminator else {
+                                return None;
+                            };
+                            (*id != target && dominates(target, *id)).then_some(target)
+                        })
+                        .expect("loop backedge target");
+                    let MirInstruction::Invoke { normal_landing, .. } = row.1 else {
+                        unreachable!()
+                    };
+                    (
+                        Step::LoopCondition,
+                        (header, 0),
+                        normal_landing,
+                        draft.entry_block,
+                    )
+                } else {
+                    let after_if = draft
+                        .blocks
+                        .iter()
+                        .find_map(|(id, block)| {
+                            matches!(block.terminator, Some(MirInstruction::Return { .. }))
+                                .then_some(*id)
+                        })
+                        .expect("normal return after the if");
+                    let branches = draft
+                        .blocks
+                        .iter()
+                        .filter_map(|(id, block)| {
+                            (matches!(block.terminator, Some(MirInstruction::Branch { .. }))
+                                && dominates(*id, after_if))
+                            .then_some(*id)
+                        })
+                        .collect::<Vec<_>>();
+                    let split = *branches
+                        .iter()
+                        .find(|candidate| {
+                            branches
+                                .iter()
+                                .all(|earlier| dominates(*earlier, **candidate))
+                        })
+                        .expect("branch entering the if arms");
+                    let first = calls
+                        .iter()
+                        .find(|first| dominates(first.0, row.0) && first.0 != row.0)
+                        .unwrap();
+                    (Step::IfCondition, (first.0, 0), split, after_if)
+                };
+                assert_ne!(row.0, target);
+                let source = crate::mir::resolved_semantics::SourcePathV1::from_node(&source_site)
+                    .child(site)
+                    .node();
+                let end = (split, draft.blocks[&split].draft_instruction_count());
+                placement::condition_binding_for_test(draft, &source, (entry, Some(end)), row)?;
+                let changed = displace_invoke(draft, row, target);
+                let rebound = (target, row.1.clone());
+                let error = placement::condition_binding_for_test(
+                    &changed,
+                    &source,
+                    (entry, Some(end)),
+                    &rebound,
+                )
+                .unwrap_err();
+                assert!(
+                    error.contains("control-placement/interval"),
+                    "{control}: {error}"
+                );
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[test]
+fn draft_placement_uses_exclusive_exit_and_instruction_order() {
+    use super::placement::contains;
+    let interval = ((1, 2), Some((1, 4)));
+    let dominates = |a, b| a == b;
+    assert!(!contains(interval, (1, 1), dominates));
+    assert!(contains(interval, (1, 2), dominates));
+    assert!(contains(interval, (1, 3), dominates));
+    assert!(!contains(interval, (1, 4), dominates));
+    assert!(!contains(interval, (2, 3), dominates));
+}

@@ -439,6 +439,7 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
     ) -> Result<physical_boundary::PhysicalBoundary, String> {
+        super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
         self.validate_root_cleanup_shape(owner, function)?;
         let bindings = self.lifecycle_bindings(owner)?;
         let copies = self.source_local_copies(owner)?;

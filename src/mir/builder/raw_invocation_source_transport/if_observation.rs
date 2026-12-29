@@ -250,7 +250,7 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
     ) -> Result<(), String> {
         if let (Some(claims), Some(site), Some(condition)) = (&self.claims, self.site.take(), &self.pending) {
             let continuation = exits.iter().any(Option::is_some).then(|| condition.merge());
-            claims.branch_emissions.record_split(site, (condition.block(), condition.arms(), continuation));
+            claims.branch_emissions.record_split(site, (condition.block(), condition.arms(), continuation, None))?;
         }
         let source_values = &joined.source_values;
         let baseline = self.baseline.take().ok_or("If source value baseline missing")?;

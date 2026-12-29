@@ -17,7 +17,7 @@ type Roles = BTreeMap<
 
 #[derive(Debug)]
 pub(in crate::mir) struct SourceLoopPhysicalProofV2 {
-    pub(super) graph: EmittedSourceLoopGraphV2,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) graph: EmittedSourceLoopGraphV2,
     points: CompletedSourceLoopPhiPointsV2,
     owned: Vec<Binding>,
 }

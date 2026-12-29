@@ -7,10 +7,22 @@
 use crate::mir::builder::vars::lexical_scope::try_with_lexical_scope;
 use crate::mir::builder::MirBuilder;
 use crate::mir::utils::is_current_block_terminated;
-use crate::mir::ValueId;
+use crate::mir::{BasicBlockId, ValueId};
+
+pub(in crate::mir::builder) fn draft_point(builder: &MirBuilder) -> Option<(BasicBlockId, usize)> {
+    let id = builder.function_state.current_block?;
+    let block = builder.function_state.current_function.as_ref()?.blocks.get(&id)?;
+    Some((id, block.draft_instruction_count()))
+}
 
 pub(in crate::mir::builder) trait LegacyBlockDescentPortV1 {
     fn len(&self) -> usize;
+
+    fn statement_boundary(&mut self, _index: usize, _point: (BasicBlockId, usize)) {}
+
+    fn finish_before_result(&mut self, _builder: &mut MirBuilder, _last: Option<ValueId>) -> Result<(), String> {
+        Ok(())
+    }
 
     /// The located source owner may finish its real body before scope close.
     /// Reference and nested callers keep the existing fallthrough behavior.
@@ -69,7 +81,16 @@ where
         );
 
         let mut index = 0;
-        while index < total {
+        loop {
+            if let Some(point) = draft_point(builder) {
+                port.statement_boundary(index, point);
+            }
+            if index == total {
+                if total != 0 && !builder.is_current_block_terminated() {
+                    port.finish_before_result(builder, result_value)?;
+                }
+                break;
+            }
             trace.emit_if(
                 "debug",
                 "build_block",

@@ -147,3 +147,493 @@ pub(in super::super) enum ChildPhysicalValidation {
         projection: physical_boundary::FinishedBindings,
     },
 }
+
+pub(super) use placement::validate_draft_placement;
+
+#[cfg(test)]
+#[path = "physical_validation_scope/draft_placement_tests.rs"]
+mod draft_placement_tests;
+
+mod placement {
+    use super::*;
+    use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1;
+    use crate::mir::resolved_semantics::SourcePathSegmentV1 as Step;
+    use std::collections::BTreeSet;
+
+    type Point = (BasicBlockId, usize);
+    type Interval = (Point, Option<Point>);
+    type Binding = (BasicBlockId, MirInstruction);
+
+    pub(super) fn contains<B: Copy + Eq>(
+        (entry, exit): ((B, usize), Option<(B, usize)>),
+        effect: (B, usize),
+        dominates: impl Fn(B, B) -> bool,
+    ) -> bool {
+        let reaches = |(block, offset)| {
+            if block == effect.0 {
+                offset <= effect.1
+            } else {
+                dominates(block, effect.0)
+            }
+        };
+        reaches(entry) && !exit.is_some_and(reaches)
+    }
+
+    fn reachable<B: Copy + Ord, I: IntoIterator<Item = B>>(
+        entry: B,
+        successors: impl Fn(B) -> I,
+    ) -> BTreeSet<B> {
+        let mut normal = BTreeSet::new();
+        let mut pending = vec![entry];
+        while let Some(block) = pending.pop() {
+            if normal.insert(block) {
+                pending.extend(successors(block));
+            }
+        }
+        normal
+    }
+
+    struct Placement<'a> {
+        mir: &'a MirFunction,
+        geometry: &'a FunctionVerificationGeometry<'a>,
+        normal: BTreeSet<BasicBlockId>,
+        regions: BTreeMap<Vec<Step>, Vec<(Option<Step>, Interval)>>,
+    }
+
+    impl Placement<'_> {
+        fn terminal(&self, block: BasicBlockId) -> Result<Point, String> {
+            let body = self
+                .mir
+                .blocks
+                .get(&block)
+                .ok_or_else(|| freeze("control-placement/block"))?;
+            Ok((block, body.draft_instruction_count()))
+        }
+        fn region(
+            &mut self,
+            site: &SourceNodeSiteV1,
+            arm: Option<Step>,
+            leading: Point,
+            trailing: Option<Point>,
+        ) -> Result<(), String> {
+            if !self.normal.contains(&leading.0) || !self.mir.blocks.contains_key(&leading.0) {
+                return Err(format!(
+                    "{} {site:?} {leading:?}",
+                    freeze("control-placement/entry")
+                ));
+            }
+            self.regions
+                .entry(site.segments().to_vec())
+                .or_default()
+                .push((arm, (leading, trailing)));
+            Ok(())
+        }
+        fn branch(
+            &self,
+            block: BasicBlockId,
+            arms: (BasicBlockId, BasicBlockId),
+        ) -> Result<(), String> {
+            if !matches!(self.mir.blocks.get(&block).and_then(|body| body.terminator.as_ref()), Some(MirInstruction::Branch { then_bb, else_bb, .. }) if (*then_bb, *else_bb) == arms)
+                || [arms.0, arms.1].iter().any(|arm| {
+                    self.geometry
+                        .actual_predecessors()
+                        .get(arm)
+                        .is_none_or(|p| p.as_slice() != [block])
+                })
+            {
+                return Err(freeze("control-placement/branch-edge"));
+            }
+            Ok(())
+        }
+        fn if_arms(
+            &mut self,
+            site: &SourceNodeSiteV1,
+            arms: (BasicBlockId, BasicBlockId),
+            exit: Option<Point>,
+        ) -> Result<(), String> {
+            self.region(site, Some(Step::IfThenBody), (arms.0, 0), exit)?;
+            self.region(site, Some(Step::IfElseBody), (arms.1, 0), exit)
+        }
+        fn effect(&self, site: &SourceNodeSiteV1, point: Point) -> Result<(), String> {
+            if !self.geometry.dominators().is_reachable(point.0) {
+                return Err(format!(
+                    "{} {site:?} {point:?}",
+                    freeze("control-placement/unreachable")
+                ));
+            }
+            let steps = site.segments();
+            for index in 0..=steps.len() {
+                for (arm, (entry, exit)) in self.regions.get(&steps[..index]).into_iter().flatten()
+                {
+                    if arm
+                        .as_ref()
+                        .is_some_and(|arm| !within_arm(arm, steps.get(index)))
+                    {
+                        continue;
+                    }
+                    if !contains((*entry, *exit), point, |a, b| {
+                        self.geometry.dominators().dominates(a, b)
+                    }) {
+                        return Err(format!(
+                            "{} {site:?} {point:?} {} {entry:?} {exit:?}",
+                            freeze("control-placement/interval"),
+                            index
+                        ));
+                    }
+                }
+            }
+            Ok(())
+        }
+        fn bindings(&self, site: &SourceNodeSiteV1, rows: &[Binding]) -> Result<(), String> {
+            for binding in rows.iter().filter(|(_, row)| {
+                (row.requires_lifecycle_validation() || matches!(row, MirInstruction::Call(_)))
+                    && !matches!(
+                        row,
+                        MirInstruction::FaultFrameEnter { .. }
+                            | MirInstruction::ReturnFault { .. }
+                            | MirInstruction::InvokeNormalResult { .. }
+                    )
+            }) {
+                self.binding(site, binding)?;
+            }
+            Ok(())
+        }
+
+        fn binding(&self, site: &SourceNodeSiteV1, (block, row): &Binding) -> Result<(), String> {
+            let body = self
+                .mir
+                .blocks
+                .get(block)
+                .ok_or_else(|| freeze("control-placement/block"))?;
+            let leading = body.instructions.len() - body.draft_instruction_count();
+            let index = body
+                .all_instructions()
+                .skip(leading)
+                .position(|actual| actual == row)
+                .ok_or_else(|| freeze("control-placement/effect-position"))?;
+            self.effect(site, (*block, index))
+                .map_err(|error| format!("{error} {row:?}"))
+        }
+    }
+
+    fn within_arm(arm: &Step, next: Option<&Step>) -> bool {
+        next == Some(arm)
+            || matches!(
+                (arm, next),
+                (Step::IfThenBody, Some(Step::IfThen(_)))
+                    | (Step::IfElseBody, Some(Step::IfElse(_)))
+                    | (Step::LoopBodyRoot, Some(Step::LoopBody(_)))
+            )
+    }
+
+    fn normal_reachable(mir: &MirFunction) -> BTreeSet<BasicBlockId> {
+        reachable(mir.entry_block, |id| {
+            let Some(block) = mir.blocks.get(&id) else {
+                return Vec::new();
+            };
+            match block.terminator.as_ref() {
+                Some(
+                    MirInstruction::Invoke { normal_landing, .. }
+                    | MirInstruction::CheckedCallOut { normal_landing, .. },
+                ) => vec![*normal_landing],
+                _ => block.successors_from_terminator().into_iter().collect(),
+            }
+        })
+    }
+
+    #[cfg(test)]
+    pub(super) fn condition_binding_for_test(
+        mir: &MirFunction, site: &SourceNodeSiteV1, interval: Interval, binding: &Binding,
+    ) -> Result<(), String> {
+        let geometry = FunctionVerificationGeometry::new(mir);
+        let mut placement = Placement {
+            mir,
+            geometry: &geometry,
+            normal: normal_reachable(mir),
+            regions: BTreeMap::new(),
+        };
+        placement.region(site, None, interval.0, interval.1)?;
+        placement.binding(site, binding)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_draft_placement(
+        ledger: &OrdinaryNewClaimLedgerV1,
+        owner: FunctionOwnerIdV1,
+        mir: &MirFunction,
+    ) -> Result<(), String> {
+        CallValidationContextV1::Lowering(ledger).with_local_call_group_tree_v2(owner, |groups| {
+            validate_groups(ledger, owner, mir, groups)
+        })
+    }
+
+    pub(super) fn validate_groups(
+        ledger: &OrdinaryNewClaimLedgerV1,
+        owner: FunctionOwnerIdV1,
+        mir: &MirFunction,
+        groups: &[RootLifecyclePrefixBindingGroupV1],
+    ) -> Result<(), String> {
+        let source = ledger
+            .lifecycle_local_call_sites
+            .borrow()
+            .effects
+            .get(&owner)
+            .cloned();
+        let records = ledger.branch_emissions.0.borrow();
+        if records.is_empty() && groups.is_empty() {
+            return Ok(());
+        }
+        ledger.with_function_geometry_v1(mir, |geometry| {
+            let mut placement = Placement {
+                mir,
+                geometry,
+                normal: normal_reachable(mir),
+                regions: BTreeMap::new(),
+            };
+            for ((site, _), row) in records
+                .iter()
+                .filter(|((_, function), _)| *function == owner)
+            {
+                if let Some(entry) = row.entry {
+                    placement.region(site, None, entry, row.statement_end)?;
+                }
+                if let Some((block, arms, exit, right)) = row.split {
+                    placement.branch(block, arms)?;
+                    let exit = exit.map(|block| (block, 0));
+                    if let Some(entry) = row.entry {
+                        let condition = if right.is_some() {
+                            Step::Lhs
+                        } else {
+                            Step::IfCondition
+                        };
+                        placement.region(
+                            site,
+                            Some(condition),
+                            entry,
+                            Some(placement.terminal(block)?),
+                        )?;
+                    }
+                    if let Some(right) = right {
+                        placement.region(site, Some(Step::Rhs), (right, 0), exit)?;
+                    } else {
+                        placement.if_arms(site, arms, exit)?;
+                    }
+                }
+            }
+            for ((site, _), row) in records
+                .iter()
+                .filter(|((_, function), _)| *function == owner)
+            {
+                for point in row.dynamic.values() {
+                    for binding in point.acquisition_bindings(false) {
+                        placement.bindings(site, std::slice::from_ref(binding))?;
+                    }
+                }
+            }
+            let loops = ledger.loop_cond_after_roles.borrow();
+            for projection in groups
+                .iter()
+                .filter_map(RootLifecyclePrefixBindingGroupV1::bool_condition)
+            {
+                if let Some((site, start, branch, arms)) = projection.loop_draft_split() {
+                    let role = loops
+                        .get(&(owner, site.clone()))
+                        .ok_or_else(|| freeze("control-placement/loop-role"))?;
+                    if start != role.source_proof_v2().header() {
+                        return Err(freeze("control-placement/loop-condition-start"));
+                    }
+                    placement.branch(branch, arms)?;
+                    placement.region(
+                        site.node(),
+                        Some(Step::LoopCondition),
+                        (start, 0),
+                        Some(placement.terminal(branch)?),
+                    )?;
+                    placement.region(
+                        site.node(),
+                        Some(Step::LoopBodyRoot),
+                        (arms.0, 0),
+                        Some((role.block(), 0)),
+                    )?;
+                }
+            }
+            for (_, role) in loops.iter().filter(|((function, _), _)| *function == owner) {
+                let graph = &role.source_proof_v2().graph;
+                for fork in &graph.forks {
+                    let source = graph
+                        .product
+                        .schedule()
+                        .frames()
+                        .get(fork.condition)
+                        .ok_or_else(|| freeze("control-placement/loop-fork-source"))?;
+                    let frame = graph
+                        .frames
+                        .get(fork.condition)
+                        .ok_or_else(|| freeze("control-placement/loop-fork-frame"))?;
+                    let site = source.prefix().statement().node();
+                    let branch = fork.condition_materialization.block();
+                    placement.branch(branch, fork.starts)?;
+                    placement.region(
+                        site,
+                        Some(Step::IfCondition),
+                        (frame.entry, 0),
+                        Some(placement.terminal(branch)?),
+                    )?;
+                    placement.if_arms(site, fork.starts, fork.join.map(|join| (join, 0)))?;
+                    for point in &fork.dynamic_joins {
+                        for binding in point.acquisition_bindings(true) {
+                            placement.bindings(site, std::slice::from_ref(binding))?;
+                        }
+                    }
+                }
+                for returned in &graph.returns {
+                    placement.binding(returned.source.site.node(), &returned.terminal)?;
+                }
+            }
+            let mut expected = BTreeMap::new();
+            match &source {
+                Some(Ok(Ok(effects))) => {
+                    for effect in ledger
+                        .active_lifecycle_effects_v1(effects)
+                        .filter(|source| !matches!(source, LifecyclePrefixSourceV1::Loop { .. }))
+                    {
+                        super::super::insert_free_v1(&mut expected, effect.site(), effect, || {
+                            freeze("effect-census/duplicate-source")
+                        })?;
+                    }
+                }
+                Some(Ok(Err(reason))) if !groups.is_empty() => return Err(freeze(reason)),
+                Some(Err(reason)) if !groups.is_empty() => return Err(reason.clone()),
+                _ => {}
+            }
+            for group in groups
+                .iter()
+                .filter(|group| group.source_loop_rc().is_none())
+            {
+                let source = expected.remove(group.site()).ok_or_else(|| {
+                    format!(
+                        "{} {:?}",
+                        freeze("effect-census/extra-or-duplicate"),
+                        group.site()
+                    )
+                })?;
+                if !group.matches_source(source) {
+                    return Err(freeze("effect-census/source-drift"));
+                }
+                let original = source.site().site().node();
+                if let Some(condition) = group.bool_condition() {
+                    for (binding, site) in condition.draft_call_sites() {
+                        placement.binding(site, binding)?;
+                    }
+                    for read in condition.draft_array_reads() {
+                        let (binding, site) = read?;
+                        placement.binding(site, binding)?;
+                    }
+                } else {
+                    placement.bindings(original, group.bindings())?;
+                }
+            }
+            for ((_, site), role) in loops.iter().filter(|((function, _), _)| *function == owner) {
+                use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
+                for edge in &role.source_proof_v2().graph.edges {
+                    let from = edge
+                        .cleanup
+                        .as_ref()
+                        .map_or(edge.from, |cleanup| cleanup.from);
+                    match &edge.source {
+                        Edge::Break(exit) | Edge::Continue(exit) => {
+                            placement.effect(exit.node(), placement.terminal(from)?)?
+                        }
+                        Edge::Backedge => {
+                            let tail = crate::mir::resolved_semantics::SourcePathV1::from_node(
+                                site.node(),
+                            )
+                            .child(Step::LoopBodyRoot)
+                            .node();
+                            placement.effect(&tail, placement.terminal(from)?)?;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            for (site, row) in ledger
+                .local_commits
+                .borrow()
+                .iter()
+                .filter(|(site, _)| site.owner() == owner)
+            {
+                let root = site.site().node();
+                match row {
+                    LocalCommitV1::Counted(row) => {
+                        placement.bindings(
+                            row.effect.statement.node(),
+                            std::slice::from_ref(row.retain()?),
+                        )?;
+                        for (call, range) in &row.map_store_ranges {
+                            let rows = row
+                                .bindings
+                                .get(range.clone())
+                                .ok_or_else(|| freeze("control-placement/store-range"))?;
+                            placement.bindings(call.site().node(), rows)?;
+                        }
+                    }
+                    LocalCommitV1::Map(row) => {
+                        use super::super::map::MapProgress;
+                        if let MapProgress::Emitted {
+                            bindings, detail, ..
+                        } = &row.progress
+                        {
+                            for (position, row) in bindings.iter().enumerate() {
+                                let source = detail
+                                    .iter()
+                                    .find(|(_, range)| range.contains(&position))
+                                    .map_or(root, |(call, _)| call.site().node());
+                                placement.bindings(source, std::slice::from_ref(row))?;
+                            }
+                        }
+                    }
+                    LocalCommitV1::OwnedArray(row) => {
+                        placement.bindings(root, row.checked_bindings()?)?
+                    }
+                    LocalCommitV1::Ordinary(_) | LocalCommitV1::Result(_) => {
+                        if let Some(NewEmissionProgress::Emitted { bindings, .. }) =
+                            row.new_emission()
+                        {
+                            placement.bindings(root, bindings)?;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            for ((exit_owner, exit), progress) in ledger.root_exits.borrow().iter() {
+                if *exit_owner != owner {
+                    continue;
+                }
+                if let (Some(site), RootHomeExitProgress::Emitted { bindings, .. }) =
+                    (exit.explicit_site(), progress)
+                {
+                    for (block, row) in bindings {
+                        if matches!(row, MirInstruction::Return { .. }) {
+                            placement.effect(site.node(), placement.terminal(*block)?)?;
+                        }
+                    }
+                    placement.bindings(site.node(), bindings)?;
+                }
+            }
+            if let Some(scopes) = ledger.lexical_cleanup.borrow().get(&owner) {
+                for scope in scopes
+                    .iter()
+                    .filter(|scope| !scope.normal_origins.is_empty())
+                {
+                    let site = &scope.plan.exit;
+                    let start = placement.terminal(scope.from)?;
+                    placement.region(site, None, start, Some((scope.continuation, 0)))?;
+                    placement.bindings(site, &scope.bindings)?;
+                }
+            }
+            if !expected.is_empty() {
+                return Err(freeze("effect-census/missing"));
+            }
+            Ok(())
+        })
+    }
+}

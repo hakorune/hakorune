@@ -8,7 +8,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use crate::ast::{ASTNode, BoxMethodInventoryV1, DeclarationAttrs, ParamDecl};
-use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1};
+use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1, SourceNodeSiteV1};
 use crate::mir::{MirBuilder, ValueId};
 
 use super::callable_declaration_catalog::{
@@ -173,6 +173,14 @@ fn validate_selected_signature_loan_parts(
 impl RecursiveChildLoweringPortV1
     for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_>
 {
+    fn record_draft_point(&self, point: Option<(crate::mir::BasicBlockId, usize)>) {
+        self.inner.record_draft_point(point)
+    }
+
+    fn record_statement_boundary(&self, previous: Option<SourceNodeSiteV1>, next: Option<SourceNodeSiteV1>, point: (crate::mir::BasicBlockId, usize)) {
+        self.inner.record_statement_boundary(previous, next, point);
+    }
+
     // A covered Script root's statements arrive here under the callable
     // state, so its checked Print is the same as a declared body's.
     fn prepare_checked_bool_condition_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>>, String> {

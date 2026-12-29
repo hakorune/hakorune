@@ -341,6 +341,30 @@ impl EmittedBoolConditionProjectionV1 {
     pub(in crate::mir) fn calls(&self) -> impl Iterator<Item = &EmittedLexicalCallProjectionV1> {
         source::condition_call_packets(&self.nodes)
     }
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn loop_draft_split(&self) -> Option<(&SourceStmtSiteV1, BasicBlockId, BasicBlockId, (BasicBlockId, BasicBlockId))> {
+        let BoolConditionOuterV2::SourceLoop { product, materialization, targets, .. } = &self.materialization else { return None; };
+        Rc::ptr_eq(&self.frame, &product.source.condition)
+            .then(|| (product.source.source.site(), self.entry.0, materialization.block(), *targets))
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn draft_call_sites(&self) -> impl Iterator<Item = (&Binding, &SourceNodeSiteV1)> {
+        self.calls().map(|call| (call.invoke_binding(), call.call_site().site().node())).chain(
+            source::condition_dynamic_call_packets(&self.nodes)
+                .map(|call| (call.invoke_binding(), call.source().site().site().node())),
+        )
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn draft_array_reads(&self) -> impl Iterator<Item = Result<(&Binding, &SourceNodeSiteV1), String>> {
+        self.nodes.iter().filter_map(|node| match &node.proof {
+            BoolConditionValueProofV1::LocalArrayCount { read, .. }
+            | BoolConditionValueProofV1::FieldArrayCount { read, .. } =>
+                Some(self.frame.source().nodes().get(node.node)
+                    .map(|source| (read, source.site().node()))
+                    .ok_or_else(|| freeze("bool-condition/array-placement-source"))),
+            _ => None,
+        })
+    }
+
     pub(super) fn local_array_counts_v1(&self) -> Result<Vec<Binding>, String> {
         let mut counts = Vec::new();
         for node in &self.nodes {

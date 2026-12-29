@@ -19,7 +19,7 @@ use std::{
 };
 
 type BranchSiteV1 = (SourceNodeSiteV1, FunctionOwnerIdV1);
-type BranchSplitV1 = (BasicBlockId, (BasicBlockId, BasicBlockId), Option<BasicBlockId>);
+type BranchSplitV1 = (BasicBlockId, (BasicBlockId, BasicBlockId), Option<BasicBlockId>, Option<BasicBlockId>);
 
 #[derive(Debug, Default)]
 pub(in crate::mir) struct BranchEmissionTableV1(RefCell<BTreeMap<BranchSiteV1, BranchEmissionV1>>);
@@ -27,13 +27,31 @@ pub(in crate::mir) struct BranchEmissionTableV1(RefCell<BTreeMap<BranchSiteV1, B
 #[derive(Debug, Default)]
 struct BranchEmissionV1 {
     split: Option<BranchSplitV1>,
+    entry: Option<(BasicBlockId, usize)>,
+    statement_end: Option<(BasicBlockId, usize)>,
     text: BTreeMap<BindingRefV1, Rc<BranchTextPhiObservationV1>>,
     dynamic: BTreeMap<BindingRefV1, Rc<BranchDynamicPhiObservationV1>>,
 }
 
 impl BranchEmissionTableV1 {
-    pub(in crate::mir) fn record_split(&self, site: BranchSiteV1, split: BranchSplitV1) {
-        self.0.borrow_mut().entry(site).or_default().split = Some(split);
+    pub(in crate::mir) fn record_split(&self, site: BranchSiteV1, split: BranchSplitV1) -> Result<(), String> {
+        let mut rows = self.0.borrow_mut();
+        let row = rows.entry(site).or_default();
+        if row.split.is_some() {
+            return Err(format!("[freeze:contract][if-form/outer-branch-drift] split recorded twice: {split:?}"));
+        }
+        row.split = Some(split);
+        Ok(())
+    }
+
+    pub(in crate::mir) fn record_point(&self, site: BranchSiteV1, point: (BasicBlockId, usize), at_end: bool) {
+        let mut rows = self.0.borrow_mut();
+        let row = rows.entry(site).or_default();
+        if at_end {
+            row.statement_end = Some(point);
+        } else {
+            row.entry.get_or_insert(point);
+        }
     }
 }
 
