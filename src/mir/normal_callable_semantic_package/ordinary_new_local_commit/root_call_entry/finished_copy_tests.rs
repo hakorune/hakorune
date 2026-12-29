@@ -79,6 +79,8 @@ fn fixture_with_continuation(copy_block: BasicBlockId, discard: bool) -> Fixture
         Some(Rc::clone(&packet)),
     )
     .unwrap();
+    ledger.root_local_call_bindings.borrow_mut()
+        .entry(packet.call_site().owner()).or_default().push(group.clone());
     ledger.root_exits.borrow_mut().insert(
         (packet.call_site().owner(), exit.clone().into()),
         RootHomeExitProgress::Emitted {
@@ -268,15 +270,6 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
             projection,
         },
     );
-    let group = RootLifecyclePrefixBindingGroupV1::new(
-        packet.call_site().clone(),
-        vec![
-            packet.invoke.clone(),
-            packet.projection.value().unwrap().clone(),
-        ],
-        Some(Rc::clone(&packet)),
-    )
-    .unwrap();
     let source = FinalizedRootSourceHandoffV1 {
         ledger: Rc::clone(&ledger),
         identity: RootSourceIdentityV1::AppMain(
@@ -284,7 +277,7 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
         owner: ledger.root_owner().unwrap(),
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries: Default::default(),
-        local_calls: [(owner, vec![group])].into(),
+        local_calls: std::mem::take(&mut *ledger.root_local_call_bindings.borrow_mut()),
         construction: Vec::new(),
     };
     let child_symbol = physical.signature.name.clone();
