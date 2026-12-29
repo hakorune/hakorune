@@ -160,18 +160,20 @@ impl ExpressionReferenceReadV1 {
             }
         }
         dependencies.extend_from_slice(read.original_copy_dependencies_v1()?);
-        for row in &dependencies {
-            match finishing {
-                Some(finishing) => {
-                    finishing.relation_binding(function, row)?;
+        if let Some(finishing) = finishing {
+            context.ledger().with_function_geometry_v1(function, |geometry| -> Result<(), String> {
+                for row in &dependencies {
+                    finishing.relation_binding_with_geometry(geometry, row)?;
                 }
-                None if function.blocks.get(&row.0).is_none_or(|body| {
+                Ok(())
+            })?;
+        } else {
+            for row in &dependencies {
+                if function.blocks.get(&row.0).is_none_or(|body| {
                     body.all_instructions().filter(|old| **old == row.1).count() != 1
-                }) =>
-                {
+                }) {
                     return Err(freeze("expression/reference-dependency-missing"));
                 }
-                None => {}
             }
         }
         Ok(dependencies)

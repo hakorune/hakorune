@@ -176,14 +176,15 @@ impl ExpressionReferenceReadV1 {
         function: &MirFunction,
         projection: &crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings,
     ) -> Result<(), String> {
+        let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
         if let Some(point) = self.producer.join_relation() {
             point.require_completed_v1()?;
-            point.verify_projected(function, &mut |row| {
-                projection.relation_binding(function, row)
+            point.verify_projected_with_geometry(&geometry, &mut |row| {
+                projection.relation_binding_with_geometry(&geometry, row)
             })?;
         }
         for original in self.dependencies()? {
-            projection.relation_binding(function, &original)?;
+            projection.relation_binding_with_geometry(&geometry, &original)?;
         }
         Ok(())
     }
