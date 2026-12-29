@@ -36,12 +36,20 @@ enum CallRouteV1 {
     RootPacket(LocalRouteWriterV1),
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct CallRouteTableV1 {
+#[derive(Debug, Clone)]
+pub(crate) struct CallRouteTableV1<Effects> {
     routes: BTreeMap<OwnedExprSiteV1, CallRouteV1>,
+    // Prepared after routing. Handoffs change route visibility in Lower.
+    pub(super) effects: BTreeMap<FunctionOwnerIdV1, Effects>,
 }
 
-impl CallRouteTableV1 {
+impl<Effects> Default for CallRouteTableV1<Effects> {
+    fn default() -> Self {
+        Self { routes: BTreeMap::new(), effects: BTreeMap::new() }
+    }
+}
+
+impl<Effects> CallRouteTableV1<Effects> {
     pub(crate) fn route_local(
         &mut self,
         site: OwnedExprSiteV1,
@@ -67,11 +75,11 @@ impl CallRouteTableV1 {
         sites: impl IntoIterator<Item = OwnedExprSiteV1>,
         writer: LocalRouteWriterV1,
     ) -> Result<(), String> {
-        let mut routes = self.clone();
+        let mut routes = Self { routes: self.routes.clone(), effects: BTreeMap::new() };
         for site in sites {
             routes.route_local(site, writer)?;
         }
-        *self = routes;
+        self.routes = routes.routes;
         Ok(())
     }
 
@@ -79,6 +87,7 @@ impl CallRouteTableV1 {
         matches!(self.routes.get(site), Some(CallRouteV1::LocalLifecycle(_)))
     }
 
+    #[cfg(test)]
     pub(crate) fn local_sites_for(&self, owner: FunctionOwnerIdV1) -> Vec<OwnedExprSiteV1> {
         self.routes.iter()
             .filter(|(site, route)| site.owner() == owner && matches!(route, CallRouteV1::LocalLifecycle(_)))
@@ -105,7 +114,11 @@ impl CallRouteTableV1 {
 }
 
 #[cfg(test)]
-impl CallRouteTableV1 {
+impl<Effects> CallRouteTableV1<Effects> {
+    pub(crate) fn same_routes(&self, other: &Self) -> bool {
+        self.routes == other.routes
+    }
+
     pub(crate) fn local_sites(&self) -> impl Iterator<Item = &OwnedExprSiteV1> {
         self.routes.iter().filter(|(_, route)| matches!(route, CallRouteV1::LocalLifecycle(_))).map(|(site, _)| site)
     }

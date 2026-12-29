@@ -29,6 +29,7 @@ pub(crate) enum LifecyclePrefixSourceV1 {
     Call {
         site: OwnedExprSiteV1,
         statement: SourceStmtSiteV1,
+        requires_local_route: bool,
     },
     FieldTextAppend {
         site: OwnedExprSiteV1,
@@ -115,11 +116,12 @@ impl LifecyclePrefixSourceV1 {
         containing_loop(node.segments())
     }
 
-    pub(crate) fn direct_children(
-        prefixes: Vec<Self>, loop_site: Option<&SourceStmtSiteV1>,
-    ) -> Vec<Self> {
+    pub(crate) fn direct_children<'a>(
+        prefixes: impl Iterator<Item = &'a Self> + 'a,
+        loop_site: Option<&'a SourceStmtSiteV1>,
+    ) -> impl Iterator<Item = &'a Self> + 'a {
         let requested = loop_site.map(|site| site.node().segments());
-        prefixes.into_iter().filter(|prefix| prefix.loop_owner() == requested).collect()
+        prefixes.filter(move |prefix| prefix.loop_owner() == requested)
     }
 
     pub(crate) fn covered_by(&self, exit: &RootHomeExitV1) -> bool {
@@ -144,14 +146,14 @@ impl LifecyclePrefixSourceV1 {
 impl RootHomeFlow {
     /// An exit can claim direct effects in its enclosing regions. An enclosing
     /// Loop is still open when its own Return is claimed.
-    pub(crate) fn executed_prefixes_v1(
+    pub(crate) fn executed_prefixes_v1<'a>(
         &self,
-        prefixes: Vec<LifecyclePrefixSourceV1>,
+        prefixes: impl Iterator<Item = &'a LifecyclePrefixSourceV1>,
         exit: &RootHomeExitKeyV1,
     ) -> Option<Vec<LifecyclePrefixSourceV1>> {
         let row = self.exit_row_v1(exit)?.ok()?;
         let path = exit.explicit_site().map(|site| site.node().segments());
-        Some(prefixes.into_iter().filter(|prefix| {
+        Some(prefixes.filter(|prefix| {
             prefix.loop_owner().is_none_or(|parent| {
                 path.is_some_and(|path| path.len() > parent.len() && path.starts_with(parent))
             }) && !matches!(prefix, LifecyclePrefixSourceV1::Loop { .. } if
@@ -160,7 +162,7 @@ impl RootHomeFlow {
                     path.len() > site.len() && path.starts_with(site)
                 }))
                 && prefix.covered_by(row)
-        }).collect())
+        }).cloned().collect())
     }
 
     /// Loops seal their own initializers, including effects on closed body
@@ -181,22 +183,35 @@ impl RootHomeFlow {
             frame: std::rc::Rc::clone(frame),
         };
         self.exits.keys().any(|exit| {
-            self.executed_prefixes_v1(vec![group.clone()], exit)
+            self.executed_prefixes_v1(std::iter::once(&group), exit)
                 .is_some_and(|executed| !executed.is_empty())
         })
     }
-    /// Preserve the existing call postorder within a statement. Only enclosing
-    /// statement paths order separate prefixes; expression-path ordering would
-    /// incorrectly put an outer call before its evaluated arguments.
     pub(crate) fn initializer_scalar_call_dependency_v1(&self, site: &OwnedExprSiteV1) -> bool {
-        self.expression_plans.iter().filter_map(HomeExpressionPlanV1::initializer_frame).map(|frame| frame.evaluation())
-            .chain(self.expression_plans.iter().filter_map(HomeExpressionPlanV1::rebind_frame).map(|frame| frame.evaluation())).any(|evaluation|
-            evaluation.references().values().any(|reference| match reference {
-                super::CheckedExpressionReferenceV1::Scalar(read) => read.original_read().is_some_and(|read|
-                    matches!(read.producer(), super::CurrentScalarProducerV1::Call(call) if call.site() == site)),
-                _ => false,
-            }))
+        self.initializer_scalar_call_dependencies.contains(site)
     }
+
+    pub(in crate::mir::resolved_semantics) fn initializer_scalar_call_dependencies_v1(
+        plans: &[HomeExpressionPlanV1],
+    ) -> BTreeSet<OwnedExprSiteV1> {
+        plans.iter()
+            .filter_map(|plan| {
+                plan.initializer_frame().map(|frame| frame.evaluation())
+                    .or_else(|| plan.rebind_frame().map(|frame| frame.evaluation()))
+            })
+            .flat_map(|evaluation| evaluation.references().values())
+            .filter_map(|reference| {
+                let super::CheckedExpressionReferenceV1::Scalar(read) = reference else {
+                    return None;
+                };
+                match read.original_read()?.producer() {
+                    super::CurrentScalarProducerV1::Call(call) => Some(call.site().clone()),
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+
     pub(crate) fn lifecycle_prefixes(
         &self,
         routed: &[OwnedExprSiteV1],
@@ -205,13 +220,13 @@ impl RootHomeFlow {
             .filter_map(HomeExpressionPlanV1::evaluation)
             .flat_map(|evaluation| evaluation.calls().iter().map(|call| call.site().clone()))
             .collect();
-        let flat = self.lifecycle_effects_v1(routed, &expression_calls)?;
-        Ok(LifecyclePrefixSourceV1::direct_children(flat, None))
+        let flat = self.lifecycle_effects_v1(|site| routed.contains(site), &expression_calls)?;
+        Ok(LifecyclePrefixSourceV1::direct_children(flat.iter(), None).cloned().collect())
     }
 
     pub(crate) fn lifecycle_effects_v1(
         &self,
-        routed: &[OwnedExprSiteV1],
+        is_local_route: impl Fn(&OwnedExprSiteV1) -> bool,
         expression_calls: &BTreeSet<OwnedExprSiteV1>,
     ) -> Result<Vec<LifecyclePrefixSourceV1>, &'static str> {
         let append_calls: BTreeSet<_> = self.named_arrays.iter().flat_map(|row| {
@@ -243,8 +258,8 @@ impl RootHomeFlow {
         let mut prefixes: Vec<_> = self
             .local_calls
             .iter()
-            .filter(|call| {
-                matches!(
+            .filter_map(|call| {
+                if !matches!(
                     call.result(),
                     super::LocalCallResultClassV1::Unit
                         | super::LocalCallResultClassV1::I64
@@ -253,15 +268,18 @@ impl RootHomeFlow {
                         | super::LocalCallResultClassV1::Nullable
                         | super::LocalCallResultClassV1::BorrowedNullable
                         | super::LocalCallResultClassV1::MixedObject
-                ) && !expression_calls.contains(call.site()) && !append_calls.contains(call.site())
-                    // The current Loop driver routes its calls through the child packet.
-                    && (containing_loop(call.site().site().node().segments()).is_some()
-                        || routed.contains(call.site())
-                        || self.initializer_scalar_call_dependency_v1(call.site()))
-            })
-            .map(|call| LifecyclePrefixSourceV1::Call {
-                site: call.site().clone(),
-                statement: call.statement().clone(),
+                ) || expression_calls.contains(call.site()) || append_calls.contains(call.site()) {
+                    return None;
+                }
+                // A Loop child or scalar dependency owes its packet independently
+                // of the statement-level Invoke route.
+                let requires_local_route = containing_loop(call.site().site().node().segments()).is_none()
+                    && !self.initializer_scalar_call_dependency_v1(call.site());
+                (!requires_local_route || is_local_route(call.site())).then(|| LifecyclePrefixSourceV1::Call {
+                    site: call.site().clone(),
+                    statement: call.statement().clone(),
+                    requires_local_route,
+                })
             })
             .collect();
         if prefixes
@@ -407,6 +425,8 @@ impl RootHomeFlow {
                 });
             }
         }
+        // Preserve call postorder within each statement, sorting only by enclosing
+        // statement. Sorting by expression path would put outer calls first.
         prefixes.sort_by(|a, b| a.statement().cmp(b.statement()));
         let mut sites = BTreeSet::new();
         if prefixes.iter().any(|prefix| !sites.insert((prefix.loop_owner(), prefix.site()))) {

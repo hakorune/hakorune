@@ -489,7 +489,7 @@ fn static_terminal_route_moves_to_the_root_packet_once() {
         let error = table.route_local(site.clone(), writer).unwrap_err();
         assert!(error.contains("call-route/routed-twice"), "{writer:?}: {error}");
     }
-    assert_eq!(table, routes, "refusals leave the moved route in place");
+    assert!(table.same_routes(&routes), "refusals leave the moved route in place");
 }
 
 /// A local route admits only its own lane's continuation, never a second

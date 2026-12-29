@@ -3,6 +3,8 @@
 use super::*;
 use crate::mir::instruction::InvokeCallResultKind;
 use crate::mir::ConstValue;
+use crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow;
+use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::LifecycleEffectsV1;
 
 impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_call_entry(
@@ -383,8 +385,9 @@ impl OrdinaryNewClaimLedgerV1 {
         if !matches!(flow.exit_row_v1(exit), Some(Ok(_))) {
             return Err(freeze("local-call-source-missing"));
         }
+        let flat = self.flat_local_call_binding_sources_v1(owner)?;
         let executed = flow
-            .executed_prefixes_v1(self.flat_local_call_binding_sources_v1(owner)?, exit)
+            .executed_prefixes_v1(self.active_lifecycle_effects_v1(&flat), exit)
             .ok_or_else(|| freeze("local-call-source-missing"))?;
         Ok(executed
             .into_iter()
@@ -522,13 +525,25 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<LifecyclePrefixSourceV1>, String> {
         let flat = self.flat_local_call_binding_sources_v1(owner)?;
-        Ok(LifecyclePrefixSourceV1::direct_children(flat, None))
+        Ok(LifecyclePrefixSourceV1::direct_children(self.active_lifecycle_effects_v1(&flat), None)
+            .cloned().collect())
+    }
+
+    pub(super) fn active_lifecycle_effects_v1<'a>(
+        &'a self, effects: &'a [LifecyclePrefixSourceV1],
+    ) -> impl Iterator<Item = &'a LifecyclePrefixSourceV1> + 'a {
+        let routes = self.lifecycle_local_call_sites.borrow();
+        effects.iter().filter(move |source| match source {
+            LifecyclePrefixSourceV1::Call { site, requires_local_route: true, .. } =>
+                routes.is_local(site),
+            _ => true,
+        })
     }
 
     pub(super) fn flat_local_call_binding_sources_v1(
         &self,
         owner: FunctionOwnerIdV1,
-    ) -> Result<Vec<LifecyclePrefixSourceV1>, String> {
+    ) -> Result<Rc<[LifecyclePrefixSourceV1]>, String> {
         let completion = self
             .completion_for_owner(owner)
             .ok_or_else(|| freeze("local-call-source-missing"))?;
@@ -536,6 +551,16 @@ impl OrdinaryNewClaimLedgerV1 {
             .cleanup()
             .root_flow()
             .ok_or_else(|| freeze("local-call-source-missing"))?;
+        let retained = self.lifecycle_local_call_sites.borrow().effects.get(&owner).cloned();
+        let flat = retained.ok_or_else(|| freeze("local-call-source-missing"))??;
+        // Loop qualification can consult groups opened since co-seal.
+        self.validate_lifecycle_argument_sources_v1(owner, flow)?;
+        flat.map_err(freeze)
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn collect_lifecycle_effects_v1(
+        &self, owner: FunctionOwnerIdV1, flow: &RootHomeFlow,
+    ) -> LifecycleEffectsV1 {
         // Include Return and New arguments while borrowing the original evaluations.
         let mut expression_calls = std::collections::BTreeSet::new();
         self.visit_expression_evaluations_v1(owner, &mut |evaluation| {
@@ -554,6 +579,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        let routes = self.lifecycle_local_call_sites.borrow();
+        Ok(flow.lifecycle_effects_v1(|site| routes.is_local(site), &expression_calls).map(Rc::from))
+    }
+
+    fn validate_lifecycle_argument_sources_v1(
+        &self, owner: FunctionOwnerIdV1, flow: &RootHomeFlow,
+    ) -> Result<(), String> {
         for frame in flow
             .expression_plans()
             .iter()
@@ -576,9 +608,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("local-call-source-missing"));
             }
         }
-        let routed = self.lifecycle_local_call_sites.borrow();
-        flow.lifecycle_effects_v1(&routed.local_sites_for(owner), &expression_calls)
-            .map_err(freeze)
+        Ok(())
     }
 
     /// Test-only sole-exit shorthand — production resolves through

@@ -54,12 +54,18 @@ impl FinishedBindings {
                 }
             }
         }
+        let mut omitted = BTreeMap::<_, Vec<_>>::new();
+        for (block, row) in &self.validated_sequence_omissions {
+            omitted.entry((*block, row.dst_value())).or_default().push(row);
+        }
         for (id, (instructions, terminal)) in &self.sequences {
             let actual = function.blocks.get(id).ok_or_else(|| fault("control-sequence-block"))?;
             let expected: Vec<_> = instructions.iter().enumerate()
                 .filter(|(index, _)| !self.metadata_omissions.contains(&(*id, *index)))
                 .map(|(_, row)| self.instruction(row.clone()))
-                .filter(|row| !self.validated_sequence_omissions.contains(&(*id, row.clone()))).collect();
+                .filter(|row| !omitted.get(&(*id, row.dst_value()))
+                    .is_some_and(|rows| rows.contains(&row)))
+                .collect();
             for row in &expected {
                 if let Some(dst) = row.dst_value() {
                     if definitions.get(&dst).map(Vec::as_slice) != Some(&[(*id, row)][..]) {
@@ -82,13 +88,16 @@ impl FinishedBindings {
                 return Err(fault("control-metadata-omission"));
             }
         }
-        for (_, row) in &self.validated_sequence_omissions {
-            if row.dst_value().is_some_and(|dst| function.params.contains(&dst)
-                || function.blocks.values().any(|block|
-                    block.all_instructions().any(|row| row.dst_value() == Some(dst) || row.used_values().contains(&dst))
-                        || block.return_env.as_ref().is_some_and(|values| values.contains(&dst)))) {
-                return Err(fault("control-omitted-producer-used"));
-            }
+        let omitted_values: BTreeSet<_> = omitted.keys().filter_map(|(_, dst)| *dst).collect();
+        if !omitted_values.is_empty()
+            && (function.params.iter().chain(definitions.keys()).any(|value| omitted_values.contains(value))
+                || function.blocks.values().any(|block| {
+                    block.all_instructions().flat_map(|row| row.used_values())
+                        .chain(block.return_env.iter().flatten().copied())
+                        .any(|value| omitted_values.contains(&value))
+                }))
+        {
+            return Err(fault("control-omitted-producer-used"));
         }
         Ok(())
     }

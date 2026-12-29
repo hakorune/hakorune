@@ -149,14 +149,21 @@ pub(super) enum LifecyclePrefixDestinationV2 {
     Loop(Rc<EmittedSourceLoopProjectionV2>),
 }
 impl LifecyclePrefixDestinationV2 {
-    pub(super) fn expected(
+    pub(super) fn expected_at(
         &self,
         ledger: &OrdinaryNewClaimLedgerV1,
         owner: FunctionOwnerIdV1,
-    ) -> Result<Vec<LifecyclePrefixSourceV1>, String> {
+        index: usize,
+    ) -> Result<Option<LifecyclePrefixSourceV1>, String> {
         match self {
-            Self::Root => ledger.expected_local_call_binding_sources(owner),
-            Self::Loop(packet) => Ok(packet.expected.clone()),
+            Self::Root => {
+                let flat = ledger.flat_local_call_binding_sources_v1(owner)?;
+                let source = LifecyclePrefixSourceV1::direct_children(
+                    ledger.active_lifecycle_effects_v1(&flat), None,
+                ).nth(index).cloned();
+                Ok(source)
+            }
+            Self::Loop(packet) => Ok(packet.expected.get(index).cloned()),
         }
     }
     pub(super) fn snapshot(
@@ -378,7 +385,9 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<(), String> {
         let owner = product.source.source.owner();
         let flat = self.flat_local_call_binding_sources_v1(owner)?;
-        let expected = LifecyclePrefixSourceV1::direct_children(flat, Some(product.source.source.site()));
+        let expected = LifecyclePrefixSourceV1::direct_children(
+            self.active_lifecycle_effects_v1(&flat), Some(product.source.source.site()),
+        ).cloned().collect();
         let packet = EmittedSourceLoopProjectionV2::pending(product, expected)?;
         if crate::config::env::builder_debug_local_calls() {
             eprintln!(
@@ -457,7 +466,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<Option<LifecyclePrefixSourceV1>, String> {
         let destination = self.prefix_destination_v2(owner, site)?;
         let count = destination.snapshot(self, owner).len();
-        Ok(destination.expected(self, owner)?.get(count).cloned())
+        destination.expected_at(self, owner, count)
     }
 
     pub(super) fn prepare_prefix_at_destination_v2(
@@ -470,16 +479,13 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("local-call-binding-owner-drift"));
         }
         let destination = self.prefix_destination_v2(owner, site)?;
-        let expected = destination.expected(self, owner)?;
         let groups = destination.snapshot(self, owner);
+        let next_source = destination.expected_at(self, owner, groups.len())?;
         if groups.iter().any(|recorded| recorded.site() == site) {
             return Err(freeze("duplicate-local-call-bindings"));
         }
-        if groups.len() >= expected.len() {
-            return Err(freeze("local-call-bindings-overflow"));
-        }
-        let next_source = expected.get(groups.len());
-        if next_source.is_none_or(|source| !group.matches_source(source)) {
+        let next_source = next_source.ok_or_else(|| freeze("local-call-bindings-overflow"))?;
+        if !group.matches_source(&next_source) {
             return Err(freeze("local-call-binding-site-order"));
         }
         Ok(PreparedLifecyclePrefixBindingGroupV1 {

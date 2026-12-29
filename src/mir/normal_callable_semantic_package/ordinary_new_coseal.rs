@@ -72,7 +72,10 @@ use hakorune_mir_defs::{CanonicalSameModuleCallableKeyV1, SameModuleCallableName
 
 #[path = "ordinary_new_call_routes.rs"]
 mod call_routes;
-pub(crate) use call_routes::{CallRouteTableV1, CallSlotTableV1, CallSlotV1, LocalRouteWriterV1};
+pub(crate) use call_routes::{CallSlotTableV1, CallSlotV1, LocalRouteWriterV1};
+pub(crate) type CallRouteTableV1 = call_routes::CallRouteTableV1<LifecycleEffectsV1>;
+// Original expression evidence precedes argument qualification and effect-list validation.
+pub(crate) type LifecycleEffectsV1 = Result<Result<Rc<[crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1]>, &'static str>, String>;
 use call_routes::insert_free_v1;
 #[path = "ordinary_new_claim_access.rs"]
 mod claim_access;

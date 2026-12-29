@@ -19,7 +19,7 @@ impl EmittedSourceLoopProjectionV2 {
         }
         let mut index = 0;
         for (child, expected) in children.iter().zip(&self.expected) {
-            if let LifecyclePrefixSourceV1::Call { site, statement } = expected {
+            if let LifecyclePrefixSourceV1::Call { site, statement, .. } = expected {
                 let mut rows = graph.effects.iter().filter(|row| row.packet.as_ref().is_some_and(|packet| packet.site() == site));
                 let row = rows
                     .next()

@@ -520,6 +520,14 @@ impl NewLocalCommitV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir::normal_callable_semantic_package) fn seal_lifecycle_effects_v1(&mut self) {
+        let effects = self.completion_index.keys().filter_map(|&owner| {
+            let flow = self.completion_for_owner(owner)?.cleanup().root_flow()?;
+            Some((owner, self.collect_lifecycle_effects_v1(owner, flow)))
+        }).collect();
+        self.lifecycle_local_call_sites.get_mut().effects = effects;
+    }
+
     /// The Script root brings the completion Resolve reaches after issuance.
     pub(crate) fn register_new_root(
         &self,
@@ -538,6 +546,12 @@ impl OrdinaryNewClaimLedgerV1 {
         if self.root_completion.get().and_then(|row| row.as_ref().ok()).is_some_and(|completion| completion.owner() != owner)
         {
             return Err(freeze("root-completion-owner-mismatch"));
+        }
+        if !self.completion_index.contains_key(&owner) {
+            if let Some(flow) = self.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow()) {
+                let effects = self.collect_lifecycle_effects_v1(owner, flow);
+                self.lifecycle_local_call_sites.borrow_mut().effects.insert(owner, effects);
+            }
         }
         *state = RootNewValidation::Pending(owner);
         Ok(())
