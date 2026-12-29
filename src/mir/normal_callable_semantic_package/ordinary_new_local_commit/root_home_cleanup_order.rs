@@ -12,8 +12,10 @@ use super::{
     ValueId,
 };
 use crate::mir::instruction::InvokeOperation;
-use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
-use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
+use crate::mir::resolved_semantics::home_new_prefix::{
+    LiveHomeV1, RootHomeExitKeyV1, SourceLoopDynamicProducerV1 as Dynamic,
+    SourceLoopTextProducerV1 as Text, SourceLoopValueProducerV1 as Producer,
+};
 use crate::mir::{BasicBlockId, MirInstruction};
 
 fn conflicting_home(earlier: &LiveHomeV1, current: &LiveHomeV1) -> bool {
@@ -104,7 +106,11 @@ fn source_home_end_plans_v1(
     let mut unavailable = Vec::new();
     for binding in homes {
         let plans = if let LiveHomeV1::LoopCarrier { binding, producer } = binding {
-            ledger.loop_carrier_home_end_v2(*binding, producer)?.into_iter().collect()
+            let plan = ledger.loop_carrier_home_end_v2(*binding, producer)?;
+            if plan.is_none() && matches!(producer, Producer::Dynamic(Dynamic::After { .. })) {
+                return Err(freeze("source-loop/dynamic-after-home"));
+            }
+            plan.into_iter().collect()
         } else if let LiveHomeV1::TextBranch(source) = binding {
             vec![(
                 super::RootHomeReleaseSubjectV1::TextCarrier(source.binding()),
@@ -112,13 +118,6 @@ fn source_home_end_plans_v1(
             )]
         } else if let Some(plan) = ledger.lexical_dynamic_home_end_v1(binding)? {
             vec![(super::RootHomeReleaseSubjectV1::Binding(binding.binding()), plan)]
-        } else if let LiveHomeV1::DynamicLoopAfter { product, binding } = binding {
-            let (carrier, condition) = ledger.dynamic_loop_after_home_v2(product, *binding)?
-                .ok_or_else(|| freeze("source-loop/dynamic-after-home"))?;
-            vec![(
-                super::RootHomeReleaseSubjectV1::Binding(*binding),
-                HomeCleanupActionV1::dynamic_end(carrier, Some(condition)),
-            )]
         } else if let Some((subject, end)) = ledger.installed_external_home_end_v1(binding) {
             vec![(super::RootHomeReleaseSubjectV1::Binding(subject), end.into())]
         } else if let Some(plans) = ledger.take_entry_home_end_plan_v1(binding)? {
@@ -158,7 +157,7 @@ fn source_home_end_plans_v1(
                 }
                 LiveHomeV1::Stable(_) | LiveHomeV1::Acquired { .. }
                 | LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)
-                | LiveHomeV1::DynamicLoopAfter { .. } | LiveHomeV1::TextBranch(_)
+                | LiveHomeV1::TextBranch(_)
                 | LiveHomeV1::LoopCarrier { .. } => subject,
                 LiveHomeV1::Moved { binding, .. } => match subject {
                     super::RootHomeReleaseSubjectV1::Binding(_) => {
@@ -690,10 +689,6 @@ impl super::OrdinaryNewClaimLedgerV1 {
         binding: BindingRefV1,
         producer: &crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1,
     ) -> Result<Option<(super::RootHomeReleaseSubjectV1, HomeCleanupActionV1)>, String> {
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            SourceLoopDynamicProducerV1 as Dynamic, SourceLoopTextProducerV1 as Text,
-            SourceLoopValueProducerV1 as Producer,
-        };
         use super::RootHomeReleaseSubjectV1 as Subject;
         let text_end = |value| (Subject::TextCarrier(binding), InvokeOperation::String(
             crate::mir::instruction::StringInvokeOperation::EndIfOwned { value }
@@ -716,6 +711,9 @@ impl super::OrdinaryNewClaimLedgerV1 {
                 let (value, flag) = self.source_loop_header_home_v2(basis)?;
                 flag.map(|flag| (Subject::Binding(binding), HomeCleanupActionV1::dynamic_end(value, Some(flag))))
             }
+            Producer::Dynamic(Dynamic::After { product, binding: source }) if *source == binding =>
+                self.dynamic_loop_after_home_v2(product, binding)?.map(|(value, flag)|
+                    (Subject::Binding(binding), HomeCleanupActionV1::dynamic_end(value, Some(flag)))),
             _ => return Err(freeze("source-loop/invalid-carrier-home")),
         })
     }
@@ -742,16 +740,14 @@ impl super::OrdinaryNewClaimLedgerV1 {
         home: &LiveHomeV1,
     ) -> Result<bool, String> {
         if let LiveHomeV1::LoopCarrier { binding, producer } = home {
-            return self.loop_carrier_home_end_v2(*binding, producer).map(|_| true);
+            return self.loop_carrier_home_end_v2(*binding, producer).map(|plan|
+                plan.is_some() || !matches!(producer, Producer::Dynamic(Dynamic::After { .. })));
         }
         if let LiveHomeV1::TextBranch(source) = home {
             return self.lexical_text_end_operation_v1(source).map(|_| true);
         }
         if matches!(home, LiveHomeV1::DynamicRebind(_) | LiveHomeV1::DynamicBranch(_)) {
             return Ok(self.lexical_dynamic_home_end_v1(home)?.is_some());
-        }
-        if let LiveHomeV1::DynamicLoopAfter { product, binding } = home {
-            return Ok(self.dynamic_loop_after_home_v2(product, *binding)?.is_some());
         }
         if self.installed_external_home_end_v1(home).is_some() {
             return Ok(true);

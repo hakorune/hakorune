@@ -29,7 +29,7 @@ impl PrefixLocalFlow<'_> {
                     .map(|_| (*binding, AfterClass::Text))
             } else if basis.entry_producer().class()
                 == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic {
-                let owns = product.has_owned_dynamic_carrier_v2(*binding);
+                let owns = product.source.rebinds_dynamic_carrier_v2(*binding);
                 let home_matches = if owns {
                     basis.admits_dynamic_carrier_home_v2(homes)
                 } else {
@@ -78,10 +78,11 @@ impl PrefixLocalFlow<'_> {
                 }
                 AfterClass::Dynamic => {
                     self.store(binding, StoredLocal::TaggedDynamic);
-                    if product.has_owned_dynamic_carrier_v2(binding) {
-                        let home = LiveHomeV1::DynamicLoopAfter {
-                            product: Rc::clone(&product), binding,
-                        };
+                    if product.source.rebinds_dynamic_carrier_v2(binding) {
+                        let producer = SourceLoopValueProducerV1::Dynamic(
+                            SourceLoopDynamicProducerV1::After { product: Rc::clone(&product), binding },
+                        );
+                        let home = LiveHomeV1::LoopCarrier { binding, producer };
                         if !after_homes.replace_loop_carrier_v1(home) {
                             return false;
                         }

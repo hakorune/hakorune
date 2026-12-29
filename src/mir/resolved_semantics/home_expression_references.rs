@@ -188,7 +188,9 @@ impl CheckedExpressionReferenceV1 {
     }
 
     pub(crate) fn has_live_dynamic_carrier_v2(&self, homes: &[LiveHomeV1]) -> bool {
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Producer;
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            SourceLoopDynamicProducerV1 as Producer, SourceLoopValueProducerV1,
+        };
         if self.is_lexical_dynamic_carrier_v1() {
             return self.live_lexical_dynamic_support_v1(homes).is_some();
         }
@@ -204,9 +206,10 @@ impl CheckedExpressionReferenceV1 {
                         homes.contains(&LiveHomeV1::Stable(support))
                     }
                 }),
-            Producer::After { product, binding } if product.has_owned_dynamic_carrier_v2(*binding) =>
-                homes.contains(&LiveHomeV1::DynamicLoopAfter {
-                    product: Rc::clone(product), binding: *binding,
+            Producer::After { product, binding } if product.source.rebinds_dynamic_carrier_v2(*binding) =>
+                homes.contains(&LiveHomeV1::LoopCarrier {
+                    binding: *binding,
+                    producer: SourceLoopValueProducerV1::Dynamic(read.producer().clone()),
                 }),
             producer => producer.invocation_home_v1()
                 .is_some_and(|owner| homes.contains(&LiveHomeV1::Stable(owner))),

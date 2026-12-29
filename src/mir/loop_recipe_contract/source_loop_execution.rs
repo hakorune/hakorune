@@ -629,15 +629,6 @@ pub(super) fn verify(input: ResolvedOwnerLoweringInputV1<'_>, source: &Summary)
 }
 
 impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
-    pub(crate) fn has_owned_dynamic_carrier_v2(
-        &self, binding: BindingRefV1,
-    ) -> bool {
-        self.execution.first().is_some_and(|entry| entry.carriers.iter().any(|state|
-            state.basis.binding() == binding && matches!(state.producer, SourceProducer::Dynamic(_))))
-    }
-}
-
-impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
     pub(crate) fn port_dynamic_carrier_fault_producers_v2(
         &self, port: usize,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
@@ -647,7 +638,7 @@ impl super::source_loop_v2::VerifiedSourceLoopRecipeProductV2 {
         }
         let edge = port.kind.edge_v1();
         let incoming = self.source.incoming_rows().map_err(reject)?;
-        incoming.iter().filter(|carrier| self.has_owned_dynamic_carrier_v2(carrier.basis.binding()))
+        incoming.iter().filter(|carrier| self.source.rebinds_dynamic_carrier_v2(carrier.basis.binding()))
             .map(|carrier| {
                 let mut rows = carrier.incoming_at_v1(&edge);
                 let row = rows.next().ok_or_else(|| reject("execution-carrier-edge-missing"))?;

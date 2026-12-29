@@ -26,10 +26,6 @@ pub(crate) enum LiveHomeV1 {
         binding: BindingRefV1,
         producer: SourceLoopValueProducerV1,
     },
-    DynamicLoopAfter {
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        binding: BindingRefV1,
-    },
 }
 impl std::fmt::Debug for LiveHomeV1 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -51,8 +47,6 @@ impl std::fmt::Debug for LiveHomeV1 {
                 .field("binding", &source.binding()).field("statement", source.site()).finish(),
             Self::LoopCarrier { binding, producer } => f.debug_struct("LoopCarrier")
                 .field("binding", binding).field("class", &producer.class()).finish(),
-            Self::DynamicLoopAfter { product, binding } => f.debug_struct("DynamicLoopAfter")
-                .field("product", product).field("binding", binding).finish(),
         }
     }
 }
@@ -60,7 +54,7 @@ impl LiveHomeV1 {
     pub(crate) fn binding(&self) -> BindingRefV1 {
         match self {
             Self::Stable(binding) | Self::Acquired { binding, .. } => *binding,
-            Self::Moved { binding, .. } | Self::LoopCarrier { binding, .. } | Self::DynamicLoopAfter { binding, .. } => *binding,
+            Self::Moved { binding, .. } | Self::LoopCarrier { binding, .. } => *binding,
             Self::Text(source) => source.binding(),
             Self::TextBranch(source) => source.binding(),
             Self::DynamicRebind(frame) => frame.target(),
@@ -80,7 +74,7 @@ impl LiveHomeV1 {
         match self {
             Self::Stable(binding) | Self::Acquired { binding, .. } => Some(*binding),
             Self::Moved { origin, .. } => Some(*origin),
-            Self::Text(_) | Self::TextBranch(_) | Self::DynamicRebind(_) | Self::DynamicBranch(_) | Self::DynamicLoopAfter { .. } | Self::LoopCarrier { .. } => None,
+            Self::Text(_) | Self::TextBranch(_) | Self::DynamicRebind(_) | Self::DynamicBranch(_) | Self::LoopCarrier { .. } => None,
         }
     }
     pub(crate) fn is_stable_binding(&self, binding: BindingRefV1) -> bool {
@@ -99,8 +93,6 @@ impl PartialEq for LiveHomeV1 {
             (Self::DynamicBranch(a), Self::DynamicBranch(b)) => Rc::ptr_eq(a, b),
             (Self::LoopCarrier { binding: a, producer: x },
              Self::LoopCarrier { binding: b, producer: y }) => a == b && x == y,
-            (Self::DynamicLoopAfter { product: a, binding: x },
-             Self::DynamicLoopAfter { product: b, binding: y }) => x == y && Rc::ptr_eq(a, b),
             _ => false,
         }
     }
