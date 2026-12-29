@@ -31,7 +31,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .unwrap_or_default();
         let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<HomeCleanupActionV1>, String> {
             let mut unwind = inherited_homes.clone();
-            unwind.extend(context.ledger().expression_home_unwind_at_v1(self.frame, current, self.prior_home_unwind)?);
+            unwind.extend(context.ledger().expression_home_unwind_at_v1(self.frame, current, self.fault_prefix)?);
             Ok(unwind)
         };
         let entry_site = self

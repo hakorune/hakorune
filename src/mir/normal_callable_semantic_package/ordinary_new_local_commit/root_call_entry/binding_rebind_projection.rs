@@ -248,30 +248,13 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         {
             return Err(freeze("rebind-expression/old-text-end"));
         }
-        let (displaced, unwind) = match &self.contract.loop_residency {
-            Some((product, read)) => {
-                let (old, unwind) = context.ledger().loop_carrier_rebind_unwind_v2(
-                    &self.contract.frame,
-                    product,
-                    read,
-                    context,
-                    function,
-                    finishing,
-                )?;
-                (Some(old), Some(unwind))
-            }
-            None => (
-                context
-                    .ledger()
-                    .lexical_rebind_displaced_end_v2(&self.contract.frame)?,
-                None,
-            ),
-        };
+        if let Some((product, read)) = &self.contract.loop_residency {
+            context.ledger().validate_loop_rebind_read_v2(
+                &self.contract.frame, product, read, context, function, finishing,
+            )?;
+        }
+        let displaced = context.ledger().lexical_rebind_displaced_end_v2(&self.contract.frame)?;
         let expression = self.expression();
-        let expression = match &unwind {
-            Some(unwind) => expression.with_prior_home_unwind(unwind),
-            None => expression,
-        };
         let covered = expression.validate_continuation_v1(
             context,
             function,

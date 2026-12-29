@@ -551,26 +551,12 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             self.contract.local,
             self.contract.copy.as_ref(),
         )?;
-        let unwind = self
-            .contract
-            .loop_residency
-            .as_ref()
-            .map(|(product, reads)| {
-                context.ledger().loop_expression_carrier_unwind_v2(
-                    self.frame().evaluation(),
-                    product,
-                    reads,
-                    context,
-                    function,
-                    finishing,
-                )
-            })
-            .transpose()?;
+        if let Some((product, reads)) = &self.contract.loop_residency {
+            context.ledger().validate_loop_expression_carrier_reads_v2(
+                self.frame().evaluation(), product, reads, context, function, finishing,
+            )?;
+        }
         let expression = self.expression();
-        let expression = match &unwind {
-            Some(unwind) => expression.with_prior_home_unwind(unwind),
-            None => expression,
-        };
         if self.has_dynamic_carrier() {
             if self.dynamic_result_binding_v1()?.1.dst_value() != Some(self.value()) {
                 return Err(freeze("initializer-expression/dynamic-result-drift"));

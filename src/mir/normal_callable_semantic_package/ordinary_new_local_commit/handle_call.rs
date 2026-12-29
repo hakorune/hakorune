@@ -153,6 +153,19 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("lexical-call-prior-home-unavailable"))
     }
 
+    pub(crate) fn expression_home_unwind_at_v1(
+        &self,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+        current: &[LiveHomeV1],
+        prefix: Option<&[HomeCleanupActionV1]>,
+    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+        if current.iter().any(|home| !frame.prior_homes().contains(home)) {
+            return Err(freeze("borrowed-actual/source-identity"));
+        }
+        let homes = self.prior_home_unwind_for(current)?;
+        Ok(prefix.into_iter().flatten().cloned().chain(homes).collect())
+    }
+
     /// Shared newest-first live-Home unwind for one sealed prior-Home
     /// list — `None` when any prior Home lost its installed row or end
     /// operations, which the caller names per lane.

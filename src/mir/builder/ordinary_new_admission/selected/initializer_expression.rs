@@ -471,21 +471,15 @@ pub(in crate::mir::builder) fn emit(
             state.observe_loop_carrier_reads_v2(producers).map(|reads| (product, reads))
         })
         .transpose()?;
-    let unwind = loop_residency
-        .as_ref()
-        .map(|(product, reads)| {
-            ledger.prepare_loop_expression_carrier_unwind_v2(
-                frame.evaluation(),
-                product,
-                reads,
-                builder
-                    .function_state
-                    .current_function
-                    .as_ref()
-                    .ok_or_else(|| freeze("no-function"))?,
-            )
-        })
-        .transpose()?;
+    if let Some((product, reads)) = &loop_residency {
+        let function = builder.function_state.current_function.as_ref()
+            .ok_or_else(|| freeze("no-function"))?;
+        ledger.validate_loop_expression_carrier_reads_v2(
+            frame.evaluation(), product, reads,
+            crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger),
+            function, None,
+        )?;
+    }
     use expression_value::TextMaterialization;
     let materialization = if frame.checks_text_destination_v1() {
         TextMaterialization::CheckDynamic
@@ -496,7 +490,7 @@ pub(in crate::mir::builder) fn emit(
     };
     let mut expression = expression_value::emit_with_text_root_v1(
         builder, state, ledger, frame.evaluation(), materialization,
-        None, unwind.as_deref(), consume_receiver, static_source, retained_argument_frames,
+        None, None, consume_receiver, static_source, retained_argument_frames,
     )?;
     let (terminal, continuation) = if frame.owns_dynamic_result_v1() {
         expression_value::finish_dynamic_initializer_continuation(builder, &mut expression)?

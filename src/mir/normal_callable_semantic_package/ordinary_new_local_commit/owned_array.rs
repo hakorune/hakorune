@@ -502,14 +502,14 @@ impl OrdinaryNewClaimLedgerV1 {
         if elements.len() != row.source.literal_elements_v1().len() {
             return Err(freeze("owned-array-literal-append-drift"));
         }
-        let release = fresh_array::release_array_first_v1(*array, &expected);
+        let prefix = fresh_array::release_array_first_v1(*array, &[]);
         for (element, source) in elements.iter().zip(row.source.literal_elements_v1()) {
             if !Rc::ptr_eq(&element.contract, source) {
                 return Err(freeze("owned-array-literal-append-drift"));
             }
-            if !release.iter().any(is_conditional_text_end_v1) || element.inline_range.is_some() { continue; }
+            if !expected.iter().any(is_conditional_text_end_v1) || element.inline_range.is_some() { continue; }
             let context = CallValidationContextV1::Lowering(self);
-            covered.extend(element.expression().with_prior_home_unwind(&release).validate_continuation_v1(
+            covered.extend(element.expression().with_fault_prefix(&prefix).validate_continuation_v1(
                 context, function, projection, &element.terminal, &element.continuation,
                 root_home::ExpressionContinuationPolicyV1::default(),
             )?);

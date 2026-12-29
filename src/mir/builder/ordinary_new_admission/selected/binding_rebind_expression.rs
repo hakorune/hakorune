@@ -7,7 +7,7 @@ use crate::mir::builder::stmts::variable_assignment_completion::{
 use crate::mir::instruction::StringInvokeOperand as Operand;
 use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
 use crate::mir::normal_callable_semantic_package::{
-    ExpressionEmissionV1, LexicalInstanceCallDispositionRowV1,
+    CallValidationContextV1, ExpressionEmissionV1, LexicalInstanceCallDispositionRowV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1;
 use std::rc::Rc;
@@ -36,19 +36,16 @@ pub(in crate::mir::builder) fn emit(
     } else {
         None
     };
-    let (displaced, unwind) = match &loop_residency {
-        Some((product, read)) => {
-            let function = builder
-                .function_state
-                .current_function
-                .as_ref()
-                .ok_or_else(|| freeze("no-function"))?;
-            let (old, unwind) =
-                ledger.prepare_loop_carrier_rebind_unwind_v2(&frame, product, read, function)?;
-            (Some(old), Some(unwind))
-        }
-        None => (ledger.lexical_rebind_displaced_end_v2(&frame)?, None),
-    };
+    if let Some((product, read)) = &loop_residency {
+        let function = builder
+            .function_state
+            .current_function
+            .as_ref()
+            .ok_or_else(|| freeze("no-function"))?;
+        ledger.validate_loop_rebind_read_v2(&frame, product, read,
+            CallValidationContextV1::Lowering(ledger), function, None)?;
+    }
+    let displaced = ledger.lexical_rebind_displaced_end_v2(&frame)?;
     use expression_value::TextMaterialization;
     let materialization = if frame.materializes_root() {
         TextMaterialization::Snapshot
@@ -57,7 +54,7 @@ pub(in crate::mir::builder) fn emit(
     };
     let mut expression = expression_value::emit_with_text_root_v1(
         builder, state, ledger, frame.evaluation(), materialization,
-        None, unwind.as_deref(), consume_receiver, static_source, retained_arguments,
+        None, None, consume_receiver, static_source, retained_arguments,
     )?;
     let dynamic_root = frame.evaluation().root_class()
         == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(

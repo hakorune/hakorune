@@ -296,7 +296,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         homes.extend(ledger.expression_home_unwind_at_v1(
             self.frame,
             current,
-            self.prior_home_unwind,
+            self.fault_prefix,
         )?);
         let (mut live, mut covered) = self.validate_acquisition_paths_v1(
             context,
