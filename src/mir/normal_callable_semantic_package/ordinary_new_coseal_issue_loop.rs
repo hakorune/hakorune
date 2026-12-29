@@ -44,15 +44,6 @@ pub(super) fn retain_selected_loop_product_v1(
 }
 
 impl super::OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn selected_source_loop_recipes_v2(
-        &self, owner: FunctionOwnerIdV1,
-    ) -> impl Iterator<Item = &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>> {
-        self.selected_loop_products.iter().filter_map(move |((actual_owner, _), row)| {
-            if *actual_owner != owner { return None; }
-            row.as_ref().ok()?.source_recipe()?.as_ref().ok()
-        })
-    }
-
     /// The existing selected row retains original source after affine plan take.
     /// A selected but missing/drifted source is an error, never an unselected row.
     pub(in crate::mir) fn retained_loop_source_v1(

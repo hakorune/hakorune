@@ -670,3 +670,213 @@ fn draft_placement_uses_exclusive_exit_and_instruction_order() {
     assert!(!contains(interval, (1, 4), dominates));
     assert!(!contains(interval, (2, 3), dominates));
 }
+
+#[test]
+fn completed_loop_draft_refuses_a_false_arm_that_bypasses_its_port() {
+    use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
+    with_draft(
+        "static box Main { main() {
+            local i = 0
+            loop(i < 5) {
+                if i == 2 { break }
+                i = i + 1
+            }
+            return i
+        } }",
+        |ledger, owner, draft| {
+            let mut changed = draft.clone();
+            {
+                let roles = ledger.loop_cond_after_roles.borrow();
+                let proof = roles.values().next().unwrap().source_proof_v2();
+                let branch = proof.graph.frames[0].condition.as_ref().unwrap().block();
+                let port = proof.graph.edges.iter().find(|edge| edge.source == Edge::ConditionFalse).unwrap();
+                let other = proof.graph.edges.iter().find(|edge| matches!(edge.source, Edge::Break(_))).unwrap();
+                let mut rewritten = changed.blocks[&branch].terminator.clone().unwrap();
+                let MirInstruction::Branch { else_bb, .. } = &mut rewritten else { unreachable!() };
+                assert_eq!(*else_bb, port.predecessor);
+                assert!(matches!(changed.blocks[&port.predecessor].terminator,
+                    Some(MirInstruction::Jump { target, .. }) if target == port.target));
+                *else_bb = other.predecessor;
+                changed.blocks.get_mut(&branch).unwrap().set_terminator(rewritten);
+            }
+            changed.update_cfg();
+            let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+            assert!(error.contains("control-placement/branch-edge"), "{error}");
+        },
+    );
+}
+
+#[test]
+fn completed_function_return_census_refuses_extra_missing_and_duplicate_exits() {
+    for (open, close) in [("", ""), ("loop(i < 2) {", "i = i + 1 }")] {
+        with_draft(
+            &format!("static box Main {{ main() {{
+                local i = 0
+                {open}
+                if i < 1 {{ print(i) }}
+                {close}
+                return i
+            }} }}"),
+            |ledger, owner, draft| {
+                let extra = ledger.branch_emissions.0.borrow().values()
+                    .find_map(|row| row.if_merge.as_ref().and_then(|merge| merge.jumps.first()))
+                    .unwrap().0;
+                let value = draft.blocks[&draft.entry_block].instructions.iter()
+                    .find_map(|row| match row {
+                        MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(_) } => Some(*dst),
+                        _ => None,
+                    }).unwrap();
+                let mut changed = draft.clone();
+                changed.blocks.get_mut(&extra).unwrap().set_terminator(
+                    MirInstruction::Return { value: Some(value) },
+                );
+                changed.update_cfg();
+                // Project the intact draft so the mutation reaches the completed Return check.
+                let boundary = ledger.capture_owner_physical_boundary_v1(owner, draft).unwrap();
+                let projection = boundary.project(draft).unwrap();
+                ledger.validate_root_home_exit(owner, draft, Some(&projection)).unwrap();
+                assert!(ledger.validate_root_home_exit(owner, &changed, Some(&projection))
+                    .unwrap_err().contains("root-exit-return-census"), "{open}");
+
+                let returned = draft.blocks.values().find(|block| {
+                    matches!(block.terminator, Some(MirInstruction::Return { .. }))
+                }).unwrap().id;
+                let mut changed = draft.clone();
+                changed.blocks.get_mut(&returned).unwrap().set_terminator(
+                    MirInstruction::Jump { target: returned, edge_args: None },
+                );
+                changed.update_cfg();
+                assert!(ledger.validate_root_home_exit(owner, &changed, Some(&projection)).is_err(),
+                    "{open}: missing Return");
+
+                let mut exits = ledger.root_exits.borrow_mut();
+                let bindings = exits.values_mut().find_map(|row| match row {
+                    RootHomeExitProgress::Emitted { bindings, .. } => Some(bindings),
+                    _ => None,
+                }).unwrap();
+                let duplicate = bindings.iter().find(|(_, row)| matches!(row, MirInstruction::Return { .. }))
+                    .unwrap().clone();
+                bindings.push(duplicate);
+                drop(exits);
+                assert!(ledger.validate_root_home_exit(owner, draft, Some(&projection)).is_err(),
+                    "{open}: duplicate Return record");
+            },
+        );
+    }
+}
+
+#[test]
+fn completed_if_merge_census_refuses_an_unobserved_source_join() {
+    for (open, close) in [("", ""), ("loop(i < 2) {", "i = i + 1 }")] {
+        let source = format!("static box Main {{ main() {{
+            local i = 0
+            local x = 9
+            {open}
+            if i < 1 {{ x = 2 }} else {{ x = 3 }}
+            print(x)
+            {close}
+            return 0
+        }} }}");
+        with_draft(&source, |ledger, owner, draft| {
+            let mut branches = ledger.branch_emissions.0.borrow_mut();
+            let row = branches.values_mut().find(|row| {
+                row.if_merge.as_ref().is_some_and(|merge| !merge.scalars.is_empty())
+            }).expect("the source needs a scalar join");
+            let original = row.if_merge.take().unwrap();
+            let target = original.condition.merge();
+            let split = original.condition.block();
+            let value = original.scalars[0].relation().values().0;
+            drop(branches);
+            assert!(ledger.capture_owner_physical_boundary_v1(owner, draft)
+                .unwrap_err().contains("if-form/merge-census"), "{open}");
+            ledger.branch_emissions.0.borrow_mut().values_mut()
+                .find(|row| row.split.is_some_and(|row| row.0 == split))
+                .unwrap().if_merge = Some(original);
+
+            for swap in [true, false] {
+                let mut changed = draft.clone();
+                let prior = changed.blocks[&changed.entry_block].instructions.iter()
+                    .find_map(|row| match row {
+                        MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(_) } => Some(*dst),
+                        _ => None,
+                    }).unwrap();
+                let phi = changed.blocks.get_mut(&target).unwrap().instructions.iter_mut()
+                    .find(|row| row.dst_value() == Some(value)).unwrap();
+                let MirInstruction::Phi { inputs, .. } = phi else { unreachable!() };
+                if swap {
+                    let first = inputs[0].1;
+                    inputs[0].1 = inputs[1].1;
+                    inputs[1].1 = first;
+                } else {
+                    inputs[0].1 = prior;
+                }
+                assert!(ledger.capture_owner_physical_boundary_v1(owner, &changed).is_err(), "{open}: swap={swap}");
+            }
+
+            let original_value = draft.blocks[&draft.entry_block].instructions.iter().find_map(|row| match row {
+                MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(9) } => Some(*dst),
+                _ => None,
+            }).unwrap();
+            let mut changed = draft.clone();
+            let body = changed.blocks.get_mut(&target).unwrap();
+            let index = body.instructions.iter().position(|row| row.dst_value() == Some(value)).unwrap();
+            body.instructions.remove(index);
+            body.instruction_spans.remove(index);
+            for body in changed.blocks.values_mut() {
+                for row in body.instructions.iter_mut().chain(body.terminator.iter_mut()) {
+                    row.rewrite_value_uses(|operand| {
+                        if *operand == value { *operand = original_value; }
+                    });
+                }
+            }
+            let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(&changed);
+            assert!(geometry.ssa_errors().is_empty(), "{open}: {:?}", geometry.ssa_errors());
+            assert!(geometry.dominance_errors().is_empty(), "{open}: {:?}", geometry.dominance_errors());
+            assert!(super::super::super::branch_source_index::validate_completed_if_merges_v1(
+                ledger, owner, &changed,
+            ).is_err(), "{open}: replacing every read with a dominating stale value hid the missing Phi");
+        });
+    }
+}
+
+#[test]
+fn completed_if_merge_census_allows_only_absent_unused_generic_phis() {
+    with_draft(
+        "static box Main { main() {
+            local i = 0
+            local unused = 9
+            if i < 1 { unused = 2 } else { unused = 3 }
+            print(i)
+            return 0
+        } }",
+        |ledger, owner, draft| {
+            use super::super::super::branch_source_index::validate_completed_if_merges_v1;
+            let (target, value) = {
+                let rows = ledger.branch_emissions.0.borrow();
+                let merge = rows.values().find_map(|row| row.if_merge.as_ref()).unwrap();
+                assert!(merge.scalars.is_empty());
+                let (target, phi) = merge.bindings.first().unwrap().original().unwrap();
+                (*target, phi.dst_value().unwrap())
+            };
+            validate_completed_if_merges_v1(ledger, owner, draft).unwrap();
+            let mut changed = draft.clone();
+            let body = changed.blocks.get_mut(&target).unwrap();
+            let index = body.instructions.iter().position(|row| row.dst_value() == Some(value)).unwrap();
+            body.instructions.remove(index);
+            body.instruction_spans.remove(index);
+            validate_completed_if_merges_v1(ledger, owner, &changed).unwrap();
+
+            let returned = changed.blocks.values_mut().find(|body| {
+                matches!(body.terminator, Some(MirInstruction::Return { .. }))
+            }).unwrap();
+            returned.return_env = Some(vec![value]);
+            assert!(validate_completed_if_merges_v1(ledger, owner, &changed)
+                .unwrap_err().contains("if-form/merge-census"));
+            let returned = changed.blocks.values_mut().find(|body| body.return_env == Some(vec![value])).unwrap();
+            returned.return_env = None;
+            returned.set_terminator(MirInstruction::Return { value: Some(value) });
+            assert!(validate_completed_if_merges_v1(ledger, owner, &changed)
+                .unwrap_err().contains("if-form/merge-census"));
+        },
+    );
+}

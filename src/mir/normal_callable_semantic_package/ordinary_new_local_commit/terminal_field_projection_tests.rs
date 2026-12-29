@@ -401,3 +401,69 @@ fn indexed_root_field_storage_requires_both_same_site_owners() {
         }).unwrap();
     });
 }
+
+#[test]
+fn completed_closed_if_refuses_an_unowned_merge_acquisition() {
+    use crate::mir::instruction::DynamicMaterializationOperandV1;
+    use crate::mir::normal_callable_semantic_package::{brand_catalog_tests, PackagePhysicalSelectionV1};
+
+    for (open, close) in [("", ""), ("loop(i < 2) {", "i = i + 1 }")] {
+        let text = format!("static box Main {{ main() {{
+            local i = 0
+            {open}
+            if i < 0 {{ return i }}
+            print(i)
+            {close}
+            return i
+        }} }}");
+        let package = brand_catalog_tests::issue_with_brand_catalog_selection(
+            &text, PackagePhysicalSelectionV1::ClosedAppExecutable,
+        ).unwrap();
+        let main = package.declaration_catalog().source_backed_app_main().unwrap();
+        let owner = package.batch().declarations()
+            .find(|row| row.identity().same_as(main.parser_identity())).unwrap().owner();
+        let ledger = &package.ordinary_new_claim_ledger;
+        let mut draft = brand_catalog_tests::lower_app_main_for_test(
+            &mut crate::mir::MirBuilder::new(), &package, None,
+        ).unwrap();
+        ledger.seal_physical_observations_v1(owner).unwrap();
+        let authorized = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(ledger)).unwrap();
+        ledger.validate_artifact_lifecycle_coverage(owner, &draft, &authorized).unwrap();
+
+        let (departure, jump) = {
+            let rows = ledger.branch_emissions.0.borrow();
+            let merge = rows.values().find_map(|row| row.if_merge.as_ref()).unwrap();
+            assert_eq!(merge.jumps.len(), 1, "exactly one source arm reaches the merge");
+            merge.jumps[0].clone()
+        };
+        let input = draft.blocks[&draft.entry_block].instructions.iter().find_map(|row| {
+            match row {
+                MirInstruction::Const { dst, value: ConstValue::Integer(_) } => Some(*dst),
+                _ => None,
+            }
+        }).unwrap();
+        let (fault_frame, fault_landing) = draft.blocks.values().find_map(|block| {
+            match block.terminator {
+                Some(MirInstruction::Invoke { fault_frame, fault_landing, .. }) => Some((fault_frame, fault_landing)),
+                _ => None,
+            }
+        }).unwrap();
+        let id = BasicBlockId(draft.blocks.keys().next_back().unwrap().0 + 1);
+        let mut landing = BasicBlock::new(id);
+        landing.add_instruction(MirInstruction::InvokeNormalResult {
+            invoke_block: departure, dst: draft.next_value_id(),
+        });
+        landing.set_terminator(jump);
+        draft.add_block(landing);
+        draft.blocks.get_mut(&departure).unwrap().set_terminator(MirInstruction::Invoke {
+            operation: crate::mir::instruction::InvokeOperation::DynamicMaterializeBorrowed {
+                operand: DynamicMaterializationOperandV1::I64(input),
+            },
+            fault_frame, normal_landing: id, fault_landing,
+        });
+        draft.update_cfg();
+        let error = ledger.validate_artifact_lifecycle_coverage(owner, &draft, &authorized).unwrap_err();
+        assert!(error.contains("artifact-unowned-lifecycle-site") && error.contains("DynamicMaterializeBorrowed"),
+            "{open}: {error}");
+    }
+}

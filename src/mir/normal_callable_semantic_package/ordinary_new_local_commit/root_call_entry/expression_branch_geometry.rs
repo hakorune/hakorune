@@ -56,8 +56,8 @@ impl BranchPhiPhysicalV1 {
             let jump = required(jump)?;
             if jump.0 != exits[index]
                 || !matches!(jump.1, MirInstruction::Jump { target, .. } if target == merge)
-                || !branch_reaches_v1(function, arms[index], exits[index], merge)
-                || branch_reaches_v1(function, arms[index], exits[1 - index], merge)
+                || !branch_reaches_v1(function, arms[index], exits[index], &[merge])
+                || branch_reaches_v1(function, arms[index], exits[1 - index], &[merge])
             {
                 return Err(freeze(kind_refusal));
             }
@@ -127,12 +127,12 @@ fn branch_reaches_v1(
     function: &MirFunction,
     entry: BasicBlockId,
     exit: BasicBlockId,
-    merge: BasicBlockId,
+    stop: &[BasicBlockId],
 ) -> bool {
     let mut pending = vec![entry];
     let mut seen = std::collections::BTreeSet::new();
     while let Some(block) = pending.pop() {
-        if block == merge || !seen.insert(block) {
+        if stop.contains(&block) || !seen.insert(block) {
             continue;
         }
         if block == exit {
@@ -285,6 +285,82 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) jumps: Vec<(BasicBlockId, crate::mir::MirInstruction)>,
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) bindings: Vec<crate::mir::builder::BranchBindingPhiV1>,
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) scalars: Vec<Rc<BranchScalarPhiObservationV1>>,
+}
+
+impl BranchEmissionV1 {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn validate_merge_v1(
+        &self, context: CallValidationContextV1<'_>, function: &MirFunction,
+        merge: &BranchMergeV1, normal: [bool; 2],
+    ) -> Result<(), String> {
+        use std::collections::BTreeSet;
+        let refuse = || freeze("if-form/merge-census");
+        let target = merge.condition.merge();
+        let split = merge.condition.block();
+        let (then_arm, else_arm) = merge.condition.arms();
+        let closed = normal.contains(&false);
+        context.ledger().with_function_geometry_v1(function, |geometry| {
+            let actual = geometry.actual_predecessors().get(&target).map_or(&[][..], Vec::as_slice);
+            if actual.len() != merge.jumps.len() || actual.iter().any(|block| !merge.jumps.iter().any(|jump| jump.0 == *block)) {
+                return Err(refuse());
+            }
+            let mut reached = [0, 0];
+            for predecessor in actual {
+                let reaches = |arm| branch_reaches_v1(function, arm, *predecessor, &[split, target]);
+                let from_else = reaches(else_arm);
+                if reaches(then_arm) == from_else {
+                    return Err(refuse());
+                }
+                reached[usize::from(from_else)] += 1;
+            }
+            if reached != normal.map(usize::from) {
+                return Err(refuse());
+            }
+
+            let count = function.get_block(target).map_or(0, |block| block.phi_instructions().count());
+            let mut expected = BTreeSet::new();
+            let mut record = |phi: &Binding| {
+                let value = phi.1.dst_value().ok_or_else(refuse)?;
+                if phi.0 != target || !geometry.matches_exact_definition(phi.0, &phi.1, true)
+                    || geometry.definition(value).is_none_or(|(_, position, _)| position >= count)
+                {
+                    return Err(refuse());
+                }
+                expected.insert(value);
+                Ok(())
+            };
+            for point in &merge.scalars {
+                point.validate(context, function, None)?;
+            }
+            for point in self.text.values() {
+                point.validate(context, function, None)?;
+            }
+            for point in self.dynamic.values() {
+                point.validate(context, function, None)?;
+                record(point.ownership_binding_v2()?)?;
+            }
+            for relation in merge.scalars.iter().map(|point| point.relation())
+                .chain(self.text.values().map(|point| point.relation()))
+                .chain(self.dynamic.values().map(|point| point.relation()))
+                .filter(|relation| relation.is_indexed_phi_v1())
+            {
+                let phi = relation.identity_phi_binding_v1()?;
+                if phi.0 == target {
+                    record(phi)?;
+                }
+            }
+            for phi in &merge.bindings {
+                let phi = phi.original()?;
+                let value = phi.1.dst_value().ok_or_else(refuse)?;
+                if phi.0 != target || !geometry.value_is_absent(value) {
+                    record(phi)?;
+                }
+            }
+            if count != expected.len() || (closed && count != 0) {
+                return Err(refuse());
+            }
+            Ok(())
+        })
+    }
 }
 
 impl BranchEmissionTableV1 {

@@ -35,12 +35,7 @@ impl FunctionSourceInventory {
             if !self.seen.insert(source.identity_v1()) {
                 continue;
             }
-            if source.binding().owner() == owner {
-                self.by_site
-                    .entry(source.site().clone())
-                    .or_default()
-                    .push(Rc::clone(source));
-            }
+            self.retain_branch_scalar(source, owner);
             pending.extend(source.incoming().iter().rev().map(|(_, _, source)| source));
         }
     }
@@ -76,7 +71,13 @@ impl FunctionSourceInventory {
     }
     fn build(ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1) -> Self {
         let mut index = Self::default();
-        for product in ledger.selected_source_loop_recipes_v2(owner) {
+        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as LoopProducer;
+        let flow = ledger.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow());
+        // Read demand from each condition plan's original Resolve scan.
+        let mut loops: Vec<_> = flow.into_iter().flat_map(|flow| flow.expression_plans())
+            .filter_map(|plan| plan.loop_recipe_v2()).collect();
+        loops.sort_by(|a, b| a.source.source.site().cmp(b.source.source.site()));
+        for product in &loops {
             match product.direct_text_branch_sources_v2() {
                 Ok(sources) => {
                     for source in &sources {
@@ -89,10 +90,7 @@ impl FunctionSourceInventory {
                 Err(issue) => { index.loop_branch_error.get_or_insert(issue); }
             }
         }
-        if let Some(flow) = ledger
-            .completion_for_owner(owner)
-            .and_then(|row| row.cleanup().root_flow())
-        {
+        if let Some(flow) = flow {
             for source in flow.retained_text_joins_v1() {
                 index.retain_text_branch(source, owner);
             }
@@ -141,22 +139,22 @@ impl FunctionSourceInventory {
                 Ok(true)
             })
             .err();
-        use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as LoopProducer;
-        for product in ledger.selected_source_loop_recipes_v2(owner) {
+        // Preserve the base's Phi order and numbering by visiting expression reads before loop Scalar demands.
+        for product in loops {
             for basis in product.source.headers.values() {
                 if let LoopProducer::Scalar(Producer::BranchNormal(source)) = basis.entry_producer() {
-                    index.retain_loop_scalar(&source, owner);
+                    index.retain_branch_scalar(&source, owner);
                 }
             }
             match product.direct_scalar_branch_sources_v2() {
-                Ok(sources) => for source in sources { index.retain_loop_scalar(&source, owner); },
+                Ok(sources) => for source in sources { index.retain_branch_scalar(&source, owner); },
                 Err(issue) => { index.loop_branch_error.get_or_insert(issue); }
             }
         }
         index
     }
 
-    fn retain_loop_scalar(&mut self, source: &Rc<Branch>, owner: FunctionOwnerIdV1) {
+    fn retain_branch_scalar(&mut self, source: &Rc<Branch>, owner: FunctionOwnerIdV1) {
         if source.binding().owner() != owner { return; }
         let rows = self.by_site.entry(source.site().clone()).or_default();
         if !rows.iter().any(|old| old == source) {
@@ -320,5 +318,98 @@ impl OrdinaryNewClaimLedgerV1 {
             Some(error) => Err(error.clone()),
             None => Ok(index.at(site)),
         })
+    }
+}
+
+/// Check each qualified If from its original condition plan, so a missing
+/// observer cannot take itself out of the census.
+pub(super) fn validate_completed_if_merges_v1(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    owner: FunctionOwnerIdV1,
+    function: &crate::mir::MirFunction,
+) -> Result<(), String> {
+    use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
+    use crate::mir::resolved_semantics::{SourcePathSegmentV1 as Step, SourcePathV1};
+    use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::IfCondition;
+
+    let Some(flow) = ledger.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow()) else {
+        return Ok(());
+    };
+    let records = ledger.branch_emissions.0.borrow();
+    let context = CallValidationContextV1::Lowering(ledger);
+    let refuse = || "[freeze:contract][if-form/merge-census]".to_owned();
+    for plan in flow.expression_plans() {
+        let IfCondition { statement, bundle, .. } = plan.source().root() else { continue };
+        if plan.condition_frame().is_none() || flow.statement_prefix_issue(statement).is_some() {
+            continue;
+        }
+        let arm_reaches_join = |arm| {
+            let body = SourcePathV1::from_node(statement.node()).child(arm).node();
+            matches!(flow.lexical_body_ends().get(&body), Some(Ok(_)))
+        };
+        let normal = [arm_reaches_join(Step::IfThenBody),
+            bundle.else_pair().is_none() || arm_reaches_join(Step::IfElseBody)];
+        let row = records.get(&(statement.node().clone(), owner)).ok_or_else(refuse)?;
+        let merge = row.if_merge.as_ref().ok_or_else(refuse)?;
+
+        let scalar = ledger.branch_scalar_sources_v1(owner, statement)?;
+        let text = ledger.branch_text_sources_v1(owner, statement)?;
+        let dynamic = flow.branch_dynamic_sources_v1(statement);
+        if scalar.len() != merge.scalars.len()
+            || scalar.iter().any(|source| merge.scalars.iter().filter(|point| point.source() == source).count() != 1)
+            || text.len() != row.text.len()
+            || text.iter().any(|source| row.text.get(&source.binding()).is_none_or(|point| point.source() != source))
+            || dynamic.len() != row.dynamic.len()
+            || dynamic.iter().any(|source| row.dynamic.get(&source.binding()).is_none_or(|point| !Rc::ptr_eq(point.source(), source)))
+        {
+            return Err(refuse());
+        }
+        row.validate_merge_v1(context, function, merge, normal)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mir::normal_callable_semantic_package::{brand_catalog_tests, PackagePhysicalSelectionV1};
+
+    #[test]
+    fn scalar_join_is_registered_once_in_either_demand_order() {
+        let package = brand_catalog_tests::issue_with_brand_catalog_selection(
+            "static box Main { main() {
+                local i = 0
+                local acc = 0
+                loop(i < 4) {
+                    local d = 0
+                    if i == 2 { d = 10 } else { d = 1 }
+                    acc = acc + d
+                    i = i + 1
+                }
+                return acc
+            } }",
+            PackagePhysicalSelectionV1::ClosedAppExecutable,
+        ).unwrap();
+        let main = package.declaration_catalog().source_backed_app_main().unwrap();
+        let owner = package.batch().declarations()
+            .find(|row| row.identity().same_as(main.parser_identity())).unwrap().owner();
+        let ledger = &package.ordinary_new_claim_ledger;
+        brand_catalog_tests::lower_app_main_for_test(&mut crate::mir::MirBuilder::new(), &package, None)
+            .unwrap();
+        let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
+        let source = flow.expression_plans().iter().find_map(|plan| plan.loop_recipe_v2())
+            .unwrap().direct_scalar_branch_sources_v2().unwrap().pop().unwrap();
+        let producer = Producer::BranchNormal(Rc::clone(&source));
+        for expression_first in [true, false] {
+            let mut index = FunctionSourceInventory::default();
+            if expression_first {
+                index.retain(&producer, owner);
+                index.retain_branch_scalar(&source, owner);
+            } else {
+                index.retain_branch_scalar(&source, owner);
+                index.retain(&producer, owner);
+            }
+            assert_eq!(index.at(source.site()), [Rc::clone(&source)]);
+        }
     }
 }

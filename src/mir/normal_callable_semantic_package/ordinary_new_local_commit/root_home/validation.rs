@@ -256,6 +256,31 @@ impl OrdinaryNewClaimLedgerV1 {
                 let _ = mapped;
             }
         }
+        if let (Some(projection), None) = (projection, &unconfirmed) {
+            let expected = completion.explicit_sites().iter().cloned().map(RootHomeExitKeyV1::Explicit)
+                .chain(completion.implicit_body_end().map(|_| RootHomeExitKeyV1::ImplicitBodyEnd));
+            let mut returns = self.with_function_geometry_v1(function, |geometry| {
+                geometry.reachable().iter().copied().filter(|block| {
+                    matches!(function.blocks[block].terminator, Some(MirInstruction::Return { .. }))
+                }).collect::<std::collections::HashSet<_>>()
+            });
+            let refuse = || freeze("root-exit-return-census");
+            let emitted = exits.iter().filter(|((exit_owner, _), progress)| {
+                *exit_owner == owner && matches!(progress, RootHomeExitProgress::Emitted { .. })
+            }).count();
+            if emitted != returns.len() { return Err(refuse()); }
+            for key in expected {
+                let Some(RootHomeExitProgress::Emitted { bindings, .. }) = exits.get(&(owner, key)) else {
+                    return Err(refuse());
+                };
+                let mut blocks = bindings.iter().filter_map(|(from, row)| {
+                    matches!(row, MirInstruction::Return { .. }).then_some(*from)
+                });
+                let block = blocks.next().and_then(|from| projection.destination(from)).ok_or_else(refuse)?;
+                if blocks.next().is_some() || !returns.remove(&block) { return Err(refuse()); }
+            }
+            if !returns.is_empty() { return Err(refuse()); }
+        }
         Ok(unconfirmed.map_or(Ok(()), Err))
     }
 }
