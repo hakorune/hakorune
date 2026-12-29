@@ -3990,6 +3990,8 @@ mir::verification::invoke::call_tests::i64_call_has_one_normal_projection_and_sh
 mir::verification::invoke::call_tests::i64_call_rejects_role_arity_destination_and_projection_drift
 mir::verification::invoke::call_tests::same_module_free_function_i64_call_uses_source_arity_contract
 mir::verification::invoke::call_tests::same_module_instance_call_preserves_result_class_and_source_arity
+mir::verification::invoke::carrier_lifetime::tests::carrier_lifetime_bounds_visits_at_sequential_joins
+mir::verification::invoke::carrier_lifetime::tests::carrier_lifetime_rejects_invalid_ownership_and_loans
 mir::verification::invoke::map_tests::call_map_result_lease_must_be_consumed_or_returned
 mir::verification::invoke::map_tests::call_map_result_lease_transfers_across_the_return_boundary
 mir::verification::invoke::map_tests::empty_array_install_consumes_the_key_and_carries_no_operands
