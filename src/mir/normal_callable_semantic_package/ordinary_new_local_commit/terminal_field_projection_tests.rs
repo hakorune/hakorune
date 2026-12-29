@@ -108,7 +108,7 @@ fn rearm_children(ledger: &OrdinaryNewClaimLedgerV1, original: &crate::mir::MirM
         .collect();
     for (owner, symbol) in rows {
         let function = &original.functions[&symbol];
-        let bindings = ledger.lifecycle_bindings(owner).unwrap();
+        let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
         let copies = ledger.source_local_copies(owner).unwrap();
         let aliases = ledger.borrowed_ordinary_alias_bindings_v1(owner).unwrap();
         let boundary =

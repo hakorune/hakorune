@@ -311,7 +311,6 @@ impl OrdinaryNewClaimLedgerV1 {
             _ => return Err(freeze("root-call-entry-missing")),
         };
         let RootHomeExitEntry::Call {
-            local_bindings,
             arguments,
             invoke,
             projection: result_projection,
@@ -324,12 +323,6 @@ impl OrdinaryNewClaimLedgerV1 {
         let map = |binding: &(BasicBlockId, MirInstruction)| {
             projection.required_binding(&binding, || freeze("root-call-binding-contracted"))
         };
-        let mapped_local_bindings = local_bindings
-            .iter()
-            .map(|group| {
-                Ok::<_, String>(group.with_bindings(projection.bindings(group.bindings())?))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
         // Internal argument CFG jumps may contract after full boundary validation.
         // The outer Invoke, result, frame and all effects must still survive.
         let mapped_arguments = projection.bindings(arguments)?;
@@ -337,7 +330,6 @@ impl OrdinaryNewClaimLedgerV1 {
         let mapped_projection = map(result_projection)?;
         let mapped_frame = map(frame)?;
         let mapped_cleanup = projection.bindings(bindings)?;
-        *local_bindings = mapped_local_bindings;
         *arguments = mapped_arguments;
         *invoke = mapped_invoke;
         *result_projection = mapped_projection;
@@ -454,15 +446,6 @@ impl RootHomeExitEntry {
         &self,
         bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
     ) {
-        let local_groups = match self {
-            Self::Plain { local_bindings } => local_bindings,
-            Self::Call { local_bindings, .. } | Self::MapGet { local_bindings, .. } => {
-                local_bindings
-            }
-        };
-        for group in local_groups {
-            bindings.extend_from_slice(group.bindings());
-        }
         if let Self::Call {
             arguments,
             invoke,

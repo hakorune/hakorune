@@ -83,21 +83,13 @@ impl FinalizedRootSourceHandoffV1 {
         ) -> Result<(), String>,
     ) -> Result<(), String> {
         self.validate_finalized_root_cleanup_v1(module)?;
-        for (owner, groups) in &self.local_calls {
-            self.ledger
-                .with_finished_projection(*owner, |symbol, projection| {
-                    let function = finished_function(module, symbol)
-                        .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
-                    for group in groups {
-                        group.validate_recorded_in_context(
-                            CallValidationContextV1::Finalized(self),
-                            function,
-                            Some(projection),
-                        )?;
-                    }
-
-                    Ok(())
-                })?;
+        let context = CallValidationContextV1::Finalized(self);
+        for &owner in self.local_calls.keys() {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                let function = finished_function(module, symbol)
+                    .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
+                context.validate_local_call_group_tree_v2(owner, function, projection)
+            })?;
         }
         let mut source_sites = BTreeSet::new();
         let mut coordinates = BTreeSet::new();

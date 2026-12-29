@@ -183,6 +183,11 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         query: impl FnOnce(&FunctionSourceInventory) -> R,
     ) -> R {
+        // Script issues its root completion immediately before lowering.
+        // A probe before registration must never leave an incomplete cache entry.
+        if self.completion_source_for_owner_v1(owner).is_none() {
+            return query(&FunctionSourceInventory::build(self, owner));
+        }
         let mut inventories = self.source_inventories.borrow_mut();
         query(inventories.entry(owner)
             .or_insert_with(|| FunctionSourceInventory::build(self, owner)))

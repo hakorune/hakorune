@@ -719,8 +719,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
         self.projected
     }
 
-    // Only flat bindings are rebound. The shared original packet remains
-    // immutable even when several exits cover the same source prefix.
+    #[cfg(test)]
     pub(in crate::mir::normal_callable_semantic_package) fn with_bindings(
         &self,
         bindings: Vec<(BasicBlockId, MirInstruction)>,

@@ -192,11 +192,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // Finished paths live in the original tree, including Text and
         // Dynamic homes matched above. Loop packets visit their own children.
         if let Some(projection) = projection {
-            context.with_local_call_groups_v1(owner, |groups| {
-                groups.iter().try_for_each(|group| {
-                    group.validate_recorded_in_context(context, function, Some(projection))
-                })
-            })?;
+            context.validate_local_call_group_tree_v2(owner, function, projection)?;
         }
         Ok(())
     }
@@ -483,7 +479,7 @@ impl OrdinaryNewClaimLedgerV1 {
             // discharges the binding exactly like a commit row's own
             // emitted unwind — both are recorded emissions, never
             // recounts of MIR shape.
-            owed += context.with_local_call_groups_v1(row.owner, |groups| {
+            owed += context.with_local_call_group_tree_v2(row.owner, |groups| {
                 Ok(groups
                     .iter()
                     .flat_map(|group| group.bindings())

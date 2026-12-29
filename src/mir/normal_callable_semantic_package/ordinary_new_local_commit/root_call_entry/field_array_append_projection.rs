@@ -597,18 +597,19 @@ impl OrdinaryNewClaimLedgerV1 {
         Vec<crate::mir::normal_callable_semantic_package::EmittedNamedArrayRequirementV1>,
         String,
     > {
-        let groups = self.root_local_call_bindings.borrow();
-        let mut rows = Vec::new();
-        for group in groups.get(&owner).into_iter().flatten() {
-            let Some(packet) = group.field_array_append_packet_v1() else {
-                continue;
-            };
-            if packet.source().text_frame().is_none() {
-                continue;
+        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(owner, |groups| {
+            let mut rows = Vec::new();
+            for group in groups {
+                let Some(packet) = group.field_array_append_packet_v1() else {
+                    continue;
+                };
+                if packet.source().text_frame().is_none() {
+                    continue;
+                }
+                rows.push(crate::mir::normal_callable_semantic_package::core_method_source::emission::EmittedNamedArrayWriteV1::from_checked_text_v1(Rc::clone(packet))?);
             }
-            rows.push(crate::mir::normal_callable_semantic_package::core_method_source::emission::EmittedNamedArrayWriteV1::from_checked_text_v1(Rc::clone(packet))?);
-        }
-        Ok(rows)
+            Ok(rows)
+        })
     }
 }
 

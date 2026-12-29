@@ -248,12 +248,16 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         self.require_sealed_condition_groups_v1()?;
-        let has_lexical_local_calls = self
-            .root_local_call_bindings
-            .borrow()
-            .values()
-            .flatten()
-            .any(|group| group.lexical_packets().next().is_some());
+        let owners: Vec<_> = self.root_local_call_bindings.borrow().keys().copied().collect();
+        let mut has_lexical_local_calls = false;
+        for owner in owners {
+            if CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(owner, |groups| {
+                Ok(groups.iter().any(|group| group.lexical_packets().next().is_some()))
+            })? {
+                has_lexical_local_calls = true;
+                break;
+            }
+        }
         // The immutable frame, rather than emitted calls, keeps even a literal
         // Print in the source handoff when both packet and MIR are erased.
         let has_expression_source = self.completion_index.values()

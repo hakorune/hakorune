@@ -198,7 +198,7 @@ impl super::super::MirBuilder {
                     let instruction = crate::mir::MirInstruction::KeepAlive { values: keepalive_values };
                     let block = self.function_state.current_block.ok_or_else(|| "lexical scope current block missing".to_owned())?;
                     let index = self.function_state.current_function.as_ref().and_then(|function| function.blocks.get(&block))
-                        .map(|block| block.instructions.len()).ok_or_else(|| "lexical scope block missing".to_owned())?;
+                        .map(crate::mir::BasicBlock::draft_instruction_count).ok_or_else(|| "lexical scope block missing".to_owned())?;
                     self.emit_instruction(instruction.clone())?;
                     Ok(LexicalScopeCloseReceiptV2 { keepalive: Some((index, (block, instruction))) })
                 })) {
@@ -406,7 +406,7 @@ mod tests {
         assert_eq!(instruction, &crate::mir::MirInstruction::KeepAlive { values: vec![value] });
         let (index, original) = receipt.occurrence().unwrap();
         assert_eq!(original, &(*issued_block, instruction.clone()));
-        assert_eq!(builder.function_state.current_function.as_ref().unwrap().blocks[issued_block].instructions.get(index), Some(instruction));
+        assert_eq!(builder.function_state.current_function.as_ref().unwrap().blocks[issued_block].draft_instruction(index), Some(instruction));
         let (_, empty) = try_with_lexical_scope_with_receipt_v2(&mut builder, |_| Ok::<_, String>(())).unwrap();
         assert!(empty.binding().is_none(), "empty scope issues no physical write");
         let (_, terminated) = try_with_lexical_scope_with_receipt_v2(&mut builder, |builder| {

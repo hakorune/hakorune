@@ -213,7 +213,7 @@ impl EmittedOwnedArrayHolderV1 {
         // The existing owner inventory includes source-checked prefix/constructor
         // Fault End operations as well as the explicit exit End obligations.
         let mut unique = Vec::new();
-        for original in ledger.lifecycle_bindings(self.owner())? {
+        for original in ledger.lifecycle_bindings(self.owner(), CallValidationContextV1::Lowering(ledger))? {
             // Lend only the SAME sealed physical correspondence. A projected
             // coordinate alone does not prove that a dead dependency survived.
             let binding = if original.1.dst_value().is_some() {

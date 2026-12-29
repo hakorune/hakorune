@@ -9,6 +9,7 @@ impl EmittedSourceLoopProjectionV2 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings>,
+        validate_children: bool,
     ) -> Result<Vec<RootLifecyclePrefixBindingGroupV1>, String> {
         let children = self.snapshot();
         if !Rc::ptr_eq(self.product(), &graph.product)
@@ -60,7 +61,9 @@ impl EmittedSourceLoopProjectionV2 {
                     finishing.is_none(),
                 )?;
                 child.check_physical_bindings_v1(function, finishing)?;
-                child.validate_recorded_in_context(context, function, finishing)?;
+                if validate_children {
+                    child.validate_recorded_in_context(context, function, finishing)?;
+                }
                 continue;
             }
             if let LifecyclePrefixSourceV1::Loop { product, .. } = expected {
@@ -74,7 +77,9 @@ impl EmittedSourceLoopProjectionV2 {
                     return Err(freeze("source-loop/child-loop-source"));
                 }
                 child.check_physical_bindings_v1(function, finishing)?;
-                child.validate_recorded_in_context(context, function, finishing)?;
+                if validate_children {
+                    child.validate_recorded_in_context(context, function, finishing)?;
+                }
                 continue;
             }
             if let LifecyclePrefixSourceV1::OwnedArrayAppend { site, .. }
@@ -91,7 +96,9 @@ impl EmittedSourceLoopProjectionV2 {
                     return Err(freeze("source-loop/append-source"));
                 }
                 child.check_physical_bindings_v1(function, finishing)?;
-                child.validate_recorded_in_context(context, function, finishing)?;
+                if validate_children {
+                    child.validate_recorded_in_context(context, function, finishing)?;
+                }
                 continue;
             }
             let observed = graph
@@ -147,7 +154,9 @@ impl EmittedSourceLoopProjectionV2 {
             }
             child.require_sealed_condition_v1()?;
             child.check_physical_bindings_v1(function, finishing)?;
-            child.validate_recorded_in_context(context, function, finishing)?;
+            if validate_children {
+                child.validate_recorded_in_context(context, function, finishing)?;
+            }
             index += 1;
         }
         if index != graph.frames.len() {

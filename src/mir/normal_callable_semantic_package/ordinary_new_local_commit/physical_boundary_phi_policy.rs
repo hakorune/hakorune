@@ -87,13 +87,12 @@ pub(super) fn source_loop_feedback_v2(
     roles: &[std::rc::Rc<crate::mir::builder::VerifiedLoopCondAfterPhysicalRoleV1>],
 ) -> Result<BTreeSet<(BasicBlockId, BasicBlockId)>, String> {
     let mut feedback = BTreeSet::new();
-    if roles.is_empty() {
-        return Ok(feedback);
-    }
-    // Dominators use cached successors. Reject any disagreement with the
-    // terminators before using that graph to certify a feedback edge.
+    // Reachability and dominators share the cached successor graph.
     if geometry.blocks.values().any(|block| block.successors != block.successors_from_terminator()) {
         return Err(fault("source-loop-feedback-cfg"));
+    }
+    if roles.is_empty() {
+        return Ok(feedback);
     }
     let dominators = geometry.dominators();
     for role in roles {

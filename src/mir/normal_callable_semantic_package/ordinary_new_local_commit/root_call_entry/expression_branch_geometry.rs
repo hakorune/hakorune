@@ -273,7 +273,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) entry: Option<(BasicBlockId, usize)>,
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) statement_end: Option<(BasicBlockId, usize)>,
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) condition_entry: Option<(BasicBlockId, usize)>,
-    if_merge: Option<BranchMergeV1>,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) if_merge: Option<BranchMergeV1>,
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) text: BTreeMap<BindingRefV1, Rc<BranchTextPhiObservationV1>>,
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) dynamic: BTreeMap<BindingRefV1, Rc<BranchDynamicPhiObservationV1>>,
 }

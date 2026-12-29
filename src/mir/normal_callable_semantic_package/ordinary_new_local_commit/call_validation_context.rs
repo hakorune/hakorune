@@ -368,8 +368,7 @@ impl<'a> CallValidationContextV1<'a> {
         read(&roots)
     }
 
-    /// Packet lookup traverses nested groups. Instruction-owner censuses keep
-    /// using the root groups, whose completed aggregate owns each binding once.
+    /// Borrow each source group once, including nested Loop groups.
     pub(super) fn with_local_call_group_tree_v2<R>(
         self,
         owner: FunctionOwnerIdV1,
@@ -385,6 +384,17 @@ impl<'a> CallValidationContextV1<'a> {
                 }
             }
             read(&groups)
+        })
+    }
+
+    pub(super) fn validate_local_call_group_tree_v2(
+        self,
+        owner: FunctionOwnerIdV1,
+        function: &MirFunction,
+        projection: &physical_boundary::FinishedBindings,
+    ) -> Result<(), String> {
+        self.with_local_call_group_tree_v2(owner, |groups| {
+            groups.iter().try_for_each(|group| group.validate_group_v2(self, function, Some(projection), false))
         })
     }
 

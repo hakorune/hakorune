@@ -194,8 +194,12 @@ impl EmittedSourceLoopGraphV2 {
 
     /// Observe appended writes only; source meaning is corroborated separately
     /// by frames/edges and the existing child packets, never by MIR discovery.
-    pub(in crate::mir) fn completed_bindings(&self, function: &MirFunction)
-        -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
+    pub(in crate::mir) fn observed_frame(&self) -> Option<&(BasicBlockId, MirInstruction)> {
+        self.after_frame.as_ref()
+    }
+
+    pub(in crate::mir) fn completed_write_positions_v2(&self, function: &MirFunction)
+        -> Result<Vec<(BasicBlockId, Option<usize>)>, String> {
         let after_frame = self.after_frame.clone();
         let frames = function.blocks.values().flat_map(|block| block.all_instructions())
             .filter(|row| matches!(row, MirInstruction::FaultFrameEnter { .. })).count();
@@ -210,19 +214,19 @@ impl EmittedSourceLoopGraphV2 {
         };
         let mut output = Vec::new();
         for (id, block) in &function.blocks {
-            let instructions: Vec<_> = block.instructions.iter().filter(|row|
-                new_frame.as_ref().is_none_or(|(frame_block, frame)| frame_block != id || *row != frame)).collect();
+            let (frame, instructions): (Vec<_>, Vec<_>) =
+                block.instructions.iter().enumerate().partition(|(_, row)|
+                    new_frame.as_ref().is_some_and(|(frame_block, frame)| frame_block == id && *row == frame));
             let start = if let Some((before, terminator)) = self.before.get(id) {
-                if instructions.len() < before.len() || instructions[..before.len()].iter().copied().ne(before.iter())
+                if instructions.len() < before.len() || instructions[..before.len()].iter().map(|(_, row)| *row).ne(before.iter())
                     || terminator.as_ref().is_some_and(|old| block.terminator.as_ref() != Some(old)) {
                     return Err(reject("original-prefix-mutated"));
                 }
                 before.len()
             } else { 0 };
-            if let Some(frame) = new_frame.as_ref().filter(|(block, _)| block == id) { output.push(frame.clone()); }
-            output.extend(instructions[start..].iter().map(|row| (*id, (**row).clone())));
-            if self.before.get(id).is_none_or(|row| row.1.is_none()) {
-                output.extend(block.terminator.iter().cloned().map(|row| (*id, row)));
+            output.extend(frame.iter().chain(&instructions[start..]).map(|(index, _)| (*id, Some(*index))));
+            if block.terminator.is_some() && self.before.get(id).is_none_or(|row| row.1.is_none()) {
+                output.push((*id, None));
             }
         }
         if self.before.keys().any(|id| !function.blocks.contains_key(id)) { return Err(reject("original-block-missing")); }

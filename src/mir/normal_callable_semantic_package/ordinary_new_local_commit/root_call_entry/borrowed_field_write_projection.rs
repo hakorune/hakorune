@@ -309,29 +309,30 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         completed: bool,
     ) -> Result<Vec<Binding>, String> {
-        let groups = self.root_local_call_bindings.borrow();
-        let mut rows = Vec::new();
-        for group in groups.get(&owner).into_iter().flatten() {
-            let Some(packet) = group.borrowed_field_write() else {
-                continue;
-            };
-            if completed {
-                packet.require_sealed_v1()?;
-            }
-            packet.source.validate_source(self)?;
-            if packet.source.frame().source().owner() != owner
-                || group.site() != &packet.source.value_site()
-            {
-                return Err(freeze("borrowed-field-write/retention-source"));
-            }
-            for original in packet.bindings() {
-                let row = packet.resolve_observed_binding_v1(original, completed)?;
-                if !rows.contains(&row) {
-                    rows.push(row);
+        CallValidationContextV1::Lowering(self).with_local_call_group_tree_v2(owner, |groups| {
+            let mut rows = Vec::new();
+            for group in groups {
+                let Some(packet) = group.borrowed_field_write() else {
+                    continue;
+                };
+                if completed {
+                    packet.require_sealed_v1()?;
+                }
+                packet.source.validate_source(self)?;
+                if packet.source.frame().source().owner() != owner
+                    || group.site() != &packet.source.value_site()
+                {
+                    return Err(freeze("borrowed-field-write/retention-source"));
+                }
+                for original in packet.bindings() {
+                    let row = packet.resolve_observed_binding_v1(original, completed)?;
+                    if !rows.contains(&row) {
+                        rows.push(row);
+                    }
                 }
             }
-        }
-        Ok(rows)
+            Ok(rows)
+        })
     }
 }
 
