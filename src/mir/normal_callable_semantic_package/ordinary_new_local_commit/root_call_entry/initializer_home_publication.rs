@@ -145,11 +145,18 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1,
     ) -> Result<Option<InvokeOperation>, String> {
-        let Some(home) = frame.previous_text_home_v1() else {
-            return Ok(None);
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            LiveHomeV1, SourceLoopTextProducerV1 as Text, SourceLoopValueProducerV1 as Producer,
         };
         let reason = "rebind-expression/old-text-end";
-        self.displace_text_home_v1(&home, reason).map(Some)
+        let producer = match frame.previous_text_home_v1() {
+            Some(LiveHomeV1::Text(acquisition)) => Text::Residence(acquisition),
+            Some(LiveHomeV1::TextBranch(source)) => Text::BranchNormal(source),
+            Some(LiveHomeV1::LoopCarrier { producer: Producer::Text(text @ Text::After { .. }), .. }) => text,
+            Some(_) => return Err(freeze(reason)),
+            None => return Ok(None),
+        };
+        self.exact_text_residence_end_v1(&producer, None, reason).map(Some)
     }
 
     fn exact_text_residence_end_v1(
@@ -159,7 +166,9 @@ impl OrdinaryNewClaimLedgerV1 {
         missing: &str,
     ) -> Result<InvokeOperation, String> {
         use crate::mir::instruction::StringInvokeOperation as Op;
-        use crate::mir::resolved_semantics::home_new_prefix::{LiveHomeV1, SourceLoopTextProducerV1 as Text};
+        use crate::mir::resolved_semantics::home_new_prefix::{
+            LiveHomeV1, SourceLoopTextProducerV1 as Text, SourceLoopValueProducerV1 as Producer,
+        };
         let home = match producer {
             Text::Residence(acquisition) => LiveHomeV1::Text(acquisition.clone()),
             Text::Header(_) => {
@@ -172,20 +181,15 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 LiveHomeV1::TextBranch(Rc::clone(source))
             }
-            Text::Static { .. } | Text::After { .. } => return Err(freeze(missing)),
+            Text::After { binding, .. } => LiveHomeV1::LoopCarrier {
+                binding: *binding, producer: Producer::Text(producer.clone()),
+            },
+            Text::Static { .. } => return Err(freeze(missing)),
         };
-        self.displace_text_home_v1(&home, missing)
-    }
-
-    fn displace_text_home_v1(&self, home: &LiveHomeV1, missing: &str) -> Result<InvokeOperation, String> {
-        use crate::mir::instruction::StringInvokeOperation as Op;
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            LiveHomeV1, SourceLoopTextProducerV1 as Text, SourceLoopValueProducerV1 as Producer,
-        };
-        let unwind = self.prior_home_unwind_for(std::slice::from_ref(home))?;
+        let unwind = self.prior_home_unwind_for(std::slice::from_ref(&home))?;
         let [HomeCleanupActionV1::Invoke(end @ InvokeOperation::String(operation))] = unwind.as_slice()
         else { return Err(freeze(missing)); };
-        match (home, operation) {
+        match (&home, operation) {
             (LiveHomeV1::Text(_), Op::End { .. })
             | (LiveHomeV1::TextBranch(_), Op::EndIfOwned { .. })
             | (LiveHomeV1::LoopCarrier { producer: Producer::Text(Text::After { .. }), .. },

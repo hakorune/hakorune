@@ -93,9 +93,7 @@ impl SourceLoopPhysicalProofV2 {
                         if !completed.contains(&original) { completed.push(original); }
                     }
                     if let Some(entry @ (_, MirInstruction::Phi { inputs, .. })) = &value.entry_phi {
-                        let [(predecessor, input)] = inputs.as_slice() else {
-                            return Err(freeze("source-loop/entry-text-phi"));
-                        };
+                        let (predecessor, input) = inputs.first().ok_or_else(|| freeze("source-loop/entry-text-phi"))?;
                         visit(slot, entry, *predecessor, *input, &completed, &[])?;
                     }
                     let normal_ends = edge.cleanup.as_ref().map_or(&[][..], |cleanup| cleanup.normal_origins.as_slice());

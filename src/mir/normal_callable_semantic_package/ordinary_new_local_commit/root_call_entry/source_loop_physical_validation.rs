@@ -127,7 +127,7 @@ pub(super) fn validate_owned_v2(
         }
         for value in &edge.values {
             if let Some((block, MirInstruction::Phi { inputs, .. })) = &value.entry_phi {
-                let [(predecessor, _)] = inputs.as_slice() else { return Err(freeze("source-loop/entry-text-phi")); };
+                let (predecessor, _) = inputs.first().ok_or_else(|| freeze("source-loop/entry-text-phi"))?;
                 claim(&(*predecessor, MirInstruction::Jump { target: *block, edge_args: None }), false)?;
             }
             let mut dependencies = Vec::new();
