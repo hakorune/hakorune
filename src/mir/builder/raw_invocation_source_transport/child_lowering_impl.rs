@@ -123,6 +123,12 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
     }
 
     fn complete_short_circuit_expression_v1(&mut self, completed: &super::super::ops::CompletedLogicalShortCircuitV1) -> Result<(), String> {
+        if let (Some(claims), Some(owner), Some(site)) =
+            (&self.ordinary_new_claim_ledger, self.callable_owner_v1(), self.current_source_site_v1())
+        {
+            let (block, arms) = completed.lhs_split;
+            claims.branch_emissions.record_split((site, owner), (block, arms, Some(completed.merge())));
+        }
         self.observe_bool_logical_v1(completed)
     }
 

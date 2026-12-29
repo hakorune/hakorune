@@ -63,6 +63,7 @@ impl ReadBranchSourceV1 {
 struct IfStateObserverV1 {
     state: Rc<std::cell::RefCell<crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState>>,
     claims: Option<Rc<OrdinaryNewClaimLedgerV1>>,
+    site: Option<(SourceNodeSiteV1, FunctionOwnerIdV1)>,
     sources: Vec<Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalScalarSourceV1>>,
     scope_ends: Option<[SourceNodeSiteV1; 2]>,
     scope_ending: Vec<crate::mir::resolved_semantics::BindingRefV1>,
@@ -247,6 +248,10 @@ impl IfFormPhysicalObserverV1 for IfStateObserverV1 {
         exits: [Option<BasicBlockId>; 2],
         joined: &crate::mir::builder::ssa::binding::branch::BranchBindingProjectionV1,
     ) -> Result<(), String> {
+        if let (Some(claims), Some(site), Some(condition)) = (&self.claims, self.site.take(), &self.pending) {
+            let continuation = exits.iter().any(Option::is_some).then(|| condition.merge());
+            claims.branch_emissions.record_split(site, (condition.block(), condition.arms(), continuation));
+        }
         let source_values = &joined.source_values;
         let baseline = self.baseline.take().ok_or("If source value baseline missing")?;
         let [then_values, else_values] = &mut self.arms;
@@ -422,6 +427,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         Ok(Some(Box::new(IfStateObserverV1 {
             state: Rc::clone(state), slots: Vec::new(), sources, text_sources, dynamic_joins, loop_product, read_sources, scope_ends,
             scope_ending, scope_ending_names: Vec::new(), visibility,
+            site: self.current_source_site_v1().zip(self.callable_owner_v1()),
             claims: self.ordinary_new_claim_ledger.clone(), pending: None, branch: None, baseline: None, arms: [None, None] })))
     }
 }
