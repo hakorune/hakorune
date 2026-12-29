@@ -702,12 +702,15 @@ pub(super) fn validate_scalar_binding_observation_with_branches_v1(
                 .ledger()
                 .verify_relation_geometry_v1(point, function, Some(projection))?;
         }
-        if let ReferenceProducerV1::Definition(row) = producer {
-            projection.relation_binding(function, row)?;
-        }
-        for row in read.original_copy_dependencies_v1()? {
-            projection.relation_binding(function, row)?;
-        }
+        context.ledger().with_function_geometry_v1(function, |geometry| -> Result<(), String> {
+            if let ReferenceProducerV1::Definition(row) = producer {
+                projection.relation_binding_with_geometry(geometry, row)?;
+            }
+            for row in read.original_copy_dependencies_v1()? {
+                projection.relation_binding_with_geometry(geometry, row)?;
+            }
+            Ok(())
+        })?;
     } else if !finite_initializer_entry {
         validate_dependencies_with_branches_v1(read, producer, context, function, branches)?;
     }

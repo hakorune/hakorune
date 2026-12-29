@@ -2,12 +2,13 @@
 //! carrier transfers and operations. Normal/Fault order remains checked here.
 use super::source::{Origin, TextSourceImage};
 use super::*;
+use std::collections::BTreeSet;
 #[path = "invoke_string_read.rs"]
 pub(super) mod read;
 
 #[path = "invoke_string_state.rs"]
 mod state;
-use state::{Live, Residence};
+use state::Live;
 
 pub(super) fn check(
     function: &super::super::FunctionVerificationGeometry<'_>,
@@ -318,21 +319,20 @@ pub(super) fn check(
                 return Err("string-owned-escape");
             }
         }
-        let mut seen = BTreeMap::<(BasicBlockId, bool), Vec<Live>>::new();
-        let mut pending = vec![(function.entry_block, Live::default(), false)];
-        while let Some((id, mut live, faulted)) = pending.pop() {
+        // Normal and Fault have different cleanup rules. Keep both modes in
+        // the block entry and merge all incoming pairs before its next visit.
+        let entry = function.entry_block;
+        let mut seen = BTreeMap::from([(entry, [Some(Live::default()), None])]);
+        let ranks: BTreeMap<_, _> = crate::mir::function::cfg::compute_reachable_rpo(function)
+            .into_iter()
+            .enumerate()
+            .map(|(rank, id)| (id, rank))
+            .collect();
+        let priority = |id, faulted| (ranks.get(&id).copied().unwrap_or(usize::MAX), id, faulted);
+        let mut pending = BTreeSet::from([priority(entry, false)]);
+        while let Some((_, id, faulted)) = pending.pop_first() {
             site = id;
-            let previous = seen.entry((id, faulted)).or_default();
-            if previous.contains(&live) {
-                continue;
-            }
-            if previous
-                .iter()
-                .any(|old| !old.compatible_join(&live, source))
-            {
-                return Err("string-lifetime-join");
-            }
-            previous.push(live.clone());
+            let mut live = seen[&id][usize::from(faulted)].as_ref().unwrap().clone();
             let block = function.blocks.get(&id).ok_or("string-block-missing")?;
             for row in &block.instructions {
                 if let Some((_, _, operands)) = row.text_read_operands_v1() {
@@ -377,7 +377,7 @@ pub(super) fn check(
                         }
                         live.replacement = Some((*value, *previous));
                     }
-                    live.homes.push(Residence::Home(*value));
+                    live.install(*value);
                 }
             }
             let term = block
@@ -396,21 +396,20 @@ pub(super) fn check(
             {
                 return Err("string-effect-before-replacement-end");
             }
-            let displaced_replacement = live.replacement;
-            let mut displaced_text_slot = None;
+            let mut displaced = None;
             if let MirInstruction::Invoke { operation, .. } = term {
                 live.check_text_reads(&text_operands(operation), faulted, source)?;
                 if let InvokeOperation::String(Op::EndIfOwned { value }) = operation {
-                    if !source.permits_operation(id, term)
-                        || !live.end_carrier(*value, faulted, source)
-                    {
+                    if !source.permits_operation(id, term) {
                         return Err("string-end-order-or-not-live");
                     }
+                    displaced = live.end_carrier(*value, faulted, source)
+                        .map_err(|()| "string-end-order-or-not-live")?;
                 }
                 if let InvokeOperation::String(Op::End { value }) = operation {
                     let before =
                         crate::config::env::builder_debug_enabled().then(|| format!("{live:?}"));
-                    displaced_text_slot = live
+                    displaced = live
                         .end(*value, faulted, source.retained_for(id, term), source)
                         .map_err(|()| domain_refusal(
                             "string-end-order-or-not-live",
@@ -453,18 +452,12 @@ pub(super) fn check(
                         || faulted
                         || live.replacement.is_some()
                         || !live.temporary.is_empty()
-                        || live
-                            .homes
-                            .iter()
-                            .copied()
-                            .filter(|home| live.active(*home))
-                            .collect::<Vec<_>>()
-                            != [Residence::Home(*value)]
+                        || !live.owns_only(*value)
                         || live.hold.is_some_and(|held| held != *value)
                     {
                         return Err("string-owned-escape");
                     }
-                    live.homes.retain(|home| *home != Residence::Home(*value));
+                    live.take_home(*value);
                     live.hold = None;
                 }
             }
@@ -494,40 +487,8 @@ pub(super) fn check(
                 } = term
                 {
                     next_faulted |= target == *fault_landing;
-                    if target == *normal_landing {
-                        if let Some(index) = displaced_text_slot {
-                            let replacement = next.homes.pop().expect("checked top Text replacement");
-                            next.homes.insert(index, replacement);
-                        }
-                    }
-                    // A carrier replaced on Normal passes its slot to the new Home
-                    // (older than Homes acquired later); a Fault of that End keeps
-                    // acquisition order.
-                    if let (
-                        true,
-                        false,
-                        Some((new, old)),
-                        InvokeOperation::String(Op::EndIfOwned { value }),
-                    ) = (
-                        target == *normal_landing,
-                        faulted,
-                        displaced_replacement,
-                        operation,
-                    ) {
-                        if *value == old {
-                            if let Some(Origin::Slot(slot)) = source.origin(old) {
-                                if let Some(index) = next
-                                    .homes
-                                    .iter()
-                                    .position(|home| *home == Residence::Carrier(slot))
-                                {
-                                    if next.homes.last() == Some(&Residence::Home(new)) {
-                                        next.homes.pop();
-                                        next.homes[index] = Residence::Home(new);
-                                    }
-                                }
-                            }
-                        }
+                    if let Some(displaced) = displaced {
+                        next.finish_displacement(displaced, target == *normal_landing);
                     }
                     // Source corroboration remains mandatory in the module checker.
                     // Initialize transfers only on Normal. Text Replace takes
@@ -571,7 +532,19 @@ pub(super) fn check(
                 if !next.edge(id, target, source) {
                     return Err("string-lifetime-join");
                 }
-                pending.push((target, next, next_faulted));
+                let saved = &mut seen.entry(target).or_default()[usize::from(next_faulted)];
+                let changed = if let Some(saved) = saved {
+                    saved.join(&next, source).map_err(|()| {
+                        site = target;
+                        "string-lifetime-join"
+                    })?
+                } else {
+                    *saved = Some(next);
+                    true
+                };
+                if changed {
+                    pending.insert(priority(target, next_faulted));
+                }
             }
         }
         if function.blocks.values().any(|block| {
@@ -579,7 +552,7 @@ pub(super) fn check(
                 .instructions
                 .iter()
                 .any(|row| matches!(row, MirInstruction::StringResidenceInstall { .. }))
-                && !seen.keys().any(|(id, _)| *id == block.id)
+                && !seen.contains_key(&block.id)
         }) {
             return Err("string-residence-install-unreachable");
         }
