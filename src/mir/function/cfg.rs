@@ -55,7 +55,7 @@ impl DominatorTree {
     }
 }
 
-fn compute_reachable_rpo(function: &MirFunction) -> Vec<BasicBlockId> {
+pub(in crate::mir) fn compute_reachable_rpo(function: &MirFunction) -> Vec<BasicBlockId> {
     let entry = function.entry_block;
     let mut visited: HashSet<BasicBlockId> = HashSet::new();
     let mut postorder: Vec<BasicBlockId> = Vec::new();

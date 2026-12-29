@@ -1,16 +1,15 @@
 //! Structural Normal/Fault verification, independent of compatibility env flags.
 //! Runtime admission remains closed until the common Fault ABI consumer lands.
 
-use super::cfg;
+use super::{cfg, scalar_origin};
 use super::geometry::{FunctionVerificationGeometry, ModuleGeometry};
 #[path = "invoke_plugin.rs"]
 mod plugin;
 
 use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
 
-#[path = "invoke_dynamic_materialization.rs"]
-mod dynamic_materialization;
-pub(in crate::mir) use dynamic_materialization::check_borrowed_call_integer_v1;
+#[path = "invoke_carrier_lifetime.rs"]
+mod carrier_lifetime;
 
 #[path = "invoke_borrowed_calls.rs"]
 mod borrowed_calls;
@@ -377,27 +376,33 @@ pub(super) fn check_module_with_source(
     }
 }
 
-
 pub(super) fn check_function_with_geometry(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, None, None, true)
+    check_function_inner(function, None, true)
 }
 
-/// Module verification already performs the same String lifetime check with
-/// its source view. Keep the standalone function entry strict and source-less.
+/// Module verification checks String lifetime through its source view.
 pub(super) fn check_function_structure_in_module(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
 ) -> Result<(), Vec<VerificationError>> {
-    check_function_inner(function, Some(module), root, false)
+    check_function_inner(function, Some(module), false)
 }
 
 fn check_function_inner(
     function: &FunctionVerificationGeometry<'_>,
     module: Option<&crate::mir::MirModule>,
-    root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
+    check_string: bool,
+) -> Result<(), Vec<VerificationError>> {
+    check_invoke_structure(function, module, check_string)?;
+    carrier_lifetime::check_carrier_lifetime(function)
+        .map_err(|(block, reason)| vec![error(block, reason)])
+}
+
+fn check_invoke_structure(
+    function: &FunctionVerificationGeometry<'_>,
+    module: Option<&crate::mir::MirModule>,
     check_string: bool,
 ) -> Result<(), Vec<VerificationError>> {
     let has_control = function.blocks.values().any(|block| {
@@ -473,7 +478,9 @@ fn check_function_inner(
             if *normal_landing == function.entry_block || normal_landing == id {
                 errors.push(error(*id, "normal-landing-before-invocation"));
             }
-            errors.extend(dynamic_materialization::check(function, *id, operation));
+            if !scalar_origin::valid_dynamic_materialization(function, operation) {
+                errors.push(error(*id, "dynamic-materialization-operand"));
+            }
             if let InvokeOperation::Birth(call) = operation {
                 if call.key.namespace()
                     != hakorune_mir_defs::SameModuleCallableNamespaceV1::BirthConstructor
