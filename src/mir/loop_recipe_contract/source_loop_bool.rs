@@ -1,6 +1,5 @@
 //! The SAME checked condition projected once into the portable closed region.
-//! References and a direct root call use imports; nested calls remain effect
-//! nodes in the Bool tree so the source BoolCondition owner preserves reach.
+//! References are imports. Calls stay in the Bool tree to preserve reach.
 use super::schema_v2::LoopBinaryI64OpV2;
 use super::{
     LoopBoolCompareDomainV1 as Domain, LoopBoolCompareV1 as Compare, LoopBoolNodeV1 as Node,
@@ -30,7 +29,6 @@ pub(crate) struct CheckedLoopBoolExpressionV1 {
     region: LoopBoolRegionV1,
     imports: Box<[(usize, Class)]>,
     calls: Box<[(usize, Class)]>,
-    root_call: Option<(usize, Class)>,
 }
 impl CheckedLoopBoolExpressionV1 {
     pub(crate) fn frame(&self) -> &Rc<CheckedBoolConditionFrameV1> {
@@ -41,11 +39,6 @@ impl CheckedLoopBoolExpressionV1 {
     }
     pub(crate) fn calls(&self) -> &[(usize, Class)] {
         &self.calls
-    }
-    pub(super) fn root_call(
-        &self,
-    ) -> Option<(&crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1, Class)> {
-        self.root_call.map(|(ordinal, class)| (&self.frame.calls()[ordinal], class))
     }
     pub(super) fn embedded_slot_count_v1(&self) -> usize {
         self.frame.calls().len() + embedded_array_counts_v1(&self.frame)
@@ -147,7 +140,6 @@ pub(crate) fn project_source_loop_bool_v1(
     let mut imports = Vec::new();
     let mut calls = Vec::new();
     let mut represented_calls = BTreeSet::new();
-    let mut root_call = None;
     let mut transferred_nodes = Vec::new();
     let mut operations = 0;
     let mut logical = 0;
@@ -244,9 +236,8 @@ pub(crate) fn project_source_loop_bool_v1(
                     let mut call_rows = frame
                         .calls()
                         .iter()
-                        .enumerate()
-                        .filter(|(_, call)| call.site().site() == original.site());
-                    let (call_index, call) = call_rows
+                        .filter(|call| call.site().site() == original.site());
+                    let call = call_rows
                         .next()
                         .ok_or_else(|| reject("hidden-effectful-node"))?;
                     let call_class = match call.result() {
@@ -267,23 +258,12 @@ pub(crate) fn project_source_loop_bool_v1(
                     {
                         return Err(reject("call-source-identity"));
                     }
-                    if index == 0 && matches!(call_class, Class::I64 | Class::Bool) {
-                        let ordinal =
-                            u32::try_from(imports.len()).map_err(|_| reject("import-overflow"))?;
-                        imports.push((index, call_class));
-                        root_call = Some((call_index, call_class));
-                        Node::Import {
-                            ordinal,
-                            class: call_class,
-                        }
-                    } else {
-                        let ordinal =
-                            u32::try_from(calls.len()).map_err(|_| reject("call-overflow"))?;
-                        calls.push((index, call_class));
-                        Node::Call {
-                            ordinal,
-                            class: call_class,
-                        }
+                    let ordinal =
+                        u32::try_from(calls.len()).map_err(|_| reject("call-overflow"))?;
+                    calls.push((index, call_class));
+                    Node::Call {
+                        ordinal,
+                        class: call_class,
                     }
                 }
             }
@@ -423,14 +403,13 @@ pub(crate) fn project_source_loop_bool_v1(
             })
         })
     };
-    let eager_calls = usize::from(root_call.is_some());
     let coverage_ok = operations == frame.operations().len()
         && logical == frame.logical_nodes().len()
         && cores == evaluation.cores().len()
         && owned_results_are_source_covered(&frame)
         && represented_calls.len() == frame.calls().len()
-        && imports.len() == frame.references().len() + eager_calls
-        && calls.len() + eager_calls == frame.calls().len() + embedded_array_counts_v1(&frame)
+        && imports.len() == frame.references().len()
+        && calls.len() == frame.calls().len() + embedded_array_counts_v1(&frame)
         && transferred_nodes
             .iter()
             .all(|index| covered_transfer(*index))
@@ -451,6 +430,5 @@ pub(crate) fn project_source_loop_bool_v1(
         region,
         imports: imports.into_boxed_slice(),
         calls: calls.into_boxed_slice(),
-        root_call,
     })
 }

@@ -247,21 +247,7 @@ pub(super) fn source_call_v2<'a>(source: &'a Summary, site: &SourceStmtSiteV1)
             if original == site { call = Some(observation); }
         }
     });
-    call.or_else(|| {
-        std::iter::once(&source.condition)
-            .chain(source.body_expressions.iter().filter_map(|frame| frame.condition_frame()))
-            .flat_map(|frame| frame.calls().iter())
-            .find(|call| call.statement() == site)
-    })
-}
-pub(super) fn source_condition_call_v2(
-    source: &Summary,
-    observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
-) -> bool {
-    std::iter::once(&source.condition)
-        .chain(source.body_expressions.iter().filter_map(|frame| frame.condition_frame()))
-        .flat_map(|frame| frame.calls().iter())
-        .any(|call| call.site() == observation.site())
+    call
 }
 pub(super) fn source_map_store_v2<'a>(source: &'a Summary, site: &SourceStmtSiteV1)
     -> Option<&'a crate::mir::resolved_semantics::home_new_prefix::MapLocalStoreV1> {

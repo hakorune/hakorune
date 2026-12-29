@@ -234,30 +234,11 @@ impl Projector<'_> {
     pub(super) fn condition(&mut self, block: LoopBlockKeyV1,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>) -> Result<LoopValueKeyV1, String> {
         let projection = bool_projection(self.source, frame)?;
-        let mut root_call_value = None;
-        if let Some((call, call_class)) = projection.root_call() {
-            let result = self.value(call_class);
-            let item = self.item(block, LoopRecipeItemV2::Operation {
-                operation: LoopOperationV2::CallSlot { receiver: None, args: Vec::new(), result: Some(result) },
-            });
-            self.schedule.step(block, SourceLoopScheduledStepV2::Call {
-                item,
-                site: call.statement().clone(),
-                observation: call.clone(),
-                result: Some(result),
-            });
-            self.control.push(SourceLoopItemV2 { site: call.statement().clone(), item });
-            root_call_value = Some(result);
-        }
         let frame_start = self.recipe.blocks[block.raw() as usize].items.len();
         let mut inputs = Vec::new();
         for &(node, import_class) in projection.imports() {
-            let value = if let Some(value) = root_call_value.filter(|_| node == 0) {
-                value
-            } else {
-                let proof = frame.references().get(&node).ok_or_else(|| reject("condition-import"))?;
-                self.reference(block, frame.source(), proof, import_class)?
-            };
+            let proof = frame.references().get(&node).ok_or_else(|| reject("condition-import"))?;
+            let value = self.reference(block, frame.source(), proof, import_class)?;
             if node != 0 { self.remember(frame.source(), node, value)?; }
             inputs.push(value);
         }

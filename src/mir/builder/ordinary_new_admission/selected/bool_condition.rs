@@ -116,7 +116,6 @@ impl LoweredBoolConditionV1 {
                 // The enclosing source Loop emitted this CallSlot before the
                 // condition frame. Keep the packet as a value proof without
                 // importing its effect bindings into the condition prefix.
-                Proof::ScheduledSourceLoopCall { .. } => {},
                 Proof::Binary { append, operands } => {
                     prefix.push(append.clone());
                     if let Some(comparison) = crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {

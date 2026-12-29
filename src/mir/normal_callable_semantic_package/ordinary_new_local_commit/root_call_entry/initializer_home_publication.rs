@@ -101,12 +101,7 @@ pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Res
             .iter()
             .map(|recorded| recorded.site())
             .ne(prepared.preceding_sites.iter())
-        || (repeated_site
-            && !prepared.destination.allows_same_site_neighbor_v2(
-                &expected,
-                groups,
-                &prepared.group,
-            ))
+        || repeated_site
     {
         return Err(freeze("local-call-binding-preflight-stale"));
     }

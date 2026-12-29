@@ -407,69 +407,39 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .iter()
                     .find(|call| call.site().site() == &site)
                     .ok_or("[freeze:contract][bool-condition/call-source]")?;
-                if let Some(effect) = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(&ledger)
-                    .source_loop_bool_call_effect_v2(&frame, observation)?
-                {
-                    if !observation.is_expression_value() {
-                        return Err(
-                            "[freeze:contract][bool-condition/call-result-not-expression]".into(),
-                        );
-                    }
-                    let packet = effect
-                        .lexical_rc_v1()
-                        .ok_or("[freeze:contract][bool-condition/source-loop-call-packet]")?;
-                    if packet.call_site() != observation.site() {
-                        return Err(
-                            "[freeze:contract][bool-condition/source-loop-call-site]".into()
-                        );
-                    }
-                    let value = packet.value_with_ledger(
-                        source.owner(),
-                        observation.arguments(),
-                        &ledger,
-                    )?;
-                    (
-                        value,
-                        Proof::ScheduledSourceLoopCall {
-                            packet,
-                            bindings: effect.bindings().to_vec().into_boxed_slice(),
-                        },
-                    )
-                } else {
-                    let mut bindings = Vec::new();
-                    let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
-                    let port = std::cell::RefCell::new(&mut *self);
-                    let issue_static = |builder: &mut MirBuilder,
-                        original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-                        evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-                        call: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-                        crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                            &mut port.borrow_mut(), builder, original, evaluation, call, &ledger)
-                    };
-                    let packet = Rc::new(terminal_call::emit_bool_condition_call(
-                        builder,
-                        &mut state.borrow_mut(),
-                        &ledger,
-                        &frame,
-                        observation,
-                        &mut bindings,
-                        &consume_receiver,
-                        Some(&issue_static),
-                    )?);
-                    bindings.extend(packet.copy_dependencies(&ledger)?.into_iter().map(|(_, binding)| binding));
-                    let value = packet.value_with_ledger(
-                        source.owner(),
-                        observation.arguments(),
-                        &ledger,
-                    )?;
-                    (
-                        value,
-                        Proof::Call {
-                            packet,
-                            bindings: bindings.into_boxed_slice(),
-                        },
-                    )
-                }
+                let mut bindings = Vec::new();
+                let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
+                let port = std::cell::RefCell::new(&mut *self);
+                let issue_static = |builder: &mut MirBuilder,
+                    original: &Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
+                    evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+                    call: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
+                    crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
+                        &mut port.borrow_mut(), builder, original, evaluation, call, &ledger)
+                };
+                let packet = Rc::new(terminal_call::emit_bool_condition_call(
+                    builder,
+                    &mut state.borrow_mut(),
+                    &ledger,
+                    &frame,
+                    observation,
+                    &mut bindings,
+                    &consume_receiver,
+                    Some(&issue_static),
+                )?);
+                bindings.extend(packet.copy_dependencies(&ledger)?.into_iter().map(|(_, binding)| binding));
+                let value = packet.value_with_ledger(
+                    source.owner(),
+                    observation.arguments(),
+                    &ledger,
+                )?;
+                (
+                    value,
+                    Proof::Call {
+                        packet,
+                        bindings: bindings.into_boxed_slice(),
+                    },
+                )
             }
             Node::Literal(_) => {
                 let value = self.lower_expression_unobserved_v1(builder, input)?;

@@ -49,10 +49,6 @@ pub(in crate::mir) enum BoolConditionValueProofV1 {
         packet: Rc<EmittedLexicalCallProjectionV1>,
         bindings: Box<[Binding]>,
     },
-    ScheduledSourceLoopCall {
-        packet: Rc<EmittedLexicalCallProjectionV1>,
-        bindings: Box<[Binding]>,
-    },
     Binary {
         append: Binding,
         operands: [Rc<LocalSsaPhysicalRelationV1>; 2],
@@ -342,13 +338,6 @@ impl EmittedBoolConditionProjectionV1 {
         }
         Ok(())
     }
-    pub(super) fn reads_scheduled_call_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1) -> bool {
-        self.nodes.iter().any(|node| {
-            matches!(&node.proof, BoolConditionValueProofV1::ScheduledSourceLoopCall { packet, .. }
-                if packet.call_site() == site)
-        })
-    }
-
     pub(in crate::mir) fn calls(&self) -> impl Iterator<Item = &EmittedLexicalCallProjectionV1> {
         source::condition_call_packets(&self.nodes)
     }
