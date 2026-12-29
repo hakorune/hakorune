@@ -67,7 +67,7 @@ impl super::MirBuilder {
         main: &VerifiedMainExpansionV1<'_>,
         materialization: &NormalEntryMaterializationSourceReceiptV1,
         runtime_inputs: &NormalRuntimeInputSnapshotV1,
-    ) -> Result<ValueId, CallableMainCompatibilityLoweringErrorV1>
+    ) -> Result<Option<ValueId>, CallableMainCompatibilityLoweringErrorV1>
     where
         Port: RootCallableCapturePortV1,
     {
@@ -96,7 +96,7 @@ impl super::MirBuilder {
         port: &mut RawInvocationChildPortV1<'_, '_>,
         main: &VerifiedMainExpansionV1<'_>,
         materialization: RawEntryMaterializationSourceReceiptV1,
-    ) -> Result<ValueId, CallableMainCompatibilityLoweringErrorV1> {
+    ) -> Result<Option<ValueId>, CallableMainCompatibilityLoweringErrorV1> {
         for child in main.static_children() {
             let shape = super::raw_compatibility_child_terminal::RawCompatibilityCallableShapeV1::from_main_child(child);
             port.lower_raw_compat_app_main_static_child(self, shape, child)
@@ -153,7 +153,7 @@ impl super::MirBuilder {
         root_identity: Option<&CallableDeclarationIdentityV1>,
         materialization: Option<&CallableMainMaterializationTargetV1>,
         script_args: StaticMainScriptArgsSourceV1<'_>,
-    ) -> Result<ValueId, CallableMainCompatibilityLoweringErrorV1>
+    ) -> Result<Option<ValueId>, CallableMainCompatibilityLoweringErrorV1>
     where
         Port: RootCallableCapturePortV1,
     {
@@ -202,14 +202,14 @@ impl super::MirBuilder {
         uses: Vec<String>,
         attrs: crate::ast::DeclarationAttrs,
         declaration: Option<ASTNode>,
-    ) -> Result<ValueId, CallableMainCompatibilityLoweringErrorV1>
+    ) -> Result<Option<ValueId>, CallableMainCompatibilityLoweringErrorV1>
     where
         Port: RootCallableCapturePortV1,
     {
         // Within this lowering, treat `me` receiver as this static box.
         let saved_static = self.comp_ctx.current_static_box.clone();
         self.comp_ctx.current_static_box = Some(box_name.to_owned());
-        let out = (|| -> Result<ValueId, CallableMainCompatibilityLoweringErrorV1> {
+        let out = (|| -> Result<Option<ValueId>, CallableMainCompatibilityLoweringErrorV1> {
             // Optional: materialize a callable function entry "BoxName.main/N" for harness/PyVM.
             // This static entryは通常の VM 実行では使用されず、過去の Hotfix 4 絡みの loop/control-flow
             // バグの温床になっていたため、Phase 25.1m では明示トグルが立っている場合だけ生成する。

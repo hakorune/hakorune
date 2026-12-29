@@ -271,17 +271,9 @@ where
     }
     match ast {
         node @ ASTNode::Program { .. } => {
-            let source = port.prepare_body_child_source_v1(
-                &node,
-                crate::mir::resolved_semantics::BodyChildRoleV1::ProgramBody,
-            )?;
-            let ASTNode::Program { statements, .. } = node else {
-                unreachable!()
-            };
-            let mut scoped = RawStructuredChildScopePortV1::for_body(port, source);
-            let result = drive_legacy_body_v1(builder, &mut scoped, statements)?;
-            scoped.complete_exact_demands_v1()?;
-            Ok(StatementSurfaceDispatch::Lowered(result))
+            let value = lower_program_body_with_port_v1(builder, port, node)?
+                .ok_or("[freeze:contract][program/expression-value-missing]")?;
+            Ok(StatementSurfaceDispatch::Lowered(value))
         }
         node @ ASTNode::ScopeBox { .. } => {
             let source = port.prepare_body_child_source_v1(
@@ -610,4 +602,23 @@ where
         }
         _ => Err("[freeze:contract][return-descent/requires-return]".to_owned()),
     }
+}
+
+pub(in crate::mir::builder) fn lower_program_body_with_port_v1<Port>(
+    builder: &mut MirBuilder, port: &mut Port, node: ASTNode,
+) -> Result<Option<ValueId>, String>
+where
+    Port: RawExpressionDispatchPortV1,
+{
+    let source = port.prepare_body_child_source_v1(
+        &node,
+        crate::mir::resolved_semantics::BodyChildRoleV1::ProgramBody,
+    )?;
+    let ASTNode::Program { statements, .. } = node else {
+        unreachable!()
+    };
+    let mut scoped = RawStructuredChildScopePortV1::for_body(port, source);
+    let result = drive_legacy_body_v1(builder, &mut scoped, statements)?;
+    scoped.complete_exact_demands_v1()?;
+    Ok(result)
 }

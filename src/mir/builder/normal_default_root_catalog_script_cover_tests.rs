@@ -54,3 +54,35 @@ fn source_backed_main_reads_and_writes_its_arrays() {
     ));
     assert!(!body.iter().any(|row| matches!(row, crate::mir::MirInstruction::Call(_))), "{body:?}");
 }
+
+/// Both arms return without a normal continuation in the verified root.
+pub(super) fn assert_closed_returns() {
+    use crate::mir::{MirInstruction, MirType};
+    for (program, symbol, expected) in [
+        ("static box Main { main() { local n = 1 if n == 1 { return } else { return } } }",
+            "main", MirType::Void),
+        ("static box Main { main() { local n = 1 if n == 1 { return 3 } else { return 4 } } }",
+            "main", MirType::Integer),
+        ("static box Main { decide(n: i64): i64 { if n == 1 { return 3 } else { return 4 } } main() { return 0 } }",
+            "Main.decide/1", MirType::Integer),
+    ] {
+        let completed = session().complete_normal_default_program_root_catalog_lifecycle(
+            callable_source(program, ParserBuildConfig::default()),
+            CallableMainMaterializationPolicyV1::Omitted, NormalRuntimeInputSnapshotV1::empty(),
+        ).unwrap();
+        let (_, module, validate) = completed.into_artifact_parts();
+        validate(&module).expect("both explicit returns must seal");
+        let function = &module.functions[symbol];
+        assert_eq!(function.signature.return_type, expected);
+        assert_eq!(function.blocks.values().filter(|block|
+            matches!(block.terminator, Some(MirInstruction::Return { .. }))).count(), 2);
+    }
+    let birth = "box P { birth() { if 1 == 1 { return } else { return } } } static box Main { main() { local p = new P() print(\"x\") return 0 } }";
+    let refused = session().complete_normal_default_program_root_catalog_lifecycle(
+        callable_source(birth, ParserBuildConfig::default()),
+        CallableMainMaterializationPolicyV1::Omitted, NormalRuntimeInputSnapshotV1::empty(),
+    );
+    let refused = refused.err().expect("the original birth boundary must refuse");
+    let error = refused.error().to_string();
+    assert!(error.contains("ordinary-new/local-commit/lexical-call-prior-home-unavailable"), "{error}");
+}

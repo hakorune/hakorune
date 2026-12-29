@@ -24,16 +24,18 @@ impl MirBuilder {
         self.function_state.current_block
     }
 
+    /// An open function with no cursor has no normal continuation.
     pub(in crate::mir) fn checked_current_block_terminated(&self) -> Result<bool, String> {
-        let block = self
-            .current_block_id()
-            .ok_or_else(|| "No current block".to_string())?;
-        Ok(self
-            .function_state
-            .current_function
-            .as_ref()
-            .and_then(|function| function.get_block(block))
-            .is_some_and(|block| block.is_terminated()))
+        let Some(function) = self.function_state.current_function.as_ref() else {
+            return Err("No current block".into());
+        };
+        Ok(self.current_block_id().is_none_or(|block| {
+            function.get_block(block).is_some_and(|block| block.is_terminated())
+        }))
+    }
+
+    pub(in crate::mir::builder) fn is_current_block_terminated(&self) -> bool {
+        self.checked_current_block_terminated().unwrap_or(false)
     }
 
     pub(in crate::mir) fn next_function_value_id_or_core(&mut self) -> super::ValueId {

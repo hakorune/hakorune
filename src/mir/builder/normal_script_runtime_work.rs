@@ -43,7 +43,7 @@ pub(super) fn lower_static_main_compatibility_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
     statement: &ASTNode,
-) -> Result<ValueId, String>
+) -> Result<Option<ValueId>, String>
 where
     Port: RootCallableCapturePortV1,
 {

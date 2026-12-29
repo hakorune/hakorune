@@ -46,7 +46,7 @@ impl RecursiveChildLoweringPortV1 for RoutePort {
     type StatementInput = ();
     type ExpressionInput = RouteExpression;
 
-    fn lower_body(&mut self, _builder: &mut MirBuilder, _input: ()) -> Result<ValueId, String> {
+    fn lower_body(&mut self, _builder: &mut MirBuilder, _input: ()) -> Result<Option<ValueId>, String> {
         unreachable!("body descent is outside this fixture")
     }
 
@@ -54,7 +54,7 @@ impl RecursiveChildLoweringPortV1 for RoutePort {
         &mut self,
         _builder: &mut MirBuilder,
         _input: (),
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("statement descent is outside this fixture")
     }
 

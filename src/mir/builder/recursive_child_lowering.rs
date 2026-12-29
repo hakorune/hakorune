@@ -79,7 +79,7 @@ pub(in crate::mir::builder) trait RawBoxMethodChildPortV1 {
         builder: &mut MirBuilder,
         box_name: String,
         methods: BoxMethodInventoryV1,
-    ) -> Result<ValueId, String>;
+    ) -> Result<Option<ValueId>, String>;
 
     fn lower_static_box_method(
         &mut self,
@@ -172,7 +172,7 @@ pub(in crate::mir::builder) fn drive_legacy_body_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
     input: Port::BodyInput,
-) -> Result<ValueId, String>
+) -> Result<Option<ValueId>, String>
 where
     Port: RecursiveChildLoweringPortV1,
 {
@@ -183,7 +183,7 @@ pub(in crate::mir::builder) fn drive_legacy_statement_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
     input: Port::StatementInput,
-) -> Result<ValueId, String>
+) -> Result<Option<ValueId>, String>
 where
     Port: RecursiveChildLoweringPortV1,
 {
@@ -649,7 +649,7 @@ impl RawBoxMethodChildPortV1 for RawInvocationChildPortV1<'_, '_> {
         _builder: &mut MirBuilder,
         box_name: String,
         _methods: BoxMethodInventoryV1,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err(
             super::control_flow::lower::Freeze::contract(&format!(
                 "raw_invocation_main_box: root-only Main box cannot be lowered as a nested child name={box_name}"

@@ -99,8 +99,10 @@ impl MirBuilder {
     pub(in crate::mir::builder) fn reachable_branch_exit(
         &self,
         entry: BasicBlockId,
-        cursor: BasicBlockId,
     ) -> Result<Option<BasicBlockId>, String> {
+        let Some(cursor) = self.function_state.current_block else {
+            return Ok(None);
+        };
         let function = self.function_state.current_function.as_ref()
             .ok_or("[freeze:contract][if-form/function-missing]")?;
         let block = function.get_block(cursor)

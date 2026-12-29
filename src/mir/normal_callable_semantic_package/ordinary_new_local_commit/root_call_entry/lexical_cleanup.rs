@@ -1,8 +1,26 @@
 //! Original lexical body fallthrough consumes the shared cleanup order.
 use super::*;
 use crate::mir::builder::EmittedSourceCleanupV2;
+use crate::mir::resolved_semantics::home_new_prefix::{HomePrefixUnavailableV1, LexicalBodyEndsV1};
 use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1};
 use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings;
+
+fn lexical_end_unavailable(site: &SourceNodeSiteV1, issue: &HomePrefixUnavailableV1) -> String {
+    format!("[freeze:contract][lexical-end/unavailable] {site:?}: {issue:?}")
+}
+
+fn validate_lexical_body_sources_v1(
+    ends: &LexicalBodyEndsV1,
+    rows: &[Rc<EmittedSourceCleanupV2<SourceNodeSiteV1>>],
+) -> Result<(), String> {
+    for (site, end) in ends {
+        let end = end.as_ref().map_err(|issue| lexical_end_unavailable(site, issue))?;
+        if end.normal_homes().next().is_some() && !rows.iter().any(|row| &row.plan.exit == site) {
+            return Err(freeze("lexical-end/cleanup-missing"));
+        }
+    }
+    Ok(())
+}
 
 impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn lexical_scope_ending_bindings_v1(
@@ -30,9 +48,7 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Ok(None);
         };
-        let end = end.as_ref().map_err(|issue| {
-            format!("[freeze:contract][lexical-end/unavailable] {site:?}: {issue:?}")
-        })?;
+        let end = end.as_ref().map_err(|issue| lexical_end_unavailable(site, issue))?;
         if end.scope().owner() != owner {
             return Err(freeze("lexical-end/foreign-scope"));
         }
@@ -149,15 +165,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .completion_for_owner(owner)
             .and_then(|completion| completion.cleanup().root_flow())
         {
-            for (site, end) in flow.lexical_body_ends() {
-                if end
-                    .as_ref()
-                    .is_ok_and(|end| end.normal_homes().next().is_some())
-                    && !rows.iter().any(|row| &row.plan.exit == site)
-                {
-                    return Err(freeze("lexical-end/cleanup-missing"));
-                }
-            }
+            validate_lexical_body_sources_v1(flow.lexical_body_ends(), rows)?;
         }
         {
             let commits = self.local_commits.borrow();
@@ -213,6 +221,29 @@ impl OrdinaryNewClaimLedgerV1 {
 #[cfg(test)]
 #[test]
 fn finalized_local_replacement_requires_the_displaced_end_after_placement() {
+    use crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::map_local_store::stored_map_checks_the_original_holder_and_the_counted_acquisition;
+    stored_map_checks_the_original_holder_and_the_counted_acquisition(|ledger, function, projection| {
+        let owner = ledger.root_owner().unwrap();
+        let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
+        let rows = ledger.lexical_cleanup.borrow();
+        let scope = rows[&owner].iter().find(|emitted|
+            flow.lexical_body_ends().contains_key(&emitted.plan.exit)
+                && !emitted.normal_origins.is_empty()
+        ).expect("a normal lexical End");
+        let (block, end) = projection.required_effect_binding(function, &scope.normal_origins[0])?;
+        let MirInstruction::Invoke { normal_landing, .. } = end else { panic!("lexical End"); };
+        let mut changed = function.clone();
+        changed.blocks.get_mut(&block).unwrap().set_terminator(MirInstruction::Jump {
+            target: normal_landing, edge_args: None,
+        });
+        assert!(ledger.validate_lexical_body_cleanup(owner, &changed, Some(projection)).is_err());
+
+        let mut ends = flow.lexical_body_ends().clone();
+        ends.insert(scope.plan.exit.clone(), Err(HomePrefixUnavailableV1::LexicalCarrierEndUnproved));
+        let error = validate_lexical_body_sources_v1(&ends, &rows[&owner]).unwrap_err();
+        assert!(error.contains("lexical-end/unavailable"), "{error}");
+        Ok(())
+    });
     let (completed, ledger) =
         crate::mir::builder::lexical_call_projection_document_completion_fixture(
             "box Cell { slot: i64

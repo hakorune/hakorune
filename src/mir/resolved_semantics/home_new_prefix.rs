@@ -520,6 +520,7 @@ pub(crate) fn scan_new_home_flow<E>(
                 local_calls,
                 plugin_calls: Default::default(),
                 expression_plans: Vec::new(),
+                initializer_scalar_call_dependencies: Default::default(),
                 comparison_prefix_homes: Default::default(),
                 null_comparisons: Default::default(),
                 comparison_operand_classes: Default::default(),
@@ -667,6 +668,7 @@ pub(crate) fn scan_new_home_flow<E>(
         });
     }
     let plugin_calls = locals.plugin_calls.borrow().clone();
+    let expression_plans = locals.expression_plans();
     Ok((
         results,
         RootHomeFlow {
@@ -680,7 +682,10 @@ pub(crate) fn scan_new_home_flow<E>(
             maps,
             local_calls,
             plugin_calls,
-            expression_plans: locals.expression_plans(),
+            initializer_scalar_call_dependencies: RootHomeFlow::initializer_scalar_call_dependencies_v1(
+                &expression_plans,
+            ),
+            expression_plans,
             comparison_prefix_homes: locals.comparison_prefix_homes(),
             null_comparisons: locals.null_comparisons(),
             comparison_operand_classes: locals.comparison_operand_classes(),

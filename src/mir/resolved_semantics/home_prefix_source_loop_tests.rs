@@ -280,6 +280,37 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         );
     }
     assert_eq!((breaks, backedges), (1, 1));
+    {
+        let binding = basis.binding();
+        let mut header = locals.clone();
+        let header_homes = summary.condition.prior_homes();
+        let backedge = summary.ports.iter().find(|port| port.kind == SourceLoopPortKindV1::Backedge).unwrap();
+        assert_eq!(backedge.verify_next_iteration(&header, header_homes), Ok(()));
+        for kind in [SourceLoopPortKindV1::Backedge, SourceLoopPortKindV1::Continue(loop_site.clone())] {
+            let mut port = backedge.clone();
+            port.kind = kind;
+            port.locals.insert(binding, StoredLocal::MovedOut);
+            assert_eq!(port.verify_next_iteration(&header, header_homes),
+                Err("source Loop Header binding unavailable"));
+        }
+        let nullable = StoredLocal::ReceivedNullable {
+            acquisition: OwnedExprSiteV1::new(input.owner(), summary.condition.source().nodes()[0].site().clone()),
+        };
+        header.store(binding, nullable.clone());
+        header.mark_nonnull(binding);
+        let mut port = backedge.clone();
+        port.kind = SourceLoopPortKindV1::Continue(loop_site.clone());
+        port.locals.insert(binding, StoredLocal::Null);
+        assert_eq!(port.verify_next_iteration(&header, header_homes),
+            Err("source Loop Header narrowing not preserved"));
+        port.locals.insert(binding, nullable);
+        port.nonnull.insert(binding);
+        assert_eq!(port.verify_next_iteration(&header, header_homes), Ok(()));
+        port.locals.insert(binding, StoredLocal::MovedOut);
+        port.nonnull.remove(&binding);
+        port.kind = SourceLoopPortKindV1::Break(loop_site.clone());
+        assert_eq!(port.verify_next_iteration(&header, header_homes), Ok(()));
+    }
     // A summary is a complete census, never whichever paths happened to work.
     for removed in 0..summary.ports.len() {
         let mut ports = summary.ports.clone();

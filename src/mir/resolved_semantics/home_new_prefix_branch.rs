@@ -12,7 +12,7 @@ use crate::mir::resolved_semantics::{
 
 #[path = "home_new_prefix_null_exclusion.rs"]
 mod null_exclusion;
-use null_exclusion::null_guarded_local;
+pub(super) use null_exclusion::null_guarded_local;
 pub(crate) use null_exclusion::SourceNullExclusionV1;
 
 /// One path's Home/local state during a branch walk. A terminated path

@@ -41,13 +41,14 @@ impl super::MirBuilder {
     {
         let (body, temp_name) = match prepared.route {
             PreparedRawScopeBoxRouteV1::Ordinary { body } => {
-                return drive_legacy_body_v1(self, port, body)
+                return drive_legacy_body_v1(self, port, body)?
+                    .ok_or("[freeze:contract][scopebox/body-value-missing]".into())
             }
             PreparedRawScopeBoxRouteV1::GuardLet { body, temp_name } => (body, temp_name),
         };
         let mut last_value = None;
         for stmt in body {
-            last_value = Some(drive_legacy_statement_v1(self, port, stmt)?);
+            last_value = drive_legacy_statement_v1(self, port, stmt)?;
         }
         self.function_state.variable_ctx.remove(&temp_name);
         self.function_state.binding_ctx.remove(&temp_name);
@@ -127,21 +128,21 @@ mod raw_scopebox_route_tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::BodyInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             self.body_calls += 1;
-            Ok(ValueId::new(90))
+            Ok(Some(ValueId::new(90)))
         }
 
         fn lower_statement(
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::StatementInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             self.statement_calls += 1;
             if self.fail_statement == Some(self.statement_calls) {
                 return Err("scopebox child failure".to_string());
             }
-            Ok(ValueId::new(self.statement_calls as u32))
+            Ok(Some(ValueId::new(self.statement_calls as u32)))
         }
 
         fn lower_expression(

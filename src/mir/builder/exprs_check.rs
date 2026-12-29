@@ -101,7 +101,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::BodyInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             Err("check test port received a body".to_owned())
         }
 
@@ -109,7 +109,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::StatementInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             Err("check test port received a statement".to_owned())
         }
 

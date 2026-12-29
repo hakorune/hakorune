@@ -208,7 +208,7 @@ pub(in crate::mir::builder) fn drive_if_statement_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
     input: &Port::IfInput,
-) -> Result<(), String>
+) -> Result<Option<()>, String>
 where
     Port: IfStatementDescentPortV1,
 {

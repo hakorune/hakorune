@@ -314,7 +314,8 @@ where
     ) -> Result<ValueId, String> {
         match child {
             CatalogHelperChildV1::Statement(statement) => {
-                drive_legacy_statement_v1(builder, self, statement)
+                drive_legacy_statement_v1(builder, self, statement)?
+                    .ok_or("[freeze:contract][method-call/statement-value-missing]".into())
             }
             CatalogHelperChildV1::Expression(expression) => {
                 drive_legacy_expression_v1(builder, self, expression)

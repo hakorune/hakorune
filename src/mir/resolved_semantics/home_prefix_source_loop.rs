@@ -496,7 +496,39 @@ impl PrefixLocalFlow<'_> {
             control: Default::default(),
         });
         let previous = self.source_loop.replace(Rc::clone(&active));
+        self.forget_loop_mutable_narrowing(active.source.site());
         Some(SourceLoopHeaderCheckpointV1 { active, previous, header_homes, entry_homes: homes.to_vec().into_boxed_slice() })
+    }
+
+    fn forget_loop_mutable_narrowing(&mut self, site: &SourceStmtSiteV1) {
+        use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, SourcePathSegmentV1};
+        if self.nonnull.is_empty() && self.null_exclusions.is_empty() {
+            return;
+        }
+        let prefix = site.node().segments();
+        let rebound: BTreeSet<_> = self.input.core().assignment_targets().filter_map(|(site, target)| {
+            let relative = site.node().segments().strip_prefix(prefix)?;
+            match (relative.first(), target) {
+                (Some(SourcePathSegmentV1::LoopBody(_)), ResolvedAssignmentTargetV1::BindingRebind(binding)) =>
+                    Some(*binding),
+                _ => None,
+            }
+        }).collect();
+        let unchanged = |binding: &BindingRefV1| {
+            !rebound.contains(binding) && match self.locals.get(binding) {
+                Some(StoredLocal::Handle(root) | StoredLocal::FieldAlias { root, .. }
+                    | StoredLocal::BorrowedArray { root, .. }) => !rebound.contains(root),
+                Some(StoredLocal::BorrowedNullable(state)) => state.loans().all(|loan| {
+                    !rebound.contains(&loan.destination())
+                        && !rebound.contains(&loan.support_root())
+                }),
+                Some(StoredLocal::StoredMapGet(frame)) =>
+                    !rebound.contains(&frame.source().receiver().receiver()),
+                _ => true,
+            }
+        };
+        self.nonnull.retain(unchanged);
+        self.null_exclusions.retain(|binding, proof| unchanged(binding) && unchanged(&proof.root_binding()));
     }
 
     /// Restore outer assumptions. The summary retains no expression inventory
@@ -504,6 +536,7 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn finish_source_loop_headers_v1(
         &mut self,
         checkpoint: SourceLoopHeaderCheckpointV1,
+        header: &Self,
         condition: Rc<super::super::CheckedBoolConditionFrameV1>,
         calls: &[super::super::LocalCallObservationV1],
     ) -> Option<SourceLoopScanSummaryV1> {
@@ -520,7 +553,10 @@ impl PrefixLocalFlow<'_> {
         ) {
             return None;
         }
-        let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
+        let mut snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
+        for port in &mut snapshots {
+            port.next_iteration = port.verify_next_iteration(header, &checkpoint.header_homes);
+        }
         let refused = checkpoint.active.refused.get();
         let incoming = ports::verify_incoming(
             self,

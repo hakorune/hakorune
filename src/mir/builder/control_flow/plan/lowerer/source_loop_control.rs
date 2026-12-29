@@ -68,7 +68,7 @@ impl EmittedSourceLoopGraphV2 {
             crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::Backedge)).collect::<Vec<_>>();
         if body.normal {
             let [edge] = backedges.as_slice() else { return Err(reject("backedge-census")); };
-            if edge.cleanup.as_ref().is_none_or(|cleanup| cleanup.from != body.end) { return Err(reject("body-backedge")); }
+            if edge.cleanup.as_ref().is_none_or(|cleanup| Some(cleanup.from) != body.end) { return Err(reject("body-backedge")); }
         } else if !backedges.is_empty() { return Err(reject("terminated-backedge")); }
         if seen.len() != self.blocks.len() || forks.len() != self.forks.len() {
             return Err(reject("control-census"));
@@ -87,17 +87,18 @@ impl EmittedSourceLoopGraphV2 {
         if !seen.insert(key) { return Err(reject("block-repeat")); }
         let block = self.control_block_v2(key)?;
         if block.entry != entry || !function.blocks.contains_key(&block.entry)
-            || !function.blocks.contains_key(&block.end) { return Err(reject("block-coordinates")); }
+            || block.end.is_some_and(|end| !function.blocks.contains_key(&end)) { return Err(reject("block-coordinates")); }
         if let Some((index, (id, instruction))) = block.scope_close.occurrence() {
-            if *id != block.end || !block.normal || function.blocks[id].instructions.get(index) != Some(instruction) {
+            if Some(*id) != block.end || !block.normal || function.blocks[id].instructions.get(index) != Some(instruction) {
                 return Err(reject("scope-close"));
             }
         }
         let steps = self.product.schedule().block(key).ok_or_else(|| reject("schedule-block"))?;
-        let mut cursor = entry;
+        let mut next = Some(entry);
         let mut scopes = Vec::new();
         for (position, step) in steps.iter().enumerate() {
-            self.close_programs_v2(&mut scopes, position, function, &mut cursor)?;
+            self.close_programs_v2(&mut scopes, position, function, &mut next)?;
+            let mut cursor = next.ok_or_else(|| reject("schedule-after-exit"))?;
             if let Step::Program { site, end, normal, .. } = step {
                 let row = self.programs.iter().find(|row| &row.site == site)
                     .ok_or_else(|| reject("lexical-missing"))?;
@@ -224,7 +225,7 @@ impl EmittedSourceLoopGraphV2 {
                         || point.source().site() != site || !point.source().corroborates_original()) {
                     return Err(reject("fork-source"));
                 }
-                cursor = row.join.unwrap_or(row.ends.1);
+
                 self.verify_control_block_v2(row.yes, row.starts.0, function, seen, forks)?;
                 let yes = self.control_block_v2(row.yes)?;
                 let otherwise = if let Some(no) = row.no {
@@ -232,7 +233,7 @@ impl EmittedSourceLoopGraphV2 {
                     let no = self.control_block_v2(no)?;
                     (no.end, no.normal)
                 } else {
-                    (row.starts.1, true)
+                    (Some(row.starts.1), true)
                 };
                 for (arm, ((mut exit, normal), (expected_end, expected_normal))) in
                     [(yes.end, yes.normal), otherwise].into_iter()
@@ -240,12 +241,12 @@ impl EmittedSourceLoopGraphV2 {
                 {
                     for acquisition in row.dynamic_joins.iter().filter_map(|join| join.acquisition_at(arm)) {
                         let (origin, invoke) = &acquisition.pair[0];
-                        if !normal || *origin != exit || function.blocks.get(origin)
+                        if !normal || Some(*origin) != exit || function.blocks.get(origin)
                             .and_then(|block| block.terminator.as_ref()) != Some(invoke)
                         {
                             return Err(reject("normal-join"));
                         }
-                        exit = acquisition.pair[1].0;
+                        exit = Some(acquisition.pair[1].0);
                     }
                     if (exit, normal) != (expected_end, expected_normal) {
                         return Err(reject(if arm == 0 { "then-end" } else { "else-end" }));
@@ -259,8 +260,12 @@ impl EmittedSourceLoopGraphV2 {
                     }
                 }
                 if let Some(join) = row.join {
-                    if row.starts.0 == row.starts.1 || [row.starts.0, row.starts.1, row.ends.0, row.ends.1].contains(&join)
+                    if row.starts.0 == row.starts.1 || [Some(row.starts.0), Some(row.starts.1), row.ends.0, row.ends.1].contains(&Some(join))
                         || !function.blocks.contains_key(&join) { return Err(reject("join-coordinates")); }
+                    cursor = join;
+                } else {
+                    next = None;
+                    continue;
                 }
             }
             if let Step::Return { source, .. } = step {
@@ -282,14 +287,15 @@ impl EmittedSourceLoopGraphV2 {
                 if edge.cleanup.as_ref().unwrap().from != cursor { return Err(reject("exit-entry")); }
                 cursor = edge.predecessor;
             }
+            next = Some(cursor);
         }
-        self.close_programs_v2(&mut scopes, steps.len(), function, &mut cursor)?;
+        self.close_programs_v2(&mut scopes, steps.len(), function, &mut next)?;
         if !scopes.is_empty() { return Err(reject("lexical-range")); }
-        if block.end != cursor { return Err(reject("block-sequence-end")); }
+        if block.end != next { return Err(reject("block-sequence-end")); }
         match steps.last() {
             Some(Step::Return { source, .. }) => {
                 if block.normal || self.returns.iter().filter(|row| std::rc::Rc::ptr_eq(&row.source, source)
-                    && row.end == block.end).count() != 1 { return Err(reject("exit-outcome")); }
+                    && Some(row.end) == block.end).count() != 1 { return Err(reject("exit-outcome")); }
             }
             Some(Step::Exit { site, port, .. }) => {
                 let mut edges = self.edges.iter().filter(|edge| match &edge.source {
@@ -298,7 +304,7 @@ impl EmittedSourceLoopGraphV2 {
                     _ => false,
                 });
                 let edge = edges.next().ok_or_else(|| reject("exit-edge"))?;
-                if edges.next().is_some() || block.normal || edge.predecessor != block.end
+                if edges.next().is_some() || block.normal || Some(edge.predecessor) != block.end
                     || edge.cleanup.as_ref().is_none_or(|cleanup| cleanup.plan.port() != *port) {
                     return Err(reject("exit-outcome"));
                 }
@@ -306,7 +312,7 @@ impl EmittedSourceLoopGraphV2 {
             Some(Step::If { condition, .. }) => {
                 let fork = self.forks.iter().find(|row| row.condition == *condition).ok_or_else(|| reject("final-fork"))?;
                 if block.normal != fork.join.is_some()
-                    || (!block.normal && block.end != fork.ends.1) { return Err(reject("final-fork-outcome")); }
+                    || block.end != fork.join { return Err(reject("final-fork-outcome")); }
             }
             _ if !block.normal => return Err(reject("normal-outcome")),
             _ => {},
@@ -318,20 +324,20 @@ impl EmittedSourceLoopGraphV2 {
         scopes: &mut Vec<(usize, &super::source_loop_driver::EmittedLoopProgramV2)>,
         position: usize,
         function: &MirFunction,
-        cursor: &mut BasicBlockId,
+        cursor: &mut Option<BasicBlockId>,
     ) -> Result<(), String> {
         while scopes.last().is_some_and(|(end, _)| *end == position) {
             let (_, row) = scopes.pop().expect("live Program scope");
             if *cursor != row.before_close
-                || !function.blocks.contains_key(&row.continuation)
+                || row.continuation.is_some_and(|end| !function.blocks.contains_key(&end))
                 || row.cleanup.as_ref().is_some_and(|cleanup|
-                    !row.normal || cleanup.from != row.before_close || cleanup.continuation != row.continuation)
+                    !row.normal || Some(cleanup.from) != row.before_close || Some(cleanup.continuation) != row.continuation)
                 || (row.cleanup.is_none() && row.before_close != row.continuation)
             {
                 return Err(reject("lexical-closure"));
             }
             if let Some((index, (block, instruction))) = row.scope_close.occurrence() {
-                if *block != row.continuation || !row.normal
+                if Some(*block) != row.continuation || !row.normal
                     || function.blocks[block].instructions.get(index) != Some(instruction)
                 {
                     return Err(reject("lexical-close-receipt"));

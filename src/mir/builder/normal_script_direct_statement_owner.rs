@@ -47,7 +47,7 @@ pub(super) fn lower_direct_fastmem_region_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
     statement: ASTNode,
-) -> Result<ValueId, String>
+) -> Result<Option<ValueId>, String>
 where
     Port: RootCallableCapturePortV1,
 {

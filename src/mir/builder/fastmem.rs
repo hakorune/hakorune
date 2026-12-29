@@ -25,7 +25,7 @@ pub(in crate::mir::builder) fn build_fastmem_region_with_port_v1<Port>(
     contract: String,
     body: Vec<ASTNode>,
     span: Span,
-) -> Result<ValueId, String>
+) -> Result<Option<ValueId>, String>
 where
     Port: RecursiveChildLoweringPortV1<BodyInput = Vec<ASTNode>, StatementInput = ASTNode>,
 {

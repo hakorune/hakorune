@@ -22,7 +22,6 @@ pub(super) struct FunctionSourceInventory {
     scalars: BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>,
     scalar_error: Option<String>,
     visitor_error: Option<String>,
-    expression_calls: BTreeSet<crate::mir::resolved_semantics::OwnedExprSiteV1>,
 }
 impl FunctionSourceInventory {
     fn retain(&mut self, source: &Producer, owner: FunctionOwnerIdV1) {
@@ -91,9 +90,6 @@ impl FunctionSourceInventory {
         }
         index.visitor_error = ledger
             .visit_expression_evaluations_v1(owner, &mut |evaluation| {
-                index
-                    .expression_calls
-                    .extend(evaluation.calls().iter().map(|call| call.site().clone()));
                 for reference in evaluation.references().values() {
                     if let Reference::NullableResult(NullableResultReferenceV1::DeclaredFrom(
                         DeclaredReadValueV1::Flow(read),
@@ -237,15 +233,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(reject("operator"));
             }
             Ok(Some(Rc::clone(row)))
-        })
-    }
-    pub(super) fn expression_call_sites_v1(
-        &self,
-        owner: FunctionOwnerIdV1,
-    ) -> Result<BTreeSet<crate::mir::resolved_semantics::OwnedExprSiteV1>, String> {
-        self.with_source_inventory_v1(owner, |index| match &index.visitor_error {
-            Some(error) => Err(error.clone()),
-            None => Ok(index.expression_calls.clone()),
         })
     }
     /// Borrow graph facts from retained uses, not a new per-If registry.

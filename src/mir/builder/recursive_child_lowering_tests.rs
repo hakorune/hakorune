@@ -28,18 +28,18 @@ impl RecursiveChildLoweringPortV1 for CountingPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.body_calls += 1;
-        crate::mir::builder::emission::constant::emit_integer(builder, input.0)
+        crate::mir::builder::emission::constant::emit_integer(builder, input.0).map(Some)
     }
 
     fn lower_statement(
         &mut self,
         builder: &mut MirBuilder,
         input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.statement_calls += 1;
-        crate::mir::builder::emission::constant::emit_integer(builder, input.0)
+        crate::mir::builder::emission::constant::emit_integer(builder, input.0).map(Some)
     }
 
     fn lower_expression(
@@ -130,7 +130,7 @@ fn selected_raw_body_and_statement_ports_preserve_order_and_last_value() {
             _ => None,
         })
         .collect::<Vec<_>>();
-    assert_eq!(values, vec![(values[0].0, 4), (output, 5)]);
+    assert_eq!(values, vec![(values[0].0, 4), (output.expect("normal body"), 5)]);
 
     let statement_output = with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, integer(6))).unwrap();
     assert!(instructions(&builder).iter().any(|instruction| matches!(
@@ -138,7 +138,7 @@ fn selected_raw_body_and_statement_ports_preserve_order_and_last_value() {
         MirInstruction::Const {
             dst,
             value: crate::mir::ConstValue::Integer(6),
-        } if *dst == statement_output
+        } if Some(*dst) == statement_output
     )));
 }
 

@@ -54,7 +54,7 @@ pub(in crate::mir) struct EmittedLoopForkV2 {
     pub(in crate::mir) yes: LoopBlockKeyV1,
     pub(in crate::mir) no: Option<LoopBlockKeyV1>,
     pub(in crate::mir) starts: (BasicBlockId, BasicBlockId),
-    pub(in crate::mir) ends: (BasicBlockId, BasicBlockId),
+    pub(in crate::mir) ends: (Option<BasicBlockId>, Option<BasicBlockId>),
     pub(in crate::mir) normal: (bool, bool),
     pub(in crate::mir) join: Option<BasicBlockId>,
     pub(in crate::mir) condition_materialization: Rc<crate::mir::builder::IfConditionMaterializationV1>,
@@ -69,7 +69,7 @@ impl EmittedLoopForkV2 {
             .into_iter()
             .filter_map(|(end, normal)| {
                 let target = self.join.filter(|_| normal)?;
-                Some((end, MirInstruction::Jump {
+                Some((end?, MirInstruction::Jump {
                     target,
                     edge_args: Some(crate::mir::EdgeArgs {
                         layout: crate::mir::edge_args::JumpArgsLayout::CarriersOnly,
@@ -82,17 +82,17 @@ impl EmittedLoopForkV2 {
 pub(in crate::mir) struct EmittedLoopBlockV2 {
     pub(in crate::mir) key: LoopBlockKeyV1,
     pub(in crate::mir) entry: BasicBlockId,
-    pub(in crate::mir) end: BasicBlockId,
+    pub(in crate::mir) end: Option<BasicBlockId>,
     pub(in crate::mir) normal: bool,
     pub(in crate::mir) scope_close: LexicalScopeCloseReceiptV2,
 }
 pub(in crate::mir) struct EmittedLoopProgramV2 {
     pub(in crate::mir) site: crate::mir::resolved_semantics::SourceStmtSiteV1,
     pub(in crate::mir) entry: BasicBlockId,
-    pub(in crate::mir) before_close: BasicBlockId,
+    pub(in crate::mir) before_close: Option<BasicBlockId>,
     pub(in crate::mir) cleanup: Option<Rc<crate::mir::builder::EmittedSourceCleanupV2<
         crate::mir::resolved_semantics::SourceNodeSiteV1>>>,
-    pub(in crate::mir) continuation: BasicBlockId,
+    pub(in crate::mir) continuation: Option<BasicBlockId>,
     pub(in crate::mir) normal: bool,
     pub(in crate::mir) scope_close: LexicalScopeCloseReceiptV2,
 }
@@ -326,7 +326,7 @@ impl Driver<'_, '_, '_, '_, '_> {
         if self.blocks.iter().any(|row| row.key == key) { return Err(reject("schedule-block-repeat")); }
         let entry = builder.function_state.current_block.ok_or_else(|| reject("body-entry"))?;
         let (normal, scope_close) = try_with_lexical_scope_with_receipt_v2(builder, |builder| self.body(builder, key)).map_err(|error| error.to_string())?;
-        let end = builder.function_state.current_block.ok_or_else(|| reject("body-end"))?;
+        let end = builder.function_state.current_block;
         self.blocks.push(EmittedLoopBlockV2 { key, entry, end, normal, scope_close });
         Ok(normal)
     }
@@ -348,7 +348,7 @@ impl Driver<'_, '_, '_, '_, '_> {
                         try_with_lexical_scope_with_receipt_v2(builder, |builder| {
                             let completed = self.body_steps(builder, steps, position + 1, *end)?;
                             if completed != *normal { return Err(reject("lexical-outcome")); }
-                            let before_close = builder.function_state.current_block.ok_or_else(|| reject("lexical-end"))?;
+                            let before_close = builder.function_state.current_block;
                             let cleanup = if completed {
                                 self.port.finish_program_body_v1(builder, &body.root())?
                             } else {
@@ -356,7 +356,7 @@ impl Driver<'_, '_, '_, '_, '_> {
                             };
                             Ok((completed, before_close, cleanup))
                         }).map_err(|error| error.to_string())?;
-                    let continuation = builder.function_state.current_block.ok_or_else(|| reject("lexical-end"))?;
+                    let continuation = builder.function_state.current_block;
                     self.programs.push(EmittedLoopProgramV2 {
                         site: site.clone(), entry, before_close, cleanup, continuation, normal: completed, scope_close,
                     });
@@ -441,7 +441,7 @@ impl Driver<'_, '_, '_, '_, '_> {
                     if position + 1 != limit { return Err(reject("schedule-after-exit")); }
                     let entry = builder.function_state.current_block.ok_or_else(|| reject("body-entry"))?;
                     let (value, read, bindings) = super::source_loop_frames::emit_return(builder, self.port, &self.product, source)?;
-                    let end = builder.function_state.current_block.ok_or_else(|| reject("body-end"))?;
+                    let end = builder.function_state.current_block.ok_or_else(|| reject("exit-cursor"))?;
                     let mut terminals = bindings.iter().filter(|(_, row)| matches!(row, MirInstruction::Return { .. }));
                     let terminal = terminals.next().cloned().ok_or_else(|| reject("exit-cursor"))?;
                     if terminals.next().is_some() || terminal.1 != (MirInstruction::Return { value: Some(value) }) {
@@ -500,7 +500,7 @@ impl Driver<'_, '_, '_, '_, '_> {
 
         let state = super::source_loop_frames::prepare_if_observer(builder, self.port, &self.product, condition)?;
         let mut binding_joins = Vec::new();
-        {
+        let continuation = {
             let mut observers = IfObserversV1 {
                 binding_joins: Some(&mut binding_joins),
                 state,
@@ -517,21 +517,21 @@ impl Driver<'_, '_, '_, '_, '_> {
                     self.scoped_body(builder, key)?;
                     Ok(())
                 }, Some(&mut observers),
-            )?;
-        }
+            )?
+        };
         let pending = lowered.into_observed_if().ok_or_else(|| reject("condition-entry"))?;
         let (yes_bb, no_bb) = pending.arms();
-        let join = pending.merge();
+        let join = continuation.map(|()| pending.merge());
         self.frames[condition].condition = Some(Rc::clone(pending.materialization()));
         self.frames[condition].targets = Some((yes_bb, no_bb));
         let arm = |key| self.blocks.iter().find(|row| row.key == key).map(|row| (row.end, row.normal));
         let (yes_end, yes_normal) = arm(yes).ok_or_else(|| reject("then-end"))?;
         let (no_end, no_normal) = match no {
             Some(key) => arm(key).ok_or_else(|| reject("else-end"))?,
-            None => (no_bb, true),
+            None => (Some(no_bb), true),
         };
-        if !yes_normal && !no_normal {
-            builder.start_new_block(no_end)?;
+        if (yes_normal || no_normal) != join.is_some() {
+            return Err(reject("if-outcome"));
         }
         let mut joins = Vec::new();
         let mut text_joins: Vec<Rc<crate::mir::normal_callable_semantic_package::BranchTextPhiObservationV1>> = Vec::new();
@@ -609,12 +609,12 @@ impl Driver<'_, '_, '_, '_, '_> {
                 return Err(reject("if-text-join-not-canonical"));
             }
         }
-        let ends = dynamic_joins.first().map(|point| point.normal_exits())
+        let ends = dynamic_joins.first().map(|point| point.normal_exits().map(Some))
             .unwrap_or([yes_end, no_end]);
         self.forks.push(EmittedLoopForkV2 { condition, yes, no, starts: (yes_bb, no_bb), ends: (ends[0], ends[1]),
-            normal: (yes_normal, no_normal), join: (yes_normal || no_normal).then_some(join),
+            normal: (yes_normal, no_normal), join,
             condition_materialization: pending, binding_joins, joins, text_joins, dynamic_joins });
-        Ok(yes_normal || no_normal)
+        Ok(join.is_some())
     }
     /// Scalar and Text keep distinct typed source identities; their physical
     /// join correspondence uses the same physical proof.

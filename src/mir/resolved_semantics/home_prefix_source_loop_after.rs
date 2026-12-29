@@ -66,6 +66,7 @@ impl PrefixLocalFlow<'_> {
             return false;
         }
         drop(plans);
+        self.forget_loop_mutable_narrowing(product.source.source.site());
         let mut after_homes = HomesV1::snapshot(product.source.condition.prior_homes());
         for (binding, class) in updated {
             match class {

@@ -41,15 +41,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(found)
     }
 
-    /// Use the exact acquisition named by the source receiver.
-    pub(crate) fn map_local_store_map_value_v1(
-        &self,
-        store: &MapLocalStoreV1,
-    ) -> Result<ValueId, String> {
-        self.map_value_at_home_v1(store.support())
-            .ok_or_else(|| freeze("map-store-map-not-emitted"))
-    }
-
     pub(crate) fn map_value_at_home_v1(
         &self, home: &crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1,
     ) -> Option<ValueId> {
@@ -141,25 +132,24 @@ fn map_receiver_value(row: &LocalCommitV1, binding: BindingRefV1) -> Option<Valu
     }
 }
 
-impl OrdinaryNewClaimLedgerV1 {
+impl MapLocalProgress {
     /// Replay allocation and entry Faults from the Map's existing emission
     /// and its source installation cursor, including later named stores.
     pub(super) fn lend_map_fault_ends_v1(
         &self,
+        ledger: &OrdinaryNewClaimLedgerV1,
         site: &OwnedExprSiteV1,
-        row: &MapLocalProgress,
         function: &MirFunction,
         projection: &super::physical_boundary::FinishedBindings,
         originals: &mut Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
         use super::root_cleanup_graph::ordered_paths::{lend_recorded_text_ends_v1, prove_recorded_fault_order_v1};
-        use crate::mir::instruction::{CountedBoxInvokeOperation as Counted, CountedBoxTargetV1};
-        self.validate_map_emission(site, function, Some(projection))?;
-        let Some(map) = row.emitted_value() else { return Err(freeze("map-emission-incomplete")) };
-        let MapProgress::Emitted { bindings, detail: stores, .. } = &row.progress else {
+        let mut covered = ledger.validate_map_emission(site, function, Some(projection))?;
+        let Some(map) = self.emitted_value() else { return Err(freeze("map-emission-incomplete")) };
+        let MapProgress::Emitted { bindings, detail: stores, .. } = &self.progress else {
             return Err(freeze("map-emission-incomplete"));
         };
-        let flow = self.map_flow(site)?;
+        let flow = ledger.map_flow(site)?;
         let construction_end = stores.values().map(|range| range.start).min().unwrap_or(bindings.len());
         let construction = &bindings[..construction_end];
         let mut allocation = construction.iter().filter_map(|(block, instruction)| {
@@ -174,49 +164,18 @@ impl OrdinaryNewClaimLedgerV1 {
         });
         let (fault, frame) = allocation.next().ok_or_else(|| freeze("map-emission-binding-drift"))?;
         if allocation.next().is_some() { return Err(freeze("map-emission-binding-drift")); }
-        let array_releases = self.planned_text_array_releases(site.owner());
+        let array_releases = ledger.planned_text_array_releases(site.owner());
         let check = |fault, frame, expected: &[HomeCleanupActionV1]| {
             prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &array_releases)
         };
-        let mut covered = check(fault, frame, &self.map_outer_operations(site, 0)?)?;
+        covered.extend(check(fault, frame, &ledger.map_outer_operations(site, 0)?)?);
         let release = map_cleanup(flow.placement(), map);
         let entries = map_entry_faults(construction, flow.entries().len())?;
         for (index, entry) in entries.into_iter().enumerate() {
-            for (offset, (fault, frame)) in entry.into_iter().enumerate() {
+            for (offset, (_, (fault, frame))) in entry.into_iter().enumerate() {
                 let mut expected = vec![release.clone()];
-                expected.extend(self.map_outer_operations(site, index + usize::from(offset == 2))?);
+                expected.extend(ledger.map_outer_operations(site, index + usize::from(offset == 2))?);
                 covered.extend(check(fault, frame, &expected)?);
-            }
-        }
-        for store in flow.stores() {
-            let group = stores.get(store.call()).and_then(|range| bindings.get(range.clone()))
-                .ok_or_else(|| freeze("map-store-receipt-missing"))?;
-            let entry = map_entry_faults(group, 1)?[0];
-            let homes = self.prior_home_unwind_for(store.homes())?;
-            let mut before = Vec::new();
-            if let Some(lender) = store.entry().counted_share() {
-                let source = self.map_value_at_home_v1(lender).ok_or_else(|| freeze("map-install-counted-lender"))?;
-                let retain = group.iter().find_map(|(_, instruction)| match instruction {
-                    MirInstruction::Invoke {
-                        operation: InvokeOperation::CountedBox(Counted::Retain {
-                            object: CountedBoxTargetV1::Map, value, nullable: false,
-                        }), fault_landing, fault_frame, ..
-                    } if *value == source => Some((*fault_landing, *fault_frame)),
-                    _ => None,
-                }).ok_or_else(|| freeze("map-install-counted-origin"))?;
-                covered.extend(check(retain.0, retain.1, &homes)?);
-                let share = group.iter().find_map(|(_, instruction)| match instruction {
-                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallCounted { value, .. }), .. } =>
-                        Some(*value),
-                    _ => None,
-                }).ok_or_else(|| freeze("map-install-counted-origin"))?;
-                before.push(InvokeOperation::CountedBox(
-                    Counted::release_share(CountedBoxTargetV1::Map, share, false),
-                ).into());
-            }
-            before.extend_from_slice(&homes);
-            for (offset, (fault, frame)) in entry.into_iter().enumerate() {
-                covered.extend(check(fault, frame, if offset == 2 { &homes } else { &before })?);
             }
         }
         lend_recorded_text_ends_v1(projection, bindings, &covered, originals)
@@ -224,13 +183,71 @@ impl OrdinaryNewClaimLedgerV1 {
 
 }
 
-type MapEntryFaults = [(BasicBlockId, ValueId); 3];
+impl OrdinaryNewClaimLedgerV1 {
+    pub(super) fn validate_map_store_v1(
+        &self,
+        store: &MapLocalStoreV1,
+        group: &[(BasicBlockId, MirInstruction)],
+        function: &MirFunction,
+        projection: Option<&super::physical_boundary::FinishedBindings>,
+    ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
+        use super::root_cleanup_graph::ordered_paths::{pending_operations, prove_recorded_fault_order_v1};
+        use crate::mir::instruction::{CountedBoxInvokeOperation as Counted, CountedBoxTargetV1};
+        let receiver = self.map_value_at_home_v1(store.support())
+            .ok_or_else(|| freeze("map-store-map-not-emitted"))?;
+        self.validate_map_installations_v1(std::iter::once((store.entry(), receiver)), group)?;
+        let [(prepare, key_fault), (_, install_fault), (_, end_fault)] = map_entry_faults(group, 1)?[0];
+        let homes = self.prior_home_unwind_for(store.homes())?;
+        let arrays = self.planned_text_array_releases(store.call().owner());
+        let check = |(fault, frame), expected: &[HomeCleanupActionV1]| match projection {
+            Some(projection) => prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &arrays),
+            None => pending_operations(function, fault, expected, Some(frame), &arrays),
+        };
+
+        let mut retains = group.iter().filter_map(|(block, row)| {
+            let MirInstruction::Invoke { operation, normal_landing, fault_landing, fault_frame } = row else { return None; };
+            let InvokeOperation::CountedBox(operation) = operation else { return None; };
+            let Counted::Retain { object, value, nullable } = operation else { return None; };
+            Some((*block, *object, *value, *nullable, *normal_landing, (*fault_landing, *fault_frame)))
+        });
+        let mut covered = std::collections::BTreeSet::new();
+        let mut before = Vec::new();
+        if let Some(lender) = store.entry().counted_share() {
+            let source = self.map_value_at_home_v1(lender).ok_or_else(|| freeze("map-install-counted-lender"))?;
+            let share = group.iter().find_map(|(_, row)| match row {
+                MirInstruction::Invoke { operation: InvokeOperation::Map(Map::InstallCounted { value, .. }), .. } => Some(*value),
+                _ => None,
+            }).ok_or_else(|| freeze("map-install-counted-origin"))?;
+            let Some((block, CountedBoxTargetV1::Map, value, false, normal, fault)) = retains.next()
+                else { return Err(freeze("map-install-counted-origin")); };
+            if value != share || normal != prepare || !group.iter().any(|(id, row)| {
+                *id == block && matches!(row, MirInstruction::Copy { dst, src } if *dst == share && *src == source)
+            }) {
+                return Err(freeze("map-install-counted-origin"));
+            }
+            covered.extend(check(fault, &homes)?);
+            before.push(InvokeOperation::CountedBox(
+                Counted::release_share(CountedBoxTargetV1::Map, share, false),
+            ).into());
+        }
+        if retains.next().is_some() {
+            return Err(freeze("map-install-counted-origin"));
+        }
+        before.extend_from_slice(&homes);
+        covered.extend(check(key_fault, &before)?);
+        covered.extend(check(install_fault, &before)?);
+        covered.extend(check(end_fault, &homes)?);
+        Ok(covered)
+    }
+}
+
+type MapEntryFaults = [(BasicBlockId, (BasicBlockId, ValueId)); 3];
 
 fn map_entry_faults(
     bindings: &[(BasicBlockId, MirInstruction)],
     count: usize,
 ) -> Result<Vec<MapEntryFaults>, String> {
-    let mut phases = bindings.iter().filter_map(|(_, instruction)| match instruction {
+    let mut phases = bindings.iter().filter_map(|(block, instruction)| match instruction {
         MirInstruction::Invoke { operation: InvokeOperation::Map(operation), fault_landing, fault_frame, .. } => {
             let phase = match operation {
                 Map::PrepareKey { .. } => 0,
@@ -238,7 +255,7 @@ fn map_entry_faults(
                 op if map_entry_install_v1(op).is_some() => 1,
                 _ => return None,
             };
-            Some((phase, (*fault_landing, *fault_frame)))
+            Some((phase, (*block, (*fault_landing, *fault_frame))))
         }
         _ => None,
     });
@@ -250,4 +267,63 @@ fn map_entry_faults(
     }
     if phases.next().is_some() { return Err(freeze("map-install-count")); }
     Ok(entries)
+}
+
+#[cfg(test)]
+pub(super) fn stored_map_checks_the_original_holder_and_the_counted_acquisition(
+    check_lexical: impl FnOnce(&OrdinaryNewClaimLedgerV1, &MirFunction, &super::physical_boundary::FinishedBindings) -> Result<(), String>,
+) {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"), "/apps/tests/corpus/counted-map-residence/shared-scopes.hako",
+    ));
+    let (completed, ledger) =
+        crate::mir::builder::lexical_call_projection_document_completion_fixture(source);
+    let (key, module, same, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
+    assert!(Rc::ptr_eq(&same, &ledger));
+    ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new()).unwrap();
+    let owner = ledger.root_owner().unwrap();
+    let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
+    let store = flow.maps().iter().find_map(|observation| match observation {
+        MapHomeObservation::SlotMapStore(store) => Some(store),
+        _ => None,
+    }).expect("a store through a counted slot");
+    let receiver = ledger.map_value_at_home_v1(store.support()).unwrap();
+    let other = store.homes().iter().filter_map(|home| ledger.map_value_at_home_v1(home))
+        .find(|value| *value != receiver).expect("a second live Map");
+    let mut group = ledger.map_local_store_writes_v1(store.call()).unwrap();
+    let install = group.iter().position(|(_, row)| matches!(row, MirInstruction::Invoke {
+        operation: InvokeOperation::Map(Map::InstallValue { .. }), ..
+    })).expect("the scalar store");
+    let change_map = |instruction: &mut MirInstruction| {
+        let MirInstruction::Invoke {
+            operation: InvokeOperation::Map(Map::InstallValue { map, .. }), ..
+        } = instruction else { panic!("a scalar Map install"); };
+        *map = other;
+    };
+    ledger.with_finished_projection(owner, |symbol, projection| {
+        let function = module.get_function(symbol).unwrap();
+        ledger.validate_new_emissions(owner, function, Some(projection))?;
+        check_lexical(&ledger, function, projection)?;
+        let (install_block, _) = projection.required_effect_binding(function, &group[install])?;
+        change_map(&mut group[install].1);
+        let mut changed = function.clone();
+        change_map(changed.blocks.get_mut(&install_block).unwrap().terminator.as_mut().unwrap());
+        let error = ledger.validate_map_store_v1(store, &group, &changed, Some(projection)).unwrap_err();
+        assert!(error.contains("map-install-source-drift"), "{error}");
+
+        let crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired { site, .. } =
+            store.support() else { panic!("a local slot acquisition"); };
+        let Some(LocalCommitV1::Counted(binding)) = ledger.local_commits.borrow_mut().remove(site)
+            else { panic!("a recorded acquisition"); };
+        let (retain_block, retain) = projection.required_effect_binding(function, binding.retain()?)?;
+        let MirInstruction::Invoke { normal_landing, .. } = retain else { panic!("a Retain"); };
+        let mut changed = function.clone();
+        changed.blocks.get_mut(&retain_block).unwrap().set_terminator(MirInstruction::Jump {
+            target: normal_landing, edge_args: None,
+        });
+        changed.update_cfg();
+        let error = ledger.validate_new_emissions(owner, &changed, Some(projection)).unwrap_err();
+        assert!(error.contains("counted-binding/source-missing"), "{error}");
+        Ok(())
+    }).unwrap();
 }

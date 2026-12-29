@@ -591,7 +591,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
 
     fn lower_body(
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.lower_body_with_result_v1(
             builder, input, None, crate::mir::builder::stmts::block_driver::legacy_block_value_v1,
         )
@@ -607,18 +607,22 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         if self.active_source.is_none() {
             return Err(
                 "[freeze:contract][raw-invocation/missing-statement-source-receipt]".to_owned(),
             );
         }
         if let Some(emitted) = self.emit_ledger_statement_v1(builder)? {
-            return Ok(emitted);
+            return Ok(Some(emitted));
         }
         match self.lower_source_node_v1(builder, input, SourceNodePosition::Statement)? {
-            ControlFlow::Break(value) => Ok(value),
+            ControlFlow::Break(value) => Ok(Some(value)),
             ControlFlow::Continue(input) => {
+                if matches!(input, ASTNode::Program { .. }) {
+                    return crate::mir::builder::raw_expression_dispatch::statement_surface::
+                        lower_program_body_with_port_v1(builder, self, input);
+                }
                 crate::mir::builder::stmts::block_stmt::build_statement_with_port_v1(builder, self, input)
             }
         }

@@ -46,7 +46,7 @@ where
     builder.emit_extern_call("env.task_scope", "push", Vec::new(), None)?;
     let result = drive_legacy_body_v1(builder, child, prepared.body);
     builder.emit_extern_call("env.task_scope", "pop", Vec::new(), None)?;
-    result
+    result?.ok_or("[freeze:contract][task-scope/body-value-missing]".into())
 }
 
 fn first_unsupported_early_exit(statements: &[ASTNode]) -> Option<&'static str> {
@@ -182,7 +182,7 @@ mod tests {
             &mut self,
             builder: &mut MirBuilder,
             input: Self::BodyInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             let mut last = None;
             for statement in input {
                 last = Some(self.lower_statement(builder, statement)?);
@@ -194,7 +194,7 @@ mod tests {
             &mut self,
             builder: &mut MirBuilder,
             input: Self::StatementInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             match input {
                 ASTNode::Literal {
                     value: LiteralValue::Integer(value),
@@ -204,7 +204,7 @@ mod tests {
                     if self.fail_at == Some(value) {
                         return Err(format!("task-scope child {value} failed"));
                     }
-                    crate::mir::builder::emission::constant::emit_integer(builder, value)
+                    crate::mir::builder::emission::constant::emit_integer(builder, value).map(Some)
                 }
                 ASTNode::TaskScope {
                     body,
@@ -212,7 +212,7 @@ mod tests {
                     ..
                 } => {
                     let prepared = PreparedRawTaskScopeV1::prepare(body, source_keyword)?;
-                    lower_prepared_raw_task_scope_with_port_v1(builder, self, prepared)
+                    lower_prepared_raw_task_scope_with_port_v1(builder, self, prepared).map(Some)
                 }
                 other => Err(format!(
                     "task-scope test port received {}",
@@ -226,7 +226,8 @@ mod tests {
             builder: &mut MirBuilder,
             input: Self::ExpressionInput,
         ) -> Result<ValueId, String> {
-            self.lower_statement(builder, input)
+            self.lower_statement(builder, input)?
+                .ok_or("task-scope test expression has no value".into())
         }
     }
 

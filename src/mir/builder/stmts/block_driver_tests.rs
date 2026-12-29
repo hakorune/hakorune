@@ -22,7 +22,7 @@ impl RecursiveChildLoweringPortV1 for RecordingAstChildPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         Err("body should remain owned by block driver".to_string())
     }
 
@@ -30,12 +30,12 @@ impl RecursiveChildLoweringPortV1 for RecordingAstChildPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.statement_nodes.push(input.node_type());
         crate::mir::builder::emission::constant::emit_integer(
             builder,
             100 + self.statement_nodes.len() as i64,
-        )
+        ).map(Some)
     }
 
     fn lower_expression(
@@ -56,7 +56,7 @@ impl LegacyBlockDescentPortV1 for RecordingAstChildPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         index: usize,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let statement = self.statements[index].clone();
         drive_legacy_statement_v1(builder, self, statement)
     }
@@ -113,7 +113,7 @@ fn empty_block_emits_one_void_and_restores_lexical_scope() {
             _ => None,
         })
         .collect::<Vec<_>>();
-    assert_eq!(void_outputs, vec![output]);
+    assert_eq!(void_outputs, vec![output.expect("empty open block has Unit")]);
     assert!(builder.function_state.scope.lexical_scope_stack.is_empty());
 }
 
@@ -129,7 +129,7 @@ fn statements_lower_once_in_source_order_and_return_the_last_value() {
     assert_eq!(constants.len(), 2);
     assert_eq!(constants[0].1, 11);
     assert_eq!(constants[1].1, 22);
-    assert_eq!(output, constants[1].0);
+    assert_eq!(output, Some(constants[1].0));
     assert!(builder.function_state.scope.lexical_scope_stack.is_empty());
 }
 
@@ -154,7 +154,7 @@ fn port_aware_block_reuses_the_supplied_statement_descent() {
             .count(),
         2
     );
-    assert_eq!(output, integer_constants(&builder).last().unwrap().0);
+    assert_eq!(output, Some(integer_constants(&builder).last().unwrap().0));
 }
 
 #[test]

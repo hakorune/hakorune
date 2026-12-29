@@ -76,7 +76,7 @@ impl RecursiveChildLoweringPortV1 for ArgumentPort {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("method-call fixture does not lower bodies")
     }
 
@@ -84,7 +84,7 @@ impl RecursiveChildLoweringPortV1 for ArgumentPort {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("method-call fixture does not lower statements")
     }
 

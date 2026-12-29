@@ -167,7 +167,7 @@ fn production_statement_if_explicit_else_publishes_binding_phi_and_facade_void()
         Some(MirInstruction::Const {
             dst,
             value: ConstValue::Void,
-        }) if *dst == output
+        }) if Some(*dst) == output
     ));
     let x_value = builder.function_state.variable_ctx.variable_map["x"];
     let x_inputs = merge

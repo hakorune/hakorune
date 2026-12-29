@@ -18,9 +18,9 @@ pub(super) fn observe<'a, E>(
     if unavailable.is_some() || source.owner() != input.owner() || source.site() != statement.site() {
         return Ok((None, None));
     }
-    let mut child_locals = locals.clone();
+    let mut header = locals.clone();
     let Some(checkpoint) =
-        child_locals.stage_source_loop_headers_v1(std::rc::Rc::clone(source), homes, walk.local_calls)
+        header.stage_source_loop_headers_v1(std::rc::Rc::clone(source), homes, walk.local_calls)
     else {
         if crate::config::env::builder_debug_enabled() {
             eprintln!(
@@ -36,7 +36,7 @@ pub(super) fn observe<'a, E>(
     let condition = match super::condition::observe_loop(
         input,
         source,
-        &child_locals,
+        &header,
         &child_homes,
         walk.local_calls,
         &mut child_calls,
@@ -56,6 +56,14 @@ pub(super) fn observe<'a, E>(
         }
         Err(reason) => return Ok((None, Some(reason))),
     };
+    let mut child_locals = header.clone();
+    if let Some(root) = condition.source().root().expression_site() {
+        if let Some((binding, crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::NotEqual)) =
+            super::branch::null_guarded_local(input.core(), root)
+        {
+            child_locals.mark_nonnull(binding);
+        }
+    }
     let Ok(body) = input
         .source()
         .child_body_from_stmt(statement, BodyChildRoleV1::LoopBody)
@@ -91,7 +99,7 @@ pub(super) fn observe<'a, E>(
     }
     let prefix_reason = child_issue.as_ref().and_then(HomePrefixUnavailableV1::prefix_reason_v1);
     let Some(mut summary) =
-        child_locals.finish_source_loop_headers_v1(checkpoint, condition, walk.local_calls)
+        child_locals.finish_source_loop_headers_v1(checkpoint, &header, condition, walk.local_calls)
     else {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[source-loop] owner={:?} site={:?} scoped Header finish unavailable path={child_issue:?}", input.owner(), source.site());

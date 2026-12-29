@@ -632,6 +632,8 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
     ordinary_new_claim_ledger.validate_new_argument_contracts_v1()
         .map_err(|error| NormalCallableSemanticPackageIssueV1::OrdinaryNew { _error: error })?;
 
+    ordinary_new_claim_ledger.seal_lifecycle_effects_v1();
+
     Ok(VerifiedNormalCallableSemanticPackageV1 {
         original_static_call_results: static_claim_index.retained_result_rows_v1(),
         #[cfg(test)]

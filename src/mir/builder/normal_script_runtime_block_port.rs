@@ -47,12 +47,12 @@ where
     }
 
     /// Lower one statement with its exact source position installed.
-    fn sourced(
+    fn sourced<T>(
         &mut self,
         statement: ASTNode,
         source_statement_index: usize,
-        lower: impl FnOnce(&mut Port, ASTNode) -> Result<ValueId, String>,
-    ) -> Result<ValueId, String> {
+        lower: impl FnOnce(&mut Port, ASTNode) -> Result<T, String>,
+    ) -> Result<T, String> {
         let source = self
             .port
             .prepare_body_statement_source_v1(&statement, source_statement_index)?;
@@ -73,7 +73,7 @@ where
         &mut self,
         builder: &mut MirBuilder,
         _index: usize,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         use NormalScriptProgramItemAdmissionV1 as Kind;
         let PreparedNormalScriptRuntimeInputV1 {
             source_statement_index: index,
@@ -85,7 +85,7 @@ where
             .expect("script runtime block index stays within owned statements");
         let value = match kind {
             Kind::DirectPrint => self.sourced(statement, index, |port, statement| {
-                lower_direct_print_v1(builder, port, statement)
+                lower_direct_print_v1(builder, port, statement).map(Some)
             }),
             Kind::DirectIfStatement => self.sourced(statement, index, |port, statement| {
                 build_statement_with_port_v1(builder, port, statement)
@@ -94,37 +94,37 @@ where
                 lower_direct_fastmem_region_v1(builder, port, statement)
             }),
             Kind::DirectPortAwareExpression => self.sourced(statement, index, |port, statement| {
-                lower_direct_port_aware_expression_v1(builder, port, statement)
+                lower_direct_port_aware_expression_v1(builder, port, statement).map(Some)
             }),
             Kind::DirectStaticConstRuntimeCompletion => {
                 self.sourced(statement, index, |_, statement| {
-                    lower_direct_static_const_runtime_completion_v1(builder, &statement)
+                    lower_direct_static_const_runtime_completion_v1(builder, &statement).map(Some)
                 })
             }
             Kind::DirectEnumDeclarationRuntimeCompletion => {
                 self.sourced(statement, index, |_, statement| {
-                    lower_direct_enum_declaration_runtime_completion_v1(builder, &statement)
+                    lower_direct_enum_declaration_runtime_completion_v1(builder, &statement).map(Some)
                 })
             }
             Kind::DirectSelectedUnsupportedStatement => {
                 self.sourced(statement, index, |_, statement| {
-                    lower_direct_selected_unsupported_statement_v1(builder, &statement)
+                    lower_direct_selected_unsupported_statement_v1(builder, &statement).map(Some)
                 })
             }
             Kind::RawCompatibility => drive_legacy_statement_v1(builder, self.port, statement),
             Kind::CatalogedNonMainStaticBox => {
-                lower_cataloged_nonmain_static_box_v1(builder, self.port, &statement)
+                lower_cataloged_nonmain_static_box_v1(builder, self.port, &statement).map(Some)
             }
             Kind::StaticMainCompatibility => {
                 lower_static_main_compatibility_v1(builder, self.port, &statement)
             }
-            Kind::SyncBoxRejection => reject_sync_box_at_runtime_v1(&statement),
+            Kind::SyncBoxRejection => reject_sync_box_at_runtime_v1(&statement).map(Some),
             Kind::InstancePrefixCompatibility | Kind::NonPlainInstanceFullLifecycle => {
-                complete_instance_declaration_v1(builder, &statement)
+                complete_instance_declaration_v1(builder, &statement).map(Some)
             }
         }?;
-        if self.rows.len() == 0 {
-            let result = self.tail_is_result.then_some(value);
+        if self.rows.len() == 0 && !builder.is_current_block_terminated() {
+            let result = value.filter(|_| self.tail_is_result);
             self.port.close_script_runtime_body_v1(builder, result)?;
         }
         Ok(value)

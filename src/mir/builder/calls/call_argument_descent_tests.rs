@@ -33,7 +33,7 @@ impl RecursiveChildLoweringPortV1 for CountingArgumentPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("argument test port does not lower bodies")
     }
 
@@ -41,7 +41,7 @@ impl RecursiveChildLoweringPortV1 for CountingArgumentPortV1 {
         &mut self,
         _builder: &mut MirBuilder,
         _input: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         unreachable!("argument test port does not lower statements")
     }
 

@@ -2,7 +2,7 @@
 //! or the shared expression inventory, so completed Loop products cannot cycle.
 use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::{
-    refusal_with_cause_v1, HomePrefixUnavailableV1, LiveHomeV1,
+    refusal_with_cause_v1, HomePrefixUnavailableV1, LiveHomeV1, SourceNullExclusionV1,
 };
 use crate::mir::resolved_semantics::{
     ResolvedControlTransferV1 as Transfer, ResolvedExitOriginV1 as Origin, ResolvedExitSiteV1,
@@ -31,9 +31,12 @@ pub(crate) struct SourceLoopPortSnapshotV1 {
     pub(crate) kind: SourceLoopPortKindV1,
     // Exact path classes, not the mutable Loop collector or an After class.
     locals: BTreeMap<BindingRefV1, StoredLocal>,
+    nonnull: BTreeSet<BindingRefV1>,
+    null_exclusions: BTreeMap<BindingRefV1, Rc<SourceNullExclusionV1>>,
     homes: Box<[LiveHomeV1]>,
     crossed: Box<[ScopeId]>,
     normal_ends: Box<[LiveHomeV1]>,
+    pub(super) next_iteration: Result<(), &'static str>,
     covered: Box<[SourceStmtSiteV1]>,
     calls: BTreeSet<OwnedExprSiteV1>,
     pub(crate) unavailable: Option<HomePrefixUnavailableV1>,
@@ -48,6 +51,71 @@ impl SourceLoopPortSnapshotV1 {
     }
     pub(crate) fn crossed_scopes(&self) -> &[ScopeId] {
         &self.crossed
+    }
+
+    pub(crate) fn next_iteration(&self) -> Result<(), &'static str> {
+        self.next_iteration
+    }
+
+    /// Check the original Header assumptions on this path after its lexical
+    /// Ends. Carrier generations are qualified by the original incoming rows.
+    pub(super) fn verify_next_iteration(
+        &self, header: &PrefixLocalFlow<'_>, header_homes: &[LiveHomeV1],
+    ) -> Result<(), &'static str> {
+        if matches!(self.kind, SourceLoopPortKindV1::Break(_)) {
+            return Ok(());
+        }
+        let retained = self.homes.iter().filter(|home| !self.normal_ends.contains(home));
+        if !retained.map(LiveHomeV1::binding).eq(header_homes.iter().map(LiveHomeV1::binding)) {
+            return Err("execution-normal-home-closure");
+        }
+        if !header.nonnull.is_subset(&self.nonnull) || header.null_exclusions.iter()
+            .any(|(binding, proof)| self.null_exclusions.get(binding) != Some(proof))
+        {
+            return Err("source Loop Header narrowing not preserved");
+        }
+
+        let function = header.input.core();
+        let mut edge = header.clone();
+        edge.locals.clone_from(&self.locals);
+        let available = |value: Option<&StoredLocal>| {
+            !matches!(value, None | Some(StoredLocal::Uninitialized | StoredLocal::MovedOut | StoredLocal::Consumed))
+        };
+        let retained_support = |root| {
+            function.binding(root).is_some_and(|row| !self.crossed.contains(&row.owner_scope()))
+                && available(edge.locals.get(&root))
+                && header.home_acquisition(root) == edge.home_acquisition(root)
+        };
+        for (&binding, before) in &header.locals {
+            if !available(Some(before)) {
+                continue;
+            }
+            let after = edge.locals.get(&binding);
+            if !available(after) {
+                return Err("source Loop Header binding unavailable");
+            }
+            let same_loan = || after.is_some_and(|other| stored_local_same(before, other));
+            let supports_header = match before {
+                StoredLocal::Handle(root) | StoredLocal::FieldAlias { root, .. }
+                | StoredLocal::BorrowedArray { root, .. } => same_loan() && retained_support(*root),
+                StoredLocal::BorrowedNullable(state) if state.read_valid()
+                    && header.has_declared_read_origin_v1(binding)
+                    && state.loans().all(|loan| header.declared_read_support_live_v1(loan)) =>
+                {
+                    same_loan() && state.loans().all(|loan| edge.declared_read_support_live_v1(loan))
+                }
+                StoredLocal::ReceivedMixed(_) if header.is_received_mixed_v1(binding) =>
+                    same_loan() && edge.is_received_mixed_v1(binding),
+                StoredLocal::StoredMapGet(frame) =>
+                    same_loan() && retained_support(frame.source().receiver().receiver()),
+                StoredLocal::BorrowedMap => same_loan(),
+                _ => true,
+            };
+            if !supports_header {
+                return Err("source Loop Header borrow support unavailable");
+            }
+        }
+        Ok(())
     }
 }
 
@@ -662,9 +730,12 @@ impl PrefixLocalFlow<'_> {
         context.ports.borrow_mut().push(SourceLoopPortSnapshotV1 {
             kind,
             locals: self.locals.clone(),
+            nonnull: self.nonnull.clone(),
+            null_exclusions: self.null_exclusions.clone(),
             homes: homes.to_vec().into_boxed_slice(),
             crossed,
             normal_ends: normal_ends.into_boxed_slice(),
+            next_iteration: Err("source Loop Header edge unchecked"),
             covered: covered.to_vec().into_boxed_slice(),
             calls: calls.clone(),
             unavailable,

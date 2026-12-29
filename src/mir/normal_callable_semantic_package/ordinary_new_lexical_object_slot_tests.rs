@@ -317,7 +317,7 @@ fn object_slot_late_input_refusal_leaves_all_upgrades_and_routes_uninstalled() {
             Some(LexicalInstanceCallDispositionSlotV1::SourcePending(_))
         ));
     }
-    assert_eq!(*ledger.lifecycle_local_call_sites.borrow(), routes);
+    assert!(ledger.lifecycle_local_call_sites.borrow().same_routes(&routes));
 }
 
 #[test]

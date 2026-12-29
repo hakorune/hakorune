@@ -474,7 +474,7 @@ mod tests {
 
         let result = try_with_lexical_scope(&mut builder, |builder| -> Result<(), String> {
             builder.declare_local_in_current_scope("x", ValueId::new(9))?;
-            builder.function_state.current_block = None;
+            builder.function_state.current_block = Some(crate::mir::BasicBlockId::new(u32::MAX));
             Ok(())
         });
 

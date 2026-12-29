@@ -3,10 +3,8 @@
 use super::*;
 pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Result<(), String> {
     let ledger = prepared.ledger;
-    let expected = prepared.destination.expected(ledger, prepared.owner)?;
-    if expected
-        .get(prepared.preceding_sites.len())
-        .is_none_or(|source| !prepared.group.matches_source(source))
+    if prepared.destination.expected_at(ledger, prepared.owner, prepared.preceding_sites.len())?
+        .is_none_or(|source| !prepared.group.matches_source(&source))
     {
         return Err(freeze("local-call-binding-preflight-stale"));
     }

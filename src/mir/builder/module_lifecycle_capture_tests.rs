@@ -58,7 +58,7 @@ impl RawBoxMethodChildPortV1 for RecordingOrdinaryPortV1 {
         builder: &mut MirBuilder,
         box_name: String,
         methods: crate::ast::BoxMethodInventoryV1,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         with_raw_script_port(|raw_port| raw_port.lower_static_main_box(builder, box_name, methods))
     }
 
@@ -128,7 +128,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         body: Self::BodyInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.body_calls += 1;
         with_raw_script_port(|raw_port| raw_port.lower_body(builder, body))
     }
@@ -137,7 +137,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         statement: Self::StatementInput,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         with_raw_script_port(|raw_port| raw_port.lower_statement(builder, statement))
     }
 
@@ -156,7 +156,7 @@ impl RootCallableCapturePortV1 for RecordingOrdinaryPortV1 {
         builder: &mut MirBuilder,
         body: Vec<ASTNode>,
         result_index: Option<usize>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.body_calls += 1;
         with_raw_script_port(|raw_port| raw_port.lower_script_body_v1(builder, body, result_index))
     }
@@ -277,8 +277,8 @@ fn lower_compatibility_root(
             &crate::mir::builder::NormalRuntimeInputSnapshotV1::empty(), declaration_facts, port,
         )?;
     Ok(match completion {
-        ProgramRootCompletionV1::WrapperBody(value) => value,
-        ProgramRootCompletionV1::ScriptBody { wrapper_value, .. } => wrapper_value,
+        ProgramRootCompletionV1::WrapperBody(value) => value.expect("normal wrapper value"),
+        ProgramRootCompletionV1::ScriptBody { wrapper_value, .. } => wrapper_value.expect("normal script value"),
     })
 }
 

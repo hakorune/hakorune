@@ -83,58 +83,12 @@ impl VerifiedSourceLoopRecipeProductV2 {
         }
         Ok(execution.carrier_transition.as_ref().map(|transition| &transition.before))
     }
-    pub(crate) fn lifecycle_prefixes_v2(&self) -> Vec<Prefix> {
-        fn visit(product: &VerifiedSourceLoopRecipeProductV2, block: LoopBlockKeyV1, output: &mut Vec<Prefix>) {
-            for step in product.schedule().block(block).expect("verified source schedule block") {
-                match step {
-                    SourceLoopScheduledStepV2::Call { site, observation, .. } => output.push(Prefix::Call {
-                        site: observation.site().clone(), statement: site.clone(),
-                    }),
-                    SourceLoopScheduledStepV2::Frame(index) => output.push(product.schedule().frames()[*index].prefix().clone()),
-                    SourceLoopScheduledStepV2::ArrayAppend { site, observation, .. } => {
-                        if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { call, .. } = observation {
-                            output.push(Prefix::FieldArrayAppend { site: call.clone(), observation: observation.clone() });
-                            continue;
-                        }
-                        let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
-                            source, call, candidate, ..
-                        } = observation else { unreachable!("verified append observation") };
-                        output.push(Prefix::OwnedArrayAppend { site: call.clone(), statement: site.clone(),
-                            holder: source.clone(), candidate: candidate.clone() });
-                    }
-                    SourceLoopScheduledStepV2::If { then_block, else_block, .. } => {
-                        visit(product, *then_block, output);
-                        if let Some(block) = else_block { visit(product, *block, output); }
-                    }
-                    // A child Loop is one lifecycle group owned by this Loop.
-                    SourceLoopScheduledStepV2::ChildLoop { product: child, .. } => output.push(Prefix::Loop {
-                        site: crate::mir::resolved_semantics::OwnedExprSiteV1::new(child.source.source.owner(),
-                            child.source.condition.source().nodes()[0].site().clone()),
-                        product: Rc::clone(child),
-                    }),
-                    SourceLoopScheduledStepV2::Exit { .. } | SourceLoopScheduledStepV2::Return { .. }
-                    | SourceLoopScheduledStepV2::BindingEffect { .. }
-                    | SourceLoopScheduledStepV2::MapStore { .. }
-                    | SourceLoopScheduledStepV2::Program { .. } => {},
-                }
-            }
-        }
-        let root = &self.recipe.as_recipe().loops[0];
-        let LoopConditionV2::Predicate { block, .. } = root.condition else { unreachable!("source Loop predicate") };
-        let mut output = Vec::new();
-        visit(self, block, &mut output); visit(self, root.body, &mut output);
-        output
-    }
     pub(crate) fn array_append_v2(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1)
         -> Option<&crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1> {
         if site.owner() != self.source.source.owner() { return None; }
         source_array_append_v2(&self.source, &SourceStmtSiteV1::from_node(site.site().node().clone()))
     }
     pub(crate) fn schedule(&self) -> &VerifiedSourceLoopScheduleV2 { &self.schedule }
-    /// Whether `child` is a child Loop composed by this Loop's own schedule.
-    pub(crate) fn owns_child_loop_v2(&self, child: &Rc<Self>) -> bool {
-        self.schedule.child_loops_v2().any(|own| Rc::ptr_eq(own, child))
-    }
     /// Every checked expression evaluation retained by this Loop source
     /// product, including argument and condition subframes that may belong to
     /// lexical instance calls rather than scheduled static-call steps.

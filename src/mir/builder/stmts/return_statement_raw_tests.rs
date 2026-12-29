@@ -78,7 +78,8 @@ fn builder(name: &str) -> MirBuilder {
 }
 
 fn lower_return(builder: &mut MirBuilder, input: ASTNode) -> Result<ValueId, String> {
-    with_raw_script_port(|port| port.lower_statement(builder, input))
+    with_raw_script_port(|port| port.lower_statement(builder, input))?
+        .ok_or("return test lost its value".into())
 }
 
 fn return_value(builder: &MirBuilder) -> Option<ValueId> {

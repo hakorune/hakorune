@@ -66,7 +66,7 @@ mod tests {
             &mut self,
             _builder: &mut MirBuilder,
             _input: Self::BodyInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             Err("BlockExpr test port does not lower bodies".to_owned())
         }
 
@@ -74,13 +74,13 @@ mod tests {
             &mut self,
             builder: &mut MirBuilder,
             input: Self::StatementInput,
-        ) -> Result<ValueId, String> {
+        ) -> Result<Option<ValueId>, String> {
             let value = integer_value(&input)?;
             self.demands.push(format!("stmt:{value}"));
             if self.fail_statement == Some(value) {
                 return Err(format!("statement {value} failed"));
             }
-            crate::mir::builder::emission::constant::emit_integer(builder, value)
+            crate::mir::builder::emission::constant::emit_integer(builder, value).map(Some)
         }
 
         fn lower_expression(

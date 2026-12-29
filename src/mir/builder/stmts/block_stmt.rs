@@ -32,7 +32,7 @@ pub(in crate::mir::builder) fn build_statement_with_port_v1<Port>(
     builder: &mut MirBuilder,
     child: &mut Port,
     node: ASTNode,
-) -> Result<ValueId, String>
+) -> Result<Option<ValueId>, String>
 where
     Port: RecursiveChildLoweringPortV1<
         BodyInput = Vec<ASTNode>,
@@ -74,12 +74,13 @@ where
                     [Some(then_body), else_body].into_iter().flatten().collect(),
                 );
             let input = RawLegacyIfStatementInputV1::new(*condition_node, then_nodes, else_nodes);
-            drive_if_statement_v1(builder, &mut scoped, &input)?;
-            crate::mir::builder::emission::constant::emit_void(builder)
+            drive_if_statement_v1(builder, &mut scoped, &input)?
+                .map(|()| crate::mir::builder::emission::constant::emit_void(builder))
+                .transpose()
         }
         ASTNode::StaticConstTable { .. } => {
             // Metadata-only declaration; execution observes no runtime statement.
-            Ok(crate::mir::builder::emission::constant::emit_void(builder)?)
+            crate::mir::builder::emission::constant::emit_void(builder).map(Some)
         }
         node @ ASTNode::FastMemRegion { .. } => {
             use crate::mir::resolved_semantics::BodyChildRoleV1;
@@ -103,6 +104,6 @@ where
             )
         }
         // 将来ここに While / LoopRange / Match / Using など statement 専用分岐を追加する。
-        other => drive_legacy_expression_v1(builder, child, other),
+        other => drive_legacy_expression_v1(builder, child, other).map(Some),
     }
 }

@@ -15,7 +15,7 @@ impl RootCallableCapturePortV1 for NormalCallableSemanticPackagePortAdapterV1<'_
         builder: &mut MirBuilder,
         body: Vec<ASTNode>,
         result_index: Option<usize>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         self.inner.lower_script_body_v1(builder, body, result_index)
     }
 
@@ -26,7 +26,7 @@ impl RootCallableCapturePortV1 for NormalCallableSemanticPackagePortAdapterV1<'_
         parameters: &[String],
         runtime_inputs: Option<&crate::mir::builder::NormalRuntimeInputSnapshotV1>,
         body: Vec<ASTNode>,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         main_root::lower_app_main_root_body_v1(
             self,
             builder,
