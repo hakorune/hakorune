@@ -314,8 +314,16 @@ impl PrefixLocalFlow<'_> {
                 Some(BindingRebindDestinationV1::TextResidence(acquisition.clone()))
             }
             StoredLocal::TextBranch { source } => {
-                Some(BindingRebindDestinationV1::TextBranch(Rc::clone(source)))
+                Some(BindingRebindDestinationV1::TextCarrier(LiveHomeV1::TextBranch(source.clone())))
             }
+            StoredLocal::LoopText { product } => Some(BindingRebindDestinationV1::TextCarrier(
+                LiveHomeV1::LoopCarrier {
+                    binding,
+                    producer: SourceLoopValueProducerV1::Text(
+                        SourceLoopTextProducerV1::After { product: product.clone(), binding },
+                    ),
+                },
+            )),
             _ => None,
         }?;
         destination.matches_text_home_v1(binding, homes).then_some(destination)
@@ -507,7 +515,7 @@ impl LocalExpressionTextReadsV1 {
             self.statics.insert(site.clone(), read);
         } else if let Some(read) = locals.text_reference(site) {
             self.residences.insert(site.clone(), read);
-        } else if let Some(read) = locals.lexical_text_join_reference_v1(site, homes) {
+        } else if let Some(read) = locals.loop_text_reference_v1(site, homes) {
             self.joins.insert(site.clone(), read);
         } else {
             return false;

@@ -155,10 +155,13 @@ impl RootHomeFlow {
     }
 
     pub(crate) fn retained_text_joins_v1(&self) -> impl Iterator<Item = &std::rc::Rc<super::BranchNormalTextSourceV1>> {
-        self.retained_homes_v1().filter_map(|home| match home {
-            LiveHomeV1::TextBranch(source) => Some(source),
-            _ => None,
-        })
+        self.retained_homes_v1()
+            .chain(self.expression_plans.iter().filter_map(|plan| plan.loop_recipe_v2())
+                .flat_map(|product| product.source.entry_homes.iter()))
+            .filter_map(|home| match home {
+                LiveHomeV1::TextBranch(source) => Some(source),
+                _ => None,
+            })
     }
     pub(crate) fn named_arrays(&self) -> &[super::NamedArrayHomeObservationV1] {
         &self.named_arrays

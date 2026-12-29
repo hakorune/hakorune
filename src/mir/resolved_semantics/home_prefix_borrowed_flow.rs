@@ -158,8 +158,8 @@ impl PrefixLocalFlow<'_> {
                         ));
                         continue;
                     }
-                    let Some(merged) = site.and_then(|site|
-                        self.branch_text_join_v1(other, *binding, site)) else {
+                    let Some(merged) = context.and_then(|(site, homes)|
+                        self.branch_text_join_v1(other, *binding, site, homes)) else {
                         return false;
                     };
                     self.store(*binding, StoredLocal::TextBranch { source: merged });

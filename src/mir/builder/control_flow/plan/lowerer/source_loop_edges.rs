@@ -82,6 +82,23 @@ impl EmittedSourceLoopGraphV2 {
             return Err(reject("source-edge-census"));
         }
         for edge in &self.edges {
+            let order = if edge.source == Edge::LoopEntry { self.product.source.split_static_entries.as_slice() } else { &[] };
+            let mut predecessor = edge.from;
+            for binding in order {
+                let value = edge.values.iter().find(|row| row.binding == *binding).ok_or_else(|| reject("entry-text-binding"))?;
+                let (block, phi) = value.entry_phi.as_ref().ok_or_else(|| reject("entry-text-phi"))?;
+                if !matches!(phi, MirInstruction::Phi { inputs, .. } if inputs.as_slice() == [(predecessor, value.localized.values().1)])
+                    || function.blocks.get(block).is_none_or(|body| body.instructions.as_slice() != std::slice::from_ref(phi))
+                    || function.blocks.get(&predecessor).and_then(|body| body.terminator.as_ref())
+                        != Some(&MirInstruction::Jump { target: *block, edge_args: None })
+                {
+                    return Err(reject("entry-text-chain"));
+                }
+                predecessor = *block;
+            }
+            if predecessor != edge.predecessor || edge.values.iter().filter(|value| value.entry_phi.is_some()).count() != order.len() {
+                return Err(reject("entry-text-census"));
+            }
             let header = matches!(
                 edge.source,
                 Edge::LoopEntry | Edge::Backedge | Edge::Continue(_)
@@ -175,7 +192,7 @@ impl EmittedSourceLoopGraphV2 {
                     shared.borrow_mut().define(
                         binding,
                         edge.predecessor,
-                        value.localized.values().1,
+                        value.edge_value(),
                     )?;
                     phis.define_ownership_edge_v2(
                         binding, block, edge.predecessor, &edge.source, &expected.producer,
@@ -191,7 +208,7 @@ impl EmittedSourceLoopGraphV2 {
             .iter()
             .find(|edge| matches!(edge.source, Edge::LoopEntry))
             .ok_or_else(|| reject("incoming-edge"))?
-            .predecessor;
+            .from;
         Ok(VerifiedSourceLoopEdgesV2 {
             product: Rc::clone(&self.product),
             entry_block,

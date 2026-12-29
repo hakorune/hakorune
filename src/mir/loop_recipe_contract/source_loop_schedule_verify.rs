@@ -81,7 +81,7 @@ impl SourceLoopScheduleDraftV2 {
                     && row.value == frame.result).count() != 1 {
                 return Err(reject("schedule-original-frame"));
             }
-            use super::super::source_loop_execution::{SourceLoopCarrierTransitionV2, SourceLoopOldResidenceV2};
+            use super::super::source_loop_execution::{classify_old_residence_v2, SourceLoopCarrierTransitionV2};
             use super::super::source_loop_v2::{SourceProducer, TextProducer};
             use crate::mir::resolved_semantics::home_new_prefix::SourceLoopDynamicProducerV1 as Dynamic;
             let transition_matches = match (frame.prefix(), execution.carrier_transition.as_ref()) {
@@ -90,17 +90,8 @@ impl SourceLoopScheduleDraftV2 {
                 })) => {
                     let expected_basis = rebind.text_loop_carrier_v1()
                         .or_else(|| rebind.owned_dynamic_loop_carrier_v2());
-                    let old_end_matches = match (before, old_residence) {
-                        (SourceProducer::Text(TextProducer::Header(actual)), SourceLoopOldResidenceV2::ConditionalHeader)
-                        | (SourceProducer::Dynamic(Dynamic::Header(actual)), SourceLoopOldResidenceV2::ConditionalHeader) =>
-                            Rc::ptr_eq(actual, basis),
-                        (SourceProducer::Text(TextProducer::Residence(_)), SourceLoopOldResidenceV2::OwnedResidence) => true,
-                        (SourceProducer::Dynamic(Dynamic::BindingRebind(previous)), SourceLoopOldResidenceV2::OwnedResidence) =>
-                            previous.retains_dynamic_root_v2() && previous.target() == basis.binding(),
-                        (SourceProducer::Text(TextProducer::BranchNormal(source)), SourceLoopOldResidenceV2::ConditionalHeader) =>
-                            source.is_loop_header_or_owned_residence_tree_v1(basis),
-                        _ => false,
-                    };
+                    let old_end_matches = classify_old_residence_v2(basis, before, after)
+                        == Some(*old_residence);
                     let new_end_matches = match after {
                         SourceProducer::Text(TextProducer::Residence(acquisition)) =>
                             acquisition.binding() == rebind.target() && Rc::ptr_eq(acquisition.source(), rebind.source()),

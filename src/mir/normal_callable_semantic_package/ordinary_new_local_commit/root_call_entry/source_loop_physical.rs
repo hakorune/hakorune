@@ -78,7 +78,7 @@ impl SourceLoopPhysicalProofV2 {
                     let mut values = edge.values.iter().filter(|row| row.binding == binding);
                     let value = values.next().ok_or_else(|| freeze("source-loop/aggregate-correspondence"))?;
                     if values.next().is_some() { return Err(freeze("source-loop/aggregate-correspondence")); }
-                    let payload = value.localized.values().1;
+                    let payload = value.edge_value();
                     if !matches!(&phi.1, MirInstruction::Phi { inputs, .. }
                         if inputs.iter().filter(|(pred, incoming)| *pred == edge.predecessor && *incoming == payload).count() == 1) {
                         return Err(freeze("source-loop/phi-kind"));
@@ -91,6 +91,10 @@ impl SourceLoopPhysicalProofV2 {
                             .resolve_observed_binding_v1(&original, true)?
                             .unwrap_or(original);
                         if !completed.contains(&original) { completed.push(original); }
+                    }
+                    if let Some(entry @ (_, MirInstruction::Phi { inputs, .. })) = &value.entry_phi {
+                        let (predecessor, input) = inputs.first().ok_or_else(|| freeze("source-loop/entry-text-phi"))?;
+                        visit(slot, entry, *predecessor, *input, &completed, &[])?;
                     }
                     let normal_ends = edge.cleanup.as_ref().map_or(&[][..], |cleanup| cleanup.normal_origins.as_slice());
                     visit(slot, phi, edge.predecessor, payload, &completed, normal_ends)?;
