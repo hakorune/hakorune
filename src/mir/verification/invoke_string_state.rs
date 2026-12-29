@@ -186,9 +186,7 @@ impl Live {
         {
             return false;
         }
-        if matches!(state, Carrier::Owned(_)) {
-            self.carriers.insert(slot, Carrier::Ended);
-        }
+        self.carriers.insert(slot, Carrier::Ended);
         true
     }
     pub(super) fn edge(
@@ -224,7 +222,7 @@ impl Live {
             if matches!(origin, Origin::Slot(previous) if previous == slot) {
                 continue;
             }
-            if matches!(self.carriers.get(&slot), Some(Carrier::Owned(_))) {
+            if matches!(self.carriers.get(&slot), Some(Carrier::Static | Carrier::Owned(_))) {
                 return false;
             }
             self.homes.retain(|home| *home != Residence::Carrier(slot));
