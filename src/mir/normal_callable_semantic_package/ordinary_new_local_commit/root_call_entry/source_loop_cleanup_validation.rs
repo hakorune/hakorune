@@ -279,7 +279,14 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                     .blocks
                     .get(id)
                     .ok_or_else(|| freeze("source-loop/cleanup-block"))?;
-                if block.instructions.iter().collect::<Vec<_>>() != expected {
+                // The ordered Fault walk checks the exact wrapper suffix at ReturnFault.
+                // These rows own only the lexical prefix on that terminal.
+                let length = if matches!(block.terminator, Some(MirInstruction::ReturnFault { .. })) {
+                    expected.len()
+                } else {
+                    block.instructions.len()
+                };
+                if !block.instructions.iter().take(length).eq(expected) {
                     return Err(freeze("source-loop/cleanup-prefix-sequence"));
                 }
             }
