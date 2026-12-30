@@ -1,6 +1,6 @@
 //! Retain the installed End of a selected external Home for the shared selector.
 use super::{insert_free_v1, OrdinaryNewClaimLedgerV1};
-use super::local_commit::{physical_boundary::FinishedBindings, BodyFaultPath};
+use super::local_commit::{physical_boundary::FinishedBindings, BodyFaultPath, FaultOrderV1};
 use crate::mir::instruction::{InvokeOperation, PluginInvokeV1};
 use crate::mir::plugin_source_calls::PluginSourceCallV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
@@ -36,10 +36,11 @@ pub(super) fn validate_external_call_fault_paths(
         if rows.next().is_some() {
             return Err("[freeze:contract][plugin/duplicate-emission]".into());
         }
-        let expected = ledger.prior_home_unwind_for(homes)?;
-        let private_steps = if source.receiver_site.is_none() { expected.len() } else { 0 };
-        path.clone().with_private_steps(private_steps)
-            .validate_recorded_invoke(function, projection, call, &expected)?;
+        let mut expected = ledger.prior_home_order_v1(homes)?;
+        if source.owns_fault_cleanup() {
+            expected = FaultOrderV1::owned(expected.actions().to_vec(), &FaultOrderV1::locals(Vec::new()), &[]);
+        }
+        path.validate_recorded_invoke(function, projection, call, &expected)?;
     }
     Ok(())
 }

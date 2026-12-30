@@ -81,7 +81,11 @@ impl OrdinaryNewClaimLedgerV1 {
             (MirInstruction::FaultFrameEnter { dst, .. }, MirInstruction::Invoke { fault_frame, .. }) if dst == fault_frame) {
             return Err(fault_error("source-cleanup/frame"));
         }
-        let fault_path = super::local_commit::BodyFaultPath::projected(self, function, site.owner(), finishing)?;
+        // The read's Borrow and Get share one Fault chain that nothing else enters.
+        let fault_path = super::local_commit::BodyFaultPath::projected(self, function, site.owner(), finishing)?
+            .with_private_group(Some(invoke.0));
+        let owed = super::local_commit::FaultOrderV1::owned(self.prior_home_unwind_for(requirement.prior_homes())?,
+            &super::local_commit::FaultOrderV1::locals(Vec::new()), &[]);
         for row in normal_prefix {
             let actual = map(row)?;
             if let MirInstruction::Invoke {
@@ -91,8 +95,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 fault_landing, fault_frame, ..
             } = actual.1 {
                 super::local_commit::BodyFaultPath::validate_inlet_v1(
-                    function, actual.0, fault_landing, fault_frame,
-                    &self.prior_home_unwind_for(requirement.prior_homes())?, &fault_path,
+                    function, actual.0, fault_landing, fault_frame, &owed, &fault_path,
                 )?;
             }
         }
@@ -103,7 +106,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 map(row)?;
             }
         }
-        self.validate_source_field_fault_v1(function, &invoke, requirement.prior_homes(), &fault_path)
+        self.validate_source_field_fault_v1(function, &invoke, &owed, &fault_path)
     }
     pub(in crate::mir) fn original_checked_field_bindings_v1(&self, owner: FunctionOwnerIdV1) -> Result<Vec<Binding>, String> {
         let sites: Vec<_> = self.local_field_reads.rows().iter()

@@ -493,7 +493,7 @@ impl EmittedFieldArrayAppendV1 {
         {
             return Err(freeze("field-array-append/invoke-operands"));
         }
-        let operations = ledger.field_array_append_unwind_v1(&self.source)?;
+        let operations = super::super::FaultOrderV1::locals(ledger.field_array_append_unwind_v1(&self.source)?);
         super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,

@@ -228,7 +228,8 @@ impl EmittedOwnedArrayReadV1 {
             fault_landing,
             fault_frame,
             None,
-            &ledger.owned_array_read_fault_unwind_v1(&self.call, &self.source)?,
+            &super::FaultOrderV1::owned(ledger.owned_array_read_fault_unwind_v1(&self.call, &self.source)?,
+                &super::FaultOrderV1::locals(Vec::new()), &[]),
             projection.is_some(),
             &BodyFaultPath::projected(ledger, function, self.call.owner(), projection)?.from_invoke(invoke.0),
         )?;

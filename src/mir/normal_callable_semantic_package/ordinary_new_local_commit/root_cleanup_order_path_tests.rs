@@ -1,5 +1,5 @@
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
-use super::super::super::super::root_cleanup_graph::{ordered_paths::{self, BodyFaultPath}, ordered_structure};
+use super::super::super::super::root_cleanup_graph::{ordered_paths::{self, BodyFaultPath}, ordered_structure, FaultOrderV1};
 use super::super::super::super::root_home::RootHomeExitEntry;
 use super::{origin, RootHomeCleanupOrderV1};
 use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
@@ -8,6 +8,10 @@ use crate::mir::{
     BasicBlock, BasicBlockId, EffectMask, MirFunction, MirInstruction, MirType,
     ValueId,
 };
+
+fn locals(actions: &[HomeCleanupActionV1]) -> FaultOrderV1 {
+    FaultOrderV1::locals(actions.to_vec())
+}
 
 fn invoke_end(action: &HomeCleanupActionV1) -> InvokeOperation {
     let HomeCleanupActionV1::Invoke(operation) = action else {
@@ -106,12 +110,12 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
         .iter()
         .map(|row| row.operation().clone())
         .collect::<Vec<_>>();
-    let residuals = vec![order
+    let residuals = vec![FaultOrderV1::locals(order
         .fault_after_normal_step(0)
         .unwrap()
         .iter()
         .map(|row| row.operation().clone())
-        .collect::<Vec<_>>()];
+        .collect())];
     for localized in [false, true] {
         let mut loop_function = function.clone();
         loop_function
@@ -125,7 +129,7 @@ fn root_ordered_paths_preserve_fault_only_obligation() {
         let mut loans = std::collections::BTreeMap::new();
         for (id, source) in [
             (BasicBlockId(4), normal[0].clone()),
-            (BasicBlockId(3), residuals[0][0].clone()),
+            (BasicBlockId(3), residuals[0].actions()[0].clone()),
         ] {
             let actual = if localized {
                 let InvokeOperation::Map(
@@ -383,7 +387,7 @@ fn reject_mutated_branch_text_cleanup() {
                 &main.blocks[&home_block].terminator else { panic!("older Box End") };
             let expected = [text.clone().into(), other.clone().into(), home.clone().into()];
             let check_path = |function: &MirFunction| ordered_paths::pending_operations(
-                function, fault, &expected, Some(frame), &Default::default(),
+                function, fault, &locals(&expected), Some(frame), &Default::default(),
             );
             check_path(main)?;
             let retained = view.retained_root_source().expect("original allocation");
@@ -464,7 +468,7 @@ fn reject_mutated_child_call_cleanup() {
             let expected = [newest.clone().into(), older.clone().into(), home.clone().into()];
             let check_path = |function: &MirFunction| {
                 ordered_paths::pending_operations(
-                    function, fault, &expected, Some(frame), &Default::default(),
+                    function, fault, &locals(&expected), Some(frame), &Default::default(),
                 )
             };
             check_path(main)?;
@@ -544,7 +548,7 @@ fn check_fixture_fault(function: &MirFunction, path: &BodyFaultPath<'_>) -> Resu
     let invoke = BasicBlockId(4);
     let expected = origin(1);
     ordered_paths::pending_operations(
-        function, BasicBlockId(3), &[expected.operation().clone()], Some(ValueId(9)),
+        function, BasicBlockId(3), &locals(&[expected.operation().clone()]), Some(ValueId(9)),
         &path.from_invoke(invoke),
     )?;
     path.check_incoming(&FunctionVerificationGeometry::new(function))
@@ -857,7 +861,7 @@ fn root_ordered_paths_fc1_fault_mutations() {
         older.clone().into(),
     ];
     let path = |function: &MirFunction, start, expected: &[HomeCleanupActionV1]| {
-        ordered_paths::pending_operations(function, start, expected, Some(frame), &Default::default())
+        ordered_paths::pending_operations(function, start, &locals(expected), Some(frame), &Default::default())
     };
     path(&original, first, &expected).unwrap();
     path(&original, guarded, &guarded_expected).unwrap();
@@ -868,7 +872,7 @@ fn root_ordered_paths_fc1_fault_mutations() {
     let ingress = |function: &MirFunction| {
         let path = BodyFaultPath::default();
         for start in [origin, other_origin] {
-            ordered_paths::pending_operations(function, first, &expected, Some(frame), &path.from_invoke(start))?;
+            ordered_paths::pending_operations(function, first, &locals(&expected), Some(frame), &path.from_invoke(start))?;
         }
         path.check_incoming(&FunctionVerificationGeometry::new(function))
     };
@@ -946,7 +950,7 @@ fn root_ordered_paths_fc1_empty_chain_and_array_shape() {
                 block.add_instruction(row);
             }
         }
-        ordered_paths::check_array_fault(&function, at, frame, None, expected, projected, &Default::default())
+        ordered_paths::check_array_fault(&function, at, frame, None, &locals(expected), projected, &Default::default())
     };
     verify(vec![(at, terminal.clone())], &[], false).unwrap();
     for (case, rows) in [
@@ -1036,7 +1040,7 @@ fn root_ordered_paths_fc1_checks_the_source_wrappers_outer_release() {
                 })?;
                 let exit = BodyFaultPath::from(exit);
                 let verify = |function: &MirFunction, start, exit: &super::super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>| {
-                    ordered_paths::pending_operations(function, start, &[], Some(frame), exit)
+                    ordered_paths::pending_operations(function, start, &locals(&[]), Some(frame), exit)
                 };
                 verify(function, fault, &exit)?;
                 let end = ordered_paths::skip_until(function, fault, None)?;
@@ -1045,7 +1049,7 @@ fn root_ordered_paths_fc1_checks_the_source_wrappers_outer_release() {
                     fault_frame: ValueId(900_001),
                 });
                 let issue = ordered_paths::pending_operations(
-                    &changed, fault, &[], Some(frame), &exit.from_invoke(origin),
+                    &changed, fault, &locals(&[]), Some(frame), &exit.from_invoke(origin),
                 ).expect_err("wrong frame in finished coordinates");
                 assert!(issue.contains("ordered-path/fault-terminal"), "{issue}");
                 if let Some(release) = &exit.exit.outer {
@@ -1116,7 +1120,7 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
             else { panic!("source Invoke"); };
             let expected = if wrong_residual && at == peer { &[][..] } else { &expected[..] };
             ordered_paths::pending_operations(
-                function, fault_landing, expected, Some(fault_frame), &path.from_invoke(at),
+                function, fault_landing, &locals(expected), Some(fault_frame), &path.from_invoke(at),
             )?;
             stopped.push((at, 1, fault_landing));
         }
@@ -1129,9 +1133,13 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
     for (source, private) in [(origin, 1), (peer, 1)] {
         let path = BodyFaultPath::default();
         for inlet in [origin, peer] {
+            let owed = if inlet == source {
+                FaultOrderV1::owned(expected[..private].to_vec(), &locals(&expected[private..]), &[])
+            } else {
+                locals(&expected)
+            };
             ordered_paths::pending_operations(
-                &base, head, &expected, Some(ValueId(9)),
-                &path.from_invoke(inlet).with_private_steps(if inlet == source { private } else { 0 }),
+                &base, head, &owed, Some(ValueId(9)), &path.from_invoke(inlet),
             ).unwrap();
         }
         let issue = path.check_incoming(&FunctionVerificationGeometry::new(&base))
@@ -1152,7 +1160,7 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
         assert!(issue.contains("unproved-entry"), "{issue}");
         let path = BodyFaultPath::projected(ledger, &base, owner, None).unwrap();
         ordered_paths::pending_operations(
-            &base, head, &expected, Some(ValueId(9)), &path.from_invoke(origin),
+            &base, head, &locals(&expected), Some(ValueId(9)), &path.from_invoke(origin),
         ).unwrap();
         // The peer is unreachable in this fixture. The separate incoming
         // census still refuses its extra edge into the now-proved chain.
@@ -1167,18 +1175,18 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
         }
     }
     let path = BodyFaultPath::default();
-    ordered_paths::pending_operations(&base, head, &expected, Some(ValueId(9)), &path.from_invoke(origin)).unwrap();
+    ordered_paths::pending_operations(&base, head, &locals(&expected), Some(ValueId(9)), &path.from_invoke(origin)).unwrap();
     for edge in [(peer, 1, head), (head, 1, end)] {
         let issue = path.stopped_blocks(&base, &[edge]).expect_err("only the certified source inlet qualifies");
         assert!(issue.contains("unproved-entry"), "{issue}");
     }
-    let issue = ordered_paths::pending_operations(&base, head, &[], Some(ValueId(9)), &path.from_invoke(origin))
+    let issue = ordered_paths::pending_operations(&base, head, &locals(&[]), Some(ValueId(9)), &path.from_invoke(origin))
         .expect_err("a proven inlet cannot substitute a different source expectation");
     assert!(issue.contains("ordered-path/fault-terminal"), "{issue}");
-    ordered_paths::pending_operations(&base, head, &expected, Some(ValueId(9)), &path.from_invoke(origin))
+    ordered_paths::pending_operations(&base, head, &locals(&expected), Some(ValueId(9)), &path.from_invoke(origin))
         .expect("an invalid obligation must leave the proven entrance intact");
     path.stopped_blocks(&base, &[(origin, 1, head)]).unwrap();
-    ordered_paths::pending_operations(&base, end, &[], Some(ValueId(9)), &path.from_invoke(head)).unwrap();
+    ordered_paths::pending_operations(&base, end, &locals(&[]), Some(ValueId(9)), &path.from_invoke(head)).unwrap();
     assert!(path.check_incoming(&FunctionVerificationGeometry::new(&base)).unwrap_err()
         .contains("ordered-path/internal-entry"));
     let issue = verify(&base, true).expect_err("different source residual at a cached stage");
@@ -1248,13 +1256,13 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
         let path = BodyFaultPath::projected(ledger, function, owner, None)?;
         ordered_paths::pending_operations(
             function, gate,
-            &[HomeCleanupActionV1::GuardedInvoke {
+            &locals(&[HomeCleanupActionV1::GuardedInvoke {
                 condition: guard, operation: invoke_end(&expected[0]),
-            }],
+            }]),
             Some(ValueId(9)), &path.from_invoke(origin),
         )?;
         ordered_paths::pending_operations(
-            function, peer_shim, &expected, Some(ValueId(9)), &path.from_invoke(peer),
+            function, peer_shim, &locals(&expected), Some(ValueId(9)), &path.from_invoke(peer),
         )?;
         scope.validate_fault_incoming(owner, &Default::default())
     };
@@ -1266,7 +1274,101 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
 
     let scope = ledger.physical_validation_scope.open(&guarded, None, false);
     let path = BodyFaultPath::projected(ledger, &guarded, owner, None).unwrap();
-    ordered_paths::pending_operations(&guarded, end, &[], Some(ValueId(9)), &path).unwrap();
+    ordered_paths::pending_operations(&guarded, end, &locals(&[]), Some(ValueId(9)), &path).unwrap();
     let issue = scope.validate_fault_incoming(owner, &Default::default()).expect_err("borrowed empty tail with unproved incoming edges");
     assert!(issue.contains("internal-incoming"), "{issue}");
+}
+
+#[test]
+fn array_construction_fault_rejects_foreign_inlet_to_private_release() {
+    use crate::mir::instruction::{ArrayElementWriteValueV1, CountedBoxInvokeOperation, CountedBoxTargetV1};
+
+    let [first, second, release, other_release, fault, normal] = [0, 1, 2, 3, 4, 5].map(BasicBlockId);
+    let [frame, array, element] = [0, 1, 2].map(ValueId);
+    let mut function = crate::mir::test_support::function(
+        "array_fault_inlets".into(), vec![], MirType::Void, EffectMask::PURE, first,
+    );
+    let expected = HomeCleanupActionV1::from(InvokeOperation::CountedBox(
+        CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Array, array, false),
+    ));
+    let append = |site| InvokeOperation::ArrayElementWrite {
+        site_id: crate::mir::ArrayWriteSiteId(site),
+        kind: crate::mir::ArrayElementWriteKind::LiteralAppend,
+        producer: crate::mir::ArrayWriteProducerKind::Literal, receiver: array,
+        index: None, value: ArrayElementWriteValueV1::Scalar(element),
+    };
+    let invoke = |operation, normal_landing, fault_landing| MirInstruction::Invoke {
+        operation, fault_frame: frame, normal_landing, fault_landing,
+    };
+    for (id, terminal) in [
+        (first, invoke(append(0), second, release)),
+        (second, invoke(append(1), normal, other_release)),
+        (release, invoke(invoke_end(&expected), fault, fault)),
+        (other_release, invoke(invoke_end(&expected), fault, fault)),
+        (fault, MirInstruction::ReturnFault { fault_frame: frame }),
+        (normal, MirInstruction::Return { value: None }),
+    ] {
+        let mut block = BasicBlock::new(id);
+        block.set_terminator(terminal);
+        function.add_block(block);
+    }
+
+    let check = |function: &MirFunction, second_landing| {
+        let path = BodyFaultPath::default();
+        for (origin, landing) in [(first, release), (second, second_landing)] {
+            // The release of the unfinished Array is the construction's own.
+            let owed = FaultOrderV1::owned([expected.clone()], &locals(&[]), &[]);
+            ordered_paths::check_array_fault(
+                function, landing, frame, None, &owed,
+                false, &path.from_invoke(origin),
+            )?;
+        }
+        path.check_incoming(&FunctionVerificationGeometry::new(function))
+    };
+    check(&function, other_release).unwrap();
+    function.blocks.get_mut(&second).unwrap().set_terminator(invoke(append(1), normal, release));
+    function.blocks.remove(&other_release);
+    let issue = check(&function, release).expect_err("foreign Fault inlet to unfinished Array release");
+    assert!(issue.contains("ordered-path/private-inlet"), "{issue}");
+}
+
+#[test]
+fn shared_fault_terminal_on_the_normal_road_is_refused() {
+    use crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog;
+    use super::super::super::super::physical_validation_scope::function_fault_tail_v1;
+
+    let package = issue_with_brand_catalog("static box Main { main() { return 0 } }").unwrap();
+    let ledger = &package.ordinary_new_claim_ledger;
+    let owner = package.batch().declarations().next().unwrap().owner();
+    let [entry, normal, returns, shared, owed] = [0, 1, 2, 3, 4].map(BasicBlockId);
+    let [frame, condition] = [0, 1].map(ValueId);
+    let mut function = crate::mir::test_support::function(
+        "normal_fault_return".into(), vec![], MirType::Void, EffectMask::PURE, entry,
+    );
+    let (order, _, _) = fixture();
+    let terminal = MirInstruction::ReturnFault { fault_frame: frame };
+    for (id, row) in [
+        (entry, MirInstruction::Invoke {
+            operation: invoke_end(order.normal()[0].operation()),
+            fault_frame: frame, normal_landing: normal, fault_landing: owed,
+        }),
+        (normal, MirInstruction::Branch {
+            condition, then_bb: returns, else_bb: shared, then_edge_args: None, else_edge_args: None,
+        }),
+        (returns, MirInstruction::Return { value: None }),
+        (shared, terminal.clone()),
+        (owed, terminal.clone()),
+    ] {
+        let mut block = BasicBlock::new(id);
+        block.set_terminator(row);
+        function.add_block(block);
+    }
+    let scope = ledger.physical_validation_scope.open(&function, None, false);
+    function_fault_tail_v1(ledger, owner).borrow_mut()
+        .record_terminal(frame, (shared, terminal)).unwrap();
+    let path = BodyFaultPath::projected(ledger, &function, owner, None).unwrap();
+    ordered_paths::pending_operations(&function, owed, &locals(&[]), Some(frame), &path.from_invoke(entry)).unwrap();
+    let issue = scope.validate_fault_incoming(owner, &Default::default())
+        .expect_err("a Branch may not return the Fault");
+    assert!(issue.contains("normal-fault-return"), "{issue}");
 }

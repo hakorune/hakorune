@@ -3007,6 +3007,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_h
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::direct_result::tests::return_source_retention_rejects_a_loan_from_another_exit
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::direct_result::tests::return_source_retention_rejects_pairs_in_both_orders_and_repeats
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::direct_result::tests::scalar_terminal_order_retains_same_source_without_result_home
+mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::array_construction_fault_rejects_foreign_inlet_to_private_release
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::root_ordered_paths_fc1_checks_the_source_wrappers_outer_release
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::root_ordered_paths_fc1_empty_chain_and_array_shape
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::root_ordered_paths_fc1_fault_mutations
@@ -3017,6 +3018,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_h
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::root_ordered_structure_accepts_fault_only_release_without_fixed_count
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::root_ordered_structure_and_paths_accept_finished_plain_entry_contraction
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_nodes
+mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::path_tests::shared_fault_terminal_on_the_normal_road_is_refused
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::root_cleanup_order_argument_prefix_preserves_both_original_sequences_atomically
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::root_cleanup_order_expands_original_received_homes_and_preserves_fault_only_home
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::cleanup_order::tests::root_cleanup_order_fault_retains_normal_excluded_obligation_in_source_order

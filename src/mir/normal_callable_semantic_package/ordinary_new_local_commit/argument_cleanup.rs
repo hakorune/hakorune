@@ -111,13 +111,10 @@ impl NewArgumentCleanupV1 {
                 ));
             }
         }
-        let pending: Vec<_> = ends
-            .iter()
-            .cloned()
-            .map(HomeCleanupActionV1::from)
-            .chain(self.inherited.iter().cloned())
-            .chain(prior)
-            .collect();
+        use super::FaultOrderV1;
+        let pending = FaultOrderV1::owned(
+            ends.iter().cloned().map(HomeCleanupActionV1::from).chain(self.inherited.iter().cloned()),
+            &FaultOrderV1::locals(prior), &[]);
         let (object, _) = ledger.new_argument_object_cleanup_v1(site, result)?;
         let expected_birth = {
             let rows = ledger.local_commits.borrow();
@@ -152,11 +149,10 @@ impl NewArgumentCleanupV1 {
         }
         let text_arrays = ledger.planned_text_array_releases(site.owner());
         let fault_exit = BodyFaultPath::projected(ledger, function, site.owner(), finishing)?;
-        let private_steps = ends.len() + self.inherited.len();
         let allocation_path = fault_exit.clone().with_private_group(Some(allocation_block));
         let mut covered = paths::pending_operations(
             function, fault_landing, &pending, Some(fault_frame),
-            &allocation_path.from_invoke(allocation_block).with_private_steps(private_steps),
+            &allocation_path.from_invoke(allocation_block),
         )?;
         let normal = if let Some(birth) = &self.birth {
             let (birth_block, birth) = map(birth)?;
@@ -184,15 +180,13 @@ impl NewArgumentCleanupV1 {
                 value: result,
             };
             // Both reclaim outcomes continue the allocation's source cleanup.
-            let mut birth_pending = Vec::with_capacity(pending.len() + 1);
-            birth_pending.push(reclaim.into());
-            birth_pending.extend(pending);
+            let birth_pending = FaultOrderV1::owned([reclaim.into()], &pending, &[]);
             covered.extend(paths::pending_operations(
                 function,
                 fault_landing,
                 &birth_pending,
                 Some(fault_frame),
-                &allocation_path.from_invoke(birth_block).with_private_steps(private_steps + 1),
+                &allocation_path.from_invoke(birth_block),
             )?);
             after
         } else {
@@ -210,17 +204,15 @@ impl NewArgumentCleanupV1 {
         let (_, candidate) = ledger.new_argument_object_cleanup_v1(site, result)?;
         let homes = ledger.new_argument_home_unwind_v1(site, true)?;
         let normal_ends: Vec<_> = ends.into_iter().map(HomeCleanupActionV1::from).collect();
+        let homes = FaultOrderV1::locals(homes);
         let residuals = (1..=normal_ends.len()).map(|next| {
-            candidate.iter().cloned().map(HomeCleanupActionV1::from)
+            FaultOrderV1::owned(candidate.iter().cloned().map(HomeCleanupActionV1::from)
                 .chain(normal_ends[next..].iter().cloned())
-                .chain(self.inherited.iter().cloned())
-                .chain(homes.iter().cloned()).collect()
+                .chain(self.inherited.iter().cloned()), &homes, &[])
         }).collect::<Vec<_>>();
         covered.extend(paths::validate_to_continuation_v2(
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
-            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit.with_residual_private_steps(
-                (0..normal_ends.len()).rev().map(|remaining| remaining + candidate.len() + self.inherited.len()).collect(),
-            ),
+            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit,
             &mut |_, _, _| Ok(false), Some("emission-binding-drift"),
         )?);
         Ok(covered)

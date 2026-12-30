@@ -2,6 +2,7 @@
 //! literal trees the lowering read. Every child has one share: it is released
 //! by its own cleanup until the Append moves it, and by its holder afterwards.
 use super::*;
+use super::super::FaultOrderV1;
 use crate::mir::instruction::{
     ArrayElementWriteValueV1 as Value, CountedBoxInvokeOperation, CountedBoxTargetV1, MapPlacementV1,
     OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1, StringInvokeOperand,
@@ -18,11 +19,16 @@ pub(crate) fn release_array_first_v1(array: ValueId, rest: &[HomeCleanupActionV1
     std::iter::once(HomeCleanupActionV1::from(release)).chain(rest.iter().cloned()).collect()
 }
 
+/// The check side's order while `array`'s share is held: its release is private.
+pub(in crate::mir::normal_callable_semantic_package) fn held(array: ValueId, rest: &FaultOrderV1) -> FaultOrderV1 {
+    FaultOrderV1::owned(release_array_first_v1(array, &[]), rest, &[])
+}
+
 /// `array` is one fresh `literal`; `outer` was owed while it did not exist.
 pub(in crate::mir::normal_callable_semantic_package) fn check_fresh(
     function: &MirFunction,
     bindings: &[Binding], frame: ValueId, literal: &ArrayLiteralV1, array: ValueId,
-    outer: &[HomeCleanupActionV1],
+    outer: &FaultOrderV1,
     projected: bool,
     fault_exit: &super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(), String> {
@@ -33,11 +39,11 @@ pub(in crate::mir::normal_callable_semantic_package) fn check_fresh(
     })
 }
 
-type FaultCheck<'a> = dyn FnMut(BasicBlockId, BasicBlockId, ValueId, Option<ValueId>, &[HomeCleanupActionV1]) -> Result<(), String> + 'a;
+type FaultCheck<'a> = dyn FnMut(BasicBlockId, BasicBlockId, ValueId, Option<ValueId>, &FaultOrderV1) -> Result<(), String> + 'a;
 
 fn check_fresh_with(
     bindings: &[Binding], frame: ValueId, literal: &ArrayLiteralV1, array: ValueId,
-    outer: &[HomeCleanupActionV1], check: &mut FaultCheck<'_>,
+    outer: &FaultOrderV1, check: &mut FaultCheck<'_>,
 ) -> Result<(), String> {
     let drift = || freeze("array-child/allocation-drift");
     let origin = bindings.iter().find_map(|(_, row)| match row {
@@ -52,7 +58,7 @@ fn check_fresh_with(
         _ => None,
     }).ok_or_else(drift)?;
     check(origin, fault, frame, None, outer)?;
-    let release = release_array_first_v1(array, outer);
+    let release = held(array, outer);
     if literal.holds_arrays() {
         let mut claims = bindings.iter().filter_map(|(block, row)| match row {
             MirInstruction::Invoke {
@@ -74,7 +80,7 @@ fn check_fresh_with(
 /// One write per element, in source order; `release` ends this Array on a fault.
 pub(super) fn check_elements(
     bindings: &[Binding], frame: ValueId, elements: &[Element], array: ValueId,
-    release: &[HomeCleanupActionV1], check: &mut FaultCheck<'_>,
+    release: &FaultOrderV1, check: &mut FaultCheck<'_>,
 ) -> Result<(), String> {
     let drift = || freeze("array-child/element-drift");
     let constant = |value: ValueId, expected: &ConstValue| bindings.iter().any(|(_, row)|
@@ -101,7 +107,7 @@ pub(super) fn check_elements(
             (Element::Array(child), InvokeOperation::OwnedArray(Array::Append { candidate, descriptor, .. }))
                 if *descriptor == OwnedArraySlotDescriptorV1::counted_array(false) && *candidate != array =>
             {
-                check(origin, fault, frame, None, &release_array_first_v1(*candidate, release))?;
+                check(origin, fault, frame, None, &held(*candidate, release))?;
                 check_fresh_with(bindings, frame, child, *candidate, release, check)?;
             }
             (Element::Constant(literal), InvokeOperation::ArrayElementWrite { value, .. }) => {

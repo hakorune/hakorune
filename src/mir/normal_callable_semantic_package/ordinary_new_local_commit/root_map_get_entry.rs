@@ -570,7 +570,7 @@ impl StoredMapGetLocalEmissionV1 {
         ledger.validate_source_field_fault_v1(
             function,
             &map(&self.invoke)?,
-            self.frame.prior_homes(),
+            &ledger.prior_home_order_v1(self.frame.prior_homes())?,
             &BodyFaultPath::projected(ledger, function, self.frame.site().owner(), finishing)?,
         )
     }

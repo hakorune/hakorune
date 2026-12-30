@@ -173,12 +173,10 @@ impl OrdinaryNewClaimLedgerV1 {
 
         let fault_exit = BodyFaultPath::projected(self, function, site.owner(), projection)?;
         let release = map_cleanup(flow.placement(), map);
-        let check = |aperture, installed, pending, group| {
-            let mut expected = self.map_outer_operations(site, installed)?;
-            if pending { expected.insert(0, release.clone()); }
-            check_map_fault(
-                function, projection, aperture, &expected, usize::from(pending), group, &fault_exit,
-            )
+        let check = |aperture, installed, pending: bool, group| {
+            let outer = FaultOrderV1::locals(self.map_outer_operations(site, installed)?);
+            let expected = FaultOrderV1::owned(pending.then(|| release.clone()), &outer, &[]);
+            check_map_fault(function, projection, aperture, &expected, group, &fault_exit)
         };
         let mut covered = check(ingress, 0, false, None)?;
         for (index, MapEntryFaults { key, install, end }) in map_entry_faults(construction, flow.entries().len())?.into_iter().enumerate() {
@@ -194,7 +192,7 @@ impl OrdinaryNewClaimLedgerV1 {
 fn check_map_fault(
     function: &MirFunction, projection: Option<&super::physical_boundary::FinishedBindings>,
     (origin, (fault, frame)): MapFaultInlet,
-    expected: &[HomeCleanupActionV1], private_steps: usize, group: Option<BasicBlockId>,
+    expected: &FaultOrderV1, group: Option<BasicBlockId>,
     path: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
     use super::root_cleanup_graph::ordered_paths::pending_operations;
@@ -203,7 +201,7 @@ fn check_map_fault(
         None => Ok(id),
     };
     let path = path.from_invoke(block(origin)?)
-        .with_private_group(group.map(block).transpose()?).with_private_steps(private_steps);
+        .with_private_group(group.map(block).transpose()?);
     pending_operations(function, block(fault)?, expected, Some(frame), &path)
 }
 
@@ -220,10 +218,10 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("map-store-map-not-emitted"))?;
         self.validate_map_installations_v1(std::iter::once((store.entry(), receiver)), group)?;
         let MapEntryFaults { key: key_fault, install: install_fault, end: end_fault } = map_entry_faults(group, 1)?[0];
-        let homes = self.prior_home_unwind_for(store.homes())?;
+        let homes = self.prior_home_order_v1(store.homes())?;
         let fault_exit = BodyFaultPath::projected(self, function, store.call().owner(), projection)?;
-        let check = |aperture, expected: &[HomeCleanupActionV1], private_steps, group| {
-            check_map_fault(function, projection, aperture, expected, private_steps, group, &fault_exit)
+        let check = |aperture, expected: &FaultOrderV1, group| {
+            check_map_fault(function, projection, aperture, expected, group, &fault_exit)
         };
 
         let mut retains = group.iter().filter_map(|(block, row)| {
@@ -247,7 +245,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }) {
                 return Err(freeze("map-install-counted-origin"));
             }
-            covered.extend(check((block, fault), &homes, 0, None)?);
+            covered.extend(check((block, fault), &homes, None)?);
             before.push(InvokeOperation::CountedBox(
                 Counted::release_share(CountedBoxTargetV1::Map, share, false),
             ).into());
@@ -255,11 +253,10 @@ impl OrdinaryNewClaimLedgerV1 {
         if retains.next().is_some() {
             return Err(freeze("map-install-counted-origin"));
         }
-        let private_steps = before.len();
-        before.extend_from_slice(&homes);
-        covered.extend(check(key_fault, &before, private_steps, Some(key_fault.0))?);
-        covered.extend(check(install_fault, &before, private_steps, Some(key_fault.0))?);
-        covered.extend(check(end_fault, &homes, 0, None)?);
+        let before = FaultOrderV1::owned(before, &homes, &[]);
+        covered.extend(check(key_fault, &before, Some(key_fault.0))?);
+        covered.extend(check(install_fault, &before, Some(key_fault.0))?);
+        covered.extend(check(end_fault, &homes, None)?);
         Ok(covered)
     }
 }

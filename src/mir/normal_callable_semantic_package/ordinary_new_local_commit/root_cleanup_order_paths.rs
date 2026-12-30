@@ -1,12 +1,14 @@
 //! Independently walk MIR paths against the SAME retained source obligation order.
 //! Recorded MIR cannot shorten the expected Normal or Fault sequences.
 use super::super::physical_boundary::FinishedBindings;
-use super::super::root_home::{HomeCleanupActionV1, RootHomeCleanupOrderV1, RootHomeExitEntry};
+use super::super::root_home::{HomeCleanupActionV1, RootHomeCleanupOrderV1, RootHomeExitEntry,
+    RootHomeReleaseOriginV1};
 use super::*;
 use crate::mir::builder::BodyFaultExit;
 use std::rc::Rc;
 
 pub(in crate::mir) use super::BodyFaultPath;
+pub(super) use super::FaultOrderV1;
 
 #[derive(Debug, Clone, PartialEq)]
 struct CheckedStep {
@@ -19,6 +21,8 @@ struct CheckedStep {
 #[derive(Debug, PartialEq)]
 pub(super) struct CheckedEntrance {
     steps: Rc<[CheckedStep]>,
+    // How many leading stages belong to one source operation, and which.
+    private: Option<(usize, BasicBlockId)>,
     frame: Option<ValueId>,
     end: CleanupCursor,
     exit: BodyFaultExit,
@@ -127,26 +131,23 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         } => packet.root_cleanup_suffixes_v1(packet_projection)?,
         _ => None,
     };
-    let fault_ops: Vec<_> = order.full().iter().map(|origin| origin.operation().clone()).collect();
-    let private = order.full().iter().rposition(|origin| origin.binding().is_none())
-        .map_or(0, |index| index + 1);
+    let mut fault_ops: Vec<_> = order.full().iter().map(|origin| origin.operation().clone()).collect();
+    let locals = fault_ops.split_off(RootHomeReleaseOriginV1::private_head_v1(order.full()));
     let moving = order.return_hold_value_v1();
-    let cutoff = HomeCleanupActionV1::settled_suffix(&fault_ops, private, moving.as_slice());
-    let private_steps = |indices: &[usize]| indices.partition_point(|index| *index < cutoff);
+    let full = FaultOrderV1::owned(fault_ops, &FaultOrderV1::locals(locals), moving.as_slice());
     if let Some((normal, _)) = argument_suffixes {
         clean = normal;
     } else if let Some((origin, landing)) = acquisition {
-        pending(function, landing, &order.acquisition_fault(), frame, &fault_exit.from_invoke(origin).with_private_steps(private_steps(order.acquisition_fault_indices())))?;
+        let owed = full.selecting(order.acquisition_fault_indices());
+        pending_operations(function, landing, &owed, frame, &fault_exit.from_invoke(origin))?;
     }
     let normal: Vec<_> = order.normal().iter().map(|origin| origin.operation().clone()).collect();
     let mut residuals = Vec::with_capacity(normal.len());
-    let mut residual_private = Vec::with_capacity(normal.len());
     for step in 0..normal.len() {
-        let indices = order.fault_indices_after_normal_step(step)?;
-        residual_private.push(private_steps(&indices));
-        residuals.push(indices.into_iter().map(|index| fault_ops[index].clone()).collect());
+        residuals.push(full.selecting(&order.fault_indices_after_normal_step(step)?));
     }
-    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
+    let planned_arrays = planned_array_releases(
+        normal.iter().chain(residuals.iter().flat_map(|owed| owed.actions())), text_arrays);
     let mut walk = CleanupWalk { function, mode: CleanupMode::Normal(&planned_arrays) };
     let (cursor, _) = normal_steps_with_resolver_v2(
         &mut walk,
@@ -157,7 +158,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         None,
         &mut |_, operation| Ok(operation.clone()),
         &mut |_, _, _| Ok(true),
-        &fault_exit.clone().with_residual_private_steps(residual_private),
+        fault_exit,
     )?;
     clean = walk.end(cursor, None)?;
     if terminal(function, clean)? != &(MirInstruction::Return { value: result }) {
@@ -383,34 +384,6 @@ impl<'f> CleanupWalk<'f, '_> {
     }
 }
 
-fn pending(
-    function: &MirFunction,
-    id: BasicBlockId,
-    expected: &[super::super::root_home::RootHomeReleaseOriginV1],
-    frame: Option<crate::mir::ValueId>,
-    fault_exit: &BodyFaultPath<'_>,
-) -> Result<(), String> {
-    pending_operations(function, id, &expected.iter().map(|origin| origin.operation().clone()).collect::<Vec<_>>(), frame, fault_exit).map(drop)
-}
-
-/// Reused by body-expression prefixes, whose source includes String End before
-/// the same prior-Home unwind. Expected operations never come from MIR census.
-/// A source-issued Fault order checked on the physical edges of a retained
-/// emission. Only the original writer's bindings may be lent for those edges.
-pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn prove_recorded_fault_order_v1(
-    function: &MirFunction,
-    projection: &FinishedBindings,
-    fault: BasicBlockId,
-    frame: ValueId,
-    expected: &[HomeCleanupActionV1],
-    fault_exit: &BodyFaultPath<'_>,
-) -> Result<BTreeSet<BasicBlockId>, String> {
-    let fault = projection.destination(fault).ok_or_else(|| freeze("emission-binding-drift"))?;
-    pending_operations(
-        function, fault, expected, Some(frame), fault_exit,
-    )
-}
-
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn lend_recorded_text_ends_v1(
     projection: &FinishedBindings,
     bindings: &[(BasicBlockId, MirInstruction)],
@@ -440,7 +413,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn pending_operations(
     function: &MirFunction,
     id: BasicBlockId,
-    expected: &[HomeCleanupActionV1],
+    expected: &FaultOrderV1,
     frame: Option<ValueId>,
     fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
@@ -448,7 +421,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn pending_operations_with_checkpoint(
-    function: &MirFunction, id: BasicBlockId, expected: &[HomeCleanupActionV1],
+    function: &MirFunction, id: BasicBlockId, expected: &FaultOrderV1,
     frame: Option<ValueId>, checkpoint: Option<(usize, BasicBlockId)>, fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
     pending_operations_with_resolver_v2(
@@ -464,15 +437,14 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     start: BasicBlockId,
     frame: ValueId,
     unclaimed: Option<ValueId>,
-    expected: &[HomeCleanupActionV1],
+    expected: &FaultOrderV1,
     projected: bool,
     fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
-    let expected: Vec<_> = unclaimed.into_iter().map(HomeCleanupActionV1::ArrayRelease)
-        .chain(expected.iter().cloned()).collect();
+    let expected = FaultOrderV1::owned(unclaimed.map(HomeCleanupActionV1::ArrayRelease), expected, &[]);
     pending_operations_with_resolver_v2(
         function, start, &expected, Some(frame), None, None, &mut |_, action| Ok(action.clone()),
-        !projected, &fault_exit.clone().with_private_steps(fault_exit.private_steps + usize::from(unclaimed.is_some())),
+        !projected, fault_exit,
     )
 }
 
@@ -500,7 +472,7 @@ fn fault_terminal(
 fn pending_operations_with_resolver_v2(
     function: &MirFunction,
     id: BasicBlockId,
-    expected: &[HomeCleanupActionV1],
+    order: &FaultOrderV1,
     frame: Option<ValueId>,
     stop: Option<BasicBlockId>,
     checkpoint: Option<(usize, BasicBlockId)>,
@@ -508,6 +480,7 @@ fn pending_operations_with_resolver_v2(
     direct_array_steps: bool,
     fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
+    let expected = order.actions();
     let mut consumed = BTreeSet::new();
     if fault_exit.scope.is_some_and(|original| !std::ptr::eq(original, function)) {
         return Err(fault("ordered-path/foreign-function"));
@@ -639,14 +612,14 @@ fn pending_operations_with_resolver_v2(
                 return Err(fault("ordered-path/private-inlet"));
             }
         }
-        if fault_exit.private_steps > steps.len() { return Err(fault("ordered-path/private-census")); }
-        for step in steps.iter().take(fault_exit.private_steps) {
+        for step in steps.iter().take(order.settled_from) {
             if proofs.private_stages.insert(step.start.block, group).is_some_and(|old| old != group) {
                 return Err(fault("ordered-path/private-inlet"));
             }
         }
         proofs.record_entry((source, 1, id), CheckedEntrance {
-            steps: Rc::clone(&steps), frame, end: cursor, exit: fault_exit.exit.clone(),
+            steps: Rc::clone(&steps), private: (order.settled_from > 0).then_some((order.settled_from, group)),
+            frame, end: cursor, exit: fault_exit.exit.clone(),
         })?;
     }
     if let CleanupMode::Fault { trace, .. } = walk.mode {
@@ -683,7 +656,7 @@ fn normal_steps_with_resolver_v2(
     walk: &mut CleanupWalk<'_, '_>,
     clean: BasicBlockId,
     normal: &[HomeCleanupActionV1],
-    residuals: &[Vec<HomeCleanupActionV1>],
+    residuals: &[FaultOrderV1],
     frame: Option<crate::mir::ValueId>,
     stop: Option<BasicBlockId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
@@ -708,8 +681,7 @@ fn normal_steps_with_resolver_v2(
         if let Some(fault_edge) = fault_edge {
             covered.extend(pending_operations_with_resolver_v2(
                 walk.function, fault_edge, residual, frame, stop, None, resolve, false,
-                &fault_exit.from_invoke(invoked.unwrap_or(cursor.block))
-                    .with_private_steps(fault_exit.residual_private_steps.get(step).copied().unwrap_or(0)),
+                &fault_exit.from_invoke(invoked.unwrap_or(cursor.block)),
             )?);
         }
         cursor = next;
@@ -722,7 +694,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     entry: BasicBlockId,
     continuation: BasicBlockId,
     normal: &[HomeCleanupActionV1],
-    residuals: &[Vec<HomeCleanupActionV1>],
+    residuals: &[FaultOrderV1],
     frame: Option<crate::mir::ValueId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
     text_arrays: &BTreeSet<crate::mir::ValueId>,
@@ -730,7 +702,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     check_normal: &mut impl FnMut(usize, BasicBlockId, &HomeCleanupActionV1) -> Result<bool, String>,
     continuation_error: Option<&str>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
-    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
+    let planned_arrays = planned_array_releases(
+        normal.iter().chain(residuals.iter().flat_map(|owed| owed.actions())), text_arrays);
     let mut walk = CleanupWalk { function, mode: CleanupMode::Normal(&planned_arrays) };
     let (clean, covered) = normal_steps_with_resolver_v2(
         &mut walk, entry, normal, residuals, frame, Some(continuation), resolve, check_normal, fault_exit,

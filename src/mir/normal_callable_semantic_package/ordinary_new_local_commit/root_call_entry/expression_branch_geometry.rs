@@ -193,14 +193,14 @@ impl BranchDynamicAcquisitionV1 {
         {
             return Err(refuse());
         }
-        let (mut pending, homes) = context.ledger().branch_acquisition_pending(
+        let (private, homes) = context.ledger().branch_acquisition_pending(
             source, arm, &self.earlier, &self.carrier_reads, context, function, finishing,
         )?;
-        let private_steps = pending.len();
-        pending.extend(homes);
+        use super::super::FaultOrderV1;
+        let pending = FaultOrderV1::owned(private, &FaultOrderV1::locals(homes), &[]);
         let fault_exit = BodyFaultPath::projected(context.ledger(), function, incoming.0.owner(), finishing)?;
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
-            function, fault_landing, &pending, Some(fault_frame), &fault_exit.from_invoke(call_block).with_private_steps(private_steps),
+            function, fault_landing, &pending, Some(fault_frame), &fault_exit.from_invoke(call_block),
         )?;
         Ok(())
     }

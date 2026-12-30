@@ -516,9 +516,8 @@ pub(super) fn prepare_root_cleanup_graph_v1(
     };
     if !operations.is_empty() || needs_acquisition {
         let frame = frame_port.materialize(builder)?;
-        let prefix_len = faults.full.iter().rposition(|origin| origin.binding().is_none())
-            .map_or(0, |index| index + 1);
-        let (private, homes) = faults.full.split_at(prefix_len);
+        let (private, homes) = faults.full.split_at(
+            crate::mir::normal_callable_semantic_package::RootHomeReleaseOriginV1::private_head_v1(&faults.full));
         let plan = FaultCleanupPlanV1::from_residuals(
             operations.iter().map(|origin| origin.operation().clone()).collect(),
             private.iter().map(|origin| origin.operation().clone()).collect(),

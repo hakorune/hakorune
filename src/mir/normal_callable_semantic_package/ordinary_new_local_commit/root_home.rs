@@ -335,6 +335,11 @@ impl RootHomeReleaseOriginV1 {
     pub(crate) fn operation(&self) -> &HomeCleanupActionV1 {
         &self.operation
     }
+    /// The leading entries of an exit order that belong to its own value: all up
+    /// to the last one that no source binding owns.
+    pub(crate) fn private_head_v1(origins: &[Self]) -> usize {
+        origins.iter().rposition(|origin| origin.binding().is_none()).map_or(0, |index| index + 1)
+    }
 }
 
 #[derive(Debug)]

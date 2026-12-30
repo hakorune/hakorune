@@ -57,6 +57,13 @@ pub(crate) struct PluginSourceCallV1 {
     pub(crate) fini: Arc<PluginCallableDeclarationV1>,
 }
 
+impl PluginSourceCallV1 {
+    /// A birth's Fault cleanup belongs to the birth alone; a method's is shared Home cleanup.
+    pub(crate) fn owns_fault_cleanup(&self) -> bool {
+        self.receiver_site.is_none()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PluginResultWriteV1 {
     pub(crate) binding: BindingRefV1,

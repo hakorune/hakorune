@@ -100,22 +100,13 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             &HomeCleanupActionV1,
         ) -> Result<HomeCleanupActionV1, String>,
     ) -> Result<(), String> {
-        let full = self.fault_operations();
-        let cutoff = HomeCleanupActionV1::settled_suffix(
-            &full, HomeCleanupActionV1::copy_free_suffix(&full), &self.unsettled,
-        );
-        let residual_private = self.residuals.iter()
-            .map(|indices| indices.partition_point(|index| *index < cutoff)).collect();
-        let residuals = self
-            .residuals
-            .iter()
-            .map(|indices| {
-                indices
-                    .iter()
-                    .map(|index| self.full[*index].2.clone())
-                    .collect()
-            })
-            .collect::<Vec<Vec<_>>>();
+        use super::super::super::root_cleanup_graph::FaultOrderV1;
+        let mut head = self.fault_operations();
+        let locals = head.split_off(HomeCleanupActionV1::copy_free_suffix(&head));
+        let full = FaultOrderV1::owned(head, &FaultOrderV1::locals(locals), &self.unsettled);
+        let residuals = self.residuals.iter()
+            .map(|indices| full.selecting(indices))
+            .collect::<Vec<_>>();
         super::super::super::root_cleanup_graph::ordered_paths::validate_to_continuation_v2(
             function,
             entry,
@@ -125,7 +116,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             frame,
             resolve,
             text_arrays,
-            &fault_exit.clone().with_residual_private_steps(residual_private),
+            fault_exit,
             &mut |_, _, _| Ok(true),
             None,
         ).map(drop)

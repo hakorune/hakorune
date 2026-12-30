@@ -214,7 +214,7 @@ impl CheckedFieldWriteGraphV1 {
         {
             return Err(freeze("borrowed-field-write/invoke-operands"));
         }
-        let prior = ledger.prior_home_unwind_for(prior_homes)?;
+        let prior = ledger.prior_home_order_v1(prior_homes)?;
         if deferred.is_empty() != self.normal_cleanup.is_none()
             || !deferred.is_empty() && !expected_mode.consumes_text_candidate_on_fault_v1() {
             return Err(freeze("borrowed-field-write/invoke-operands"));
@@ -236,13 +236,11 @@ impl CheckedFieldWriteGraphV1 {
             use super::super::super::root_cleanup_graph::ordered_paths as paths;
             let normal_ends: Vec<_> = deferred.iter().cloned().map(HomeCleanupActionV1::from).collect();
             let residuals = (1..=normal_ends.len()).map(|next| {
-                normal_ends[next..].iter().chain(&prior).cloned().collect()
+                FaultOrderV1::owned(normal_ends[next..].to_vec(), &prior, &[])
             }).collect::<Vec<_>>();
             paths::validate_to_continuation_v2(
                 function, *normal_landing, stop, &normal_ends, &residuals, Some(*fault_frame),
-                &mut |_, operation| Ok(operation.clone()), text_arrays, &fault_exit.clone().with_residual_private_steps(
-                    (0..normal_ends.len()).rev().collect(),
-                ),
+                &mut |_, operation| Ok(operation.clone()), text_arrays, fault_exit,
                 &mut |index, normal, _| {
                     let observed = map(&origins[index])?;
                     if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
@@ -254,18 +252,14 @@ impl CheckedFieldWriteGraphV1 {
                 Some("borrowed-field-write/invoke-operands"),
             )?;
         }
-        let operations = deferred
-            .iter()
-            .cloned()
-            .map(HomeCleanupActionV1::from)
-            .chain(prior.iter().cloned())
-            .collect::<Vec<_>>();
+        let operations = FaultOrderV1::owned(
+            deferred.iter().cloned().map(HomeCleanupActionV1::from), &prior, &[]);
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
             &operations,
             Some(*fault_frame),
-            &fault_exit.from_invoke(invoke.0).with_private_steps(deferred.len()),
+            &fault_exit.from_invoke(invoke.0),
         )?;
         for original in &self.fault_bindings {
             match finishing {

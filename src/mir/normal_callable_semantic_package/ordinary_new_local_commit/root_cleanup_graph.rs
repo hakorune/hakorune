@@ -29,6 +29,46 @@ pub(super) mod ordered_paths;
 #[path = "root_cleanup_order_structure.rs"]
 pub(super) mod ordered_structure;
 
+/// What a Fault edge owes, in execution order. The entries before `settled_from` belong to
+/// the one source operation that acquired them: no other Fault edge may enter their stages.
+/// The check side takes its expectation only in this form.
+#[derive(Clone, Debug)]
+pub(in crate::mir::normal_callable_semantic_package) struct FaultOrderV1 {
+    actions: Vec<HomeCleanupActionV1>,
+    settled_from: usize,
+}
+
+impl FaultOrderV1 {
+    /// Source locals only.
+    pub(in crate::mir::normal_callable_semantic_package) fn locals(actions: Vec<HomeCleanupActionV1>) -> Self {
+        Self { actions, settled_from: 0 }
+    }
+
+    /// `head` is private to the operation and `rest` follows it. A `moving` value keeps
+    /// every entry up to the last one that reads it private too.
+    pub(in crate::mir::normal_callable_semantic_package) fn owned(
+        head: impl IntoIterator<Item = HomeCleanupActionV1>, rest: &Self, moving: &[ValueId],
+    ) -> Self {
+        let mut actions: Vec<_> = head.into_iter().collect();
+        let private = actions.len() + rest.settled_from;
+        actions.extend_from_slice(&rest.actions);
+        let settled_from = HomeCleanupActionV1::settled_suffix(&actions, private, moving);
+        Self { actions, settled_from }
+    }
+
+    pub(in crate::mir::normal_callable_semantic_package) fn actions(&self) -> &[HomeCleanupActionV1] {
+        &self.actions
+    }
+
+    /// The entries at the ascending `indices`, each private where it was before.
+    pub(in crate::mir::normal_callable_semantic_package) fn selecting(&self, indices: &[usize]) -> Self {
+        Self {
+            actions: indices.iter().map(|&index| self.actions[index].clone()).collect(),
+            settled_from: indices.partition_point(|&index| index < self.settled_from),
+        }
+    }
+}
+
 /// A body exit expectation and, when the caller owns an immutable
 /// validation scope, its already source-checked physical suffixes.
 #[derive(Clone, Default)]
@@ -38,8 +78,6 @@ pub(in crate::mir) struct BodyFaultPath<'a> {
     proofs: Rc<RefCell<FaultPaths>>,
     inlet: Option<BasicBlockId>,
     private_group: Option<BasicBlockId>,
-    private_steps: usize,
-    residual_private_steps: Rc<[usize]>,
     localized_prefix: Rc<BTreeSet<(BasicBlockId, usize)>>,
 }
 impl From<BodyFaultExit> for BodyFaultPath<'_> {
@@ -51,14 +89,14 @@ impl From<BodyFaultExit> for BodyFaultPath<'_> {
 impl BodyFaultPath<'_> {
     pub(in crate::mir::normal_callable_semantic_package) fn validate_inlet_v1(
         function: &MirFunction, origin: BasicBlockId, landing: BasicBlockId, frame: ValueId,
-        expected: &[HomeCleanupActionV1], path: &Self,
+        expected: &FaultOrderV1, path: &Self,
     ) -> Result<(), String> {
         ordered_paths::pending_operations(function, landing, expected, Some(frame), &path.from_invoke(origin)).map(drop)
     }
 
     pub(in crate::mir::normal_callable_semantic_package) fn validate_recorded_invoke(
         &self, function: &MirFunction, projection: Option<&FinishedBindings>,
-        original: &(BasicBlockId, MirInstruction), expected: &[HomeCleanupActionV1],
+        original: &(BasicBlockId, MirInstruction), expected: &FaultOrderV1,
     ) -> Result<(), String> {
         let (origin, row) = match projection {
             Some(projection) => projection.required_recorded_binding(original, "ordered-path/ingress")?,
@@ -116,19 +154,7 @@ impl BodyFaultPath<'_> {
         self
     }
 
-    pub(in crate::mir::normal_callable_semantic_package) fn with_private_steps(mut self, steps: usize) -> Self {
-        self.private_steps = steps;
-        self
-    }
-
-    pub(super) fn private_steps(&self) -> usize { self.private_steps }
-
-    pub(super) fn with_residual_private_steps(mut self, steps: Vec<usize>) -> Self {
-        self.residual_private_steps = steps.into();
-        self
-    }
-
-    pub(super) fn with_private_group(mut self, group: Option<BasicBlockId>) -> Self {
+    pub(in crate::mir::normal_callable_semantic_package) fn with_private_group(mut self, group: Option<BasicBlockId>) -> Self {
         self.private_group = group;
         self
     }
@@ -181,7 +207,7 @@ pub(super) fn validate_integer_comparison_fault(
     let (origin, MirInstruction::Invoke { fault_frame, fault_landing, .. }) =
         FinishedBindings::required_or_original(projection, original, refuse)?
     else { return Err(refuse()); };
-    let expected = ledger.prior_home_unwind_for(&prefix.homes)?;
+    let expected = ledger.prior_home_order_v1(&prefix.homes)?;
     let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
     BodyFaultPath::validate_inlet_v1(function, origin, fault_landing, fault_frame, &expected, &path)
 }
@@ -193,7 +219,7 @@ pub(super) fn complete_fault_inlet_checks(
 ) -> Result<(), String> {
     let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
     super::root_home::visit_original_keys_count_reads(ledger, owner, |invoke| {
-        path.validate_recorded_invoke(function, projection, invoke, &[])
+        path.validate_recorded_invoke(function, projection, invoke, &FaultOrderV1::locals(Vec::new()))
     })?;
     for comparison in &function.metadata.borrowed_integer_comparisons {
         validate_integer_comparison_fault(
@@ -220,7 +246,7 @@ pub(super) fn validate_local_call_fault(
         fault("ordered-path/ingress"))?;
     let MirInstruction::Invoke { operation: InvokeOperation::Call { .. }, fault_frame, fault_landing, .. } = row
     else { return Err(fault("ordered-path/ingress")); };
-    let unwind = ledger.prior_home_unwind_for(source.prior_homes())?;
+    let unwind = ledger.prior_home_order_v1(source.prior_homes())?;
     let path = BodyFaultPath::projected(ledger, function, source.owner(), projection)?;
     ordered_paths::check_array_fault(
         function, fault_landing, fault_frame, None, &unwind, projection.is_some(),
@@ -606,6 +632,10 @@ mod shared {
     }
 
     impl SharedFaultCleanupV1 {
+        pub(in super::super) fn terminals(&self) -> impl Iterator<Item = BasicBlockId> + '_ {
+            self.terminals.values().copied()
+        }
+
         pub(crate) fn terminal(&self, frame: ValueId) -> Option<BasicBlockId> {
             self.terminals.get(&frame).copied()
         }
@@ -756,7 +786,8 @@ mod shared {
             }
             let path = BodyFaultPath::default().from_invoke(invoke);
             let action = HomeCleanupActionV1::ArrayRelease(value);
-            pending_operations(&function, stage, std::slice::from_ref(&action), Some(frame), &path).unwrap();
+            let expected = FaultOrderV1::locals(vec![action.clone()]);
+            pending_operations(&function, stage, &expected, Some(frame), &path).unwrap();
 
             let mut table = SharedFaultCleanupV1::default();
             table.record_terminal(frame, (terminal, end)).unwrap();

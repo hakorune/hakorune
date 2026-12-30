@@ -59,9 +59,22 @@ impl PhysicalValidationGuard<'_> {
         let state = active.as_ref().expect("active physical validation");
         let geometry = FunctionVerificationGeometry::borrow(self._function, &state.facts);
         let paths = state.fault_paths.borrow();
+        // Only a Fault edge may lead to ReturnFault; the argv failure sits behind one too.
+        if geometry.normal_reachable().iter().any(|id| matches!(
+            self._function.blocks.get(id).and_then(|block| block.terminator.as_ref()),
+            Some(MirInstruction::ReturnFault { .. })))
+        {
+            return Err(freeze("root-cleanup-graph/normal-fault-return"));
+        }
         paths.check_incoming(&geometry)?;
-        if self.owner.shared_fault.borrow().contains_key(&owner) {
+        if let Some(table) = self.owner.shared_fault.borrow().get(&owner) {
             paths.require_normal_inlets(&geometry, wrapper)?;
+            // A shared terminal follows a proved inlet or stays unused.
+            if table.borrow().terminals().any(|id| !paths.checked_fault_block(id)
+                && geometry.actual_incoming_edges(id).next().is_some())
+            {
+                return Err(freeze("shared-fault/unproved-terminal"));
+            }
         }
         Ok(())
     }

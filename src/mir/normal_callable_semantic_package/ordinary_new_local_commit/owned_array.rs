@@ -413,10 +413,10 @@ impl OrdinaryNewClaimLedgerV1 {
             MirInstruction::InvokeNormalResult { invoke_block, dst } if *block == acquired && *invoke_block == origin && dst == array)).count() != 1 {
             return Err(freeze("owned-array-normal-projection-drift"));
         }
-        let expected = self.owned_array_construction_unwind_for(&row.source)?;
+        let expected = super::FaultOrderV1::locals(self.owned_array_construction_unwind_for(&row.source)?);
         let mut covered = std::collections::BTreeSet::new();
         let fault_exit = BodyFaultPath::projected(self, function, site.owner(), projection)?;
-        let mut check = |origin, fault, frame, unclaimed, expected: &[HomeCleanupActionV1]| {
+        let mut check = |origin, fault, frame, unclaimed, expected: &super::FaultOrderV1| {
             let actual = |id| match projection {
                 Some(projection) => projection.destination(id)
                     .ok_or_else(|| freeze("emission-binding-drift")),
@@ -426,7 +426,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 function, actual(fault)?, frame, unclaimed, expected, projection.is_some(),
                 &fault_exit.from_invoke(actual(origin)?),
             )?;
-            if expected.iter().any(is_conditional_text_end_v1) {
+            if expected.actions().iter().any(is_conditional_text_end_v1) {
                 covered.extend(checked);
             }
             Ok::<_, String>(())
@@ -438,7 +438,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let children = row.source.literal_child_elements_v1();
         let appends = if children.is_some() { Vec::new() } else { literal_appends(bindings) };
         if let Some(children) = &children {
-            let release = fresh_array::release_array_first_v1(*array, &expected);
+            let release = fresh_array::held(*array, &expected);
             fresh_array::check_elements(bindings, frame, children, *array, &release, &mut check)?;
         }
         if elements.len() != row.source.literal_elements_v1().len() {
@@ -455,7 +455,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("owned-array-normal-projection-drift"));
             }
             if holds_arrays {
-                check(claim_origin, claim_fault, frame, None, &fresh_array::release_array_first_v1(*array, &expected))?;
+                check(claim_origin, claim_fault, frame, None, &fresh_array::held(*array, &expected))?;
             } else {
                 check(claim_origin, claim_fault, frame, Some(*array), &expected)?;
             }

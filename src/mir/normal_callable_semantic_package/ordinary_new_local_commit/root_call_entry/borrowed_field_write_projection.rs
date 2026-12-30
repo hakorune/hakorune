@@ -197,7 +197,7 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         function: &MirFunction,
         invoke: &Binding,
-        homes: &[LiveHomeV1],
+        owed: &super::super::super::root_cleanup_graph::FaultOrderV1,
         fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
     ) -> Result<(), String> {
         let MirInstruction::Invoke {
@@ -217,11 +217,10 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(freeze("field-read/fault-invoke"));
         };
-        let operations = self.prior_home_unwind_for(homes)?;
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
-            &operations,
+            owed,
             Some(*fault_frame),
             &fault_exit.from_invoke(invoke.0),
         ).map(drop)

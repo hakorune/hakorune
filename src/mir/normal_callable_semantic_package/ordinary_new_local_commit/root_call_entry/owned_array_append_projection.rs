@@ -437,7 +437,7 @@ impl EmittedOwnedArrayAppendV1 {
         {
             return Err(freeze("array-append/transfer-drift"));
         }
-        let homes = ledger.owned_array_append_unwind_v1(source)?;
+        let homes = super::super::FaultOrderV1::locals(ledger.owned_array_append_unwind_v1(source)?);
         let fault_exit = BodyFaultPath::projected(ledger, function, owner, projection)?;
         let cancellation = match &self.candidate {
             OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked value append"),
@@ -561,14 +561,13 @@ impl EmittedOwnedArrayAppendV1 {
                 original.cancellation_operations_v1(candidate)
             }
         };
-        let private_steps = cancellation.len();
-        let unwind: Vec<_> = cancellation.into_iter().chain(homes).collect();
+        let unwind = super::super::FaultOrderV1::owned(cancellation, &homes, &[]);
         super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
             &unwind,
             Some(*fault_frame),
-            &fault_exit.from_invoke(invoke.0).with_private_steps(private_steps),
+            &fault_exit.from_invoke(invoke.0),
         )?;
         if let Some(continuation) = continuation {
             require_before(

@@ -153,6 +153,13 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("lexical-call-prior-home-unavailable"))
     }
 
+    /// The same unwind as the check side takes it: source locals only.
+    pub(in crate::mir::normal_callable_semantic_package) fn prior_home_order_v1(
+        &self, prior_homes: &[LiveHomeV1],
+    ) -> Result<FaultOrderV1, String> {
+        self.prior_home_unwind_for(prior_homes).map(FaultOrderV1::locals)
+    }
+
     pub(crate) fn expression_home_unwind_at_v1(
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,

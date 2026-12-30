@@ -1,6 +1,6 @@
 //! Normal completion of the same physical Call: a value projection or Unit.
 //! A Unit continuation never creates a ValueId or an InvokeNormalResult.
-use super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath;
+use super::super::super::root_cleanup_graph::{ordered_paths::BodyFaultPath, FaultOrderV1};
 use super::super::expression_projection::{
     ExpressionCallArgumentSourceV1, ExpressionCallTransientPrefixV1,
 };
@@ -411,6 +411,7 @@ impl EmittedLexicalCallProjectionV1 {
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if !matches!(mapped(&self.invoke)?.1, MirInstruction::Invoke { fault_frame: outer, .. }
                 if outer == fault_frame) { return Err(freeze("call-argument/invoke-shape")); }
+            let required = FaultOrderV1::owned(required, &FaultOrderV1::locals(Vec::new()), &[]);
             receiver_covered.extend(paths::pending_operations(function, fault_landing, &required, Some(fault_frame), &fault_exit.from_invoke(invoke.0))?);
             receiver_covered.insert(invoke.0);
         }
@@ -443,22 +444,18 @@ impl EmittedLexicalCallProjectionV1 {
                 .validate_finished_sequences_v1(function)?;
         }
         let source = original.ok_or_else(|| freeze("call-argument/original-source"))?;
-        let mut suffix = inherited
+        let inherited_ends = inherited
             .map(|prefix| prefix.unwind_for_call(self.call_site(), source.prior_homes()))
             .transpose()?
             .unwrap_or_default();
-        let inherited_steps = suffix.len();
-        let mut entered_suffix = suffix.clone();
-        entered_suffix.extend(context.ledger().prior_home_unwind_for(entered_homes)?);
-        suffix.extend(context.ledger().prior_home_unwind_for(before_arguments)?);
-        let operations: Vec<_> = ends
-            .iter()
-            .cloned()
-            .map(HomeCleanupActionV1::from)
-            .chain(entered_suffix.iter().cloned())
-            .collect();
+        let entered_suffix = FaultOrderV1::owned(
+            inherited_ends.clone(), &context.ledger().prior_home_order_v1(entered_homes)?, &[]);
+        let suffix = FaultOrderV1::owned(
+            inherited_ends, &context.ledger().prior_home_order_v1(before_arguments)?, &[]);
+        let operations = FaultOrderV1::owned(
+            ends.iter().cloned().map(HomeCleanupActionV1::from), &entered_suffix, &[]);
         let mut seen = std::collections::BTreeSet::new();
-        for operation in &operations {
+        for operation in operations.actions() {
             if let HomeCleanupActionV1::Invoke(InvokeOperation::String(
                 crate::mir::instruction::StringInvokeOperation::End { value },
             )) = operation
@@ -485,7 +482,7 @@ impl EmittedLexicalCallProjectionV1 {
         };
         let checkpoint = self.root_cleanup_suffixes_v1(finishing)?.map(|(_, suffix)| (ends.len(), suffix));
         let mut covered = paths::pending_operations_with_checkpoint(
-            function, fault_landing, &operations, Some(fault_frame), checkpoint, &fault_exit.from_invoke(invoke.0).with_private_steps(ends.len() + inherited_steps),
+            function, fault_landing, &operations, Some(fault_frame), checkpoint, &fault_exit.from_invoke(invoke.0),
         )?;
         covered.insert(invoke.0);
         covered.extend(receiver_covered);
@@ -494,7 +491,7 @@ impl EmittedLexicalCallProjectionV1 {
             let MirInstruction::Invoke { fault_frame: read_frame, fault_landing: read_fault, .. } = read.1
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if read_frame != fault_frame { return Err(freeze("call-argument/invoke-shape")); }
-            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &fault_exit.from_invoke(read.0).with_private_steps(inherited_steps))?);
+            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &fault_exit.from_invoke(read.0))?);
             covered.insert(read.0);
         }
         if ends.is_empty() {
@@ -540,14 +537,12 @@ impl EmittedLexicalCallProjectionV1 {
         };
         let normal_ends: Vec<_> = ends.into_iter().map(HomeCleanupActionV1::from).collect();
         let residuals = (1..=normal_ends.len()).map(|next| {
-            normal_ends[next..].iter().chain(normal_fault_cancellation)
-                .chain(&entered_suffix).cloned().collect()
+            FaultOrderV1::owned(
+                normal_ends[next..].iter().chain(normal_fault_cancellation).cloned(), &entered_suffix, &[])
         }).collect::<Vec<_>>();
         covered.extend(paths::validate_to_continuation_v2(
             function, normal_landing, stop, &normal_ends, &residuals, Some(fault_frame),
-            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit.with_residual_private_steps(
-                (0..normal_ends.len()).rev().map(|remaining| remaining + normal_fault_cancellation.len() + inherited_steps).collect(),
-            ),
+            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit,
             &mut |index, normal, _| {
                 let observed = mapped(&cleanup.normal[index])?;
                 if observed.0 != normal || !super::super::super::physical_boundary::check_binding(

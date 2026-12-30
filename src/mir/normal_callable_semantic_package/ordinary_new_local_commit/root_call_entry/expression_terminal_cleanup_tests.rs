@@ -106,20 +106,21 @@ fn replacement_cleanup_checks_independent_normal_and_fault_sequences() {
         vec![&new, &younger_carrier, &younger_text],
     ]
     .map(|row| row.into_iter().cloned().collect::<Vec<_>>());
-    let (normal, residuals, _) = expected_terminal_cleanup(
-        temp.into_iter()
-            .chain([&new, &younger_carrier, &younger_text, &old])
-            .map(action)
-            .collect(),
+    let (normal, residuals) = expected_terminal_cleanup(
+        temp[..2].iter().copied().map(action).collect(),
+        &FaultOrderV1::locals(
+            temp[2..].iter().copied().chain([&new, &younger_carrier, &younger_text, &old])
+                .map(action)
+                .collect(),
+        ),
         vec![0, 1, 2],
         Some(&action(&old)),
-        2,
         true,
     )
     .unwrap();
     assert_eq!(normal, rows[0].iter().map(action).collect::<Vec<_>>());
     assert_eq!(
-        residuals,
+        residuals.iter().map(|owed| owed.actions().to_vec()).collect::<Vec<_>>(),
         rows[1..]
             .iter()
             .map(|row| row.iter().map(action).collect::<Vec<_>>())

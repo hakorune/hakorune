@@ -60,6 +60,7 @@ impl CountedBindingLocalV1 {
             }
         }
         let retain = self.retain()?;
+        let unwind = super::FaultOrderV1::locals(unwind);
         let fault_path = BodyFaultPath::projected(ledger, function, owner, projection)?;
         let support = if let Some(read) = &effect.slot_read {
             use crate::mir::resolved_semantics::home_new_prefix::CountedMapSlotReadV1;
