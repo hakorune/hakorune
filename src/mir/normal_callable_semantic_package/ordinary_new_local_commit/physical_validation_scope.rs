@@ -33,10 +33,11 @@ impl PhysicalValidationState {
         }).cloned()
     }
 }
-/// Request-local working state for an immutable MIR and its current projection.
+/// The emitted Fault tables and temporary indexes used by physical validation.
 #[derive(Debug, Default)]
 pub(in super::super) struct PhysicalValidationScopeV1 {
     active: RefCell<Option<Rc<PhysicalValidationState>>>,
+    shared_fault: RefCell<BTreeMap<FunctionOwnerIdV1, FunctionFaultTailV1>>,
 }
 
 pub(in crate::mir) struct PhysicalValidationGuard<'a> {
@@ -57,6 +58,18 @@ impl PhysicalValidationGuard<'_> {
         let geometry = FunctionVerificationGeometry::borrow(self._function, &state.facts);
         let verdict = state.fault_paths.borrow().check_incoming(&geometry);
         verdict
+    }
+
+    pub(super) fn validate_shared_fault_draft(
+        &self, owner: FunctionOwnerIdV1, outer: Option<&MirInstruction>,
+    ) -> Result<(), String> {
+        let tables = self.owner.shared_fault.borrow();
+        if let Some(table) = tables.get(&owner) {
+            let active = self.owner.active.borrow();
+            let proofs = active.as_ref().expect("active physical validation").fault_paths.borrow();
+            table.borrow().validate_draft(self._function, &proofs, outer)?;
+        }
+        Ok(())
     }
 }
 impl Drop for PhysicalValidationGuard<'_> {
@@ -105,6 +118,28 @@ impl PhysicalValidationScopeV1 {
             previous,
         }
     }
+    pub(super) fn with_shared_fault_bindings<R>(
+        &self, owner: FunctionOwnerIdV1, read: impl FnOnce(&[(BasicBlockId, MirInstruction)]) -> R,
+    ) -> R {
+        let tables = self.shared_fault.borrow();
+        match tables.get(&owner) {
+            Some(table) => read(table.borrow().bindings()),
+            None => read(&[]),
+        }
+    }
+
+    pub(super) fn shared_fault_owners(&self) -> Vec<FunctionOwnerIdV1> {
+        self.shared_fault.borrow().iter().filter_map(|(&owner, table)| {
+            (!table.borrow().bindings().is_empty()).then_some(owner)
+        }).collect()
+    }
+
+    pub(super) fn shared_fault_stages(&self, owner: FunctionOwnerIdV1) -> Vec<BasicBlockId> {
+        self.shared_fault.borrow().get(&owner).map_or_else(Vec::new, |table| {
+            table.borrow().stages().collect()
+        })
+    }
+
     pub(super) fn is_checking_complete_function(&self, function: &MirFunction) -> bool {
         self.active.borrow().as_ref().is_some_and(|scope|
             std::ptr::eq(scope.function, function) && scope.complete.get())
@@ -114,6 +149,12 @@ impl PhysicalValidationScopeV1 {
         self.active.borrow().as_ref().is_none_or(|scope|
             !std::ptr::eq(scope.function, function) || scope.complete.get())
     }
+}
+
+pub(crate) fn function_fault_tail_v1(
+    ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1,
+) -> FunctionFaultTailV1 {
+    Rc::clone(ledger.physical_validation_scope.shared_fault.borrow_mut().entry(owner).or_default())
 }
 
 impl OrdinaryNewClaimLedgerV1 {
@@ -213,7 +254,8 @@ mod placement {
     use super::*;
     use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1;
     use crate::mir::resolved_semantics::SourcePathSegmentV1 as Step;
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeSet, HashSet};
+    use crate::mir::verification::geometry::normal_successors;
 
     type Point = (BasicBlockId, usize);
     type Interval = (Point, Option<Point>);
@@ -234,26 +276,12 @@ mod placement {
         reaches(entry) && !exit.is_some_and(reaches)
     }
 
-    fn reachable<B: Copy + Ord, I: IntoIterator<Item = B>>(
-        entry: B,
-        successors: impl Fn(B) -> I,
-    ) -> BTreeSet<B> {
-        let mut normal = BTreeSet::new();
-        let mut pending = vec![entry];
-        while let Some(block) = pending.pop() {
-            if normal.insert(block) {
-                pending.extend(successors(block));
-            }
-        }
-        normal
-    }
-
     struct Placement<'a> {
         mir: &'a MirFunction,
         physical: Option<Rc<PhysicalValidationState>>,
         fault_blocks: BTreeSet<BasicBlockId>,
         geometry: &'a FunctionVerificationGeometry<'a>,
-        normal: BTreeSet<BasicBlockId>,
+        normal: &'a HashSet<BasicBlockId>,
         regions: BTreeMap<Vec<Step>, Vec<(Option<Step>, Interval)>>,
     }
 
@@ -431,19 +459,6 @@ mod placement {
             )
     }
 
-    fn normal_successors(mir: &MirFunction, id: BasicBlockId) -> Vec<BasicBlockId> {
-        let Some(block) = mir.blocks.get(&id) else {
-            return Vec::new();
-        };
-        match block.terminator.as_ref() {
-            Some(
-                MirInstruction::Invoke { normal_landing, .. }
-                | MirInstruction::CheckedCallOut { normal_landing, .. },
-            ) => vec![*normal_landing],
-            _ => block.successors_from_terminator().into_iter().collect(),
-        }
-    }
-
     /// Check the ordinary statement stack along Normal edges. An open
     /// statement can leave the stack at its continuation, or across a proved
     /// source transfer. Record only statements that span blocks.
@@ -507,10 +522,6 @@ mod placement {
         Ok(())
     }
 
-    fn normal_reachable(mir: &MirFunction) -> BTreeSet<BasicBlockId> {
-        reachable(mir.entry_block, |id| normal_successors(mir, id))
-    }
-
     fn is_primary_effect(row: &MirInstruction) -> bool {
         use crate::mir::instruction::{InvokeOperation, MapInvokeOperation, StringInvokeOperation};
         use hakorune_runtime::box_callable::BoxCallableRole;
@@ -543,7 +554,7 @@ mod placement {
             geometry: &geometry,
             physical: None,
             fault_blocks: BTreeSet::new(),
-            normal: normal_reachable(mir),
+            normal: geometry.normal_reachable(),
             regions: BTreeMap::new(),
         };
         placement.region(site, None, interval.0, interval.1)?;
@@ -620,7 +631,7 @@ mod placement {
                 geometry,
                 physical,
                 fault_blocks,
-                normal: normal_reachable(mir),
+                normal: geometry.normal_reachable(),
                 regions: BTreeMap::new(),
             };
             for ((site, _), row) in records

@@ -129,6 +129,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         self.validate_lexical_body_cleanup(owner, function, projection)?;
+        super::super::external_home_calls::validate_external_call_fault_paths(self, owner, function, projection)?;
         let context = CallValidationContextV1::Lowering(self);
         let intervals = super::read_argument::IntervalViewV1::new(function);
         for (site, row) in self
@@ -393,6 +394,18 @@ impl OrdinaryNewClaimLedgerV1 {
                 ));
             }
         }
+        if packet.is_none() {
+            let homes = match row.release {
+                CallReceivedReleaseV1::Handle => self.handle_call_source(site)
+                    .ok_or_else(|| freeze("handle-call-source-missing"))?.prior_homes(),
+                CallReceivedReleaseV1::Nullable => self.nullable_call_source(site)
+                    .ok_or_else(|| freeze("nullable-call-source-missing"))?.prior_homes(),
+                CallReceivedReleaseV1::Mixed { .. } => unreachable!("mixed calls need a packet"),
+            };
+            let expected = self.prior_home_unwind_for(homes)?;
+            BodyFaultPath::projected(self, function, site.owner(), projection)?
+                .validate_recorded_invoke(function, projection, invokes[0], &expected)?;
+        }
         // An owned object whose residences were never proven has no
         // teardown plan at all; emitting one is a contract violation,
         // not a plain release.
@@ -486,6 +499,9 @@ impl OrdinaryNewClaimLedgerV1 {
                     .filter(|(_, instruction)| operation.matches_instruction(instruction))
                     .count())
             })?;
+            owed += self.physical_validation_scope.with_shared_fault_bindings(row.owner, |shared| {
+                shared.iter().filter(|(_, instruction)| operation.matches_instruction(instruction)).count()
+            });
             if crate::config::env::builder_debug_enabled() && actual != owed {
                 eprintln!(
                     "[release-count] breakdown exit={owed_exit} rows={} groups={}",

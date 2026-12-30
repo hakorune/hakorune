@@ -96,7 +96,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 )?;
             }
         }
-        for row in fault { map(row)?; }
+        for row in fault {
+            if let (Some(projection), MirInstruction::Jump { .. }) = (finishing, &row.1) {
+                projection.structural_jump_binding(function, row, context.is_finalized())?;
+            } else {
+                map(row)?;
+            }
+        }
         self.validate_source_field_fault_v1(function, &invoke, requirement.prior_homes(), &fault_path)
     }
     pub(in crate::mir) fn original_checked_field_bindings_v1(&self, owner: FunctionOwnerIdV1) -> Result<Vec<Binding>, String> {

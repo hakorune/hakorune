@@ -1123,6 +1123,21 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
         path.stopped_blocks(function, &stopped)?;
         path.check_incoming(&FunctionVerificationGeometry::new(function))
     };
+    // A replacement and a held return can each leave exactly the same
+    // sequence as a later settled call. Matching End operands alone is
+    // insufficient: the second entrance cannot enter the private prefix.
+    for (source, private) in [(origin, 1), (peer, 1)] {
+        let path = BodyFaultPath::default();
+        for inlet in [origin, peer] {
+            ordered_paths::pending_operations(
+                &base, head, &expected, Some(ValueId(9)),
+                &path.from_invoke(inlet).with_private_steps(if inlet == source { private } else { 0 }),
+            ).unwrap();
+        }
+        let issue = path.check_incoming(&FunctionVerificationGeometry::new(&base))
+            .expect_err("equal End sequences have different source inlets");
+        assert!(issue.contains("ordered-path/private-inlet"), "{issue}");
+    }
     let verify = |function: &MirFunction, wrong_residual| verify_order(function, wrong_residual, [origin, peer], true);
     for memo in [false, true] {
         for order in [[origin, peer], [peer, origin]] {

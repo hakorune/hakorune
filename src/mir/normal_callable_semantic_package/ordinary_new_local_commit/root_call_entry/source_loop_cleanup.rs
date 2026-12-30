@@ -100,6 +100,12 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             &HomeCleanupActionV1,
         ) -> Result<HomeCleanupActionV1, String>,
     ) -> Result<(), String> {
+        let full = self.fault_operations();
+        let cutoff = HomeCleanupActionV1::settled_suffix(
+            &full, HomeCleanupActionV1::copy_free_suffix(&full), &self.unsettled,
+        );
+        let residual_private = self.residuals.iter()
+            .map(|indices| indices.partition_point(|index| *index < cutoff)).collect();
         let residuals = self
             .residuals
             .iter()
@@ -119,7 +125,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             frame,
             resolve,
             text_arrays,
-            fault_exit,
+            &fault_exit.clone().with_residual_private_steps(residual_private),
             &mut |_, _, _| Ok(true),
             None,
         ).map(drop)

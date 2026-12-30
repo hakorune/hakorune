@@ -98,7 +98,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) struct
 #[derive(Debug)]
 pub(in crate::mir) struct FinishedBindings {
     entry: BasicBlockId,
+    // Capture is in draft-block order and never mutated by finish.
     captured: Vec<(BasicBlockId, MirInstruction)>,
+    captured_values: std::cell::OnceCell<std::collections::HashMap<ValueId, Option<usize>>>,
     validated_sequence_omissions: Vec<(BasicBlockId, MirInstruction)>,
     metadata_omissions: BTreeSet<(BasicBlockId, usize)>,
     sealed_incoming: Option<Incoming>,
@@ -453,6 +455,7 @@ impl PhysicalBoundary {
                         .map(move |instruction| (*block, instruction.clone()))
                 })
                 .collect(),
+            captured_values: Default::default(),
             validated_sequence_omissions: Vec::new(),
             metadata_omissions: BTreeSet::new(),
             sealed_incoming: None,

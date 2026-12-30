@@ -530,7 +530,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut end = stores.values().map(|range| range.start).min().unwrap_or(bindings.len());
         let literal = bindings.get(..end).ok_or_else(|| freeze("map-store-receipt-missing"))?;
         self.validate_map_installations_v1(flow.entries().iter().map(|entry| (entry, *result)), literal)?;
-        let mut covered = BTreeSet::new();
+        let mut covered = self.validate_map_construction_faults(site, *result, literal, function, projection)?;
         for store in flow.stores() {
             let range = stores.get(store.call()).filter(|range| range.start == end)
                 .ok_or_else(|| freeze("map-store-receipt-missing"))?;
@@ -741,7 +741,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("map-emission-binding-drift"));
             }
         }
-        Ok(())
+        let unwind = self.prior_home_unwind_for(call.prior_homes())?;
+        BodyFaultPath::projected(self, function, site.owner(), projection)?
+            .validate_recorded_invoke(function, projection, invokes[0], &unwind)
     }
 }
 

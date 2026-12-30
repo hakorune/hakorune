@@ -722,6 +722,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        self.physical_validation_scope.with_shared_fault_bindings(owner, |shared| {
+            result.extend_from_slice(shared);
+        });
         let mut frames = Vec::new();
         result.retain(|row| {
             if !matches!(row.1, MirInstruction::FaultFrameEnter { .. }) {

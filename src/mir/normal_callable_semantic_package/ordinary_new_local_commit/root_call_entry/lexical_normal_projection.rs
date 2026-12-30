@@ -447,6 +447,7 @@ impl EmittedLexicalCallProjectionV1 {
             .map(|prefix| prefix.unwind_for_call(self.call_site(), source.prior_homes()))
             .transpose()?
             .unwrap_or_default();
+        let inherited_steps = suffix.len();
         let mut entered_suffix = suffix.clone();
         entered_suffix.extend(context.ledger().prior_home_unwind_for(entered_homes)?);
         suffix.extend(context.ledger().prior_home_unwind_for(before_arguments)?);
@@ -484,7 +485,7 @@ impl EmittedLexicalCallProjectionV1 {
         };
         let checkpoint = self.root_cleanup_suffixes_v1(finishing)?.map(|(_, suffix)| (ends.len(), suffix));
         let mut covered = paths::pending_operations_with_checkpoint(
-            function, fault_landing, &operations, Some(fault_frame), checkpoint, &fault_exit.from_invoke(invoke.0),
+            function, fault_landing, &operations, Some(fault_frame), checkpoint, &fault_exit.from_invoke(invoke.0).with_private_steps(ends.len() + inherited_steps),
         )?;
         covered.insert(invoke.0);
         covered.extend(receiver_covered);
@@ -493,7 +494,7 @@ impl EmittedLexicalCallProjectionV1 {
             let MirInstruction::Invoke { fault_frame: read_frame, fault_landing: read_fault, .. } = read.1
                 else { return Err(freeze("lexical-terminal/stored-read-kind")); };
             if read_frame != fault_frame { return Err(freeze("call-argument/invoke-shape")); }
-            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &fault_exit.from_invoke(read.0))?);
+            covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &fault_exit.from_invoke(read.0).with_private_steps(inherited_steps))?);
             covered.insert(read.0);
         }
         if ends.is_empty() {
@@ -544,7 +545,9 @@ impl EmittedLexicalCallProjectionV1 {
         }).collect::<Vec<_>>();
         covered.extend(paths::validate_to_continuation_v2(
             function, normal_landing, stop, &normal_ends, &residuals, Some(fault_frame),
-            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit,
+            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit.with_residual_private_steps(
+                (0..normal_ends.len()).rev().map(|remaining| remaining + normal_fault_cancellation.len() + inherited_steps).collect(),
+            ),
             &mut |index, normal, _| {
                 let observed = mapped(&cleanup.normal[index])?;
                 if observed.0 != normal || !super::super::super::physical_boundary::check_binding(

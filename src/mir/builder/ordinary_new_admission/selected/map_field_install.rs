@@ -70,14 +70,8 @@ pub(in crate::mir::builder) fn emit(
             .as_ref()
             .ok_or_else(|| freeze("no-function"))?,
     )?;
-    let outward = builder.next_block_id();
     let mut outward_rows = Vec::new();
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut outward_rows,
-    )?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut outward_rows)?;
     let mut prior_faults = outward_rows.clone();
     let fault = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), prior), outward, &mut prior_faults)?;
     let mut normal_faults = outward_rows;

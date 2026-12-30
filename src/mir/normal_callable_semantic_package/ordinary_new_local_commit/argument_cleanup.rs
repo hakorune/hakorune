@@ -152,8 +152,12 @@ impl NewArgumentCleanupV1 {
         }
         let text_arrays = ledger.planned_text_array_releases(site.owner());
         let fault_exit = BodyFaultPath::projected(ledger, function, site.owner(), finishing)?;
-        let mut covered =
-            paths::pending_operations(function, fault_landing, &pending, Some(fault_frame), &fault_exit.from_invoke(allocation_block))?;
+        let private_steps = ends.len() + self.inherited.len();
+        let allocation_path = fault_exit.clone().with_private_group(Some(allocation_block));
+        let mut covered = paths::pending_operations(
+            function, fault_landing, &pending, Some(fault_frame),
+            &allocation_path.from_invoke(allocation_block).with_private_steps(private_steps),
+        )?;
         let normal = if let Some(birth) = &self.birth {
             let (birth_block, birth) = map(birth)?;
             let MirInstruction::Invoke {
@@ -188,7 +192,7 @@ impl NewArgumentCleanupV1 {
                 fault_landing,
                 &birth_pending,
                 Some(fault_frame),
-                &fault_exit.from_invoke(birth_block),
+                &allocation_path.from_invoke(birth_block).with_private_steps(private_steps + 1),
             )?);
             after
         } else {
@@ -214,7 +218,9 @@ impl NewArgumentCleanupV1 {
         }).collect::<Vec<_>>();
         covered.extend(paths::validate_to_continuation_v2(
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
-            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit,
+            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit.with_residual_private_steps(
+                (0..normal_ends.len()).rev().map(|remaining| remaining + candidate.len() + self.inherited.len()).collect(),
+            ),
             &mut |_, _, _| Ok(false), Some("emission-binding-drift"),
         )?);
         Ok(covered)

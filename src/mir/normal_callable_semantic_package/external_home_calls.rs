@@ -1,17 +1,48 @@
 //! Retain the installed End of a selected external Home for the shared selector.
 use super::{insert_free_v1, OrdinaryNewClaimLedgerV1};
+use super::local_commit::{physical_boundary::FinishedBindings, BodyFaultPath};
 use crate::mir::instruction::{InvokeOperation, PluginInvokeV1};
 use crate::mir::plugin_source_calls::PluginSourceCallV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::{
     BindingRefV1, FunctionOwnerIdV1, OwnedExprSiteV1, SourceExprSiteV1,
 };
-use crate::mir::{BasicBlockId, MirInstruction, ValueId};
+use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
 #[derive(Debug)]
 pub(super) struct ExternalCallEmissionV1 {
     value: ValueId,
     bindings: Vec<(BasicBlockId, MirInstruction)>,
+}
+
+pub(super) fn validate_external_call_fault_paths(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    owner: FunctionOwnerIdV1,
+    function: &MirFunction,
+    projection: Option<&FinishedBindings>,
+) -> Result<(), String> {
+    let emissions = ledger.external_call_emissions.borrow();
+    let mut path = None;
+    for (site, emission) in emissions.iter().filter(|(site, _)| site.owner() == owner) {
+        let (source, homes) = ledger.plugin_call_v1(owner, site.site())
+            .ok_or("[freeze:contract][plugin/foreign-emission]")?;
+        let mut rows = emission.bindings.iter().filter(|(_, row)| matches!(row,
+            MirInstruction::Invoke { operation: InvokeOperation::PluginInvoke(call), .. }
+                if call.declaration == source.declaration
+                    && call.config == source.config && call.registry == source.registry));
+        let call = rows.next().ok_or("[freeze:contract][plugin/missing-emission]")?;
+        if rows.next().is_some() {
+            return Err("[freeze:contract][plugin/duplicate-emission]".into());
+        }
+        let expected = ledger.prior_home_unwind_for(homes)?;
+        if path.is_none() {
+            path = Some(BodyFaultPath::projected(ledger, function, owner, projection)?);
+        }
+        path.as_ref().expect("opened Fault path").validate_recorded_invoke(
+            function, projection, call, &expected,
+        )?;
+    }
+    Ok(())
 }
 
 impl OrdinaryNewClaimLedgerV1 {

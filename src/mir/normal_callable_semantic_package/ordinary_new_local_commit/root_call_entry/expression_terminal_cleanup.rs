@@ -281,6 +281,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .map(|prefix| prefix.for_argument(self.frame))
             .transpose()?
             .unwrap_or_default();
+        let inherited_steps = homes.len() + self.fault_prefix.map_or(0, <[_]>::len);
         let end_site = self
             .frame
             .ownership_v1()
@@ -404,6 +405,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .chain(installed.map(|value| ExpressionOwnedTemporaryV1::String(value).end_operation().into()))
             .chain(homes.iter().cloned())
             .collect();
+        let mut private_steps = live.len() + usize::from(installed.is_some()) + inherited_steps;
         use crate::mir::instruction::{ArrayElementWriteValueV1 as ArrayValue, StringInvokeOperand};
         if let MirInstruction::Invoke {
             operation: InvokeOperation::ArrayElementWrite { kind, value, .. }, ..
@@ -421,11 +423,11 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                         }
                     }
                     covered.extend(paths::check_array_fault(
-                        function, fault_landing, fault_frame, None, &full, finishing.is_some(), &fault_exit.from_invoke(origin),
+                        function, fault_landing, fault_frame, None, &full, finishing.is_some(), &fault_exit.from_invoke(origin).with_private_steps(private_steps),
                     )?);
                 } else {
                     covered.extend(paths::pending_operations(
-                        function, fault_landing, &full, Some(fault_frame), &fault_exit.from_invoke(origin),
+                        function, fault_landing, &full, Some(fault_frame), &fault_exit.from_invoke(origin).with_private_steps(private_steps),
                     )?);
                 }
             }
@@ -437,6 +439,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         };
         if let Some((carrier, CarrierHandoffV1::Pending)) = forwarded_dynamic_carrier {
             full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier }.into());
+            private_steps += 1;
             normal_indices.iter_mut().for_each(|index| *index += 1);
         }
         let dynamic_replacement = match forwarded_dynamic_carrier {
@@ -445,11 +448,13 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         };
         if let Some(carrier) = dynamic_replacement {
             full.insert(normal_indices.len(), InvokeOperation::DynamicCarrierEnd { carrier }.into());
+            private_steps += 1;
         }
-        let (normal_ends, residuals) = expected_terminal_cleanup(
+        let (normal_ends, residuals, residual_private) = expected_terminal_cleanup(
             full,
             normal_indices,
             displaced,
+            private_steps,
             residence.is_some() || dynamic_replacement.is_some() || replaces_carrier
                 || self.frame.is_text_constant_v1() && live.is_empty(),
         )?;
@@ -461,7 +466,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         };
         covered.extend(paths::validate_to_continuation_v2(
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
-            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit,
+            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit.with_residual_private_steps(residual_private),
             &mut |_, block, operation| {
                 if !matches!(operation, HomeCleanupActionV1::Invoke(_) | HomeCleanupActionV1::GuardedInvoke { .. }) {
                     return Err(freeze("expression/normal-cleanup-kind"));
@@ -521,8 +526,11 @@ fn expected_terminal_cleanup(
     full: Vec<HomeCleanupActionV1>,
     mut normal_indices: Vec<usize>,
     displaced: Option<&HomeCleanupActionV1>,
+    private_steps: usize,
     replacement_installed: bool,
-) -> Result<(Vec<HomeCleanupActionV1>, Vec<Vec<HomeCleanupActionV1>>), String> {
+) -> Result<(Vec<HomeCleanupActionV1>, Vec<Vec<HomeCleanupActionV1>>, Vec<usize>), String> {
+    let moving = displaced.map(HomeCleanupActionV1::used_values).unwrap_or_default();
+    let cutoff = HomeCleanupActionV1::settled_suffix(&full, private_steps, &moving);
     if let Some(old) = displaced {
         let mut old_slots = full.iter().enumerate().filter(|(_, action)| *action == old);
         let old_slot = old_slots.next().ok_or_else(|| freeze("rebind-expression/old-home-missing"))?.0;
@@ -540,12 +548,14 @@ fn expected_terminal_cleanup(
 
     let mut attempted = vec![false; full.len()];
     let normal = normal_indices.iter().map(|&index| full[index].clone()).collect();
+    let mut residual_private = Vec::new();
     let residuals = normal_indices.into_iter().map(|index| {
         attempted[index] = true;
+        residual_private.push(attempted[..cutoff].iter().filter(|attempted| !**attempted).count());
         full.iter().zip(&attempted).filter(|(_, attempted)| !**attempted)
             .map(|(action, _)| action.clone()).collect()
     }).collect();
-    Ok((normal, residuals))
+    Ok((normal, residuals, residual_private))
 }
 
 

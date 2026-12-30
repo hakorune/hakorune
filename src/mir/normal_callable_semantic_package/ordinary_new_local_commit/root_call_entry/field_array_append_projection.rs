@@ -502,7 +502,11 @@ impl EmittedFieldArrayAppendV1 {
             &BodyFaultPath::projected(ledger, function, self.source.site().owner(), finishing)?.from_invoke(invoke.0),
         )?;
         for original in &self.fault_bindings {
-            map(original)?;
+            if let (Some(projection), MirInstruction::Jump { .. }) = (finishing, &original.1) {
+                projection.structural_jump_binding(function, original, context.is_finalized())?;
+            } else {
+                map(original)?;
+            }
         }
         Ok(())
     }

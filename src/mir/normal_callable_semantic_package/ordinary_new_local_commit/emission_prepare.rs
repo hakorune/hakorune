@@ -446,6 +446,8 @@ impl OrdinaryNewClaimLedgerV1 {
         super::super::branch_source_index::validate_completed_if_merges_v1(self, owner, function)?;
         CallValidationContextV1::Lowering(self).validate_local_call_group_tree_v2(owner, function, None)?;
         _scope.validate_fault_incoming()?;
+        let wrapper = self.body_fault_exit(owner, |(block, _)| Ok(*block))?;
+        _scope.validate_shared_fault_draft(owner, wrapper.outer.as_ref())?;
         super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
         let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
         let copies = self.source_local_copies(owner)?;

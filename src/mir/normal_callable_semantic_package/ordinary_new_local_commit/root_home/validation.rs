@@ -215,14 +215,10 @@ impl OrdinaryNewClaimLedgerV1 {
                     projection,
                     Some(function),
                 )?;
-                if let RootHomeExitEntry::Call { row: RootCallDispositionV1::Lexical(packet), .. } = entry {
-                    if packet.root_cleanup_suffixes_v1(projection)?.is_some() {
-                        super::super::finalized_root_cleanup::validate_root_argument_lifetimes(
-                            CallValidationContextV1::Lowering(self), function, projection, None,
-                            order, entry, bindings,
-                        )?;
-                    }
-                }
+                super::super::finalized_root_cleanup::validate_root_argument_lifetimes(
+                    CallValidationContextV1::Lowering(self), function, projection, None,
+                    order, entry, bindings,
+                )?;
                 if let Some(projection) = projection {
                     self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::validate_projected_exit_v1(
                         geometry, bindings, entry, order, projection, projection,

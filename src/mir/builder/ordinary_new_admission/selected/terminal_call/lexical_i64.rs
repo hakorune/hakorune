@@ -245,7 +245,6 @@ fn emit_lexical_i64_call(
     };
     let frame = state.borrow_fault_frame(builder)?;
     let normal_landing = builder.next_block_id();
-    let outward = builder.next_block_id();
     let result = (kind != InvokeCallResultKind::Unit).then(|| builder.next_value_id());
     let shared_frame = fault_frame_binding(builder, state, frame)?;
     if !bindings.contains(&shared_frame) { bindings.push(shared_frame); }
@@ -277,7 +276,6 @@ fn emit_lexical_i64_call(
         ledger,
         &prepared,
         frame,
-        outward,
         private,
         entered_unwind,
         &cancellation
@@ -315,7 +313,6 @@ pub(super) fn prepare_argument_cleanup_v1(
     ledger: &OrdinaryNewClaimLedgerV1,
     prepared: &PreparedCall,
     frame: ValueId,
-    outward: BasicBlockId,
     private_prefix: Vec<HomeCleanupActionV1>,
     homes: Vec<HomeCleanupActionV1>,
     normal_fault_cancellation: &[HomeCleanupActionV1],
@@ -323,7 +320,7 @@ pub(super) fn prepare_argument_cleanup_v1(
 ) -> Result<(BasicBlockId, Option<ArgumentCleanupV1>), String> {
     let normal_ends = prepared.deferred_argument_ends_v1(CallValidationContextV1::Lowering(ledger))?;
     super::super::root_graph::prepare_operation_cleanup_v1(
-        builder, frame, outward, normal_ends, private_prefix, homes, normal_fault_cancellation, bindings,
+        builder, frame, normal_ends, private_prefix, homes, normal_fault_cancellation, bindings,
     )
 }
 

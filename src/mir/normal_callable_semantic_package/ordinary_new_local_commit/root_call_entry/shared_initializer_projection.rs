@@ -164,18 +164,19 @@ impl SharedLocalCommitV1 {
         if !Rc::ptr_eq(&source, &self.source) || actual_payload != self.payload_source || prior != self.prior_homes {
             return Err(freeze("shared-initializer/source-drift"));
         }
-        let (descriptor, payload, unwind, is_clone) = match &self.payload_source {
+        let (descriptor, payload, unwind, private_steps, is_clone) = match &self.payload_source {
             SharedPayloadSourceV1::Existing { from, acquisition, is_clone } => {
                 let (descriptor, payload, unwind) = if *is_clone {
                     ledger.prepare_shared_clone_handle_v1(*from, acquisition, &prior)?
                 } else { ledger.prepare_shared_move_payload_v1(*from, acquisition, &prior)? };
-                (descriptor, payload, unwind, *is_clone)
+                (descriptor, payload, unwind, 0, *is_clone)
             }
             SharedPayloadSourceV1::Fresh { site } => {
                 let shared_site = OwnedExprSiteV1::new(self.binding.owner(), source.nodes().first().ok_or_else(|| freeze("shared-initializer/source-missing"))?.site().clone());
                 let (descriptor, payload, mut private, homes) = ledger.prepare_shared_fresh_payload_v1(site, &shared_site, self.binding, &prior)?;
+                let private_steps = private.len();
                 private.extend(homes);
-                (descriptor, payload, private, false)
+                (descriptor, payload, private, private_steps, false)
             }
         };
         if self.source.root().initializer().is_none_or(|row| row.binding() != self.binding || row.declaration_site() != &self.declaration) {
@@ -208,7 +209,7 @@ impl SharedLocalCommitV1 {
             MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == mapped.0 && *dst == self.local)).count() != 1 {
             return Err(freeze("shared-initializer/normal-result"));
         }
-        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &BodyFaultPath::projected(ledger, function, self.binding.owner(), projection)?.from_invoke(mapped.0))?;
+        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &BodyFaultPath::projected(ledger, function, self.binding.owner(), projection)?.from_invoke(mapped.0).with_private_steps(private_steps))?;
         Ok(())
     }
 }

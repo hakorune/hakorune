@@ -51,17 +51,26 @@ impl FinishedBindings {
         &self,
         value: ValueId,
     ) -> Result<&(BasicBlockId, MirInstruction), String> {
-        let mut definitions = self
-            .captured
-            .iter()
-            .filter(|(_, row)| row.dst_value() == Some(value));
-        let original = definitions
-            .next()
-            .ok_or_else(|| fault("captured-child-missing"))?;
-        if definitions.next().is_some() {
-            return Err(fault("captured-child-duplicate"));
+        let definitions = self.captured_values.get_or_init(|| {
+            let mut definitions = std::collections::HashMap::<_, Option<usize>>::new();
+            for (index, (_, row)) in self.captured.iter().enumerate() {
+                if let Some(dst) = row.dst_value() {
+                    definitions.entry(dst).and_modify(|slot| *slot = None).or_insert(Some(index));
+                }
+            }
+            definitions
+        });
+        match definitions.get(&value) {
+            Some(Some(index)) => Ok(&self.captured[*index]),
+            Some(None) => Err(fault("captured-child-duplicate")),
+            None => Err(fault("captured-child-missing")),
         }
-        Ok(original)
+    }
+
+    fn captured_in_block(&self, block: BasicBlockId) -> &Bindings {
+        let start = self.captured.partition_point(|(id, _)| *id < block);
+        let suffix = &self.captured[start..];
+        &suffix[..suffix.partition_point(|(id, _)| *id == block)]
     }
 
     pub(in super::super) fn destination(&self, id: BasicBlockId) -> Option<BasicBlockId> {
@@ -94,11 +103,7 @@ impl FinishedBindings {
         if function.params.contains(&value) {
             return Err(fault("relation-parameter-collision"));
         }
-        let mut captured = self
-            .captured
-            .iter()
-            .filter(|(_, row)| row.dst_value() == Some(value));
-        if captured.next() != Some(original) || captured.next().is_some() {
+        if !self.captured_definition(value).is_ok_and(|captured| captured == original) {
             return Err(fault("relation-captured-membership"));
         }
         let Some(mapped) = self.binding(original.0, &original.1)? else {
@@ -118,17 +123,7 @@ impl FinishedBindings {
         {
             return Ok(Some(mapped));
         }
-        let unused = function.blocks.values().all(|block| {
-            block
-                .all_instructions()
-                .all(|row| !row.used_values().contains(&value))
-                && block
-                    .return_env
-                    .as_ref()
-                    .is_none_or(|values| !values.contains(&value))
-        });
-        if geometry.instruction_definition_count(value) == 0
-            && unused
+        if geometry.value_is_absent(value)
             && matches!(
                 original.1,
                 MirInstruction::Const { .. }
@@ -161,7 +156,7 @@ impl FinishedBindings {
         original: &(BasicBlockId, MirInstruction),
     ) -> Result<(BasicBlockId, MirInstruction), String> {
         if original.1.dst_value().is_some()
-            || self.captured.iter().filter(|row| *row == original).count() != 1
+            || self.captured_in_block(original.0).iter().filter(|row| *row == original).count() != 1
         {
             return Err(fault("effect-captured-membership"));
         }
@@ -181,7 +176,7 @@ impl FinishedBindings {
     }
     /// Structural Jumps may contract only through the original destination map.
     /// Recheck the surviving terminator even for an omitted trampoline.
-    pub(in super::super) fn structural_jump_binding(
+    pub(in crate::mir::normal_callable_semantic_package) fn structural_jump_binding(
         &self,
         function: &MirFunction,
         original: &(BasicBlockId, MirInstruction),
@@ -197,7 +192,7 @@ impl FinishedBindings {
         if !EdgeArgs::absent_or_empty_carriers(edge_args) {
             return Err(fault("structural-jump-shape"));
         }
-        if self.captured.iter().filter(|row| *row == original).count() != 1 {
+        if self.captured_in_block(original.0).iter().filter(|row| *row == original).count() != 1 {
             return Err(fault("structural-jump-capture"));
         }
         let mapped = self.binding(original.0, &original.1)?;
@@ -251,7 +246,7 @@ impl FinishedBindings {
         finalized: bool,
     ) -> Result<(), String> {
         if !matches!(original.1, MirInstruction::KeepAlive { .. })
-            || !self.captured.contains(original)
+            || !self.captured_in_block(original.0).contains(original)
         {
             return Err(fault("metadata-captured-membership"));
         }

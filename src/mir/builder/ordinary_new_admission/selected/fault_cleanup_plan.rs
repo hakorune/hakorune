@@ -15,7 +15,7 @@ pub(in crate::mir::builder) struct FaultCleanupPlanV1 {
     after_normal: Vec<Vec<usize>>,
     acquisition: Vec<usize>,
     // Position in the original fault order, even for a residual subsequence.
-    settled_from: usize,
+    settled_from: Option<usize>,
 }
 
 impl FaultCleanupPlanV1 {
@@ -33,7 +33,16 @@ impl FaultCleanupPlanV1 {
     }
 
     pub(super) fn fault_step(&self, original: usize) -> Option<(&HomeCleanupActionV1, bool)> {
-        self.fault.get(original).map(|action| (action, original >= self.settled_from))
+        self.fault.get(original).map(|action| (action, self.settled_from.is_some_and(|start| original >= start)))
+    }
+
+    pub(in crate::mir::builder) fn private(mut self) -> Self {
+        self.settled_from = None;
+        self
+    }
+
+    pub(super) fn shares_fault_return(&self) -> bool {
+        self.settled_from.is_some()
     }
 
     /// S3b-R5a: temporaries of an expression newest first, then the Homes that stay owed.
@@ -209,22 +218,8 @@ impl FaultCleanupPlanV1 {
         private_len: usize,
         unsettled: &[ValueId],
     ) -> Self {
-        let mut unmatched: std::collections::BTreeSet<_> = unsettled.iter().copied().collect();
-        let mut settled_from = private_len;
-        for (index, action) in fault.iter().enumerate().rev() {
-            if unmatched.is_empty() {
-                break;
-            }
-            for value in action.used_values() {
-                if unmatched.remove(&value) {
-                    settled_from = settled_from.max(index + 1);
-                }
-            }
-        }
-        if !unmatched.is_empty() {
-            settled_from = fault.len();
-        }
-        Self { normal, fault, after_normal, acquisition, settled_from }
+        let settled_from = HomeCleanupActionV1::settled_suffix(&fault, private_len, unsettled);
+        Self { normal, fault, after_normal, acquisition, settled_from: Some(settled_from) }
     }
 
     /// `normal` is a prefix of `fault`; each step leaves the entries after it.

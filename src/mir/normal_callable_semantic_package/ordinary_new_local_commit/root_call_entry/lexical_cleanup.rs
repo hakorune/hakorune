@@ -204,7 +204,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 None => self.prepare_lexical_body_cleanup(owner, &emitted.plan.exit)?
                     .ok_or_else(|| freeze("lexical-end/source-missing"))?,
             };
-            if emitted.plan.full != expected.full || emitted.plan.normal != expected.normal {
+            if emitted.plan.full != expected.full || emitted.plan.normal != expected.normal
+                || emitted.plan.unsettled != expected.unsettled {
                 return Err(freeze("lexical-end/source-plan-drift"));
             }
             emitted.plan.validate_cleanup_emission(

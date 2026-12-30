@@ -360,7 +360,6 @@ pub(in crate::mir::builder) fn emit_local(
         .current_block
         .ok_or_else(|| freeze("no-block"))?;
     let normal_landing = builder.next_block_id();
-    let fault_landing = builder.next_block_id();
     let result = builder.next_value_id();
     // Every lifecycle-emitting local call records the shared frame
     // definition in its own group: under a Plain terminal exit there is no
@@ -368,13 +367,7 @@ pub(in crate::mir::builder) fn emit_local(
     // records the same pair again — coverage deduplicates on (block,
     // instruction), so the group stays authoritative in both shapes.
     let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
-    let outward = fault_landing;
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut bindings,
-    )?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut bindings)?;
     let fault_landing = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), unwind), outward, &mut bindings)?;
     let (invoke, projection) = emit_call_normal(
         builder, call, result_kind, frame, normal_landing, fault_landing, result, || {
@@ -454,15 +447,9 @@ pub(in crate::mir::builder) fn emit_local_lexical(
         .current_block
         .ok_or_else(|| freeze("no-block"))?;
     let normal_landing = builder.next_block_id();
-    let outward = builder.next_block_id();
     let result = builder.next_value_id();
     let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut bindings,
-    )?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut bindings)?;
     // The call's fault path unwinds the prior Homes exactly like a `new`
     // emission does — the receiver Home can never leak past a fault.
     let fault_landing = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), unwind), outward, &mut bindings)?;

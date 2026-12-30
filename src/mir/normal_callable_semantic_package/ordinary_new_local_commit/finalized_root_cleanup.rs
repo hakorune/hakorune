@@ -417,6 +417,16 @@ impl FinalizedRootSourceHandoffV1 {
                     Ok(())
                 })?;
         }
+        for owner in self.ledger.physical_validation_scope.shared_fault_owners() {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol == function.signature.name {
+                    self.ledger.physical_validation_scope.with_shared_fault_bindings(owner, |shared|
+                        lend_conditional_end_bindings(&mut result, function, projection, shared, Some(projection))
+                    )?;
+                }
+                Ok(())
+            })?;
+        }
         Ok(result)
     }
 
@@ -569,6 +579,27 @@ impl FinalizedRootSourceHandoffV1 {
                         let binding = projection.required_binding(original, || freeze("array-construction/exit-binding-removed"))?;
                         if !projection.recorded().contains(&binding) {
                             return Err(freeze("array-construction/exit-binding-unrecorded"));
+                        }
+                        if !result.contains(&binding) {
+                            result.push(binding);
+                        }
+                    }
+                    Ok(())
+                })
+            })?;
+        }
+        for owner in self.ledger.physical_validation_scope.shared_fault_owners() {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol != function.signature.name {
+                    return Ok(());
+                }
+                self.ledger.physical_validation_scope.with_shared_fault_bindings(owner, |shared| {
+                    for original in shared.iter().filter(|(_, row)| is_array_operation(row)) {
+                        let binding = projection.required_binding(original, || freeze("array-construction/shared-binding-removed"))?;
+                        if !projection.recorded().contains(&binding)
+                            || !super::physical_boundary::check_binding(function, None, binding.0, &binding.1)?
+                        {
+                            return Err(freeze("array-construction/shared-binding-unrecorded"));
                         }
                         if !result.contains(&binding) {
                             result.push(binding);

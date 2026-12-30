@@ -602,11 +602,11 @@ impl RootHomeCleanupOrderV1 {
         &self.full
     }
 
-    pub(super) fn acquisition_fault_indices(&self) -> &[usize] {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn acquisition_fault_indices(&self) -> &[usize] {
         &self.acquisition_fault
     }
 
-    pub(super) fn fault_indices_after_normal_step(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn fault_indices_after_normal_step(
         &self,
         step: usize,
     ) -> Result<Vec<usize>, String> {

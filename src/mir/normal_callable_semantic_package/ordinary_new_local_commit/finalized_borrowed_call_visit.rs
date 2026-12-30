@@ -578,6 +578,9 @@ impl FinalizedRootSourceHandoffV1 {
                     };
                     originals.extend(order.return_value_bindings_v1(context)?);
                 }
+                self.ledger.physical_validation_scope.with_shared_fault_bindings(*owner, |shared| {
+                    originals.extend_from_slice(shared);
+                });
                 let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
                 for mut view in views.into_values() {
                     view.operations.clone_from(&operations);
@@ -652,6 +655,9 @@ impl FinalizedRootSourceHandoffV1 {
                     lend_recorded_text_ends_v1(projection, bindings, &covered, &mut originals)?;
                 }
                 drop(rows);
+                self.ledger.physical_validation_scope.with_shared_fault_bindings(owner, |shared| {
+                    originals.extend_from_slice(shared);
+                });
                 let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
                 let mut slots = BTreeMap::new();
                 for proof in proofs {

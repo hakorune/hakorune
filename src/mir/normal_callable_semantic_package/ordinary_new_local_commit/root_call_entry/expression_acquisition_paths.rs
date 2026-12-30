@@ -30,6 +30,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .map(|prefix| prefix.for_argument(self.frame))
             .transpose()?
             .unwrap_or_default();
+        let prefix_steps = inherited_homes.len() + self.fault_prefix.map_or(0, <[_]>::len);
         let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<HomeCleanupActionV1>, String> {
             let mut unwind = inherited_homes.clone();
             unwind.extend(context.ledger().expression_home_unwind_at_v1(self.frame, current, self.fault_prefix)?);
@@ -226,7 +227,8 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 let suffix = end_sequence(&live, &current_homes);
                 covered.extend(validate_dynamic_invoke_cleanup_v1(
                     function, finishing, packet, *id, operation, *normal_landing,
-                    *fault_landing, fault_frame, &ends, &text_arrays, &suffix, &fault_exit,
+                    *fault_landing, fault_frame, &ends, &text_arrays, &suffix,
+                    &fault_exit.clone().with_private_steps(live.len() + prefix_steps),
                 )?);
                 let value = match finishing {
                     Some(boundary) => boundary.binding(packet.projection_binding().0, &packet.projection_binding().1)?
@@ -322,7 +324,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     *fault_landing,
                     &end_sequence(&live, &current_homes),
                     Some(fault_frame),
-                    &fault_exit.from_invoke(*id),
+                    &fault_exit.from_invoke(*id).with_private_steps(live.len() + prefix_steps),
                 )?);
                 live.push(ExpressionOwnedTemporaryV1::DynamicCarrier(value));
                 continue;
@@ -333,7 +335,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 *fault_landing,
                 &end_sequence(&live, &current_homes),
                 Some(fault_frame),
-                &fault_exit.from_invoke(*id),
+                &fault_exit.from_invoke(*id).with_private_steps(live.len() + prefix_steps),
             )?);
             if matches!(operation, InvokeOperation::String(operation) if operation.owns_normal_result())
             {
@@ -395,7 +397,11 @@ fn validate_dynamic_invoke_cleanup_v1(
         .map(HomeCleanupActionV1::from)
         .collect();
     let all = ends.iter().chain(suffix).cloned().collect::<Vec<_>>();
-    let mut covered = paths::pending_operations(function, fault_landing, &all, Some(fault_frame), &fault_exit.from_invoke(id))?;
+    let prefix = fault_exit.private_steps();
+    let mut covered = paths::pending_operations(
+        function, fault_landing, &all, Some(fault_frame),
+        &fault_exit.from_invoke(id).with_private_steps(ends.len() + prefix),
+    )?;
     covered.insert(id);
     let Some(continuation) = packet.cleanup_continuation() else {
         return if ends.is_empty() { Ok(covered) } else { Err(freeze("dynamic-expression/cleanup-continuation")) };
@@ -422,7 +428,9 @@ fn validate_dynamic_invoke_cleanup_v1(
         Some(fault_frame),
         &mut |_, operation| Ok(operation.clone()),
         text_arrays,
-        fault_exit,
+        &fault_exit.clone().with_residual_private_steps(
+            (1..=ends.len()).map(|next| ends.len() - next + 1 + prefix).collect(),
+        ),
         &mut |_, _, _| Ok(true),
         None,
     )?);

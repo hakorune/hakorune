@@ -32,7 +32,7 @@ impl SourceLoopCleanupPlanV2 {
             context.is_finalized(),
         )?;
         let expected = self.exit.cleanup_order_v2(context, function)?;
-        if self.full != expected.0 || self.normal != expected.1 {
+        if self.full != expected.0 || self.normal != expected.1 || !self.unsettled.is_empty() {
             return Err(freeze("source-loop/cleanup-source-plan-drift"));
         }
         self.validate_cleanup_emission(emitted, context, function, finishing)
@@ -306,11 +306,15 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         }
         let fault_exit = BodyFaultPath::projected(context.ledger(), function, self.owner, finishing)?
             .with_localized_prefix(localized);
+        let shared = context.ledger().physical_validation_scope.shared_fault_stages(self.owner)
+            .into_iter().map(coordinate).collect::<Result<BTreeSet<_>, _>>()?;
         let mut used = BTreeSet::new();
         self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &fault_exit, &mut |id, expected| {
             if let HomeCleanupActionV1::GuardedInvoke { condition, operation } = expected {
-                let (original_flag, actual_flag, owned) = guards.get(&id)
-                    .ok_or_else(|| freeze("source-loop/cleanup-guard"))?;
+                let Some((original_flag, actual_flag, owned)) = guards.get(&id) else {
+                    return shared.contains(&id).then(|| expected.clone())
+                        .ok_or_else(|| freeze("source-loop/cleanup-guard"));
+                };
                 let (index, original, actual) = mapped_operations.get(owned)
                     .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;
                 let HomeCleanupActionV1::Invoke(actual) = actual else {
@@ -324,9 +328,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                     condition: *actual_flag, operation: actual.clone(),
                 });
             }
-            let (index, original, actual) = mapped_operations
-                .get(&id)
-                .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;
+            let Some((index, original, actual)) = mapped_operations.get(&id) else {
+                return shared.contains(&id).then(|| expected.clone())
+                    .ok_or_else(|| freeze("source-loop/cleanup-origin"));
+            };
             if original != expected {
                 return Err(freeze("source-loop/cleanup-source-operation"));
             }

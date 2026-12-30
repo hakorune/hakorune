@@ -560,13 +560,14 @@ impl EmittedOwnedArrayAppendV1 {
                 original.cancellation_operations_v1(candidate)
             }
         };
+        let private_steps = cancellation.len();
         let unwind: Vec<_> = cancellation.into_iter().chain(homes).collect();
         super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
             &unwind,
             Some(*fault_frame),
-            &fault_exit.from_invoke(invoke.0),
+            &fault_exit.from_invoke(invoke.0).with_private_steps(private_steps),
         )?;
         if let Some(continuation) = continuation {
             require_before(

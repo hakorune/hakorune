@@ -103,8 +103,7 @@ pub(in crate::mir::builder) fn emit_keys_count(builder: &mut MirBuilder,
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &receiver)?;
     let frame = state.borrow_fault_frame(builder)?;
     let mut rows = Vec::new();
-    let outward = builder.next_block_id();
-    append_block(builder, outward, MirInstruction::ReturnFault { fault_frame: frame }, &mut rows)?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut rows)?;
     let (keys, _) = invoke_operation::emit(builder, frame,
         InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::FieldKeys { field: map.field(), base }),
         outward, &mut rows)?;

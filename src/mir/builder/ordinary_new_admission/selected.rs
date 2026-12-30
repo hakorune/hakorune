@@ -114,14 +114,9 @@ pub(in crate::mir::builder) fn emit(
     let result = builder.next_value_id();
     let frame_binding = fault_frame_binding(builder, state, frame)?;
     bindings.push(frame_binding);
-    let outward = builder.next_block_id();
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut bindings,
+    let allocation_fault = fault_landing_for(
+        builder, frame, &FaultCleanupPlanV1::unwind(private, prior), &mut bindings,
     )?;
-    let allocation_fault = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(private, prior), outward, &mut bindings)?;
     let mut reclaim = None;
     let birth_fault = if matches!(constructor, OrdinaryNewConstructorDispositionV1::Birth(_)) {
         let origin = reclaim_origin.ok_or_else(|| freeze("reclaim-origin-missing"))?;
@@ -480,14 +475,9 @@ pub(in crate::mir::builder) fn cleanup_chain(
     tail: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let mut next = tail;
-    // Build links backwards; execution preserves the source-issued order.
-    for operation in plan.fault().iter().rev().cloned() {
-        next = root_graph::cleanup_action_step_with_writer(
-            &mut RawRootGraphWriterV1, builder, frame, operation, next, next, bindings,
-        )?.0;
-    }
-    Ok(next)
+    root_graph::emit_pending_root_fault_sequence(
+        &mut RawRootGraphWriterV1, builder, frame, plan, plan.acquisition(), tail, bindings,
+    )
 }
 
 /// The shared Fault landing: a `ReturnFault` block and the plan's chain in front of it.
@@ -497,8 +487,7 @@ pub(in crate::mir::builder) fn fault_landing_for(
     plan: &FaultCleanupPlanV1,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let outward = builder.next_block_id();
-    append_block(builder, outward, MirInstruction::ReturnFault { fault_frame: frame }, bindings)?;
+    let outward = root_graph::fault_return_for_plan(builder, frame, plan, bindings)?;
     cleanup_chain(builder, frame, plan, outward, bindings)
 }
 

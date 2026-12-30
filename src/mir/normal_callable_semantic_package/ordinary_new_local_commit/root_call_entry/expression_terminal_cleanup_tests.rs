@@ -106,13 +106,14 @@ fn replacement_cleanup_checks_independent_normal_and_fault_sequences() {
         vec![&new, &younger_carrier, &younger_text],
     ]
     .map(|row| row.into_iter().cloned().collect::<Vec<_>>());
-    let (normal, residuals) = expected_terminal_cleanup(
+    let (normal, residuals, _) = expected_terminal_cleanup(
         temp.into_iter()
             .chain([&new, &younger_carrier, &younger_text, &old])
             .map(action)
             .collect(),
         vec![0, 1, 2],
         Some(&action(&old)),
+        2,
         true,
     )
     .unwrap();

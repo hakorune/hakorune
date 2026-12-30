@@ -203,7 +203,6 @@ fn emit_object(
     };
     let frame = state.borrow_fault_frame(builder)?;
     let normal_landing = builder.next_block_id();
-    let outward = builder.next_block_id();
     let result = builder.next_value_id();
     let shared_frame = fault_frame_binding(builder, state, frame)?;
     if !bindings.contains(&shared_frame) { bindings.insert(0, shared_frame); }
@@ -241,7 +240,6 @@ fn emit_object(
         ledger,
         &prepared,
         frame,
-        outward,
         Vec::new(),
         unwind,
         &cancellation,

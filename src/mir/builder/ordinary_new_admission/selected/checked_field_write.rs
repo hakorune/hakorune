@@ -42,9 +42,8 @@ pub(in crate::mir::builder) fn emit(
             && !post_rhs_prefix.contains(row) { post_rhs_prefix.push(row.clone()); }
     }
     let mut fault_bindings = Vec::new();
-    let outward = builder.next_block_id();
     let (fault, cleanup) = super::root_graph::prepare_operation_cleanup_v1(
-        builder, frame, outward, deferred, Vec::new(), operations, &[], &mut fault_bindings)?;
+        builder, frame, deferred, Vec::new(), operations, &[], &mut fault_bindings)?;
     bindings.extend(fault_bindings.iter().cloned());
     let mut invoke = Vec::new();
     let (result, projection) = super::invoke_operation::emit(builder, frame,

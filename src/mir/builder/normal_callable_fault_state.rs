@@ -17,10 +17,15 @@ impl CallableSemanticLoweringState {
         &mut self,
         builder: &mut MirBuilder,
     ) -> Result<ValueId, String> {
-        self.fault_frame
+        let frame = self.fault_frame
             .as_mut()
             .ok_or_else(|| freeze("state-transferred"))?
-            .materialize(builder)
+            .materialize(builder)?;
+        let scratch = &mut builder.function_state.compilation;
+        if let Some(ledger) = self.ordinary_new_claim_ledger() {
+            scratch.shared_fault_tail.get_or_insert_with(|| crate::mir::normal_callable_semantic_package::function_fault_tail_v1(ledger, self.owner()));
+        }
+        Ok(frame)
     }
 
     pub(in crate::mir::builder) fn observed_fault_frame_binding_v2(&self, function: &MirFunction)

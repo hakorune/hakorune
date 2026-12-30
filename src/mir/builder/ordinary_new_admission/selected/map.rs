@@ -58,13 +58,7 @@ fn emit_flow(
     let flow = ledger.map_flow(site)?;
     let frame = state.borrow_fault_frame(builder)?;
     let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
-    let outward = builder.next_block_id();
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut bindings,
-    )?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut bindings)?;
     let allocation_fault = cleanup_chain(
         builder,
         frame,

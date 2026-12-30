@@ -240,7 +240,9 @@ impl CheckedFieldWriteGraphV1 {
             }).collect::<Vec<_>>();
             paths::validate_to_continuation_v2(
                 function, *normal_landing, stop, &normal_ends, &residuals, Some(*fault_frame),
-                &mut |_, operation| Ok(operation.clone()), text_arrays, fault_exit,
+                &mut |_, operation| Ok(operation.clone()), text_arrays, &fault_exit.clone().with_residual_private_steps(
+                    (0..normal_ends.len()).rev().collect(),
+                ),
                 &mut |index, normal, _| {
                     let observed = map(&origins[index])?;
                     if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
@@ -263,7 +265,7 @@ impl CheckedFieldWriteGraphV1 {
             *fault_landing,
             &operations,
             Some(*fault_frame),
-            &fault_exit.from_invoke(invoke.0),
+            &fault_exit.from_invoke(invoke.0).with_private_steps(deferred.len()),
         )?;
         for original in &self.fault_bindings {
             match finishing {

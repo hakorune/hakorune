@@ -42,11 +42,7 @@ pub(in crate::mir::builder) fn emit<Exit>(builder: &mut MirBuilder,
         operations: Vec::new(),
     };
     let mut private = plan.fault_operations();
-    let first_copyless = private.iter().rposition(|action| match action {
-        HomeCleanupActionV1::Invoke(operation) | HomeCleanupActionV1::GuardedInvoke { operation, .. } =>
-            !preserves_cleanup_operands(operation),
-        HomeCleanupActionV1::ArrayRelease(_) => false,
-    }).map_or(0, |index| index + 1);
+    let first_copyless = HomeCleanupActionV1::copy_free_suffix(&private);
     let homes = private.split_off(first_copyless);
     let cleanup = FaultCleanupPlanV1::from_residuals(
         plan.normal_operations(), private, homes, plan.residuals().to_vec(), Vec::new(), plan.unsettled(),
@@ -59,16 +55,6 @@ pub(in crate::mir::builder) fn emit<Exit>(builder: &mut MirBuilder,
     builder.start_new_block(continuation)?;
     Ok(EmittedSourceCleanupV2 { plan, from, entry: graph.clean, continuation,
         bindings, operations: writer.operations, normal_origins: graph.normal_origins })
-}
-
-fn preserves_cleanup_operands(operation: &InvokeOperation) -> bool {
-    // These Ends consume the exact slot that owns disposal on either edge.
-    use crate::mir::instruction::StringInvokeOperation as StringOp;
-    matches!(operation,
-        InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
-        | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
-        | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. })
-        | InvokeOperation::DynamicCarrierEnd { .. })
 }
 
 struct LocalizedCleanupWriterV2 {
@@ -89,7 +75,7 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             return Err(freeze("source-loop/cleanup-origin-repeat"));
         }
         let original = operation.clone();
-        let preserve_operand = preserves_cleanup_operands(&operation);
+        let preserve_operand = HomeCleanupActionV1::preserves_cleanup_operands(&operation);
         let action = (|| {
             builder.start_new_block(id)?;
             let mut error = None;

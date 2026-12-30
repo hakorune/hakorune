@@ -19,6 +19,7 @@ pub(in crate::mir) struct FunctionVerificationFacts {
     invoke_projections: OnceCell<InvokeProjections>,
     dominators: OnceCell<cfg::DominatorTree>,
     reachable: OnceCell<HashSet<BasicBlockId>>,
+    normal_reachable: OnceCell<HashSet<BasicBlockId>>,
     use_errors: OnceCell<uses::FunctionUseErrors>,
     used_values: OnceCell<HashSet<ValueId>>,
 }
@@ -53,6 +54,19 @@ impl<'a> FunctionVerificationGeometry<'a> {
             facts: std::rc::Rc::clone(facts),
         }
     }
+    pub(in crate::mir) fn normal_reachable(&self) -> &HashSet<BasicBlockId> {
+        self.facts.normal_reachable.get_or_init(|| {
+            let mut reached = HashSet::new();
+            let mut pending = vec![self.entry_block];
+            while let Some(block) = pending.pop() {
+                if reached.insert(block) {
+                    pending.extend(normal_successors(self.function, block));
+                }
+            }
+            reached
+        })
+    }
+
     pub(in crate::mir) fn definitions(&self) -> &ValueDefMap {
         &self.definition_image().0
     }
@@ -221,5 +235,15 @@ impl<'a> FunctionVerificationGeometry<'a> {
     }
     pub(super) fn merge_errors(&self) -> &[VerificationError] {
         &self.use_errors().merge
+    }
+}
+
+
+pub(in crate::mir) fn normal_successors(function: &MirFunction, id: BasicBlockId) -> Vec<BasicBlockId> {
+    let Some(block) = function.blocks.get(&id) else { return Vec::new(); };
+    match block.terminator.as_ref() {
+        Some(MirInstruction::Invoke { normal_landing, .. }
+            | MirInstruction::CheckedCallOut { normal_landing, .. }) => vec![*normal_landing],
+        _ => block.successors_from_terminator().into_iter().collect(),
     }
 }

@@ -127,15 +127,25 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         } => packet.root_cleanup_suffixes_v1(packet_projection)?,
         _ => None,
     };
+    let fault_ops: Vec<_> = order.full().iter().map(|origin| origin.operation().clone()).collect();
+    let private = order.full().iter().rposition(|origin| origin.binding().is_none())
+        .map_or(0, |index| index + 1);
+    let moving = order.return_hold_value_v1();
+    let cutoff = HomeCleanupActionV1::settled_suffix(&fault_ops, private, moving.as_slice());
+    let private_steps = |indices: &[usize]| indices.partition_point(|index| *index < cutoff);
     if let Some((normal, _)) = argument_suffixes {
         clean = normal;
     } else if let Some((origin, landing)) = acquisition {
-        pending(function, landing, &order.acquisition_fault(), frame, &fault_exit.from_invoke(origin))?;
+        pending(function, landing, &order.acquisition_fault(), frame, &fault_exit.from_invoke(origin).with_private_steps(private_steps(order.acquisition_fault_indices())))?;
     }
     let normal: Vec<_> = order.normal().iter().map(|origin| origin.operation().clone()).collect();
-    let residuals = (0..normal.len()).map(|step| order.fault_after_normal_step(step)
-        .map(|rows| rows.into_iter().map(|origin| origin.operation().clone()).collect()))
-        .collect::<Result<Vec<Vec<_>>, _>>()?;
+    let mut residuals = Vec::with_capacity(normal.len());
+    let mut residual_private = Vec::with_capacity(normal.len());
+    for step in 0..normal.len() {
+        let indices = order.fault_indices_after_normal_step(step)?;
+        residual_private.push(private_steps(&indices));
+        residuals.push(indices.into_iter().map(|index| fault_ops[index].clone()).collect());
+    }
     let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
     let mut walk = CleanupWalk { function, mode: CleanupMode::Normal(&planned_arrays) };
     let (cursor, _) = normal_steps_with_resolver_v2(
@@ -147,7 +157,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         None,
         &mut |_, operation| Ok(operation.clone()),
         &mut |_, _, _| Ok(true),
-        fault_exit,
+        &fault_exit.clone().with_residual_private_steps(residual_private),
     )?;
     clean = walk.end(cursor, None)?;
     if terminal(function, clean)? != &(MirInstruction::Return { value: result }) {
@@ -462,7 +472,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         .chain(expected.iter().cloned()).collect();
     pending_operations_with_resolver_v2(
         function, start, &expected, Some(frame), None, None, &mut |_, action| Ok(action.clone()),
-        !projected, fault_exit,
+        !projected, &fault_exit.clone().with_private_steps(fault_exit.private_steps + usize::from(unclaimed.is_some())),
     )
 }
 
@@ -504,7 +514,7 @@ fn pending_operations_with_resolver_v2(
     }
     let proofs = fault_exit.proofs();
     let localized_prefix = &*fault_exit.localized_prefix;
-    let memo = fault_exit.scope.filter(|_| localized_prefix.is_empty() && stop.is_none() && checkpoint.is_none()
+    let memo = fault_exit.scope.filter(|_| localized_prefix.is_empty() && checkpoint.is_none()
         && !expected.iter().any(|action| matches!(action, HomeCleanupActionV1::Invoke(InvokeOperation::ReclaimUnpublished { .. }))));
     let mut trace = FaultTrace::default();
     trace.incoming.entry(id).or_default();
@@ -543,7 +553,11 @@ fn pending_operations_with_resolver_v2(
         }
         if let Some((_, frame)) = memo.zip(frame).filter(|_| cursor.next == 0) {
             let remembered = proofs.borrow();
-            if let Some(suffix) = remembered.heads.get(&(cursor.block, frame)) {
+            // Every visited node of a cached suffix is in the trace. If stop was
+            // ever in that trace, walk this suffix again to locate it precisely.
+            if let Some(suffix) = remembered.heads.get(&(cursor.block, frame))
+                .filter(|_| stop.is_none_or(|stop| !remembered.trace.incoming.contains_key(&stop))) {
+
                 if *suffix.exit != fault_exit.exit {
                     return Err(fault("ordered-path/fault-terminal"));
                 }
@@ -619,6 +633,18 @@ fn pending_operations_with_resolver_v2(
     let steps: Rc<[_]> = Rc::from(checked);
     let mut proofs = proofs.borrow_mut();
     if let Some(source) = fault_exit.inlet {
+        let group = fault_exit.private_group.unwrap_or(source);
+        if group != source {
+            if proofs.entry_groups.insert((source, 1), group).is_some_and(|old| old != group) {
+                return Err(fault("ordered-path/private-inlet"));
+            }
+        }
+        if fault_exit.private_steps > steps.len() { return Err(fault("ordered-path/private-census")); }
+        for step in steps.iter().take(fault_exit.private_steps) {
+            if proofs.private_stages.insert(step.start.block, group).is_some_and(|old| old != group) {
+                return Err(fault("ordered-path/private-inlet"));
+            }
+        }
         proofs.record_entry((source, 1, id), CheckedEntrance {
             steps: Rc::clone(&steps), frame, end: cursor, exit: fault_exit.exit.clone(),
         })?;
@@ -682,7 +708,8 @@ fn normal_steps_with_resolver_v2(
         if let Some(fault_edge) = fault_edge {
             covered.extend(pending_operations_with_resolver_v2(
                 walk.function, fault_edge, residual, frame, stop, None, resolve, false,
-                &fault_exit.from_invoke(invoked.unwrap_or(cursor.block)),
+                &fault_exit.from_invoke(invoked.unwrap_or(cursor.block))
+                    .with_private_steps(fault_exit.residual_private_steps.get(step).copied().unwrap_or(0)),
             )?);
         }
         cursor = next;

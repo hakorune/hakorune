@@ -29,6 +29,8 @@ use std::rc::Rc;
 
 #[path = "ordinary_new_local_commit/physical_validation_scope.rs"]
 mod physical_validation_scope;
+pub(crate) use root_cleanup_graph::FunctionFaultTailV1;
+pub(crate) use physical_validation_scope::function_fault_tail_v1;
 
 pub(crate) use self::root_home::PreparedRootLexicalCallBindingGroupV1;
 pub(crate) use self::root_home::PreparedStaticTerminalPacketV1;

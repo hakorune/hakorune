@@ -339,7 +339,7 @@ impl EmittedBoolConditionProjectionV1 {
         if !scope.contains(&self.materialization.physical().block()) {
             return Err(freeze("bool-condition/scope-disconnected"));
         }
-        ledger.validate_private_incoming_v1(function, &scope, &self.entry, entry,
+        super::super::root_cleanup_graph::validate_private_incoming_v1(ledger, function, &scope, &self.entry, entry,
             "bool-condition/foreign-entry")?;
         for node in &self.nodes {
             if !scope.contains(&node.entry.block) || !scope.contains(&node.exit.block) {

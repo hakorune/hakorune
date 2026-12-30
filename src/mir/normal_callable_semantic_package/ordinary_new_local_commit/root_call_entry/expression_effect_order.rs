@@ -561,7 +561,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     }
                 }
             }
-            ledger.validate_private_incoming_v1(function, &scope, entry_binding, entry,
+            super::super::root_cleanup_graph::validate_private_incoming_v1(ledger, function, &scope, entry_binding, entry,
                 "print-expression/scope-foreign-entry")?;
         }
         Ok(scope)
