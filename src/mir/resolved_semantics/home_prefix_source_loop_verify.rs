@@ -1,4 +1,4 @@
-//! Validate the source control summary against its retained Recipe inputs.
+//! Corroborate the original loop condition, carrier joins and transfers.
 use super::*;
 use crate::mir::resolved_semantics::{
     home_new_prefix::CheckedArgumentExpressionFrameV1, CallableSemanticSourceLedgerView,
@@ -16,18 +16,23 @@ fn verified_argument_site<'call>(
     let argument = call.arguments().get(ordinal as usize)?;
     (call.owner() == ledger.owner()
         && argument.ordinal() == ordinal
-        && source.nodes().first().is_some_and(|root| root.site() == argument.site())
+        && source
+            .nodes()
+            .first()
+            .is_some_and(|root| root.site() == argument.site())
         && Rc::ptr_eq(frame.source(), source)
         && Rc::ptr_eq(frame.source_loan().plan(), source)
         && frame.evaluation().reference_coverage_is_exact()
-        && ledger.method_call_source_v1(call.site()).is_some_and(|original| Arc::ptr_eq(original, call)))
-        .then_some(argument.site())
+        && ledger
+            .method_call_source_v1(call.site())
+            .is_some_and(|original| Arc::ptr_eq(original, call)))
+    .then_some(argument.site())
 }
 
 impl ports::SourceLoopScanSummaryV1 {
     /// Co-seal the SAME source control, expression inventory and exit snapshots
     /// before Recipe assembly. Success alone still grants no Home After.
-    pub(crate) fn validate_for_recipe_v1(
+    pub(crate) fn validate_original_loop_v2(
         &self,
         input: ResolvedOwnerLoweringInputV1<'_>,
     ) -> Result<(), ports::SourceLoopRefusalV1> {
@@ -59,20 +64,14 @@ impl ports::SourceLoopScanSummaryV1 {
             if !Rc::ptr_eq(basis, &row.basis)
                 || !Rc::ptr_eq(&basis.source, &self.source)
                 || !Arc::ptr_eq(&basis.flow, flow)
-                || flow.loop_join(self.source.site(), binding, Join::LoopAfter)
-                    .is_none_or(|(after, _)| after != row.after)
+                || flow
+                    .loop_join(self.source.site(), binding, Join::LoopAfter)
+                    .map(|(after, _)| after)
+                    != row.after
             {
                 return Err(Refusal::Check("source Loop predecessor census mismatch"));
             }
         }
-        let conditions = self
-            .bool_expressions
-            .as_ref()
-            .map_err(Clone::clone)?;
-        let body = self.control.as_ref().map_err(|reason| *reason)?;
-        let mut roots = Vec::new();
-        let mut frames = vec![&self.condition];
-        let mut exits = BTreeSet::new();
         let argument_ledger = input
             .forest()
             .callable_source_ledger(input.owner())
@@ -111,18 +110,25 @@ impl ports::SourceLoopScanSummaryV1 {
                         && frame.prior_homes() == self.condition.prior_homes())
                     .then_some(frame)
                 });
-                let Some(frame) = matching.next() else {
-                    return Err(Refusal::Check("source Loop condition argument frame missing"));
+                let Some(_) = matching.next() else {
+                    return Err(Refusal::Check(
+                        "source Loop condition argument frame missing",
+                    ));
                 };
                 if matching.next().is_some() {
                     return Err(Refusal::Check("source Loop condition argument duplicate"));
                 }
-                roots.push(frame.source());
             }
         }
         let mut retained_condition_arguments = BTreeSet::new();
-        for plan in self.body_expressions.iter().filter(|plan| plan.argument_frame().is_some()) {
-            let frame = plan.argument_frame().ok_or("source Loop condition argument frame")?;
+        for plan in self
+            .body_expressions
+            .iter()
+            .filter(|plan| plan.argument_frame().is_some())
+        {
+            let frame = plan
+                .argument_frame()
+                .ok_or("source Loop condition argument frame")?;
             let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
                 call, ordinal, statement,
             } = frame.source().root() else { continue; };
@@ -144,502 +150,44 @@ impl ports::SourceLoopScanSummaryV1 {
         if retained_condition_arguments != expected_condition_arguments {
             return Err(Refusal::Check("source Loop condition argument coverage"));
         }
-        fn visit<'a>(
-            body: &'a CheckedSourceLoopBodyV1,
-            summary: &'a ports::SourceLoopScanSummaryV1,
-            input: ResolvedOwnerLoweringInputV1<'_>,
-            roots: &mut Vec<
-                &'a Rc<crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1>,
-            >,
-            frames: &mut Vec<&'a Rc<CheckedBoolConditionFrameV1>>,
-            exits: &mut BTreeSet<usize>,
-        ) -> Result<(), &'static str> {
-            for statement in body.statements.iter() {
-                match statement {
-                    CheckedSourceLoopStatementV1::Return(source) => {
-                        if !source.corroborates(input) {
-                            return Err("source Loop Exit port identity");
-                        }
+        let region = input
+            .core()
+            .loop_region_bundle(self.source.site())
+            .map_err(|_| "source Loop region identity")?
+            .loop_pair()
+            .region();
+        use crate::mir::resolved_semantics::{
+            ResolvedControlTransferV1 as Transfer, ResolvedExitSiteV1,
+        };
+        let original: BTreeSet<_> = input
+            .core()
+            .resolved_exits()
+            .filter(|(_, record)| record.is_reachable())
+            .filter_map(|(site, record)| {
+                let ResolvedExitSiteV1::Statement(site) = site else {
+                    return None;
+                };
+                match record.transfer() {
+                    Transfer::Break { target_loop } if target_loop == region => {
+                        Some(Edge::Break(site.clone()))
                     }
-                    CheckedSourceLoopStatementV1::MapStore { site, store } => {
-                        let ledger = input.forest().callable_source_ledger(input.owner())
-                            .map_err(|_| "source Loop Map store ledger")?;
-                        let call = store.call();
-                        let original = ledger.method_call_source_v1(call.site())
-                            .ok_or("source Loop Map store missing")?;
-                        let (receiver, binding) = store.receiver();
-                        let child = store.entry().counted_share().ok_or("source Loop Map share missing")?;
-                        use crate::mir::resolved_semantics::{
-                            ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1, ResolvedLoopPlacementV1,
-                        };
-                        if call.owner() != input.owner() || call.site().node() != site.node()
-                            || !std::sync::Arc::ptr_eq(original, store.source())
-                            || original.receiver_site() != receiver
-                            || original.receiver() != ResolvedMethodCallReceiverSourceV1::Lexical(
-                                ResolvedLexicalRefV1::Local(binding))
-                            || original.arguments().get(1).is_none_or(|value| value.site() != store.entry().site())
-                            || input.core().variable_ref(store.entry().site())
-                                != Some(ResolvedLexicalRefV1::Local(child.binding()))
-                            || ledger.resolved_loop_placement(summary.source.site(), call.site()).ok()
-                                != Some(Some(ResolvedLoopPlacementV1::Body))
-                        {
-                            return Err("source Loop Map store identity");
-                        }
+                    Transfer::Continue { target_loop } if target_loop == region => {
+                        Some(Edge::Continue(site.clone()))
                     }
-                    CheckedSourceLoopStatementV1::ArrayAppend { site, observation } => {
-                        if let NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site, call, requirement, evaluation } = observation {
-                            let ledger = input.forest().callable_source_ledger(input.owner())
-                                .map_err(|_| "source Loop append ledger")?;
-                            let original = ledger.method_call_source_v1(call.site())
-                                .ok_or("source Loop append source missing")?;
-                            use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1;
-                            if loop_site != summary.source.site() || call.owner() != input.owner() || call.site().node() != site.node()
-                                || requirement.owner() != call.owner() || requirement.call() != call.site()
-                                || original.receiver() != crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1::Lexical(
-                                    crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(requirement.binding()))
-                                || !matches!(original.arguments(), [arg] if arg.site() == requirement.argument())
-                                || ledger.resolved_loop_placement(summary.source.site(), call.site()).ok()
-                                    != Some(Some(crate::mir::resolved_semantics::ResolvedLoopPlacementV1::Body))
-                                || !matches!(evaluation.source().root(), ExpressionPlanRootV1::CallArgument {
-                                    statement, call: checked, ordinal: 0,
-                                } if statement == site && std::sync::Arc::ptr_eq(checked, original))
-                                || !evaluation.reference_coverage_is_exact() {
-                                return Err("source Loop field append identity");
-                            }
-                            continue;
-                        }
-                        let NamedArrayHomeObservationV1::Append {
-                            source,
-                            call,
-                            candidate,
-                            value_evaluation,
-                            counted_support,
-                            availability,
-                            prior_homes,
-                            ..
-                        } = observation
-                        else {
-                            return Err("source Loop append observation kind");
-                        };
-                        let ledger = input
-                            .forest()
-                            .callable_source_ledger(input.owner())
-                            .map_err(|_| "source Loop append ledger")?;
-                        let original = ledger
-                            .method_call(call.site())
-                            .ok_or("source Loop append source missing")?;
-                        if call.owner() != input.owner() || call.site().node() != site.node()
-                            || source.binding().owner() != input.owner() || availability.is_err()
-                            || source.append_candidate(call).as_ref() != Some(candidate)
-                            || original.receiver() != crate::mir::resolved_semantics::ResolvedMethodCallReceiverSourceV1::Lexical(
-                                crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(source.binding()))
-                            || !matches!(original.arguments(), [argument] if argument.site() == candidate.site())
-                            || ledger.resolved_loop_placement(summary.source.site(), call.site()).ok()
-                                != Some(Some(crate::mir::resolved_semantics::ResolvedLoopPlacementV1::Body)) {
-                            return Err("source Loop append identity");
-                        }
-                        if counted_support.as_ref().map(|home| home.binding()) != source.append_map_binding_v1(call)
-                            || counted_support.as_ref().is_some_and(|home| !prior_homes.contains(home))
-                            || value_evaluation.is_some() != (source.owns_plain_values_v1() && source.child_literal_v1(call.site()).is_none())
-                            || value_evaluation.as_ref().is_some_and(|evaluation| {
-                                !matches!(evaluation.source().root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                    statement, call: checked, ordinal: 0,
-                                } if statement == site && std::ptr::eq(checked.as_ref(), original))
-                                    || !evaluation.reference_coverage_is_exact()
-                            })
-                        {
-                            return Err("source Loop value append evaluation");
-                        }
-                        // Frames rooted at the candidate call own its operands.
-                        let mut ordinals = BTreeSet::new();
-                        for plan in summary.body_expressions.iter().filter(|plan| {
-                            plan.argument_frame().is_some()
-                                && plan.source().root().statement() == site
-                        }) {
-                            let frame = plan
-                                .argument_frame()
-                                .ok_or("source Loop append argument frame")?;
-                            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                call: argument_call, ordinal, ..
-                            } = plan.source().root() else { return Err("source Loop append argument purpose"); };
-                            let valid = argument_call.site() == candidate.site()
-                                && verified_argument_site(&ledger,
-                                    argument_call, *ordinal, plan.source(), frame).is_some()
-                                && frame.prior_homes() == prior_homes.as_ref();
-                            let unique_ordinal = ordinals.insert((argument_call.site().clone(), *ordinal));
-                            if !(valid && unique_ordinal) {
-                                return Err("source Loop append argument identity");
-                            }
-                            roots.push(plan.source());
-                        }
-                    }
-                    CheckedSourceLoopStatementV1::Call { site, observation } => {
-                        use crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1 as ResultClass;
-                        let ledger = input
-                            .forest()
-                            .callable_source_ledger(input.owner())
-                            .map_err(|_| "source Loop call ledger")?;
-                        let original = ledger
-                            .method_call(observation.site().site())
-                            .ok_or("source Loop call source missing")?;
-                        if observation.owner() != input.owner()
-                            || observation.statement() != site
-                            || observation.is_expression_value()
-                            || !matches!(
-                                observation.result(),
-                                ResultClass::I64 | ResultClass::Bool | ResultClass::Unit
-                                    | ResultClass::Handle | ResultClass::Nullable
-                            )
-                            || (observation.result() == ResultClass::Unit
-                                && observation.local_binding().is_some())
-                            || (matches!(observation.result(), ResultClass::Handle | ResultClass::Nullable)
-                                && observation.local_binding().is_none())
-                            || original.owner() != input.owner()
-                            || original.arguments().len() != observation.arguments().len()
-                            || ledger
-                                .resolved_loop_placement(
-                                    summary.source.site(),
-                                    observation.site().site(),
-                                )
-                                .ok()
-                                != Some(Some(
-                                    crate::mir::resolved_semantics::ResolvedLoopPlacementV1::Body,
-                                ))
-                        {
-                            return Err("source Loop call identity");
-                        }
-                        if let Some((declaration, binding)) = observation.local_binding() {
-                            if input.core().declaration_binding(declaration) != Some(binding)
-                                || !input
-                                    .core()
-                                    .expression_source()
-                                    .initializers()
-                                    .any(|row| {
-                                        row.declaration_site() == declaration
-                                            && row.binding() == binding
-                                            && row.initializer_site()
-                                                == Some(observation.site().site())
-                                    })
-                            {
-                                return Err("source Loop call initializer identity");
-                            }
-                        } else if observation.site().site().node() != site.node() {
-                            return Err("source Loop call statement identity");
-                        }
-                        let mut ordinals = BTreeSet::new();
-                        for plan in summary.body_expressions.iter().filter(|plan| {
-                            plan.argument_frame().is_some()
-                                && plan.source().root().statement() == site
-                        }) {
-                            let frame = plan
-                                .argument_frame()
-                                .ok_or("source Loop call argument frame")?;
-                            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                call, ordinal, ..
-                            } = plan.source().root() else { return Err("source Loop call argument purpose"); };
-                            let site_matches = call.site().node().segments()
-                                .starts_with(observation.site().site().node().segments());
-                            let valid = site_matches
-                                && verified_argument_site(&ledger, call,
-                                    *ordinal, plan.source(), frame).is_some()
-                                && frame.prior_homes() == observation.prior_homes();
-                            let unique_ordinal = ordinals.insert((
-                                crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                                    input.owner(),
-                                    call.site().clone(),
-                                ),
-                                *ordinal,
-                            ));
-                            if !(valid && unique_ordinal) {
-                                return Err("source Loop call argument identity");
-                            }
-                            roots.push(plan.source());
-                        }
-                    }
-                    CheckedSourceLoopStatementV1::Expression { site, frame } => {
-                        if frame.source().owner() != input.owner()
-                            || frame.source().root().statement() != site
-                        {
-                            return Err("source Loop execution frame identity");
-                        }
-                        roots.push(frame.source());
-                        let argument_ledger = input
-                            .forest()
-                            .callable_source_ledger(input.owner())
-                            .map_err(|_| "source Loop expression argument ledger")?;
-                        let mut argument_sites = BTreeSet::new();
-                        for plan in summary.body_expressions.iter().filter(|plan| {
-                            plan.argument_frame().is_some()
-                                && plan.source().root().statement() == site
-                        }) {
-                            let argument_frame = plan
-                                .argument_frame()
-                                .ok_or("source Loop expression argument frame")?;
-                            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                call,
-                                ordinal,
-                                ..
-                            } = plan.source().root() else {
-                                return Err("source Loop expression argument purpose");
-                            };
-                            let nested_call = frame
-                                .source()
-                                .nodes()
-                                .iter()
-                                .filter(|node| {
-                                    node.site() == call.site()
-                                        && matches!(node.source(),
-                                            crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::MethodCall)
-                                })
-                                .count()
-                                == 1;
-                            let call_is_nested = call.site().node().segments()
-                                .starts_with(site.node().segments());
-                            let frame_matches = verified_argument_site(&argument_ledger,
-                                call, *ordinal, plan.source(), argument_frame).is_some();
-                            let unique_site = argument_sites.insert((
-                                crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                                    input.owner(),
-                                    call.site().clone(),
-                                ),
-                                *ordinal,
-                            ));
-                            if !call_is_nested || !nested_call || !frame_matches || !unique_site {
-                                return Err("source Loop expression argument identity");
-                            }
-                            roots.push(plan.source());
-                        }
-                    }
-                    CheckedSourceLoopStatementV1::If {
-                        site,
-                        bundle,
-                        condition,
-                        then_body,
-                        else_body,
-                        dynamic_joins,
-                    } => {
-                        if dynamic_joins.iter().any(|join| join.site() != site
-                            || join.binding().owner() != input.owner() || !join.corroborates_original())
-                        {
-                            return Err("source control branch outcome mismatch");
-                        }
-                        if input.core().if_region_bundle(site).ok() != Some(bundle)
-                            || condition.source().root().statement() != site
-                        {
-                            return Err("source Loop If identity");
-                        }
-                        roots.push(condition.source());
-                        frames.push(condition);
-                        let ledger = input
-                            .forest()
-                            .callable_source_ledger(input.owner())
-                            .map_err(|_| "source Loop condition call ledger")?;
-                        for observation in condition.calls() {
-                            let original = ledger
-                                .method_call(observation.site().site())
-                                .ok_or("source Loop condition call source missing")?;
-                            if observation.owner() != input.owner()
-                                || observation.statement() != site
-                                || !observation.is_expression_value()
-                                || observation.result_source().is_none()
-                                || !matches!(
-                                    observation.result(),
-                                    crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::I64
-                                        | crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Bool
-                                ) && observation.dynamic_invocation_result_lifecycle_v1().is_none()
-                                || original.owner() != input.owner()
-                                || original.arguments().len() != observation.arguments().len()
-                                || ledger
-                                    .resolved_loop_placement(
-                                        summary.source.site(),
-                                        observation.site().site(),
-                                    )
-                                    .ok()
-                                    != Some(Some(
-                                        crate::mir::resolved_semantics::ResolvedLoopPlacementV1::Body,
-                                    ))
-                            {
-                                return Err("source Loop condition call identity");
-                            }
-                            for plan in summary.body_expressions.iter().filter(|plan| {
-                                plan.argument_frame().is_some()
-                                    && plan.source().root().statement() == site
-                            }) {
-                                let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                    call,
-                                    ordinal,
-                                    ..
-                                } = plan.source().root() else {
-                                    return Err("source Loop condition argument purpose");
-                                };
-                                if call.site() != observation.site().site() {
-                                    continue;
-                                }
-                                let frame = plan
-                                    .argument_frame()
-                                    .ok_or("source Loop condition argument frame")?;
-                                if verified_argument_site(&ledger, call,
-                                    *ordinal, plan.source(), frame).is_none()
-                                    || frame.prior_homes() != observation.prior_homes()
-                                {
-                                    return Err("source Loop condition argument identity");
-                                }
-                                roots.push(plan.source());
-                            }
-                        }
-                        let observed_calls: BTreeSet<_> = condition
-                            .calls()
-                            .iter()
-                            .map(|call| call.site().site().clone())
-                            .collect();
-                        let mut condition_argument_sites = BTreeSet::new();
-                        for plan in summary.body_expressions.iter().filter(|plan| {
-                            plan.argument_frame().is_some()
-                                && plan.source().root().statement() == site
-                        }) {
-                            let crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::CallArgument {
-                                call,
-                                ordinal,
-                                ..
-                            } = plan.source().root() else {
-                                return Err("source Loop condition argument purpose");
-                            };
-                            if observed_calls.contains(call.site()) {
-                                continue;
-                            }
-                            let argument_frame = plan
-                                .argument_frame()
-                                .ok_or("source Loop condition argument frame")?;
-                            let nested_call = condition
-                                .source()
-                                .nodes()
-                                .iter()
-                                .filter(|node| {
-                                    node.site() == call.site()
-                                        && matches!(node.source(),
-                                            crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::MethodCall)
-                                })
-                                .count()
-                                == 1;
-                            if !call.site().node().segments().starts_with(site.node().segments())
-                                || !nested_call
-                                || verified_argument_site(&ledger, call,
-                                    *ordinal, plan.source(), argument_frame).is_none()
-                                || argument_frame.prior_homes() != condition.prior_homes()
-                                || !condition_argument_sites.insert((
-                                    crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                                        input.owner(),
-                                        call.site().clone(),
-                                    ),
-                                    *ordinal,
-                                ))
-                            {
-                                return Err("source Loop condition nested argument identity");
-                            }
-                            roots.push(plan.source());
-                        }
-                        visit(then_body, summary, input, roots, frames, exits)?;
-                        if let Some(body) = else_body {
-                            visit(body, summary, input, roots, frames, exits)?;
-                        }
-                    }
-                    CheckedSourceLoopStatementV1::Program { site, body, normal_end } => {
-                        let statement = input.source().exact_stmt(site)
-                            .map_err(|_| "source Loop lexical statement")?;
-                        let child = input.source().child_body_from_stmt(&statement,
-                            crate::mir::resolved_semantics::BodyChildRoleV1::ProgramBody,
-                        ).map_err(|_| "source Loop lexical source")?;
-                        let scope = input.core().program_body_scope(&child.site().root())
-                            .ok_or("source Loop lexical scope")?;
-                        if child.site() != &body.site || body.terminated == normal_end.is_some()
-                            || normal_end.as_ref().is_some_and(|end| end.scope() != scope)
-                        {
-                            return Err("source Loop lexical identity");
-                        }
-                        visit(body, summary, input, roots, frames, exits)?;
-                    }
-                    CheckedSourceLoopStatementV1::Loop { site, product } => {
-                        if product.source.source.owner() != input.owner()
-                            || product.source.source.site() != site
-                        {
-                            return Err("source Loop child identity");
-                        }
-                    }
-                    CheckedSourceLoopStatementV1::Exit { site, record, port } => {
-                        let original = input.core().resolved_exit(
-                            &crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(
-                                site.clone(),
-                            ),
-                        );
-                        let snapshot = summary
-                            .ports
-                            .get(*port)
-                            .ok_or("source Loop Exit port missing")?;
-                        let target = input
-                            .core()
-                            .loop_region_bundle(summary.source.site())
-                            .map_err(|_| "source Loop Exit target missing")?
-                            .loop_pair()
-                            .region();
-                        if !matches!(record.transfer(),
-                            crate::mir::resolved_semantics::ResolvedControlTransferV1::Break { target_loop }
-                            | crate::mir::resolved_semantics::ResolvedControlTransferV1::Continue { target_loop } if target_loop == target)
-                        {
-                            return Err("source Loop Exit target identity");
-                        }
-                        if original != Some(record)
-                            || !exits.insert(*port)
-                            || !matches!((&snapshot.kind, record.transfer()),
-                            (Port::Break(original), crate::mir::resolved_semantics::ResolvedControlTransferV1::Break { .. })
-                            | (Port::Continue(original), crate::mir::resolved_semantics::ResolvedControlTransferV1::Continue { .. }) if original == site)
-                        {
-                            return Err("source Loop Exit port identity");
-                        }
-                    }
+                    _ => None,
                 }
-            }
-            Ok(())
-        }
-        visit(body, self, input, &mut roots, &mut frames, &mut exits)?;
-        if roots.len() != self.body_expressions.len()
-            || roots.iter().any(|source| {
-                self.body_expressions
-                    .iter()
-                    .filter(|plan| Rc::ptr_eq(source, plan.source()))
-                    .count()
-                    != 1
             })
-            || self.body_expressions.iter().any(|plan| {
-                roots
-                    .iter()
-                    .filter(|source| Rc::ptr_eq(source, plan.source()))
-                    .count()
-                    != 1
-            })
+            .collect();
+        let emitted: Vec<_> = self
+            .ports
+            .iter()
+            .map(|port| port.kind.edge_v1())
+            .filter(|edge| !matches!(edge, Edge::Backedge))
+            .collect();
+        if emitted.len() != original.len()
+            || emitted.into_iter().collect::<BTreeSet<_>>() != original
         {
-            return Err(Refusal::Check("source Loop execution root census"));
-        }
-        if frames.len() != conditions.len()
-            || frames.iter().any(|frame| {
-                conditions
-                    .iter()
-                    .filter(|condition| condition.matches_frame(frame))
-                    .count()
-                    != 1
-            })
-        {
-            return Err(Refusal::Check("source Loop Bool frame census"));
-        }
-        let mut backedges = 0;
-        for (index, port) in self.ports.iter().enumerate() {
-            match port.kind {
-                Port::Backedge => backedges += 1,
-                _ if exits.contains(&index) => (),
-                _ => return Err(Refusal::Check("source Loop Exit census")),
-            }
-        }
-        if backedges != usize::from(!body.terminated) {
-            return Err(Refusal::Check("source Loop normal port census"));
+            return Err(Refusal::Check("source Loop Exit port census"));
         }
         Ok(())
     }

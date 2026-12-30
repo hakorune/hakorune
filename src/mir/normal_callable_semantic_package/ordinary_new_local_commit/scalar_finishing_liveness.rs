@@ -88,7 +88,6 @@ impl OrdinaryNewClaimLedgerV1 {
             .cloned()
             .unwrap_or_default();
         for group in RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(&groups) {
-            group.append_result_dependencies_v1(&mut expressions)?;
             if group.initializer().is_some()
                 || group.rebind().is_some()
                 || group.retains_argument_frames_v1()
@@ -128,7 +127,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let mut loop_dependencies = Vec::new();
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
-            loop_dependencies.extend(proof.source_dependency_bindings_v2(self)?);
+            loop_dependencies.extend(proof.source_dependency_bindings_v2()?);
         }
         retain(loop_dependencies)?;
         roots.insert(symbol.to_owned(), required);

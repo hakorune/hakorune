@@ -220,7 +220,6 @@ pub(super) fn observe_append<E>(
             input, &call, original, binding, &requirement, locals, homes, calls, borrow,
         )? {
             let observation = NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site, call, requirement, evaluation };
-            locals.record_source_loop_array_append_v1(statement.site(), &observation);
             locals.retain_named_array_observation(observation);
             return Ok(true);
         }
@@ -383,7 +382,6 @@ pub(super) fn observe_append<E>(
         prior_homes,
         covered_statements: covered.to_vec().into_boxed_slice(),
     };
-    locals.record_source_loop_array_append_v1(statement.site(), &observation);
     locals.retain_named_array_observation(observation);
     // The source store is covered; actual candidate ownership and successful
     // commit must still be established by the existing acquisition/physical owner.

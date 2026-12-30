@@ -237,6 +237,7 @@ pub struct ResolvedExitRecordV1 {
     source_region: RegionId,
     origin: ResolvedExitOriginV1,
     transfer: ResolvedControlTransferV1,
+    reachable: bool,
 }
 
 impl ResolvedExitRecordV1 {
@@ -244,11 +245,13 @@ impl ResolvedExitRecordV1 {
         source_region: RegionId,
         origin: ResolvedExitOriginV1,
         transfer: ResolvedControlTransferV1,
+        reachable: bool,
     ) -> Self {
         Self {
             source_region,
             origin,
             transfer,
+            reachable,
         }
     }
 
@@ -258,6 +261,10 @@ impl ResolvedExitRecordV1 {
 
     pub const fn origin(&self) -> ResolvedExitOriginV1 {
         self.origin
+    }
+
+    pub(crate) const fn is_reachable(&self) -> bool {
+        self.reachable
     }
 
     pub const fn transfer(&self) -> ResolvedControlTransferV1 {

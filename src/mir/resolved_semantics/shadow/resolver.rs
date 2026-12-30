@@ -645,6 +645,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             source_region: self.current_region(),
             origin,
             transfer,
+            reachable: self.expression_source.value_flow.reaches_current_point(),
         };
         if self.resolved_exits.insert(site.clone(), record).is_some() {
             return Err(ShadowResolveErrorV0::DuplicateExitSite { site });

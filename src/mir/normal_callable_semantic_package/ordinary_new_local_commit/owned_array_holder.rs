@@ -219,11 +219,9 @@ impl EmittedOwnedArrayHolderV1 {
             let binding = if original.1.dst_value().is_some() {
                 projection.relation_binding(function, &original)?
             } else if matches!(
-                original.1,
-                MirInstruction::Jump {
-                    edge_args: None,
-                    ..
-                }
+                &original.1,
+                MirInstruction::Jump { edge_args, .. }
+                    if crate::mir::EdgeArgs::absent_or_empty_carriers(edge_args)
             ) {
                 projection.structural_jump_binding(function, &original, true)?
             } else if matches!(original.1, MirInstruction::KeepAlive { .. }) {

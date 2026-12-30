@@ -253,7 +253,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn validate_loop_rebind_read_v2(
         &self,
         frame: &Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         read: &crate::mir::builder::BindingValueObservationV2,
         context: crate::mir::normal_callable_semantic_package::CallValidationContextV1<'_>,
         function: &MirFunction,
@@ -264,13 +264,14 @@ impl OrdinaryNewClaimLedgerV1 {
             .or_else(|| frame.owned_dynamic_loop_carrier_v2())
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
         let retained = self
-            .retained_source_loop_recipe_v2(frame.source().owner(), basis.source().site())?
+            .retained_source_loop_product_v2(frame.source().owner(), basis.source().site())?
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
         if !Rc::ptr_eq(&retained, product) {
             return Err(freeze("rebind-expression/old-text-end"));
         }
-        let before = product.source.evaluation_carriers_v2(frame.evaluation())?.into_iter()
-            .find_map(|(binding, producer)| (binding == frame.target()).then_some(producer))
+        let before = frame.evaluation().prior_homes().iter()
+            .find(|home| home.binding() == frame.target())
+            .and_then(|home| home.value_producer_v1())
             .ok_or_else(|| freeze("rebind-expression/old-text-end"))?;
         context.require_ledger(self)?;
         let reason = "rebind-expression/old-text-end";
@@ -295,51 +296,33 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// Corroborate every live carrier even when the RHS does not read it.
-    pub(in crate::mir) fn validate_loop_expression_carrier_reads_v2(
+    pub(in crate::mir) fn validate_prior_value_reads_v1(
         &self,
-        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
         reads: &[crate::mir::builder::BindingValueObservationV2],
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<(), String> {
         context.require_ledger(self)?;
-        context.require_original_source_loop_v2(product)?;
-        self.validate_loop_carrier_reads_v2(
-            product, product.source.evaluation_carriers_v2(frame)?,
-            reads, context, function, finishing,
-        )
-    }
-
-    pub(super) fn validate_loop_carrier_reads_v2(
-        &self,
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        sources: Vec<(crate::mir::resolved_semantics::BindingRefV1,
-            crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
-        reads: &[crate::mir::builder::BindingValueObservationV2],
-        context: CallValidationContextV1<'_>,
-        function: &MirFunction,
-        finishing: Option<&super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<(), String> {
-        context.require_ledger(self)?;
-        context.require_original_source_loop_v2(product)?;
-        if reads.len() != sources.len() {
-            return Err(freeze("source-loop/text-point-binding"));
-        }
-        for ((binding, producer), read) in sources.iter().zip(reads) {
+        let mut sources = homes.iter().filter_map(|home|
+            home.value_producer_v1().map(|source| (home.binding(), source)));
+        for read in reads {
+            let (binding, producer) = sources.next().ok_or_else(|| freeze("home/prior-value-census"))?;
             use crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1 as Producer;
             use super::expression_projection::ExpressionReferenceReadV1;
             match producer {
                 Producer::Text(text) => ExpressionReferenceReadV1::validate_text_binding_with_finishing_v2(
-                    *binding, text, read, context, function, finishing,
+                    binding, &text, read, context, function, finishing,
                 )?,
                 Producer::Dynamic(dynamic) => ExpressionReferenceReadV1::validate_dynamic_binding_v2(
-                    *binding, dynamic, read, context, function, finishing,
+                    binding, &dynamic, read, context, function, finishing,
                 )?,
-                Producer::Scalar(_) => return Err(freeze("source-loop/carrier-point-binding")),
+                Producer::Scalar(_) => return Err(freeze("home/prior-value-class")),
             };
+        }
+        if sources.next().is_some() {
+            return Err(freeze("home/prior-value-census"));
         }
         Ok(())
     }

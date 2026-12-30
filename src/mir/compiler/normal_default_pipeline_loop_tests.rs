@@ -188,24 +188,18 @@ fn file_ingress_rejects_bare_static_loop_prefix() {
 
 fn assert_source_loop_refusal_causes() {
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        for (source, site, cause) in [
-            (
-                "static box Main { main() { local a = [3, 9, 4] local t = 0 local i = 0 loop(i < 3) { t = a[i] i = i + 1 } print(t) return 0 } }",
-                "[Body(3), LoopBody(0)]",
-                "root-class-or-transfer",
-            ),
-            (
-                "static box Main { main() { local i = 0 loop(i < 3) { if i % 2 == 0 { print(i) } i = i + 1 } return 0 } }",
-                "[Body(1), LoopBody(0)]",
-                "[freeze:contract][source-loop/bool/operator-domain]",
-            ),
-        ] {
-            let refusal = MirCompiler::with_options(false)
-                .compile_normal(published_request(source))
-                .expect_err("the unsupported source loop still refuses");
-            assert!(refusal.contains("[source-loop/v2/source Loop has an unavailable path]"), "{refusal}");
-            assert!(refusal.contains(&format!("site=SourceNodeSiteV1({site}) cause={cause}")), "{refusal}");
-        }
+        let invalid = "static box Main { main() { local a = [3, 9, 4] local t = 0 local i = 0 loop(i < 3) { t = a[i] i = i + 1 } print(t) return 0 } }";
+        let refusal = MirCompiler::with_options(false)
+            .compile_normal(published_request(invalid))
+            .expect_err("the unqualified array access still refuses");
+        assert!(refusal.contains("[source-loop/v2/source Loop has an unavailable path]"), "{refusal}");
+        assert!(refusal.contains("site=SourceNodeSiteV1([Body(3), LoopBody(0)]) cause=root-class-or-transfer"), "{refusal}");
+
+        let modulo = "static box Main { main() { local i = 0 loop(i < 3) { if i % 2 == 0 { print(i) } i = i + 1 } return 0 } }";
+        let compiled = MirCompiler::with_options(false)
+            .compile_normal(published_request(modulo)).expect("ordinary modulo lowers in a loop");
+        assert!(compiled.verification_result.is_ok(), "{:?}", compiled.verification_result);
+
     });
 }
 

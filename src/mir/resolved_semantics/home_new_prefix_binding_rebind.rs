@@ -163,7 +163,7 @@ pub(super) fn observe<E>(
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         }
     } else if frame.owned_dynamic_loop_carrier_v2().is_some() {
-        if !homes.commit_dynamic_rebind_v1(frame) {
+        if !homes.commit_dynamic_rebind_v1(frame, None) {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         }
     } else if !frame.is_dynamic_loop_carrier_v1() {

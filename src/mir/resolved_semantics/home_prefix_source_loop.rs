@@ -9,14 +9,11 @@ use crate::mir::resolved_semantics::source_value_flow::{
     SourceValueRefV1, VerifiedSourceValueFlowV1,
 };
 use std::{rc::Rc, sync::Arc};
-#[path = "home_prefix_source_loop_control.rs"]
-mod control;
 #[path = "home_prefix_source_loop_ports.rs"]
 mod ports;
-pub(crate) use control::{
-    CheckedSourceLoopBodyV1, CheckedSourceLoopStatementV1, SourceLoopReturnV1,
-};
 pub(crate) use ports::{PendingSourceLoopScanV1, SourceLoopPortKindV1, SourceLoopRefusalV1, SourceLoopScanSummaryV1};
+#[path = "home_prefix_source_loop_verify.rs"]
+mod verify;
 #[path = "home_prefix_source_loop_dynamic.rs"]
 mod dynamic;
 pub(crate) use dynamic::{BranchNormalDynamicSourceV1, DynamicBranchInputV1, LoopDynamicReadV1, SourceLoopDynamicProducerV1};
@@ -188,7 +185,7 @@ pub(super) struct SourceLoopHeaderEnvironmentV1 {
     headers: BTreeMap<BindingRefV1, Rc<LoopHeaderValueBasisV1>>,
     ports: std::cell::RefCell<Vec<ports::SourceLoopPortSnapshotV1>>,
     refused: std::cell::OnceCell<SourceLoopRefusalV1>,
-    control: std::cell::RefCell<control::SourceLoopControlDraftV1>,
+    parent: Option<Rc<SourceLoopHeaderEnvironmentV1>>,
 }
 impl SourceLoopHeaderEnvironmentV1 {
     pub(super) fn header_for_value(
@@ -201,8 +198,10 @@ impl SourceLoopHeaderEnvironmentV1 {
                 && Arc::ptr_eq(&basis.flow, flow)
                 && Rc::ptr_eq(&basis.source, &self.source)
         });
-        let basis = matching.next()?;
-        matching.next().is_none().then_some(basis)
+        match matching.next() {
+            Some(basis) => matching.next().is_none().then_some(basis),
+            None => self.parent.as_deref()?.header_for_value(flow, value),
+        }
     }
 }
 
@@ -401,7 +400,7 @@ impl PrefixLocalFlow<'_> {
         binding: BindingRefV1,
         value: SourceValueRefV1,
         flow: &Arc<VerifiedSourceValueFlowV1>,
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) -> Option<(SourceValueRefV1, SourceLoopTextProducerV1)> {
         (binding.owner() == self.input.owner()
             && SourceLoopTextProducerV1::matches_after_v1(product, binding, value, flow))
@@ -493,7 +492,7 @@ impl PrefixLocalFlow<'_> {
             headers,
             ports: Default::default(),
             refused: Default::default(),
-            control: Default::default(),
+            parent: self.source_loop.clone(),
         });
         let previous = self.source_loop.replace(Rc::clone(&active));
         self.forget_loop_mutable_narrowing(active.source.site());
@@ -555,9 +554,9 @@ impl PrefixLocalFlow<'_> {
         }
         let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
         let refused = checkpoint.active.refused.get();
-        let next_iteration = snapshots
+        let port_checks = snapshots
             .iter()
-            .try_for_each(|port| port.verify_next_iteration(header, &checkpoint.header_homes))
+            .try_for_each(|port| port.verify_retained_homes_and_header(header, &checkpoint.header_homes))
             .map_err(SourceLoopRefusalV1::from);
         let incoming = ports::verify_incoming(
             self,
@@ -593,34 +592,6 @@ impl PrefixLocalFlow<'_> {
                 body_expression || loop_condition_argument
             })
             .collect();
-        let bool_expressions = std::iter::once(&condition)
-            .chain(
-                body_expressions
-                    .iter()
-                    .filter_map(|plan| plan.condition_frame()),
-            )
-            .map(|frame| {
-                crate::mir::loop_recipe_contract::project_source_loop_bool_v1(Rc::clone(frame))
-                    .map_err(|reason| ports::SourceLoopRefusalV1::Bool(
-                        frame.source().root().statement().clone(), reason,
-                    ))
-            })
-            .collect();
-        let statement = self
-            .input
-            .source()
-            .exact_stmt(checkpoint.active.source.site())
-            .ok()?;
-        let body = self
-            .input
-            .source()
-            .child_body_from_stmt(
-                &statement,
-                crate::mir::resolved_semantics::BodyChildRoleV1::LoopBody,
-            )
-            .ok()?;
-        let control =
-            std::mem::take(&mut *checkpoint.active.control.borrow_mut()).finish(body.site());
         self.source_loop = checkpoint.previous;
         let mut literal_entries: BTreeSet<_> = checkpoint.active.headers.values().filter(|basis|
             matches!(basis.entry_producer(), SourceLoopValueProducerV1::Text(SourceLoopTextProducerV1::Static { .. })))
@@ -640,17 +611,19 @@ impl PrefixLocalFlow<'_> {
             headers: checkpoint.active.headers.clone(),
             ports: snapshots,
             incoming,
-            rebound_dynamic_carriers: body_expressions.iter().filter_map(|plan| {
+            rebound_dynamic_carriers: self.expression_plans().iter().filter_map(|plan| {
                 let frame = plan.rebind_frame()?;
+                let location = frame.source().root().statement().node().segments();
+                if !crate::mir::resolved_semantics::SourcePathSegmentV1::is_within_loop(location, prefix) {
+                    return None;
+                }
                 (frame.retains_dynamic_root_v2() && checkpoint.active.headers.get(&frame.target())
                     .is_some_and(|basis| matches!(basis.entry_producer(), SourceLoopValueProducerV1::Dynamic(_))))
                     .then_some(frame.target())
             }).collect(),
             body_expressions,
-            bool_expressions,
-            control,
         };
-        Some(PendingSourceLoopScanV1::new(summary, next_iteration))
+        Some(PendingSourceLoopScanV1::new(summary, port_checks))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn note_source_loop_refusal_v1(

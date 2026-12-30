@@ -16,7 +16,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from(packet.bindings.as_slice()),
             proof: PrefixPhysicalProofV1::SharedInitializer(packet),
             projected: false,
-            result_relation: None,
         })
     }
 

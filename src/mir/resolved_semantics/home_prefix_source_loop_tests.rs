@@ -11,15 +11,12 @@ use crate::mir::resolved_semantics::{
 
 pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     input: ResolvedOwnerLoweringInputV1<'_>,
-    expected_control: bool,
     port: &mut impl FnMut(
         &OwnedExprSiteV1,
         super::super::super::super::BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<super::super::super::super::BorrowedCallArgumentsV1>, E>,
 ) {
-    if expected_control {
-        assert_text_join_home_is_decided_at_the_join_even_during_a_loop_read();
-    }
+    assert_text_join_home_is_decided_at_the_join_even_during_a_loop_read();
     let mut locals = PrefixLocalFlow::new(input);
     for initializer in input.core().expression_source().initializers().take(3) {
         let site = initializer.initializer_site().unwrap();
@@ -90,120 +87,14 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     .expect("complete original source walk; Recipe/After still owed");
     let summary = &mut pending.summary;
     assert!(Rc::ptr_eq(&summary.source, &source));
-    let conditions = summary
-        .bool_expressions
-        .as_ref()
-        .expect("same checked conditions project to closed regions");
-    assert_eq!(conditions.len(), 2);
-    assert!(conditions[0].matches_frame(&summary.condition));
-    assert!(
-        !conditions[0].matches_frame(&Rc::new(summary.condition.as_ref().clone())),
-        "equal reissued condition is not the retained source frame"
-    );
-    assert!(conditions[0]
-        .operation(
-            Vec::new(),
-            crate::mir::loop_recipe_contract::LoopValueKeyV1::new(0)
-        )
-        .is_err());
-    assert!(!conditions[0].region().may_fault());
-    assert!(conditions[1].region().may_fault());
-    assert!(conditions[1].matches_frame(
-        summary
-            .body_expressions
-            .iter()
-            .find_map(|plan| plan.condition_frame())
-            .unwrap()
-    ));
-    assert!(
-        matches!(
-            conditions[1].region().nodes.last(),
-            Some(crate::mir::loop_recipe_contract::LoopBoolNodeV1::Or { .. })
-        ),
-        "preserve original short-circuit operator; no eager Bool arithmetic"
-    );
-    assert_eq!(
-        conditions[1].imports().len(),
-        2,
-        "each original ch read is a separate import"
-    );
-    if !expected_control {
-        assert!(
-            !summary.all_ports_available(),
-            "an incomplete execution tree must refuse the whole input"
-        );
-        assert_eq!(
-            summary.control.as_ref().unwrap_err(),
-            &"source expression has no checked execution root"
-        );
-        return;
-    }
-    assert!(
-        summary.all_ports_available(),
-        "refused={:?} ports={:?}",
-        summary.refused,
-        summary
-            .ports
-            .iter()
-            .map(|port| &port.unavailable)
-            .collect::<Vec<_>>()
-    );
-    summary.validate_for_recipe_v1(input).unwrap();
-    use super::super::control::CheckedSourceLoopStatementV1 as Control;
-    let control = summary
-        .control
-        .as_ref()
-        .expect("same recursive scan closes exact source control");
-    assert_eq!(
-        control.site,
-        input
-            .source()
-            .child_body_from_stmt(
-                &statement,
-                crate::mir::resolved_semantics::BodyChildRoleV1::LoopBody
-            )
-            .unwrap()
-            .site()
-            .clone()
-    );
-    assert!(!control.terminated);
-    assert_eq!(control.statements.len(), 3);
-    assert!(
-        matches!(&control.statements[0], Control::Expression { site, frame }
-        if site == frame.source().root().statement() && frame.initializer_frame().is_some())
-    );
-    let Control::If {
-        site,
-        bundle,
-        condition,
-        then_body,
-        else_body,
-        ..
-    } = &control.statements[1]
-    else {
-        panic!("original If")
-    };
-    assert_eq!(input.core().if_region_bundle(site).unwrap(), bundle);
-    assert!(Rc::ptr_eq(condition, conditions[1].frame()));
-    assert!(else_body.is_none());
-    assert!(then_body.terminated);
-    assert_eq!(then_body.statements.len(), 1);
-    let Control::Exit { site, record, port } = &then_body.statements[0] else {
-        panic!("one original Break")
-    };
-    assert!(
-        matches!(&summary.ports[*port].kind, SourceLoopPortKindV1::Break(original) if original == site)
-    );
-    assert_eq!(
-        input.core().resolved_exit(
-            &crate::mir::resolved_semantics::ResolvedExitSiteV1::Statement(site.clone())
-        ),
-        Some(record)
-    );
-    assert!(
-        matches!(&control.statements[2], Control::Expression { site, frame }
-        if site == frame.source().root().statement() && frame.rebind_frame().is_some())
-    );
+    let body_condition = summary.body_expressions.iter()
+        .find_map(|plan| plan.condition_frame()).expect("original body If");
+    assert_eq!(body_condition.logical_nodes().len(), 1);
+    let body_site = body_condition.source().root().statement();
+    assert!(input.core().if_region_bundle(body_site).is_ok());
+    assert!(summary.condition.logical_nodes().is_empty());
+    assert!(summary.all_ports_available(), "{:?}", summary.refused);
+    summary.validate_original_loop_v2(input).unwrap();
     assert_eq!(summary.headers.len(), 1);
     let basis = summary.headers.values().next().unwrap();
     assert!(Rc::ptr_eq(basis.source(), &source));
@@ -218,8 +109,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         basis
             .flow
             .loop_join(source.site(), basis.binding(), Join::LoopAfter)
-            .unwrap()
-            .0,
+            .map(|(value, _)| value),
         incoming.after
     );
     assert_eq!(incoming.header_incoming().len(), 2);
@@ -286,7 +176,17 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let mut header = locals.clone();
         let header_homes = summary.condition.prior_homes();
         let backedge = summary.ports.iter().find(|port| port.kind == SourceLoopPortKindV1::Backedge).unwrap();
-        assert_eq!(backedge.verify_next_iteration(&header, header_homes), Ok(()));
+        assert_eq!(backedge.verify_retained_homes_and_header(&header, header_homes), Ok(()));
+        let mut broken = summary.ports.iter()
+            .find(|port| matches!(port.kind, SourceLoopPortKindV1::Break(_))).unwrap().clone();
+        let external = LiveHomeV1::Stable(binding);
+        assert_eq!(broken.verify_retained_homes_and_header(&header, &[external.clone()]),
+            Err("execution-normal-home-closure"));
+        let old = LiveHomeV1::Moved { origin: binding, binding };
+        broken.homes = [broken.homes.as_ref(), &[old]].concat().into_boxed_slice();
+        assert_eq!(broken.verify_retained_homes_and_header(&header, &[external]),
+            Err("execution-normal-home-generation"));
+
         for kind in [SourceLoopPortKindV1::Backedge, SourceLoopPortKindV1::Continue(loop_site.clone())] {
             let mut header = locals.clone();
             let checkpoint = header.stage_source_loop_headers_v1(Rc::clone(&source), &homes, &calls)
@@ -312,15 +212,15 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let mut port = backedge.clone();
         port.kind = SourceLoopPortKindV1::Continue(loop_site.clone());
         port.locals.insert(binding, StoredLocal::Null);
-        assert_eq!(port.verify_next_iteration(&header, header_homes),
+        assert_eq!(port.verify_retained_homes_and_header(&header, header_homes),
             Err("source Loop Header narrowing not preserved"));
         port.locals.insert(binding, nullable);
         port.nonnull.insert(binding);
-        assert_eq!(port.verify_next_iteration(&header, header_homes), Ok(()));
+        assert_eq!(port.verify_retained_homes_and_header(&header, header_homes), Ok(()));
         port.locals.insert(binding, StoredLocal::MovedOut);
         port.nonnull.remove(&binding);
         port.kind = SourceLoopPortKindV1::Break(loop_site.clone());
-        assert_eq!(port.verify_next_iteration(&header, header_homes), Ok(()));
+        assert_eq!(port.verify_retained_homes_and_header(&header, header_homes), Ok(()));
     }
     // A summary is a complete census, never whichever paths happened to work.
     for removed in 0..summary.ports.len() {
@@ -463,167 +363,38 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
             .is_none(),
         "Header/body source success cannot grant After"
     );
-    // Each immutable component is necessary to close the whole source product.
-    let roots = std::mem::replace(&mut summary.body_expressions, Box::new([]));
-    assert_eq!(
-        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
-        Err("source Loop execution root census")
-    );
-    summary.body_expressions = roots;
+    // The original source, transfer census and incoming values each remain required.
     let ports = std::mem::take(&mut summary.ports);
     assert_eq!(
-        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
-        Err("source Loop Exit port missing")
+        summary.validate_original_loop_v2(input).map_err(|refusal| refusal.label()),
+        Err("source Loop Exit port census")
     );
     summary.ports = ports;
-    let conditions = std::mem::replace(
-        &mut summary.bool_expressions,
-        Err(Refusal::Bool(loop_site.clone(), "missing projection".into())),
-    );
-    assert_eq!(
-        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
-        Err("source Loop Bool projection refused")
-    );
-    summary.bool_expressions = conditions;
     let incoming = std::mem::replace(&mut summary.incoming, Err(Refusal::Check("missing incoming closure")));
     assert_eq!(
-        summary.validate_for_recipe_v1(input).map_err(|refusal| refusal.label()),
+        summary.validate_original_loop_v2(input).map_err(|refusal| refusal.label()),
         Err("missing incoming closure")
     );
     summary.incoming = incoming;
-    summary.validate_for_recipe_v1(input).unwrap();
-    let product = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(input, pending)
-        .expect("same complete source tree reaches the typed source Loop");
+    let product = crate::mir::loop_recipe_contract::produce_source_loop_product_v2(input, pending)
+        .expect("same complete original Loop");
     assert!(Rc::ptr_eq(&product.source.source, &source));
-    let recipe = product.recipe.as_recipe();
-    assert_eq!(
-        recipe.carriers.len(),
-        1,
-        "only the original carried I64 has a Header"
-    );
-    assert_eq!(
-        recipe.read_only_inputs.len(),
-        2,
-        "n/text are original readonly operands"
-    );
-    use crate::mir::loop_recipe_contract::{
-        LoopOperationV2 as Operation, LoopRecipeItemV2 as Item,
-    };
-    assert_eq!(
-        recipe
-            .items
-            .iter()
-            .filter(|row| matches!(row.item, Item::If { .. }))
-            .count(),
-        1
-    );
-    assert_eq!(
-        recipe.exits.len(),
-        1,
-        "one original Break, no internal Bool exit"
-    );
-    assert_eq!(
-        recipe
-            .items
-            .iter()
-            .filter(|row| matches!(
-                row.item,
-                Item::Operation {
-                    operation: Operation::WriteBinding { .. }
-                }
-            ))
-            .count(),
-        1,
-        "substring local is an SSA result, not another carried binding"
-    );
-    assert_eq!(
-        recipe
-            .items
-            .iter()
-            .filter(|row| matches!(
-                row.item,
-                Item::Operation {
-                    operation: Operation::CallSlot { .. }
-                }
-            ))
-            .count(),
-        1
-    );
-    assert_eq!(
-        recipe
-            .items
-            .iter()
-            .filter(|row| matches!(
-                row.item,
-                Item::Operation {
-                    operation: Operation::BoolExpression { .. }
-                }
-            ))
-            .count(),
-        2
-    );
-    assert_eq!(
-        product.source.ports.len(),
-        2,
-        "retain both original cleanup obligations"
-    );
-    assert_eq!(
-        product.execution.len(),
-        4,
-        "Loop condition, initializer, If condition and rebind"
-    );
-    let faults: Vec<_> = product
-        .execution
-        .iter()
-        .flat_map(|evaluation| {
-            evaluation
-                .faults
-                .iter()
-                .map(move |fault| (evaluation, fault))
-        })
-        .collect();
-    assert_eq!(
-        faults.len(),
-        1,
-        "substring; conditional comparison Faults belong to the same Bool prefix"
-    );
-    for (evaluation, fault) in &faults {
-        assert!(
-            fault.prior_acquisitions.is_empty(),
-            "failed substring never owns its result"
-        );
-        assert_eq!(
-            fault.continuation.site().site(),
-            evaluation.source.nodes()[fault.node].site()
-        );
-        assert_eq!(
-            fault.continuation.target_function(),
-            input.core().function_region()
-        );
-        assert_eq!(fault.continuation.crossed_scopes().len(), 1);
-    }
-    assert!(
-        product
-            .execution
-            .iter()
-            .all(|evaluation| evaluation.normal_temporary_ends.is_empty()),
-        "only substring root transfers to ch, which ends at the real Loop ports"
-    );
+    assert_eq!(product.source.ports.len(), 2, "both original cleanup obligations");
     let product = Rc::new(product);
     let mut homes = homes;
     let after_site = SourcePathV1::root_body(4).child(P::Value).expr();
     let binding = *product.source.headers.keys().next().unwrap();
     assert!(
-        !locals.apply_source_loop_after_v2(
+        locals.publish_source_loop_v2(
             Rc::clone(&product),
             &mut HomesV1::entry(vec![LiveHomeV1::Stable(binding)])
-        ),
+        ).is_err(),
         "wrong entry Home snapshot cannot publish even one carrier"
     );
     assert!(locals.current_scalar_read_v1(&after_site, &calls).is_none());
-    assert!(locals.apply_source_loop_after_v2(Rc::clone(&product), &mut homes));
+    assert!(locals.publish_source_loop_v2(Rc::clone(&product), &mut homes).unwrap().is_continue());
     assert!(
-        !locals.apply_source_loop_after_v2(Rc::clone(&product), &mut homes),
+        locals.publish_source_loop_v2(Rc::clone(&product), &mut homes).is_err(),
         "one original slot attaches once"
     );
     let read = locals
@@ -647,8 +418,8 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     let mut candidate = product.source;
     let row = &mut candidate.incoming.as_mut().unwrap()[0];
     let entry = row.header_incoming().iter().find(|row| row.edge == Edge::LoopEntry).unwrap().value;
-    row.after = entry;
-    assert_eq!(candidate.validate_for_recipe_v1(input),
+    row.after = Some(entry);
+    assert_eq!(candidate.validate_original_loop_v2(input),
         Err(Refusal::Check("source Loop predecessor census mismatch")));
 }
 

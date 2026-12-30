@@ -140,24 +140,20 @@ fn print_binding(
     })
 }
 
-fn rebind(
+fn relocated_print(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    owner: FunctionOwnerIdV1,
+    mir: &MirFunction,
     group: &RootLifecyclePrefixBindingGroupV1,
-    binding: &(BasicBlockId, MirInstruction),
-    replacement: (BasicBlockId, MirInstruction),
-) -> RootLifecyclePrefixBindingGroupV1 {
-    group.with_bindings(
-        group
-            .bindings()
-            .iter()
-            .map(|row| {
-                if row == binding {
-                    replacement.clone()
-                } else {
-                    row.clone()
-                }
-            })
-            .collect(),
-    )
+    replacement: &(BasicBlockId, MirInstruction),
+) -> Result<(), String> {
+    let rows = ledger.branch_emissions.0.borrow();
+    let original = group.site().site().node();
+    let interval = (0..=original.segments().len()).rev().find_map(|length| {
+        let site = SourceNodeSiteV1::from_segments(original.segments()[..length].to_vec());
+        rows.get(&(site, owner)).and_then(|row| row.entry.map(|entry| (entry, row.statement_end)))
+    }).expect("ordinary statement driver boundary");
+    placement::condition_binding_for_test(mir, original, interval, replacement)
 }
 
 fn move_invoke(
@@ -229,22 +225,12 @@ fn draft_placement_rejects_relocated_prints_and_effect_census_drift() {
                             (then_first, else_first),
                         ] {
                             let mut mutated = draft.clone();
-                            let mut changed_groups = groups.to_vec();
                             let original = print_binding(&groups[from]).unwrap();
                             let target = print_binding(&groups[to]).unwrap();
                             let moved = move_invoke(&mut mutated, original, target.0);
-                            let replaced = move_invoke(&mut mutated, target, original.0);
-                            changed_groups[from] =
-                                rebind(&groups[from], original, (target.0, moved));
-                            changed_groups[to] =
-                                rebind(&groups[to], target, (original.0, replaced));
-                            let error = placement::validate_groups(
-                                ledger,
-                                owner,
-                                &mutated,
-                                &changed_groups,
-                            )
-                            .unwrap_err();
+                            move_invoke(&mut mutated, target, original.0);
+                            let error = relocated_print(ledger, owner, &mutated,
+                                &groups[from], &(target.0, moved)).unwrap_err();
                             assert!(
                                 error.contains("control-placement/interval"),
                                 "{from} → {to}: {error}"
@@ -254,21 +240,13 @@ fn draft_placement_rejects_relocated_prints_and_effect_census_drift() {
                     let loop_site = SourceNodeSiteV1::from_segments(vec![Step::Body(2), Step::LoopBody(0)]);
                     let has_driver_boundary = ledger.branch_emissions.0.borrow()
                         .get(&(loop_site, owner)).is_some_and(|row| row.entry.zip(row.statement_end).is_some());
-                    let recursive_body = ledger.loop_cond_after_roles.borrow().iter()
-                        .any(|((function, _), role)| *function == owner && role.source_proof_v2().graph.forks.is_empty());
-                    if recursive_body {
-                        assert!(has_driver_boundary, "the recursive loop uses the statement driver");
-                    }
-                    if has_driver_boundary {
-                        let row = print_binding(&groups[loop_first]).unwrap();
-                        let target = print_binding(&groups[loop_if]).unwrap().0;
-                        let changed = displace_invoke(draft, row, target);
-                        let mut rebound = groups.to_vec();
-                        rebound[loop_first] = rebind(&groups[loop_first], row, (target, row.1.clone()));
-                        let error = placement::validate_groups(ledger, owner, &changed, &rebound).unwrap_err();
-                        assert!(error.contains("control-placement/interval"), "{error}");
-                        eprintln!("recursive loop: driver recorded both points and the sunk print was refused");
-                    }
+                    assert!(has_driver_boundary, "the recursive loop uses the statement driver");
+                    let row = print_binding(&groups[loop_first]).unwrap();
+                    let target = print_binding(&groups[loop_if]).unwrap().0;
+                    let changed = displace_invoke(draft, row, target);
+                    let error = relocated_print(ledger, owner, &changed,
+                        &groups[loop_first], &(target, row.1.clone())).unwrap_err();
+                    assert!(error.contains("control-placement/interval"), "{error}");
 
                         let mut mutated = draft.clone();
                         let row = print_binding(&groups[then_first]).unwrap();
@@ -294,30 +272,14 @@ fn draft_placement_rejects_relocated_prints_and_effect_census_drift() {
                         let mut unreachable = crate::mir::BasicBlock::new(unreachable_id);
                         unreachable.set_terminator(row.1.clone());
                         mutated.blocks.insert(unreachable_id, unreachable);
-                        let mut relocated = groups.to_vec();
-                        relocated[before] =
-                            rebind(&groups[before], row, (unreachable_id, row.1.clone()));
-                        let error = placement::validate_groups(ledger, owner, &mutated, &relocated)
-                            .unwrap_err();
+                        let error = relocated_print(ledger, owner, &mutated, &groups[before],
+                            &(unreachable_id, row.1.clone())).unwrap_err();
                         assert!(error.contains("control-placement/unreachable"), "{error}");
 
-                    let mut extra = groups.to_vec();
-                    let row = print_binding(&groups[before]).unwrap();
-                    let mut mutated = draft.clone();
-                    let mut extra_block = crate::mir::BasicBlock::new(unreachable_id);
-                    extra_block.set_terminator(row.1.clone());
-                    let mut first = row.1.clone();
-                    let MirInstruction::Invoke { normal_landing, .. } = &mut first else { unreachable!() };
-                    *normal_landing = unreachable_id;
-                    mutated.blocks.get_mut(&row.0).unwrap().set_terminator(first.clone());
-                    mutated.blocks.insert(unreachable_id, extra_block);
-                    extra[before] = rebind(&groups[before], row, (row.0, first));
-                    extra.push(rebind(&groups[before], row, (unreachable_id, row.1.clone())));
-                    let error = placement::validate_groups(ledger, owner, &mutated, &extra).unwrap_err();
-                        assert!(
-                            error.contains("effect-census/extra-or-duplicate"),
-                            "{error}"
-                        );
+                        let mut extra = groups.to_vec();
+                        extra.push(groups[before].clone());
+                        let error = placement::validate_groups(ledger, owner, draft, &extra).unwrap_err();
+                        assert!(error.contains("effect-census/extra-or-duplicate"), "{error}");
 
                         {
                             let mut routes = ledger.lifecycle_local_call_sites.borrow_mut();
@@ -512,12 +474,8 @@ fn draft_placement_rejects_prints_crossing_pure_control_boundaries() {
                                 .unwrap();
                             let row = print_binding(&groups[position]).unwrap();
                             let changed = displace_invoke(draft, row, target);
-                            let mut rebound = groups.to_vec();
-                            rebound[position] =
-                                rebind(&groups[position], row, (target, row.1.clone()));
-                            let error =
-                                placement::validate_groups(ledger, owner, &changed, &rebound)
-                                    .unwrap_err();
+                            let error = relocated_print(ledger, owner, &changed,
+                                &groups[position], &(target, row.1.clone())).unwrap_err();
                             assert!(
                                 error.contains("control-placement/interval"),
                                 "{control} statement {index}: {error}"
@@ -632,7 +590,12 @@ fn draft_placement_rejects_displaced_condition_calls() {
                         .iter()
                         .find(|first| dominates(first.0, row.0) && first.0 != row.0)
                         .unwrap();
-                    (Step::IfCondition, (first.0, 0), split, after_if)
+                    let branch = draft.blocks.values().find_map(|block| match block.terminator {
+                        Some(MirInstruction::Branch { then_bb, .. }) if dominates(then_bb, row.0)
+                            && dominates(first.0, block.id) => Some(then_bb),
+                        _ => None,
+                    }).expect("short-circuit right entry");
+                    (Step::Rhs, (branch, 0), split, after_if)
                 };
                 assert_ne!(row.0, target);
                 let source = crate::mir::resolved_semantics::SourcePathV1::from_node(&source_site)
@@ -688,7 +651,7 @@ fn completed_loop_draft_refuses_a_false_arm_that_bypasses_its_port() {
             {
                 let roles = ledger.loop_cond_after_roles.borrow();
                 let proof = roles.values().next().unwrap().source_proof_v2();
-                let branch = proof.graph.frames[0].condition.as_ref().unwrap().block();
+                let branch = proof.graph.condition.0;
                 let port = proof.graph.edges.iter().find(|edge| edge.source == Edge::ConditionFalse).unwrap();
                 let other = proof.graph.edges.iter().find(|edge| matches!(edge.source, Edge::Break(_))).unwrap();
                 let mut rewritten = changed.blocks[&branch].terminator.clone().unwrap();
@@ -706,7 +669,7 @@ fn completed_loop_draft_refuses_a_false_arm_that_bypasses_its_port() {
             ledger.loop_cond_after_roles.borrow_mut().retain(|(actual, _), _| *actual != owner);
             ledger.branch_emissions.0.borrow_mut().retain(|(_, actual), _| *actual != owner);
             let original = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
-            assert_eq!(original.expression_plans().iter().filter(|plan| plan.loop_recipe_v2().is_some()).count(), 1);
+            assert_eq!(original.expression_plans().iter().filter(|plan| plan.loop_product_v2().is_some()).count(), 1);
             let error = validate_draft_placement(ledger, owner, draft).unwrap_err();
             assert!(error.contains("loop-census/group-missing"), "{error}");
         },
@@ -781,9 +744,13 @@ fn completed_function_return_census_refuses_extra_missing_and_duplicate_exits() 
         let boundary = ledger.capture_owner_physical_boundary_v1(owner, draft).unwrap();
         let projection = boundary.project(draft).unwrap();
         ledger.validate_root_home_exit(owner, draft, Some(&projection)).unwrap();
-        let roles = ledger.loop_cond_after_roles.borrow();
-        let returned = roles.values().next().unwrap().source_proof_v2().graph.returns.first().unwrap();
-        let body_exit = returned.terminal.0;
+        let body_exit = ledger.root_exits.borrow().iter().find_map(|((actual, key), progress)| {
+            if *actual != owner || Step::nearest_enclosing_loop(key.explicit_site()?.node().segments()).is_none() {
+                return None;
+            }
+            let RootHomeExitProgress::Emitted { bindings, .. } = progress else { return None; };
+            bindings.iter().find_map(|(block, row)| matches!(row, MirInstruction::Return { .. }).then_some(*block))
+        }).expect("original ordinary Return inside loop");
         let entry_value = draft.blocks[&draft.entry_block].instructions.iter().find_map(|row| match row {
             MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(0) } => Some(*dst),
             _ => None,
@@ -813,6 +780,37 @@ fn completed_function_return_census_refuses_extra_missing_and_duplicate_exits() 
 
 #[test]
 fn completed_if_merge_census_refuses_an_unobserved_source_join() {
+    completed_if_refuses_a_continuation_from_a_closed_arm();
+    with_draft(r#"static box Main { main() {
+        local a = [1, 2]
+        local s = null
+        local d = a[1]
+        if a[0] == 1 {
+            s = a[1]
+            d = a[0]
+        }
+        print(s)
+        print(d)
+        return 0
+    } }"#, |ledger, owner, draft| {
+        ledger.capture_owner_physical_boundary_v1(owner, draft).unwrap();
+    });
+    with_draft(r#"static box Main { main() {
+        local a = [7, 8]
+        local i = 0
+        loop(i < 2) {
+            local x = 0
+            local y = 3
+            if i == 1 {
+                x = a[0]
+                y = a[1]
+            }
+            print(x)
+            print(y)
+            i = i + 1
+        }
+        return 0
+    } }"#, crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::assert_branch_acquisition_order);
     for (open, close) in [("", ""), ("loop(i < 2) {", "i = i + 1 }")] {
         let source = format!("static box Main {{ main() {{
             local i = 0
@@ -925,4 +923,140 @@ fn completed_if_merge_census_allows_only_absent_unused_generic_phis() {
                 .unwrap_err().contains("if-form/merge-census"));
         },
     );
+}
+
+
+#[test]
+fn capture_rejects_a_changed_live_preheader_value() {
+    with_draft("static box Main { main() {
+        local i = 0
+        loop(i < 3) { i = i + 1 }
+        return i
+    } }", |ledger, owner, draft| {
+        let mut changed = draft.clone();
+        use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
+        let roles = ledger.loop_cond_after_roles.borrow();
+        let graph = &roles.values().next().unwrap().source_proof_v2().graph;
+        let edge = graph.edges.iter().find(|edge| edge.source == Edge::LoopEntry).unwrap();
+        let mut input = edge.values[0].localized.values().0;
+        drop(roles);
+        loop {
+            let row = changed.blocks.values_mut().flat_map(|block| &mut block.instructions)
+                .find(|row| row.dst_value() == Some(input)).unwrap();
+            match row {
+                MirInstruction::Copy { src, .. } => input = *src,
+                MirInstruction::Const { value, .. } => {
+                    assert_eq!(*value, crate::mir::ConstValue::Integer(0));
+                    *value = crate::mir::ConstValue::Integer(1);
+                    break;
+                }
+                _ => panic!("live preheader initializer"),
+            }
+        }
+        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        assert!(error.contains("source-loop/original-producer-drift"), "{error}");
+    });
+}
+
+#[test]
+fn statement_boundary_rejects_a_normal_path_around_an_intact_effect() {
+    completed_statements_reject_a_normal_edge_past_the_next_statement();
+    with_draft(r#"static box Main { main() {
+        local i = 0
+        loop(i < 2) {
+            print("loop")
+            i = i + 1
+        }
+        return i
+    } }"#, |ledger, owner, draft| {
+        let site = SourceNodeSiteV1::from_segments(vec![Step::Body(1), Step::LoopBody(0)]);
+        let (entry, exit) = {
+            let records = ledger.branch_emissions.0.borrow();
+            let row = &records[&(site.clone(), owner)];
+            (row.entry.unwrap(), row.statement_end.unwrap())
+        };
+        let (print_block, printed) = CallValidationContextV1::Lowering(ledger)
+            .with_local_call_group_tree_v2(owner, |groups| {
+                Ok(groups.iter().filter(|group| group.site().site().node().segments().starts_with(site.segments()))
+                    .find_map(print_binding).expect("the actual loop Print").clone())
+            }).unwrap();
+        let MirInstruction::Invoke { normal_landing, .. } = printed else { panic!("loop print") };
+        let condition = draft.blocks.values().find_map(|block| match block.terminator {
+            Some(MirInstruction::Branch { condition, .. }) => Some(condition),
+            _ => None,
+        }).unwrap();
+        let mut changed = draft.clone();
+        let moved = BasicBlockId(draft.blocks.keys().map(|id| id.as_u32()).max().unwrap() + 1);
+        let mut block = crate::mir::BasicBlock::new(moved);
+        block.set_terminator(printed.clone());
+        changed.blocks.insert(moved, block);
+        changed.blocks.get_mut(&print_block).unwrap().set_terminator(MirInstruction::Branch {
+            condition, then_bb: moved, else_bb: normal_landing, then_edge_args: None, else_edge_args: None,
+        });
+        changed.update_cfg();
+        let error = placement::condition_binding_for_test(&changed, &site, (entry, Some(exit)), &(moved, printed))
+            .unwrap_err();
+        assert!(error.contains("control-placement/effect-bypass"), "{error}");
+    });
+}
+
+fn completed_statements_reject_a_normal_edge_past_the_next_statement() {
+    with_draft(r#"static box Main { main() {
+        local i = 0
+        loop(i < 2) {
+            i = i + 1
+            if i > 1 { print(1) }
+            print(2)
+        }
+        return i
+    } }"#, |ledger, owner, draft| {
+        let site = SourceNodeSiteV1::from_segments(vec![Step::Body(1), Step::LoopBody(1)]);
+        let next = SourceNodeSiteV1::from_segments(vec![Step::Body(1), Step::LoopBody(2)]);
+        let records = ledger.branch_emissions.0.borrow();
+        let merge = records[&(site, owner)].if_merge.as_ref().unwrap();
+        let targets = merge.condition.arms();
+        let from = merge.jumps.iter().find(|(block, _)| *block == targets.1).unwrap().0;
+        let target = records[&(next, owner)].statement_end.unwrap().0;
+        let mut changed = draft.clone();
+        changed.blocks.get_mut(&from).unwrap().set_terminator(MirInstruction::Branch {
+            condition: merge.condition.values().1,
+            then_bb: merge.condition.merge(),
+            else_bb: target,
+            then_edge_args: None,
+            else_edge_args: None,
+        });
+        drop(records);
+        changed.update_cfg();
+        for error in [
+            validate_draft_placement(ledger, owner, &changed).unwrap_err(),
+            ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err(),
+        ] {
+            assert!(error.contains("control-placement/statement-continuation"), "{error}");
+        }
+    });
+}
+
+fn completed_if_refuses_a_continuation_from_a_closed_arm() {
+    with_draft(r#"static box Main { main() {
+        local i = 0
+        if i == 0 { return 1 }
+        print(2)
+        return 0
+    } }"#, |ledger, owner, draft| {
+        let mut changed = draft.clone();
+        let records = ledger.branch_emissions.0.borrow();
+        let merge = records.values().find_map(|row| row.if_merge.as_ref()).unwrap();
+        let (then_arm, _) = merge.condition.arms();
+        let Some(MirInstruction::Jump { target, edge_args: None }) = changed.blocks[&then_arm].terminator else {
+            panic!("independent arm jump to the Return");
+        };
+        changed.blocks.get_mut(&then_arm).unwrap().set_terminator(MirInstruction::Branch {
+            condition: merge.condition.values().1, then_bb: merge.condition.merge(), else_bb: target,
+            then_edge_args: None, else_edge_args: None,
+        });
+        drop(records);
+        changed.update_cfg();
+        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        assert!(error.contains("if-form/merge-census"), "{error}");
+    });
 }

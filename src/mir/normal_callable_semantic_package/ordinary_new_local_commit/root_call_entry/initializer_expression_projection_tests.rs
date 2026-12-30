@@ -253,7 +253,7 @@ fn initializer_observation_copy(
     packet: &ExpressionEmissionV1<InitializerExpressionContractV1>,
 ) -> ExpressionEmissionV1<InitializerExpressionContractV1> {
     assert!(packet.reference_reads.is_empty());
-    assert!(packet.contract.loop_residency.is_none());
+    assert!(packet.contract.prior_value_reads.is_empty());
     assert!(packet.dynamic_calls_v1().next().is_none());
     ExpressionEmissionV1::from_body(
         InitializerExpressionContractV1 {
@@ -262,7 +262,7 @@ fn initializer_observation_copy(
             local: packet.local_value(),
             copy: packet.contract.copy.clone(),
             install: packet.contract.install.clone(),
-            loop_residency: None,
+            prior_value_reads: Vec::new(),
             purpose_acquisition: packet.contract.purpose_acquisition.clone(),
         },
         crate::mir::builder::EmittedExpressionBodyV1 {
@@ -377,9 +377,8 @@ fn initializer_record_rejects_shared_and_destination_mutations() {
             .with_finished_projection(packet.frame().source().owner(), |symbol, projection| {
                 let function = module.get_function(symbol).unwrap();
                 group.validate_recorded_in_context(context, function, Some(projection))?;
-                let error = group
-                    .with_bindings(vec![])
-                    .validate_recorded_in_context(context, function, Some(projection))
+                let error = packet
+                    .validate_recorded(&[], Some(projection))
                     .unwrap_err();
                 eprintln!("EXPR_MUTATION\tLocal\tincomplete-retention\t{error}");
                 Ok(())

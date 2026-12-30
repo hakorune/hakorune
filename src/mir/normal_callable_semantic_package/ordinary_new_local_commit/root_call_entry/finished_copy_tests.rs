@@ -158,7 +158,7 @@ fn source_forwarded_child_finish_refuses_missing_changed_and_duplicate_copy() {
 
 #[test]
 fn source_forwarded_copy_survives_block_contraction_and_original_packet_rebind() {
-    let (ledger, exit, packet, mut finished, copies) = fixture_at(BasicBlockId(10));
+    let (ledger, _, packet, mut finished, copies) = fixture_at(BasicBlockId(10));
     let owner = packet.call_site().owner();
     let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
     let boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&finished, &bindings, &[], &[], &Default::default(), &[], &[]).unwrap();
@@ -190,19 +190,6 @@ fn source_forwarded_copy_survives_block_contraction_and_original_packet_rebind()
             .0,
         BasicBlockId(0)
     );
-    {
-        let mut exits = ledger.root_exits.borrow_mut();
-        let RootHomeExitProgress::Emitted {
-            entry: RootHomeExitEntry::Plain { local_bindings },
-            ..
-        } = exits.get_mut(&(owner, exit.clone().into())).unwrap()
-        else {
-            panic!("Plain child exit");
-        };
-        for group in local_bindings {
-            *group = group.with_bindings(projection.bindings(group.bindings()).unwrap());
-        }
-    }
     assert_eq!(
         packet.copy_dependencies(&ledger).unwrap()[0].1 .0,
         BasicBlockId(10)

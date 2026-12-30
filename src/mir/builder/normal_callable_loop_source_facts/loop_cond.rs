@@ -49,23 +49,23 @@ pub(in crate::mir) struct SourceLoopCondPhysicalInputV1<'source, 'ledger> {
     source_port: CallableLoopSourceExpressionPortV1<'ledger>,
     retained_source: Option<Rc<super::generic::RetainedCallableLoopSourceV1>>,
     phi_session: SourceLoopPhiSessionV1,
-    source_recipe: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    source_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
 }
 
 impl SourceLoopCondPhysicalInputV1<'_, '_> {
-    pub(in crate::mir::builder) fn checked_source_recipe_v2(&self)
-        -> Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>> { self.source_recipe.as_ref() }
+    pub(in crate::mir::builder) fn checked_source_product_v2(&self)
+        -> Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>> { self.source_product.as_ref() }
     pub(in crate::mir::builder) fn phi_session_v1(&self) -> &SourceLoopPhiSessionV1 { &self.phi_session }
     pub(in crate::mir::builder) fn prepare_checked_phis_v2(&self, builder: &mut crate::mir::builder::MirBuilder,
-        header: crate::mir::BasicBlockId, after: crate::mir::BasicBlockId,
+        header: crate::mir::BasicBlockId, after: Option<crate::mir::BasicBlockId>,
     ) -> Result<(), String> {
         self.validate_for_source_port()?;
-        let product = self.source_recipe.as_ref().ok_or("[freeze:contract][source-loop/source-product-missing]")?;
+        let product = self.source_product.as_ref().ok_or("[freeze:contract][source-loop/source-product-missing]")?;
         self.source_port.prepare_checked_phis_v2(&self.phi_session, builder, Rc::clone(product), header, after)
     }
     pub(in crate::mir::builder) fn checked_header_point_v2(&self, binding: crate::mir::resolved_semantics::BindingRefV1)
         -> Result<SourceLoopPointCapabilityV2<'_>, String> {
-        let product = self.source_recipe.as_ref().ok_or("[freeze:contract][source-loop/source-product-missing]")?;
+        let product = self.source_product.as_ref().ok_or("[freeze:contract][source-loop/source-product-missing]")?;
         self.phi_session.header_point(product, binding)
     }
     pub(in crate::mir::builder) fn open_source_lifecycle_prefix_v2(&self,
@@ -73,14 +73,22 @@ impl SourceLoopCondPhysicalInputV1<'_, '_> {
     ) -> Result<(), String> {
         if crate::config::env::builder_debug_local_calls() {
             eprintln!("[local-call-bindings] loop-lifecycle-request owner={:?} product={} claims={}",
-                self.owner, self.source_recipe.is_some(), claims.is_some());
+                self.owner, self.source_product.is_some(), claims.is_some());
         }
-        if let Some(product) = &self.source_recipe {
+        if let Some(product) = &self.source_product {
             claims.ok_or("[freeze:contract][source-loop/claim-ledger-missing]")?
                 .open_source_loop_prefix_v2(Rc::clone(product))?;
         }
         Ok(())
     }
+    pub(in crate::mir::builder) fn condition_input_v1(&self) -> (ASTNode, RawInvocationSourceContextV1) {
+        (self.condition.clone(), self.condition_source.clone())
+    }
+
+    pub(in crate::mir::builder) fn body_input_v1(&self) -> (Vec<ASTNode>, RawInvocationSourceContextV1) {
+        (self.body.clone(), self.body_source.clone())
+    }
+
     pub(in crate::mir::builder) const fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
     }
@@ -128,7 +136,7 @@ impl SourceLoopCondPhysicalInputV1<'_, '_> {
                 return Err("[freeze:contract][callable-loop/loop-cond/retained-condition-drift]".into());
             }
         }
-        if let Some(product) = &self.source_recipe {
+        if let Some(product) = &self.source_product {
             if self.retained_source.as_ref().is_none_or(|source| !Rc::ptr_eq(source, &product.source.source))
                 || product.source.condition.source().nodes().first().is_none_or(|node| node.site().node() != condition_site) {
                 return Err("[freeze:contract][source-loop/physical-input-product-drift]".into());
@@ -153,7 +161,7 @@ impl SourceLoopCondPhysicalInputV1<'_, '_> {
                 "[freeze:contract][callable-loop/loop-cond/source-site-parent-mismatch]".to_owned(),
             );
         }
-        if let Some(product) = &self.source_recipe {
+        if let Some(product) = &self.source_product {
             self.source_port.with_root_flow_v1(|flow| {
                 let sources = crate::mir::builder::normal_callable_loop_source_route::CheckedLoopCallSourcesV1::new(product, flow);
                 CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(&sources, self.owner, &self.parent_site, &self.source_items)
@@ -325,7 +333,7 @@ pub(in crate::mir::builder) struct CallableLoopCondSourceFactsV1<'source> {
     _body: Vec<ASTNode>,
     _binding_product: CallableLoopReadyBodyOnlyProductV1,
     route_token: CallableLoopSourceRouteTokenV1,
-    source_recipe: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    source_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
 }
 
 impl<'source> CallableLoopCondSourceFactsV1<'source> {
@@ -343,7 +351,7 @@ impl<'source> CallableLoopCondSourceFactsV1<'source> {
             _body,
             _binding_product,
             route_token,
-            source_recipe,
+            source_product,
         } = self;
         let source_port = CallableLoopSourceExpressionPortV1::new(source_ledger);
         let (owner, parent_site, projection, source_items) = source_port.with_root_flow_v1(|flow| {
@@ -405,7 +413,7 @@ impl<'source> CallableLoopCondSourceFactsV1<'source> {
             source_port,
             retained_source,
             phi_session: SourceLoopPhiSessionV1::default(),
-            source_recipe,
+            source_product,
         })
     }
 }
@@ -425,7 +433,7 @@ pub(super) fn issue<'source>(
     source_items: Box<[CallableLoopSourceItemBindingV1]>,
     source_target_probe: CallableLoopSourceTargetProbeV1,
     call_free: Option<VerifiedCallableLoopCallFreeCoverageV1>,
-    source_recipe: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+    source_product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     flow: &crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow,
 ) -> Result<CallableLoopCondSourceFactsV1<'source>, CallableGenericLoopSourceFactsRouteErrorV1> {
     let function_origin = function_origin.ok_or_else(|| {
@@ -445,7 +453,7 @@ pub(super) fn issue<'source>(
     })?;
     let route_token = CallableLoopSourceRouteTokenV1::issue_checked_recipe_v2(
         owner, parent_site, function_origin, source_kind, projection,
-        Rc::clone(&source_recipe), source_items, source_target_probe, call_free, flow,
+        Rc::clone(&source_product), source_items, source_target_probe, call_free, flow,
     ).map_err(CallableGenericLoopSourceFactsRouteErrorV1::LoopCondRouteRejected)?;
     Ok(CallableLoopCondSourceFactsV1 {
         _parent_source: parent_source,
@@ -455,6 +463,6 @@ pub(super) fn issue<'source>(
         _body: body,
         _binding_product: binding_product,
         route_token,
-        source_recipe: Some(source_recipe),
+        source_product: Some(source_product),
     })
 }

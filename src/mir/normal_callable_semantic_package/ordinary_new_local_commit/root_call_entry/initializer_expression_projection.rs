@@ -84,10 +84,7 @@ pub(crate) struct InitializerExpressionContractV1 {
     local: ValueId,
     copy: Option<Binding>,
     install: Option<Binding>,
-    loop_residency: Option<(
-        Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        Vec<crate::mir::builder::BindingValueObservationV2>,
-    )>,
+    prior_value_reads: Vec<crate::mir::builder::BindingValueObservationV2>,
     /// The Materialize pair proves this Local owns a Text snapshot.
     purpose_acquisition: Option<[Binding; 2]>,
 }
@@ -336,10 +333,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
         body: crate::mir::builder::EmittedExpressionBodyV1,
         terminal: Option<Binding>,
         continuation: Option<Binding>,
-        loop_residency: Option<(
-            Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-            Vec<crate::mir::builder::BindingValueObservationV2>,
-        )>,
+        prior_value_reads: Vec<crate::mir::builder::BindingValueObservationV2>,
         purpose_acquisition: Option<[Binding; 2]>,
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &MirFunction,
@@ -355,7 +349,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             local,
             copy,
             install,
-            loop_residency,
+            prior_value_reads,
             purpose_acquisition,
         };
         let mut packet = Self::from_body(contract, body, terminal, continuation);
@@ -551,11 +545,10 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             self.contract.local,
             self.contract.copy.as_ref(),
         )?;
-        if let Some((product, reads)) = &self.contract.loop_residency {
-            context.ledger().validate_loop_expression_carrier_reads_v2(
-                self.frame().evaluation(), product, reads, context, function, finishing,
-            )?;
-        }
+        context.ledger().validate_prior_value_reads_v1(
+            self.contract.frame.prior_homes(), &self.contract.prior_value_reads,
+            context, function, finishing,
+        )?;
         let expression = self.expression();
         if self.has_dynamic_carrier() {
             if self.dynamic_result_binding_v1()?.1.dst_value() != Some(self.value()) {

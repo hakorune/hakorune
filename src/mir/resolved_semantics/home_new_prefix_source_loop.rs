@@ -107,12 +107,11 @@ pub(super) fn observe<'a, E>(
         return Ok((None, prefix_reason));
     };
     let summary = &mut pending.summary;
-    if let Err(reason) = summary.validate_for_recipe_v1(input) {
+    if let Err(reason) = summary.validate_original_loop_v2(input) {
         if crate::config::env::builder_debug_enabled() {
-            eprintln!("[source-loop] owner={:?} function={:?} site={:?} reason={} path={child_issue:?} incoming={:?} control={:?} bool={:?}",
+            eprintln!("[source-loop] owner={:?} function={:?} site={:?} reason={} path={child_issue:?} incoming={:?}",
                 input.owner(), crate::mir::resolved_semantics::CallableHeaderSyntaxViewV1::from_function_ast(input.source().root()).map(|header| header.name()), source.site(), reason.label(),
-                summary.incoming.as_ref().err(), summary.control.as_ref().err(),
-                summary.bool_expressions.as_ref().err());
+                summary.incoming.as_ref().err());
         }
         summary.refused = Some(reason);
     }

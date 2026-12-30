@@ -370,16 +370,13 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     Ok(ExpressionPlanInstallationV1::with_fields(candidate, &fields, can_install, field_batch)?.ok())
 }
 
-/// A previously unqualified Loop Local can gain an execution frame only
-/// when the source join acquires its exact reaching initializer.
-pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_branch_literal_initializer_v1(
+pub(in crate::mir::resolved_semantics::home_new_prefix) fn deferred_literal_initializer_v1(
     input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
     initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
-    proof: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1,
     homes: &[LiveHomeV1],
 ) -> Option<HomeExpressionPlanV1> {
     let definition = initializer.initializer_site()?;
-    if proof.binding() != initializer.binding() || !proof.acquires_initializer_v1(definition) {
+    if input.core().expression_source().literal(definition).is_none() {
         return None;
     }
     let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
@@ -403,7 +400,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_branch_litera
     initializer_plan_v1(evaluation, InitializerDestinationV1 {
         signed_root_sum: None,
         dynamic_alias: None,
-    })
+    }).map(HomeExpressionPlanV1::defer_branch_initializer_v1)
 }
 
 fn initializer_plan_v1(

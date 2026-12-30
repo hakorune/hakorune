@@ -170,6 +170,9 @@ pub(super) fn retain_initializers(
         if let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, ordinal } =
             row.declaration_site()
         {
+            if !input.reaches_source_site_v1(statement.node()) {
+                continue;
+            }
             if locals
                 .get(statement.node())
                 .and_then(|rows| rows.get(*ordinal as usize))

@@ -19,13 +19,16 @@ use super::source_site::{
 pub(crate) enum BodyStatementShapeV1 {
     SequenceItem {
         site: SourceStmtSiteV1,
+        reachable: bool,
     },
     Return {
         site: SourceStmtSiteV1,
+        reachable: bool,
         value: Option<SourceExprSiteV1>,
     },
     Print {
         site: SourceStmtSiteV1,
+        reachable: bool,
         value: SourceExprSiteV1,
     },
 }
@@ -33,7 +36,14 @@ pub(crate) enum BodyStatementShapeV1 {
 impl BodyStatementShapeV1 {
     pub(crate) fn site(&self) -> &SourceStmtSiteV1 {
         match self {
-            Self::SequenceItem { site } | Self::Return { site, .. } | Self::Print { site, .. } => site,
+            Self::SequenceItem { site, .. } | Self::Return { site, .. } | Self::Print { site, .. } => site,
+        }
+    }
+    fn is_reachable(&self) -> bool {
+        match self {
+            Self::SequenceItem { reachable, .. }
+            | Self::Return { reachable, .. }
+            | Self::Print { reachable, .. } => *reachable,
         }
     }
 }
@@ -174,13 +184,16 @@ impl ShadowBodyShapeDraftV0 {
 pub(crate) enum ShadowStatementShapeV0 {
     SequenceItem {
         site: SourceStmtSiteV1,
+        reachable: bool,
     },
     Return {
         site: SourceStmtSiteV1,
+        reachable: bool,
         value: Option<SourceExprSiteV1>,
     },
     Print {
         site: SourceStmtSiteV1,
+        reachable: bool,
         value: SourceExprSiteV1,
     },
 }
@@ -401,6 +414,19 @@ impl VerifiedResolvedBodyShapeInventoryV1 {
 
     pub(crate) fn statements(&self) -> &[BodyStatementShapeV1] {
         &self.statements
+    }
+
+    /// Access to a physical source slot is expected only where its enclosing
+    /// statement is reached by the original control flow.
+    pub(crate) fn reaches_source_site_v1(&self, site: &SourceNodeSiteV1) -> bool {
+        let segments = site.segments();
+        for length in (1..=segments.len()).rev() {
+            if let Ok(index) = self.statements.binary_search_by(|row|
+                row.site().node().segments().cmp(&segments[..length])) {
+                return self.statements[index].is_reachable();
+            }
+        }
+        true
     }
 
     /// Original Return values, including conditional exits. Descendant calls

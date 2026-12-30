@@ -84,13 +84,13 @@ impl MirBuilder {
         has_explicit_else: bool, lower_branch: LowerBranch,
         observer: Option<&mut dyn IfFormPhysicalObserverV1>,
     ) -> Result<Option<ValueId>, String>
-    where LowerBranch: FnMut(&mut MirBuilder, IfBranchKindV1) -> Result<ValueId, String>,
+    where LowerBranch: FnMut(&mut MirBuilder, IfBranchKindV1) -> Result<Option<ValueId>, String>,
     {
         self.lower_if_form_v1(
             condition_val, condition_debug, has_explicit_else, lower_branch,
-            crate::mir::builder::emission::constant::emit_void,
+            |builder| crate::mir::builder::emission::constant::emit_void(builder).map(Some),
             Self::merge_if_result_v1, observer,
-        )
+        ).map(Option::flatten)
     }
 
     pub(in crate::mir::builder) fn lower_if_form_for_effects_v1(

@@ -56,17 +56,7 @@ fn shared_expression_records_reject_print_and_return_mutations() {
                 if row.calls().count() < 2 {
                     continue;
                 }
-                let partial = group.with_bindings(vec![]);
-                let owner = row.frame().source().owner();
-                let (symbol, _) = ledger
-                    .finished_binding_for_owner(owner, &group.bindings()[0])
-                    .unwrap();
-                let error = partial
-                    .validate_recorded_in_context(
-                        context,
-                        module.get_function(&symbol).unwrap(),
-                        None,
-                    )
+                let error = row.validate_recorded(&[], None)
                     .unwrap_err();
                 eprintln!("EXPR_MUTATION\tPrint\tincomplete-retention\t{error}");
                 print_count += 1;

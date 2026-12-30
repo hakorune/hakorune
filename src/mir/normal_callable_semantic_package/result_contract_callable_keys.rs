@@ -172,7 +172,7 @@ impl CallableResultContractRefV1<'_> {
             && statements.len() == origins.len()
             && statements.iter().all(|site| {
                 body.statements().iter().any(|row| {
-                    matches!(row, BodyStatementShapeV1::Return { site: statement, value: Some(value) }
+                    matches!(row, BodyStatementShapeV1::Return { site: statement, value: Some(value), .. }
                         if statement == site
                             && origins.iter().filter(|origin| origin.site().owner() == self.owner
                                 && origin.site().site() == value).count() == 1)

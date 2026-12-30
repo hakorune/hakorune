@@ -258,6 +258,18 @@ where
     }
 }
 
+/// Both raw statement and value contexts cross the same loop entry.
+pub(in crate::mir::builder) fn lower_loop_surface_v1(
+    builder: &mut MirBuilder,
+    port: &mut impl crate::mir::builder::raw_loop_child_port::RawLoopChildEntryPortV1,
+    node: ASTNode,
+) -> Result<ControlFlow<Option<ValueId>, ASTNode>, String> {
+    match node {
+        node @ ASTNode::Loop { .. } => port.lower_loop(builder, node).map(ControlFlow::Break),
+        node => Ok(ControlFlow::Continue(node)),
+    }
+}
+
 pub(super) fn try_build_with_port_v1<Port>(
     builder: &mut MirBuilder,
     port: &mut Port,
@@ -270,6 +282,12 @@ where
     if destination.is_some() && !matches!(&ast, ASTNode::Assignment { .. }) {
         return Err("[freeze:contract][scalar-rebind/destination-drift]".into());
     }
+    let ast = match lower_loop_surface_v1(builder, port, ast)? {
+        ControlFlow::Continue(ast) => ast,
+        ControlFlow::Break(result) => return Ok(StatementSurfaceDispatch::Lowered(
+            result.ok_or("[freeze:contract][program/expression-value-missing]")?,
+        )),
+    };
     match ast {
         node @ ASTNode::Program { .. } => {
             let tail = lower_program_body_with_port_v1(builder, port, node)?;
@@ -332,7 +350,6 @@ where
             ))
         }
         node @ ASTNode::If { .. } => {
-            use crate::ast::Span;
             use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1};
             let condition =
                 port.prepare_expression_child_source_v1(&node, ExprChildRoleV1::IfCondition)?;
@@ -355,14 +372,6 @@ where
             else {
                 unreachable!()
             };
-            let then_node = ASTNode::Program {
-                statements: then_body,
-                span: Span::unknown(),
-            };
-            let else_node = else_body.map(|body| ASTNode::Program {
-                statements: body,
-                span: Span::unknown(),
-            });
             let mut scoped =
                 crate::mir::builder::raw_structured_child_scope::RawStructuredChildScopePortV1::new(
                     port,
@@ -372,21 +381,10 @@ where
                         .flatten()
                         .collect(),
                 );
-            Ok(StatementSurfaceDispatch::Lowered(builder.cf_if_with_port_v1(
-                &mut scoped,
-                *condition_node,
-                then_node,
-                else_node,
-            )?))
-        }
-        loop_node @ ASTNode::Loop { .. } => {
-            if crate::config::env::builder_loopform_debug() {
-                hakorune_runtime::runtime::get_global_ring0()
-                    .log
-                    .debug("[exprs.rs] statement surface Loop route matched");
-            }
+            let value = builder.cf_if_with_port_v1(&mut scoped, *condition_node, then_body, else_body)?;
+            scoped.complete_exact_demands_v1()?;
             Ok(StatementSurfaceDispatch::Lowered(
-                port.lower_loop(builder, loop_node)?,
+                value.ok_or("[freeze:contract][if-form/expression-value-missing]")?,
             ))
         }
         node @ ASTNode::Assignment { .. } => {

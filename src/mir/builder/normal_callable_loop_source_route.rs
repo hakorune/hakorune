@@ -3,7 +3,7 @@
 //! The V2 token binds the checked recipe to the resolver's loop projection
 //! and exact source items before the writer consumes it.
 
-use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2 as Product;
 use crate::mir::resolved_semantics::home_new_prefix::{
     CheckedArgumentExpressionFrameV1, CheckedExpressionEvaluationV1, LocalCallObservationV1,
     MapHomeObservation, MapLocalStoreV1, NamedArrayHomeObservationV1, RootHomeFlow,
@@ -173,7 +173,7 @@ impl CallableLoopSourceRouteTokenV1 {
         owner: FunctionOwnerIdV1, parent_site: SourceNodeSiteV1, function_origin: FunctionOriginV1,
         source_kind: SemanticOwnerSourceKindV1,
         projection: Option<VerifiedLoopCondBreakContinueSourceForestProjectionV1>,
-        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         items: Box<[CallableLoopSourceItemBindingV1]>, probe: CallableLoopSourceTargetProbeV1,
         call_free: Option<VerifiedCallableLoopCallFreeCoverageV1>,
         flow: &crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow,

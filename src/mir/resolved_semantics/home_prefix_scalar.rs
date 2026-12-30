@@ -43,7 +43,7 @@ pub(crate) enum CurrentScalarProducerV1 {
     BranchNormal(Rc<BranchNormalScalarSourceV1>),
     LoopHeader(Rc<super::source_loop::LoopHeaderValueBasisV1>),
     LoopAfter {
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         binding: BindingRefV1,
     },
 }

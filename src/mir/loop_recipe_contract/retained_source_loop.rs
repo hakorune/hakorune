@@ -9,9 +9,9 @@ pub(crate) struct RetainedSourceLoopProductV1 {
     plan: std::cell::RefCell<
         Option<Result<crate::mir::builder::PreissuedCallableLoopSourcePlanV1, String>>,
     >,
-    source_recipe: std::cell::OnceCell<
+    source_product: std::cell::OnceCell<
         Result<
-            std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+            std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
             String,
         >,
     >,
@@ -36,7 +36,7 @@ impl RetainedSourceLoopProductV1 {
         std::rc::Rc::new(Self {
             source,
             plan: std::cell::RefCell::new(Some(plan)),
-            source_recipe: std::cell::OnceCell::new(),
+            source_product: std::cell::OnceCell::new(),
         })
     }
 }
@@ -51,12 +51,12 @@ impl RetainedSourceLoopProductV1 {
     }
     /// Retain one consuming source projection in the SAME selected row. Source
     /// failure is terminal, and this logical product grants no Home After.
-    pub(crate) fn retain_source_recipe_v2(
+    pub(crate) fn retain_source_product_v2(
         &self,
         input: ResolvedOwnerLoweringInputV1<'_>,
         pending: crate::mir::resolved_semantics::home_new_prefix::PendingSourceLoopScanV1,
     ) -> Result<
-        std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         String,
     > {
         let source = self
@@ -66,7 +66,7 @@ impl RetainedSourceLoopProductV1 {
         if !std::rc::Rc::ptr_eq(source, &pending.summary.source) {
             return Err("[freeze:contract][source-loop/row-source-drift]".into());
         }
-        if self.source_recipe.get().is_some() {
+        if self.source_product.get().is_some() {
             return Err("[freeze:contract][source-loop/product-already-retained]".into());
         }
         // Recheck the original Resolve source after the body scan.
@@ -78,7 +78,7 @@ impl RetainedSourceLoopProductV1 {
             return Err("[freeze:contract][source-loop/row-plan-drift]".into());
         }
         let source_refusal = pending.summary.refused.clone();
-        let product = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(
+        let product = crate::mir::loop_recipe_contract::produce_source_loop_product_v2(
             input, pending,
         )
         .map(std::rc::Rc::new)
@@ -97,14 +97,14 @@ impl RetainedSourceLoopProductV1 {
                 None => issue,
             };
             if crate::config::env::builder_debug_enabled() {
-                eprintln!("[source-loop] original Recipe projection failed: {issue}");
+                eprintln!("[source-loop] original source Loop proof failed: {issue}");
             }
             issue
         });
-        self.source_recipe
+        self.source_product
             .set(product)
             .map_err(|_| "[freeze:contract][source-loop/product-already-retained]".to_owned())?;
-        self.source_recipe
+        self.source_product
             .get()
             .unwrap()
             .as_ref()
@@ -118,8 +118,8 @@ impl RetainedSourceLoopProductV1 {
         self.source.as_ref()
     }
 
-    pub(in crate::mir) fn source_recipe(&self) -> Option<&Result<std::rc::Rc<super::VerifiedSourceLoopRecipeProductV2>, String>> {
-        self.source_recipe.get()
+    pub(in crate::mir) fn source_product(&self) -> Option<&Result<std::rc::Rc<super::VerifiedSourceLoopProductV2>, String>> {
+        self.source_product.get()
     }
 
     pub(in crate::mir) fn has_plan(&self) -> bool {
@@ -132,7 +132,7 @@ impl RetainedSourceLoopProductV1 {
         site: &SourceStmtSiteV1,
     ) -> Result<crate::mir::builder::PreissuedCallableLoopSourcePlanV1, String> {
         let product = self
-            .source_recipe
+            .source_product
             .get()
             .map(|row| row.as_ref().map(std::rc::Rc::clone).map_err(Clone::clone))
             .transpose()?;
@@ -151,14 +151,14 @@ impl RetainedSourceLoopProductV1 {
             return Err("[freeze:contract][source-loop/plan-row-identity]".into());
         }
         if let Some(product) = &product {
-            plan.validate_source_recipe_attachment_v2(product)?;
+            plan.validate_source_product_attachment_v2(product)?;
         }
         let mut plan = retained
             .take()
             .expect("checked affine slot")
             .expect("checked planner outcome");
         if let Some(product) = product {
-            plan.attach_source_recipe_v2(product)?;
+            plan.attach_source_product_v2(product)?;
         }
         Ok(plan)
     }

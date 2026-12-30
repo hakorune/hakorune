@@ -41,7 +41,7 @@ pub(crate) enum SourceValueJoinKindV1 {
     LoopHeader,
     LoopAfter,
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum SourceValueEdgeV1 {
     ThenNormal,
     ElseNormal,
@@ -323,6 +323,7 @@ struct LoopFrame {
     region: Option<ShadowRegionIdV0>,
     site: SourceExprSiteV1,
     head: BTreeMap<Binding, SourceValueSlotV0>,
+    has_false_edge: bool,
     condition: SourceFlowStateV0,
     exits: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
     continues: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
@@ -483,7 +484,7 @@ impl SourceValueFlowDraftV1 {
             ],
         );
     }
-    pub(super) fn begin_loop(&mut self, site: SourceExprSiteV1) {
+    pub(super) fn begin_loop(&mut self, site: SourceExprSiteV1, has_false_edge: bool) {
         let entry = self.state.clone();
         let mut head = BTreeMap::new();
         for (binding, value) in entry.iter().flat_map(|state| state.iter()) {
@@ -500,6 +501,7 @@ impl SourceValueFlowDraftV1 {
             region: None,
             site,
             head,
+            has_false_edge,
             condition: None,
             exits: Vec::new(),
             continues: Vec::new(),
@@ -533,6 +535,9 @@ impl SourceValueFlowDraftV1 {
         } else {
             frame.exits.push((SourceValueEdgeV1::Break(site), state));
         }
+    }
+    pub(super) fn reaches_current_point(&self) -> bool {
+        self.state.is_some()
     }
     pub(super) fn terminate(&mut self) {
         self.state = None;
@@ -583,7 +588,7 @@ impl SourceValueFlowDraftV1 {
                     .iter()
                     .filter(|edge| **edge == SourceValueEdgeV1::ConditionFalse)
                     .count()
-                    != 1
+                    != usize::from(frame.has_false_edge)
                 {
                     return None;
                 }
@@ -616,9 +621,9 @@ impl SourceValueFlowDraftV1 {
                 self.unavailable();
             }
         }
-        frame
-            .exits
-            .push((SourceValueEdgeV1::ConditionFalse, frame.condition.take()));
+        if frame.has_false_edge {
+            frame.exits.push((SourceValueEdgeV1::ConditionFalse, frame.condition.take()));
+        }
         let invariant = self.invariant_loop_bindings(&frame);
         let after = self.join(
             frame.site,
@@ -626,11 +631,9 @@ impl SourceValueFlowDraftV1 {
             frame.head.keys().copied(),
             &frame.exits,
         );
-        if let Some(after) = &after {
-            for (binding, anchor) in invariant {
-                // Both original port values share the same pre-Loop anchor.
-                // All active snapshots remain untouched until final sealing.
-                self.invariant_values.insert(frame.head[&binding], anchor);
+        for (binding, anchor) in invariant {
+            self.invariant_values.insert(frame.head[&binding], anchor);
+            if let Some(after) = &after {
                 self.invariant_values.insert(after[&binding], anchor);
             }
         }

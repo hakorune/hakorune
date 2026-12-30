@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::SourcePathSegmentV1;
 pub(crate) enum LifecyclePrefixSourceV1 {
     Loop {
         site: OwnedExprSiteV1,
-        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     },
     FieldMapInstall {
         site: OwnedExprSiteV1,
@@ -164,7 +164,7 @@ impl RootHomeFlow {
         frame: &std::rc::Rc<CheckedInitializerExpressionFrameV1>,
     ) -> bool {
         if let Some(parent) = SourcePathSegmentV1::nearest_enclosing_loop(frame.source().root().statement().node().segments()) {
-            if self.expression_plans.iter().filter_map(HomeExpressionPlanV1::loop_recipe_v2)
+            if self.expression_plans.iter().filter_map(HomeExpressionPlanV1::loop_product_v2)
                 .any(|product| product.source.source.site().node().segments() == parent)
             {
                 return true;
@@ -394,7 +394,7 @@ impl RootHomeFlow {
         }
         prefixes.extend(
             self.expression_plans.iter()
-                .filter_map(HomeExpressionPlanV1::loop_recipe_v2)
+                .filter_map(HomeExpressionPlanV1::loop_product_v2)
                 .map(|product| LifecyclePrefixSourceV1::Loop {
                     site: OwnedExprSiteV1::new(
                         product.source.source.owner(),

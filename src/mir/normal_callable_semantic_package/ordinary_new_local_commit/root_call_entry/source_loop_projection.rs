@@ -1,7 +1,7 @@
 //! The original Loop owns its conditional prefix groups. This is a destination
 //! inside the existing group tree, not a second expression or Home registry.
 use super::*;
-use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2 as Product;
 use std::{
     cell::{OnceCell, RefCell},
     rc::Rc,
@@ -26,25 +26,6 @@ impl EmittedSourceLoopProjectionV2 {
         let mut sites = std::collections::BTreeSet::new();
         if expected.iter().any(|row| !sites.insert(row.site())) {
             return Err(freeze("source-loop/child-site-duplicate"));
-        }
-        // Check that the current driver accounts for the Resolve list.
-        // Argument frames and counted bindings have their own execution records.
-        let standalone = product
-            .source
-            .body_expressions
-            .iter()
-            .filter(|plan| plan.argument_frame().is_none() && plan.counted_binding_v1().is_none())
-            .count();
-        if expected.len()
-            != standalone
-                + 1
-                + product.schedule().blocks_array_appends_v2().count()
-                + product.schedule().calls_v2().count()
-                + product.schedule().child_loops_v2().count()
-            || !matches!(expected.first(), Some(LifecyclePrefixSourceV1::BoolCondition { frame, .. })
-                if Rc::ptr_eq(frame, &product.source.condition))
-        {
-            return Err(freeze("source-loop/child-census"));
         }
         Ok(Rc::new(Self {
             product,
@@ -136,8 +117,33 @@ impl EmittedSourceLoopProjectionV2 {
             return Err(freeze("source-loop/original-role-membership"));
         }
         proof.validate_v2(context, function, bindings, coordinates, finishing)?;
-        self.validate_frames_v2(&proof.graph, context, function, finishing, validate_children)
-            .map(drop)
+        self.validate_children_v2(context, function, finishing, validate_children)
+    }
+
+    pub(super) fn validate_children_v2(
+        &self,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
+        validate_children: bool,
+    ) -> Result<(), String> {
+        let children = self.snapshot();
+        if children.len() != self.expected.len() {
+            return Err(freeze("source-loop/child-census"));
+        }
+        for (child, expected) in children.iter().zip(&self.expected) {
+            if !child.matches_source(expected) {
+                return Err(freeze("source-loop/child-source"));
+            }
+            // A child operation can still borrow a provisional ancestor Phi here.
+            // Its writer loan seals at the function boundary.
+            child.require_closed_control_v1()?;
+            child.check_physical_bindings_v1(function, finishing)?;
+            if validate_children {
+                child.validate_recorded_in_context(context, function, finishing)?;
+            }
+        }
+        Ok(())
     }
     pub(super) fn require_completed(&self) -> Result<(), String> {
         self.completion
@@ -486,7 +492,7 @@ pub(super) fn snapshot_group_tree_v2(
 impl CallValidationContextV1<'_> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn require_source_loop_parent_v2(
         self,
-        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         completed: bool,
     ) -> Result<(), String> {
         self.with_local_call_group_tree_v2(product.source.source.owner(), |groups| {
@@ -522,35 +528,6 @@ impl CallValidationContextV1<'_> {
 mod cleanup;
 pub(in crate::mir) use cleanup::{SourceCleanupPlanV2, SourceLoopCleanupPlanV2, SourceLoopExitV2};
 
-#[path = "source_loop_frame_validation.rs"]
-mod frames;
 #[path = "source_loop_physical.rs"]
 mod physical;
 pub(in crate::mir) use physical::SourceLoopPhysicalProofV2;
-
-impl RootLifecyclePrefixBindingGroupV1 {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_loop_dependencies_v2(
-        &self,
-        context: CallValidationContextV1<'_>,
-    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
-        let mut rows = Vec::new();
-        if let Some(call) = self.lexical() {
-            rows.extend(call.source_loop_argument_bindings_in_context_v1(context)?);
-            rows.extend(
-                call.copy_dependencies_in_context(context)?
-                    .into_iter()
-                    .map(|(_, binding)| binding),
-            );
-        }
-        if let Some(initializer) = self.initializer() {
-            rows.extend(initializer.source_dependencies_v1(context)?);
-        }
-        let mut unique = Vec::new();
-        for row in rows {
-            if !unique.contains(&row) {
-                unique.push(row);
-            }
-        }
-        Ok(unique)
-    }
-}

@@ -174,7 +174,7 @@ impl CallValidationContextV1<'_> {
     ) -> Result<
         (
             crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1,
-            std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+            std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         ),
         String,
     > {

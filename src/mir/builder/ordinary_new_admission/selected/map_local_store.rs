@@ -126,23 +126,3 @@ fn read_scalar(
         _ => Err(freeze("map-value-consumer-missing")),
     }
 }
-
-/// Replay this unit effect's Normal chain at its loop cursor. The original
-/// operand receipts and the two Fault ownership states are checked separately.
-pub(in crate::mir::builder) fn checked_normal_path(
-    function: &MirFunction, entry: BasicBlockId, exit: BasicBlockId, key: &str,
-) -> bool {
-    let invoke_at = |block| match function.blocks.get(&block)?.terminator.as_ref()? {
-        MirInstruction::Invoke { operation, normal_landing, .. } => Some((operation, *normal_landing)),
-        _ => None,
-    };
-    let Some((InvokeOperation::CountedBox(CountedBoxInvokeOperation::Retain {
-        object: CountedBoxTargetV1::Map, value, nullable: false,
-    }), prepare)) = invoke_at(entry) else { return false; };
-    let Some((InvokeOperation::Map(Map::PrepareKey { utf8 }), install)) = invoke_at(prepare)
-        else { return false; };
-    let Some((InvokeOperation::Map(Map::InstallCounted { value: stored, .. }), end)) = invoke_at(install)
-        else { return false; };
-    utf8 == key && value == stored && matches!(invoke_at(end),
-        Some((InvokeOperation::Map(Map::EndOutcome { .. }), normal)) if normal == exit)
-}

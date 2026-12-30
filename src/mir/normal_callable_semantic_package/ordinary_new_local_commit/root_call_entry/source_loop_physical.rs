@@ -146,7 +146,6 @@ impl SourceLoopPhysicalProofV2 {
 
 pub(in crate::mir) struct PreparedSourceLoopPhysicalCompletionV2<'phi, 'ledger> {
     parent: Rc<EmittedSourceLoopProjectionV2>,
-    children: Vec<RootLifecyclePrefixBindingGroupV1>,
     roles: RefMut<'ledger, Roles>,
     marker: PreparedSourceLoopPhiCompletionV2<'phi>,
     graph: EmittedSourceLoopGraphV2,
@@ -168,7 +167,6 @@ impl PreparedSourceLoopPhysicalCompletionV2<'_, '_> {
         });
         let role = Rc::new(VerifiedLoopCondAfterPhysicalRoleV1::from_source_v2(proof));
         let key = (role.owner(), role.site().clone());
-        self.parent.children.replace(self.children);
         let previous = self.roles.insert(key, Rc::clone(&role));
         assert!(previous.is_none(), "exclusive source Loop role preparation");
         self.parent
@@ -205,10 +203,8 @@ impl OrdinaryNewClaimLedgerV1 {
             },
         )?;
         let context = CallValidationContextV1::Lowering(self);
-        if graph.after.is_some() {
-            graph.verify_control_v2(function)?;
-        }
-        let children = parent.validate_frames_v2(&graph, context, function, None, true)?;
+        graph.validate_boundary_v2(function)?;
+        parent.validate_children_v2(context, function, None, true)?;
         for edge in &graph.edges {
             if let Some(cleanup) = &edge.cleanup {
                 cleanup
@@ -216,7 +212,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     .validate_emitted_v2(cleanup, context, function, None)?;
             }
         }
-        let direct_writes = reserve_loop_writes_v2(context, &graph, &children, marker.phis(), function)?;
+        let direct_writes = direct_writes_v2(&graph, marker.phis());
         let roles = self.loop_cond_after_roles.borrow_mut();
         let site = graph.product.source.source.site().clone();
         if self.completion_for_owner(owner).is_none() || roles.contains_key(&(owner, site)) {
@@ -224,7 +220,6 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(PreparedSourceLoopPhysicalCompletionV2 {
             parent,
-            children,
             roles,
             marker,
             graph,
@@ -235,4 +230,27 @@ impl OrdinaryNewClaimLedgerV1 {
 
 #[path = "source_loop_physical_validation.rs"]
 mod validation;
-use validation::reserve_loop_writes_v2;
+fn direct_writes_v2(
+    graph: &EmittedSourceLoopGraphV2, phis: &BTreeMap<BasicBlockId, Box<[MirInstruction]>>,
+) -> Vec<Binding> {
+    let mut writes = graph.carrier_constants.clone();
+    writes.extend(phis.iter().flat_map(|(block, rows)| rows.iter().map(|row| (*block, row.clone()))));
+    writes.push(graph.condition.clone());
+    if let Some(after) = &graph.after {
+        writes.push(after.result.original().clone());
+    }
+    for edge in &graph.edges {
+        writes.extend(edge.jumps.iter().cloned());
+        if let Some(cleanup) = &edge.cleanup {
+            writes.extend(cleanup.bindings.iter()
+                .filter(|(_, row)| !matches!(row, MirInstruction::FaultFrameEnter { .. })).cloned());
+        }
+        for value in &edge.values {
+            if value.localized.values().0 != value.localized.values().1 {
+                value.localized.append_materialization_chain_v1(&mut writes);
+            }
+            writes.extend(value.entry_phi.iter().cloned());
+        }
+    }
+    writes
+}

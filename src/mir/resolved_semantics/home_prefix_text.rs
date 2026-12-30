@@ -61,6 +61,18 @@ impl LiveHomeV1 {
             Self::DynamicBranch(source) => source.binding(),
         }
     }
+    pub(crate) fn value_producer_v1(&self) -> Option<SourceLoopValueProducerV1> {
+        use super::super::{SourceLoopDynamicProducerV1 as Dynamic, SourceLoopTextProducerV1 as Text};
+        use SourceLoopValueProducerV1 as Producer;
+        Some(match self {
+            Self::Text(source) => Producer::Text(Text::Residence(source.clone())),
+            Self::TextBranch(source) => Producer::Text(Text::BranchNormal(Rc::clone(source))),
+            Self::DynamicRebind(source) => Producer::Dynamic(Dynamic::BindingRebind(Rc::clone(source))),
+            Self::DynamicBranch(source) => Producer::Dynamic(Dynamic::BranchNormal(Rc::clone(source))),
+            Self::LoopCarrier { producer, .. } => producer.clone(),
+            Self::Stable(_) | Self::Acquired { .. } | Self::Moved { .. } => return None,
+        })
+    }
     pub(crate) fn owner(&self) -> crate::mir::resolved_semantics::FunctionOwnerIdV1 {
         self.binding().owner()
     }

@@ -57,14 +57,14 @@ pub(in crate::mir::builder) struct LoweredBoolConditionV1 {
     nodes: Option<Vec<Node>>,
     entry: Binding,
     seal: Option<BoolConditionSealV1>,
-    source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
     observed_if: Option<Rc<IfConditionMaterializationV1>>,
 }
 impl LoweredBoolConditionV1 {
     pub(in crate::mir::builder) fn value(&self) -> ValueId { self.value }
     pub(in crate::mir::builder) fn observer(&mut self) -> &mut dyn IfFormPhysicalObserverV1 { self }
     pub(in crate::mir::builder) fn observe_source_loop_v2(&mut self,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) -> &mut dyn IfFormPhysicalObserverV1 {
         self.source_loop = Some(product);
         self
@@ -76,7 +76,7 @@ impl LoweredBoolConditionV1 {
 impl LoweredBoolConditionV1 {
     fn take_projection_v2(&mut self, function: &MirFunction,
         physical: &crate::mir::builder::ConditionMaterializationV1,
-        expected_product: Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+        expected_product: Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
     ) -> Result<(Vec<Node>, Vec<Binding>), String> {
         let nodes = self.nodes.take().ok_or_else(|| freeze("bool-condition/duplicate-condition-materialization"))?;
         let mut prefix = vec![self.entry.clone()];
@@ -146,7 +146,7 @@ impl LoweredBoolConditionV1 {
         Ok(())
     }
     pub(in crate::mir::builder) fn prepare_source_loop_branch_v2(&mut self, function: &MirFunction,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         materialization: Rc<crate::mir::builder::ConditionMaterializationV1>, targets: (BasicBlockId, BasicBlockId),
     ) -> Result<(), String> {
         let (nodes, prefix) = self.take_projection_v2(function, &materialization, Some(&product))?;

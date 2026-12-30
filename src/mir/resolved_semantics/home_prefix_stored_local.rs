@@ -21,7 +21,7 @@ pub(super) enum StoredLocal {
     /// A Text carrier after a verified Loop. The exact product owns the
     /// Static/Owned predecessor choice; this state grants no independent Home.
     LoopText {
-        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     },
     NamedArrayHolder(crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1),
     Home {

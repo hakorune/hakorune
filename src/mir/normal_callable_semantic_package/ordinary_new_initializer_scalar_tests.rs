@@ -474,12 +474,7 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
                 )
             });
     }
-    for expected_control in [true, false] {
-        let text = if expected_control {
-            text.to_owned()
-        } else {
-            text.replace("i = i + 1", "i = i + 1 local unused = null")
-        };
+    for text in [text.to_owned(), text.replace("i = i + 1", "i = i + 1 local unused = null")] {
         let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog_selection(
         &text, crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable).unwrap();
         let ledger = &package.ordinary_new_claim_ledger;
@@ -487,37 +482,27 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
         assert_eq!(package.parameter_contracts.len(), 1);
         package.batch().with_lowering_input(package.parameter_contracts[0].batch_slot, |input| {
         let site = crate::mir::resolved_semantics::SourcePathV1::root_body(3).stmt();
-        let retained = ledger.retained_source_loop_recipe_v2(input.owner(), &site);
-        if expected_control {
-            let product = retained.unwrap().expect("production selected row keeps its source Recipe");
+            let product = ledger.retained_source_loop_product_v2(input.owner(), &site)
+                .unwrap().expect("production keeps the original Loop product");
             assert_eq!(product.source.source.site(), &site);
             let flow = ledger.completion_for_owner(input.owner()).unwrap().cleanup().root_flow().unwrap();
             let slot = flow.expression_plans().iter().find(|plan| Rc::ptr_eq(plan.source(), product.source.condition.source())).unwrap();
-            assert!(Rc::ptr_eq(slot.loop_recipe_v2().unwrap(), product), "same product in the original condition slot");
+            assert!(Rc::ptr_eq(slot.loop_product_v2().unwrap(), product), "same product in the original condition slot");
             let prefixes = flow.lifecycle_prefixes(&[]).unwrap();
             assert_eq!(prefixes.len(), 1, "one Loop owner, not flat conditional body prefixes");
             assert!(matches!(&prefixes[0], crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1::Loop { product: original, .. }
                 if Rc::ptr_eq(original, product)));
-            product.assert_schedule_for_test(input);
-            // The production selectors borrow the same shared source inventory
-            // as the schedule; scoped execution must never fall back to raw.
-            for scheduled in product.schedule().frames() {
-                use crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1 as Prefix;
-                let statement = scheduled.prefix().statement();
-                match scheduled.prefix() {
-                    Prefix::InitializerExpression { frame, .. } => {
-                        let selected = ledger.initializer_expression_frame_v1(input.owner(), statement.node()).unwrap().unwrap();
-                        assert!(Rc::ptr_eq(frame, &selected));
-                    }
-                    Prefix::BindingRebind { frame, .. } => {
-                        let selected = ledger.rebind_expression_frame_v1(input.owner(), statement.node()).unwrap().unwrap();
-                        assert!(Rc::ptr_eq(frame, &selected));
-                    }
-                    Prefix::BoolCondition { frame, .. } => {
-                        let selected = ledger.bool_condition_frame_v1(input.owner(), statement).unwrap().unwrap();
-                        assert!(Rc::ptr_eq(frame, &selected));
-                    }
-                    _ => panic!("same projector schedules only executable source frames"),
+            for plan in product.source.body_expressions.iter() {
+                let statement = plan.source().root().statement();
+                if let Some(frame) = plan.initializer_frame() {
+                    let selected = ledger.initializer_expression_frame_v1(input.owner(), statement.node()).unwrap().unwrap();
+                    assert!(Rc::ptr_eq(frame, &selected));
+                } else if let Some(frame) = plan.rebind_frame() {
+                    let selected = ledger.rebind_expression_frame_v1(input.owner(), statement.node()).unwrap().unwrap();
+                    assert!(Rc::ptr_eq(frame, &selected));
+                } else if let Some(frame) = plan.condition_frame() {
+                    let selected = ledger.bool_condition_frame_v1(input.owner(), statement).unwrap().unwrap();
+                    assert!(Rc::ptr_eq(frame, &selected));
                 }
             }
             let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger);
@@ -542,15 +527,11 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
             context.validate_source_loop_bool_frame_v2(product, loop_site, &product.source.condition).unwrap();
             let foreign = crate::mir::resolved_semantics::SourcePathV1::root_body(usize::MAX).stmt();
             assert!(context.validate_source_loop_bool_frame_v2(product, &foreign, &product.source.condition).is_err());
-            for step in product.schedule().frames().iter().skip(1) {
-                if let crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1::BoolCondition { frame, .. } = step.prefix() {
-                    let statement = step.prefix().statement();
-                    context.validate_source_loop_bool_frame_v2(product, statement, frame).unwrap();
-                    assert!(context.validate_source_loop_bool_frame_v2(product, statement, &product.source.condition).is_err(),
-                        "a Header frame cannot borrow a body If's source site");
-                    assert!(context.validate_source_loop_bool_frame_v2(product, loop_site, frame).is_err(),
-                        "body If retains its own source purpose, never Header");
-                }
+            for frame in product.source.body_expressions.iter().filter_map(|plan| plan.condition_frame()) {
+                let statement = frame.source().root().statement();
+                context.validate_source_loop_bool_frame_v2(product, statement, frame).unwrap();
+                assert!(context.validate_source_loop_bool_frame_v2(product, statement, &product.source.condition).is_err());
+                assert!(context.validate_source_loop_bool_frame_v2(product, loop_site, frame).is_err());
             }
             assert!(ledger.open_source_loop_prefix_v2(Rc::clone(product)).is_err(), "one original Loop group");
             ledger.with_local_call_binding_groups_for_test(input.owner(), |groups| {
@@ -568,28 +549,22 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
             assert!(prefixes[0].covered_by(exit));
             assert!(product.source.body_expressions.iter().all(|frame| !exit.covers_statement(frame.source().root().statement())),
                 "outer exit does not assert that zero-iteration/conditional children executed");
-            assert!(product.source.body_expressions.iter().all(|plan| plan.loop_recipe_v2().is_none()),
+            assert!(product.source.body_expressions.iter().all(|plan| plan.loop_product_v2().is_none()),
                 "body/If slots cannot borrow this Loop condition's attachment");
             assert!(Rc::ptr_eq(&product.source.source, ledger.retained_loop_source_v1(input.owner(), &site).unwrap().unwrap()));
             let policy = crate::mir::builder::LoopFactsPolicyFrameV1::from_values(false, false, false, false, false, true);
             let foreign = crate::mir::builder::issue_preissued_callable_loop_source_plan_v1(input, &site, policy).unwrap();
-            assert!(foreign.validate_source_recipe_attachment_v2(product).is_err(),
+            assert!(foreign.validate_source_product_attachment_v2(product).is_err(),
                 "equal source reissued by another planner cannot borrow this product");
             let mut paired = ledger.take_preissued_loop_source_handoff_v2(input.owner(), &site).unwrap().unwrap();
             assert!(Rc::ptr_eq(paired.original_source_v1(), &product.source.source));
-            assert!(Rc::ptr_eq(paired.source_recipe_for_test_v2().unwrap(), product));
-            assert!(paired.attach_source_recipe_v2(Rc::clone(product)).is_err(), "attachment is affine");
+            assert!(paired.attach_source_product_v2(Rc::clone(product)).is_err(), "attachment is affine");
             assert!(ledger.take_preissued_loop_source_handoff_v2(input.owner(), &site).unwrap_err()
                 .contains("already-taken"));
-            assert!(Rc::ptr_eq(ledger.retained_source_loop_recipe_v2(input.owner(), &site).unwrap().unwrap(), product),
+            assert!(Rc::ptr_eq(ledger.retained_source_loop_product_v2(input.owner(), &site).unwrap().unwrap(), product),
                 "physical take does not replace or remove the source proof");
-        } else {
-            assert!(retained.is_err(), "selected incomplete tree is terminal");
-            assert!(ledger.take_preissued_loop_source_handoff_v2(input.owner(), &site).is_err(),
-                "a refused logical product never grants an affine physical handoff");
-        }
         let mut pending = ledger.borrowed_formal_actuals.clone();
-        crate::mir::resolved_semantics::home_new_prefix::assert_original_loop_source_walk_for_test(input, expected_control,
+        crate::mir::resolved_semantics::home_new_prefix::assert_original_loop_source_walk_for_test(input,
             &mut |site, request| borrowed_call_arguments_callback_v1(package.batch(), &package.selected, &Ok(Vec::new()), &[],
                 &package.parameter_contracts, &[], None, source, &Ok(Default::default()), &mut pending,
                 &ledger.borrowed_i64_results, &mut |_| None, site, request,

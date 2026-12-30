@@ -951,3 +951,23 @@ fn computed_result_outer_copy_emission_failure_returns_err_without_cache() {
         },
     );
 }
+
+#[test]
+fn failed_recursive_loop_body_closes_every_ancestor_phi_loan() {
+    let (mut builder, _) = fixture();
+    let block = builder.function_state.current_block.unwrap();
+    let indexes = &mut builder.function_state.local_ssa_correspondence;
+    let values = [ValueId(391), ValueId(392)];
+    for value in values {
+        indexes.phis.insert(value, Rc::new(PhysicalPhiDefinitionV1::new(block, value)));
+    }
+    let obligations = indexes.open_ancestor_phi_obligations_v1(&values).unwrap();
+    let result = obligations.lower_body_v1(|| -> Result<(), String> {
+        assert!(values.iter().all(|value| indexes.phis[value].require_completed().is_ok()));
+        Err("body failed".into())
+    });
+    assert_eq!(result, Err("body failed".into()));
+    for value in values {
+        assert!(indexes.phis[&value].require_completed().unwrap_err().contains("phi-incomplete"));
+    }
+}

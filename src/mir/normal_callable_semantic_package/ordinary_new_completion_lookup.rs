@@ -40,7 +40,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     return Ok(false);
                 }
             }
-            if let Some(product) = original.loop_recipe_v2() {
+            if let Some(product) = original.loop_product_v2() {
                 if !lend(product.source.condition.evaluation())? {
                     return Ok(false);
                 }

@@ -5,10 +5,7 @@ use crate::mir::callable_result_representation::{
 };
 use crate::mir::resolved_semantics::SourceExprSiteV1;
 
-use super::{ModuleDraftCollectorV1, UnpublishedFunctionDraftV1};
-
-impl UnpublishedFunctionDraftV1<'_> {
-}
+use super::ModuleDraftCollectorV1;
 
 impl ModuleDraftCollectorV1 {
     pub(in crate::mir::builder) fn install_static_result_publication_owner(

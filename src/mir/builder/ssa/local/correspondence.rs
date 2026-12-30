@@ -852,11 +852,21 @@ fn instruction(function: &MirFunction, value: ValueId) -> Option<PhysicalBinding
 /// Open ancestor obligations of one child-Loop scope; closed exactly once.
 pub(in crate::mir::builder) struct AncestorPhiObligationsV1(Vec<Rc<PhysicalPhiDefinitionV1>>);
 impl AncestorPhiObligationsV1 {
-    pub(in crate::mir::builder) fn close(self) -> Result<(), String> {
+    pub(in crate::mir::builder) fn lower_body_v1<T>(
+        self, lower: impl FnOnce() -> Result<T, String>,
+    ) -> Result<T, String> {
+        let result = lower();
+        self.close()?;
+        result
+    }
+
+    fn close(self) -> Result<(), String> {
+        let mut result = Ok(());
         for phi in &self.0 {
-            phi.close_ancestor_obligation()?;
+            let closed = phi.close_ancestor_obligation();
+            result = result.and(closed);
         }
-        Ok(())
+        result
     }
 }
 

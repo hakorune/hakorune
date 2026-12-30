@@ -249,10 +249,9 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
     >,
     pub(in crate::mir::builder) source_input:
         Option<crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'port>>,
-    /// The active Loop's affine physical parent while one scheduled child
-    /// lowers. The original function flow supplies argument frames.
-    pub(in crate::mir::builder) active_source_loop_product:
-        Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    pub(in crate::mir::builder) recursive_source_loop_edges: Option<Rc<RefCell<
+        super::control_flow::plan::lowerer::RecursiveSourceLoopEdgesV1,
+    >>>,
     pub(in crate::mir::builder) ordinary_new_claim_ledger:
         Option<Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>>,
     pub(in crate::mir::builder) map_read_consumer:
@@ -352,7 +351,7 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             active_source: None,
             source_ledger: SourceLedgerV1::None,
             source_input: None,
-            active_source_loop_product: None,
+            recursive_source_loop_edges: None,
             owned_array_source: None,
             ordinary_new_claim_ledger: None,
             map_read_consumer: None,
@@ -378,7 +377,7 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             active_source: self.active_source.clone(),
             source_ledger: self.source_ledger.clone(),
             source_input: self.source_input,
-            active_source_loop_product: self.active_source_loop_product.clone(),
+            recursive_source_loop_edges: self.recursive_source_loop_edges.clone(),
             owned_array_source: self.owned_array_source,
             ordinary_new_claim_ledger: self.ordinary_new_claim_ledger.clone(),
             map_read_consumer: self.map_read_consumer.clone(),
@@ -395,17 +394,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             runtime_box_fate: self.runtime_box_fate.reborrow(),
             _seal: RawInvocationChildPortSealV1,
         }
-    }
-
-    pub(in crate::mir::builder) fn with_source_loop_product_v2<R>(
-        &mut self,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        lower: impl FnOnce(&mut Self) -> Result<R, String>,
-    ) -> Result<R, String> {
-        let previous = self.active_source_loop_product.replace(product);
-        let result = lower(self);
-        self.active_source_loop_product = previous;
-        result
     }
 
     pub(in crate::mir::builder) fn install_map_read_consumer(

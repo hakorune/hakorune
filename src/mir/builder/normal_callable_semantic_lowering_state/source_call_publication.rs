@@ -92,10 +92,6 @@ impl CallableSemanticLoweringState {
         Ok(handoff)
     }
 
-    pub(in crate::mir::builder) fn has_pending_source_static_result_publications(&self) -> bool {
-        !self.source_static_result_publications.is_empty()
-    }
-
     pub(in crate::mir::builder) fn explicit_extern_symbol(
         &self,
         site: &SourceNodeSiteV1,

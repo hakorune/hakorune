@@ -20,7 +20,6 @@ pub(crate) struct RootLifecyclePrefixBindingGroupV1 {
     bindings: Rc<[(BasicBlockId, MirInstruction)]>,
     proof: PrefixPhysicalProofV1,
     projected: bool,
-    pub(super) result_relation: Option<Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>>,
 }
 
 #[derive(Debug, Clone)]
@@ -62,7 +61,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from([]),
             proof: PrefixPhysicalProofV1::Loop(packet),
             projected: false,
-            result_relation: None,
         }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_loop_rc(
@@ -93,7 +91,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: bindings.into(),
             proof: PrefixPhysicalProofV1::Call(lexical),
             projected: false,
-            result_relation: None,
         })
     }
 
@@ -125,89 +122,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
             return Err(freeze("received-call/shared-packet-drift"));
         }
         packet.validate_recorded(bindings)
-    }
-
-    pub(in crate::mir) fn check_raw_effect_v2(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &MirFunction,
-    ) -> Result<(), String> {
-        if let PrefixPhysicalProofV1::OwnedArrayAppend(packet) = &self.proof {
-            packet.validate_recorded(&self.bindings, None)?;
-            return packet.check_raw_in_context_v1(context, function);
-        }
-        self.validate_recorded_in_context(context, function, None)
-    }
-
-    pub(in crate::mir::normal_callable_semantic_package) fn same_effect_packet_v2(
-        &self,
-        other: &Self,
-    ) -> bool {
-        self.site == other.site
-            && self.bindings == other.bindings
-            && self.projected == other.projected
-            && match (&self.proof, &other.proof) {
-                (
-                    PrefixPhysicalProofV1::OwnedArrayAppend(a),
-                    PrefixPhysicalProofV1::OwnedArrayAppend(b),
-                ) => Rc::ptr_eq(a, b),
-                (PrefixPhysicalProofV1::FieldArrayAppend(a), PrefixPhysicalProofV1::FieldArrayAppend(b)) => Rc::ptr_eq(a, b),
-                (PrefixPhysicalProofV1::Call(Some(a)), PrefixPhysicalProofV1::Call(Some(b))) => {
-                    Rc::ptr_eq(a, b)
-                }
-                (
-                    PrefixPhysicalProofV1::DirectScalar(a),
-                    PrefixPhysicalProofV1::DirectScalar(b),
-                ) => Rc::ptr_eq(a, b),
-                _ => false,
-            }
-    }
-
-    /// Match the original Call's actual continuation after argument cleanup.
-    /// A discarded value has a packet, but grants no receiving Local binding.
-    pub(in crate::mir) fn corroborate_loop_call_v2(
-        &self,
-        source: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
-        entry: BasicBlockId,
-        end: BasicBlockId,
-        value: Option<ValueId>,
-        context: CallValidationContextV1<'_>,
-        function: &MirFunction,
-        check_coordinates: bool,
-    ) -> Result<(), String> {
-        let owned =
-            matches!(source.result(),
-            crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Handle
-            | crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Nullable);
-        let has_result = !owned && source.local_binding().is_some();
-        if self.site() != source.site() || has_result != value.is_some() {
-            return Err(freeze("source-loop/call-source"));
-        }
-        if let Some(value) = value {
-            if self.scalar_call_value_v1(source, context)? != value {
-                return Err(freeze("source-loop/call-result"));
-            }
-        }
-        if owned {
-            context
-                .ledger()
-                .source_loop_received_call_value_v2(source, self, context)?;
-        }
-        match &self.proof {
-            PrefixPhysicalProofV1::Call(Some(packet)) => packet.corroborate_loop_continuation_v2(
-                source,
-                entry,
-                end,
-                context,
-                function,
-                check_coordinates,
-            ),
-            PrefixPhysicalProofV1::DirectScalar(packet) => {
-                packet.value(source, context)?;
-                packet.corroborate_loop_continuation_v2(entry, end, function, check_coordinates)
-            }
-            _ => Err(freeze("source-loop/call-packet")),
-        }
     }
 
     /// Select the owner at the original site below the enclosing Loop group.
@@ -411,7 +325,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
         bindings: impl Into<Rc<[(BasicBlockId, MirInstruction)]>>,
         proof: PrefixPhysicalProofV1,
     ) -> Self {
-        Self { site, bindings: bindings.into(), proof, projected: false, result_relation: None }
+        Self { site, bindings: bindings.into(), proof, projected: false }
     }
 
     pub(super) fn new_print(
@@ -585,19 +499,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
         Ok(pair)
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
-    fn append_result_dependencies_v1(
-        &self, output: &mut Vec<(BasicBlockId, MirInstruction)>,
-    ) -> Result<(), String> {
-        let Some(relation) = &self.result_relation else { return Ok(()); };
-        let mut dependencies = Vec::new();
-        relation.append_observed_bindings_v1(&mut dependencies);
-        for dependency in dependencies {
-            output.push(relation.resolve_observed_binding_v1(&dependency, true)?.unwrap_or(dependency));
-        }
-        Ok(())
-    }
-
     pub(in crate::mir) fn initializer(
         &self,
     ) -> Option<&ExpressionEmissionV1<InitializerExpressionContractV1>> {
@@ -673,12 +574,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn require_sealed_condition_v1(
         &self,
     ) -> Result<(), String> {
-        if let Some(packet) = self.source_loop_rc() {
-            packet.require_completed()?;
-        }
-        if let Some(packet) = self.bool_condition() {
-            packet.require_sealed()?;
-        }
+        self.require_closed_control_v1()?;
         if let Some(packet) = self.field_array_append() {
             packet.require_sealed_v1()?;
         }
@@ -687,6 +583,16 @@ impl RootLifecyclePrefixBindingGroupV1 {
         }
         Ok(())
     }
+    pub(super) fn require_closed_control_v1(&self) -> Result<(), String> {
+        if let Some(packet) = self.source_loop_rc() {
+            packet.require_completed()?;
+        }
+        if let Some(packet) = self.bool_condition() {
+            packet.require_sealed()?;
+        }
+        Ok(())
+    }
+
     pub(super) fn new_bool_pending(packet: Rc<EmittedBoolConditionProjectionV1>) -> Self {
         let source = packet.frame().source();
         Self {
@@ -694,7 +600,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from(packet.prefix()),
             proof: PrefixPhysicalProofV1::BoolCondition(packet),
             projected: false,
-            result_relation: None,
         }
     }
 
@@ -736,19 +641,6 @@ impl RootLifecyclePrefixBindingGroupV1 {
         self.projected
     }
 
-    #[cfg(test)]
-    pub(in crate::mir::normal_callable_semantic_package) fn with_bindings(
-        &self,
-        bindings: Vec<(BasicBlockId, MirInstruction)>,
-    ) -> Self {
-        Self {
-            site: self.site.clone(),
-            bindings: bindings.into(),
-            proof: self.proof.clone(),
-            projected: true,
-            result_relation: self.result_relation.clone(),
-        }
-    }
 }
 
 #[path = "local_binding_group_map.rs"]

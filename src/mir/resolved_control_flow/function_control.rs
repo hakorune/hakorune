@@ -593,16 +593,11 @@ pub(crate) fn verify_function_completion_v1(
     let last_index = body.statements().len().checked_sub(1).ok_or_else(|| {
         FunctionCompletionVerificationErrorV1::UnsupportedExitCardinality(exits.len())
     })?;
-    let terminal = input
-        .source()
-        .body_stmt(&body, last_index)
-        .map_err(|error| {
-            FunctionCompletionVerificationErrorV1::SourceNavigation(error.to_string())
-        })?;
+    let terminal = terminal::effective_terminal(input, product, &body, last_index)?;
 
     if let &[(exit_site, exit)] = exits.as_slice() {
         if let ResolvedExitSiteV1::Statement(actual_site) = exit_site {
-            if actual_site == terminal.site() {
+            if actual_site == terminal.site() && exit.is_reachable() {
                 let ASTNode::Return { value, .. } = terminal.node() else {
                     return Err(
                         FunctionCompletionVerificationErrorV1::TerminalSiteIsNotReturn(

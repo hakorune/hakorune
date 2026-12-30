@@ -9,19 +9,19 @@ pub(in crate::mir::builder) mod plan;
 
 impl super::MirBuilder {
 
-    /// Lower an If while retaining the caller's raw child-descent port.
+    /// Lower a value-producing If through the same body and branch writers.
     pub(in crate::mir::builder) fn cf_if_with_port_v1<Port>(
         &mut self,
         port: &mut Port,
         condition: ASTNode,
-        then_branch: ASTNode,
-        else_branch: Option<ASTNode>,
-    ) -> Result<ValueId, String>
+        then_branch: Vec<ASTNode>,
+        else_branch: Option<Vec<ASTNode>>,
+    ) -> Result<Option<ValueId>, String>
     where
         Port: crate::mir::builder::recursive_child_lowering::RawAstChildLoweringPortV1,
     {
         use crate::mir::builder::if_form::IfBranchKindV1;
-        use crate::mir::builder::recursive_child_lowering::drive_legacy_expression_v1;
+        use crate::mir::builder::recursive_child_lowering::{drive_legacy_body_v1, drive_legacy_expression_v1};
 
         let checked = port.prepare_checked_bool_condition_v1()?;
         let (condition_value, mut checked) = match checked {
@@ -39,14 +39,14 @@ impl super::MirBuilder {
             None,
             has_explicit_else,
             move |builder, branch| match branch {
-                IfBranchKindV1::Then => drive_legacy_expression_v1(
+                IfBranchKindV1::Then => drive_legacy_body_v1(
                     builder,
                     port,
                     then_branch
                         .take()
                         .ok_or_else(|| "[if-form/raw-then-demanded-twice]".to_string())?,
                 ),
-                IfBranchKindV1::Else => drive_legacy_expression_v1(
+                IfBranchKindV1::Else => drive_legacy_body_v1(
                     builder,
                     port,
                     else_branch
@@ -55,6 +55,6 @@ impl super::MirBuilder {
                 ),
             },
             checked.as_mut().map(|lowered| lowered.observer()),
-        )?.ok_or("[freeze:contract][if-form/expression-value-missing]".into())
+        )
     }
 }

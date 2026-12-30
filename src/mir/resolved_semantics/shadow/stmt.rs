@@ -1,6 +1,6 @@
 //! Closed statement traversal with lexical scopes and exact control targets.
 
-use crate::ast::ASTNode;
+use crate::ast::{ASTNode, LiteralValue};
 use crate::mir::resolved_semantics::{BodyChildRoleV1, ExprChildRoleV1, SourceBindingSiteV1};
 
 use super::path::ShadowSourcePathV0;
@@ -537,7 +537,10 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         body: &'ast [ASTNode],
         path: &ShadowSourcePathV0,
     ) -> Result<(), ShadowResolveErrorV0> {
-        self.expression_source.value_flow.begin_loop(path.expr());
+        let has_false_edge = !matches!(condition, ASTNode::Literal {
+            value: LiteralValue::Bool(true), ..
+        });
+        self.expression_source.value_flow.begin_loop(path.expr(), has_false_edge);
         let condition_path = Self::stmt_expr_path(statement, path, ExprChildRoleV1::LoopCondition);
         self.resolve_expr(condition, &condition_path)?;
         self.record_relation(

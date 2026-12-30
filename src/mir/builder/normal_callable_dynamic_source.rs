@@ -162,7 +162,7 @@ impl SourceBackedDynamicCallableIssuerV1 {
             .map(|row| row.binding())
             .collect::<BTreeSet<_>>();
         let local_initializations =
-            issue_local_initializations(function, &ledger, &dynamic_bindings)?;
+            issue_local_initializations(function, &ledger, input.body_shape(), &dynamic_bindings)?;
         Ok(VerifiedSourceBackedDynamicCallableV1 {
             owner: input.owner(),
             formals: formals.into_boxed_slice(),
@@ -229,6 +229,7 @@ fn issue_formals(
 fn issue_local_initializations(
     function: &ASTNode,
     ledger: &CallableSemanticSourceLedgerView<'_>,
+    shape: Option<&crate::mir::resolved_semantics::VerifiedResolvedBodyShapeInventoryV1>,
     dynamic_formals: &BTreeSet<BindingRefV1>,
 ) -> Result<Vec<VerifiedDynamicLocalInitializationSourceV1>, SourceBackedDynamicCallableIssueV1> {
     let lexical_refs = ledger.variable_refs().collect::<BTreeMap<_, _>>();
@@ -238,6 +239,7 @@ fn issue_local_initializations(
         let SourceBindingSiteV1::Local { statement, ordinal } = declaration else {
             continue;
         };
+        if shape.is_some_and(|shape| !shape.reaches_source_site_v1(statement.node())) { continue; }
         let initializer = SourcePathV1::from_node(statement.node())
             .child(SourcePathSegmentV1::Initializer(*ordinal))
             .expr();

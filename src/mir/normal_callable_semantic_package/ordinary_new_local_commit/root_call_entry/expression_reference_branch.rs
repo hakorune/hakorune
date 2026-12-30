@@ -4,6 +4,7 @@ mod geometry;
 use super::*;
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use geometry::BranchPhiPhysicalV1;
+use std::rc::Rc;
 pub(in crate::mir) use geometry::{BranchEmissionTableV1, BranchPointRoleV1};
 type TextObservationKeyV1 = (
     crate::mir::resolved_semantics::source_value_flow::SourceBranchIdentityV1,
@@ -445,75 +446,97 @@ impl BranchDynamicPhiObservationV1 {
     }
 
     pub(in crate::mir) fn validate(
-        &self, context: CallValidationContextV1<'_>, function: &MirFunction, finishing: Option<&Finished>,
+        self: &Rc<Self>, context: CallValidationContextV1<'_>, function: &MirFunction,
+        finishing: Option<&Finished>,
     ) -> Result<(), String> {
         let reason = "source-loop/dynamic-branch-correlation";
         context.ledger().require_branch_dynamic_source_v1(&self.source)?;
-        context.ledger().with_physical_geometry_v1(function, finishing, context.is_finalized(), |geometry, _| {
-            self.physical.validate(geometry, finishing, reason)?;
-            self.ownership.require_completed_v1()?;
-            let project = |row: &Binding| {
-                geometry::projected_branch_binding_v1(geometry, finishing, row, reason, || {
-                    if row.1.dst_value().is_some() {
-                        geometry.matches_exact_definition(row.0, &row.1, true)
-                    } else {
-                        geometry.blocks.get(&row.0).and_then(|block| block.terminator.as_ref()) == Some(&row.1)
-                    }
-                })
-            };
-            self.ownership.verify_projected_with_geometry(geometry, &mut |row| project(row))?;
-            let carrier = project(self.physical.relation.identity_phi_binding_v1()?)?
-                .ok_or_else(|| freeze(reason))?;
-            let flag = project(self.ownership.identity_phi_binding_v1()?)?
-                .ok_or_else(|| freeze(reason))?;
-            let (then_entry, else_entry) = self.physical.pending.arms();
-            let entries = [then_entry, else_entry].map(|block| {
-                geometry::finished_or_original_block_v1(finishing, block)
-            });
-            let mut expected = Vec::with_capacity(2);
-            for (index, (_, _, input)) in self.source.incoming().iter().enumerate() {
-                let proof = project(&self.flags[index])?.ok_or_else(|| freeze(reason))?;
-                let predecessor = geometry::finished_or_original_block_v1(
-                    finishing, self.physical.exits[index],
-                );
-                let flag_value = if let Some(source) = input.transferred_branch_v2() {
-                    let original = context.ledger().branch_dynamic_observation_v1(source)?;
-                    if original.ownership_binding_v2()? != &self.flags[index]
-                        || proof.1.dst_value() != Some(original.ownership())
-                        || self.physical.inputs[index].binding_value().1 != original.relation().values().0
-                    {
-                        return Err(freeze(reason));
-                    }
-                    original.ownership()
-                } else {
-                    let MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(owned) } = proof.1 else {
-                        return Err(freeze(reason));
-                    };
-                    if proof.0 != predecessor || owned != input.owns() {
-                        return Err(freeze(reason));
-                    }
-                    dst
-                };
-                expected.push((predecessor, flag_value));
-                let edge = &self.physical.inputs[index];
-                if let Some(acquisition) = &self.acquisitions[index] {
-                    acquisition.validate(&self.source, index, edge.binding_value(), entries[index], predecessor,
-                        context, function, finishing, geometry, &project)?;
-                } else {
-                    ExpressionReferenceReadV1::validate_dynamic_binding_v2(
-                        self.source.binding(), input.carrier().ok_or_else(|| freeze(reason))?,
-                        edge, context, function, finishing,
-                    )?;
-                }
+        context.ledger().with_physical_geometry_v1(function, finishing, context.is_finalized(), |geometry, completed| {
+            let key = Rc::as_ptr(self).cast::<()>();
+            match completed.borrow().get(&key).map(Option::is_some) {
+                Some(true) => return Ok(()),
+                Some(false) => return Err(freeze(reason)),
+                None => {}
             }
-            expected.sort_by_key(|edge| edge.0);
-            if flag.0 != carrier.0 || !matches!(flag.1, MirInstruction::Phi { dst, ref inputs, .. }
-                if dst == self.ownership() && inputs.as_slice() == expected)
-            {
-                return Err(freeze(reason));
+            completed.borrow_mut().insert(key, None);
+            let validated = self.validate_geometry_v1(context, function, finishing, geometry, reason);
+            let mut completed = completed.borrow_mut();
+            if validated.is_ok() {
+                completed.insert(key, Some(Rc::clone(self) as Rc<dyn std::any::Any>));
+            } else {
+                completed.remove(&key);
             }
-            Ok(())
+            validated
         })
+    }
+
+    fn validate_geometry_v1(
+        &self, context: CallValidationContextV1<'_>, function: &MirFunction, finishing: Option<&Finished>,
+        geometry: &FunctionVerificationGeometry<'_>, reason: &'static str,
+    ) -> Result<(), String> {
+        self.physical.validate(geometry, finishing, reason)?;
+        self.ownership.require_completed_v1()?;
+        let project = |row: &Binding| {
+            geometry::projected_branch_binding_v1(geometry, finishing, row, reason, || {
+                if row.1.dst_value().is_some() {
+                    geometry.matches_exact_definition(row.0, &row.1, true)
+                } else {
+                    geometry.blocks.get(&row.0).and_then(|block| block.terminator.as_ref()) == Some(&row.1)
+                }
+            })
+        };
+        self.ownership.verify_projected_with_geometry(geometry, &mut |row| project(row))?;
+        let carrier = project(self.physical.relation.identity_phi_binding_v1()?)?
+            .ok_or_else(|| freeze(reason))?;
+        let flag = project(self.ownership.identity_phi_binding_v1()?)?
+            .ok_or_else(|| freeze(reason))?;
+        let (then_entry, else_entry) = self.physical.pending.arms();
+        let entries = [then_entry, else_entry].map(|block| {
+            geometry::finished_or_original_block_v1(finishing, block)
+        });
+        let mut expected = Vec::with_capacity(2);
+        for (index, (_, _, input)) in self.source.incoming().iter().enumerate() {
+            let proof = project(&self.flags[index])?.ok_or_else(|| freeze(reason))?;
+            let predecessor = geometry::finished_or_original_block_v1(
+                finishing, self.physical.exits[index],
+            );
+            let flag_value = if let Some(source) = input.transferred_branch_v2() {
+                let original = context.ledger().branch_dynamic_observation_v1(source)?;
+                if original.ownership_binding_v2()? != &self.flags[index]
+                    || proof.1.dst_value() != Some(original.ownership())
+                    || self.physical.inputs[index].binding_value().1 != original.relation().values().0
+                {
+                    return Err(freeze(reason));
+                }
+                original.ownership()
+            } else {
+                let MirInstruction::Const { dst, value: crate::mir::ConstValue::Bool(owned) } = proof.1 else {
+                    return Err(freeze(reason));
+                };
+                if proof.0 != predecessor || owned != input.owns() {
+                    return Err(freeze(reason));
+                }
+                dst
+            };
+            expected.push((predecessor, flag_value));
+            let edge = &self.physical.inputs[index];
+            if let Some(acquisition) = &self.acquisitions[index] {
+                acquisition.validate(&self.source, index, edge.binding_value(), entries[index], predecessor,
+                    context, function, finishing, geometry, &project)?;
+            } else {
+                ExpressionReferenceReadV1::validate_dynamic_binding_v2(
+                    self.source.binding(), input.carrier().ok_or_else(|| freeze(reason))?,
+                    edge, context, function, finishing,
+                )?;
+            }
+        }
+        expected.sort_by_key(|edge| edge.0);
+        if flag.0 != carrier.0 || !matches!(flag.1, MirInstruction::Phi { dst, ref inputs, .. }
+            if dst == self.ownership() && inputs.as_slice() == expected)
+        {
+            return Err(freeze(reason));
+        }
+        Ok(())
     }
 }
 
@@ -576,10 +599,10 @@ impl BranchScalarPhiObservationV1 {
                 let mut active = std::collections::BTreeSet::new();
 
                 while let Some((point, exiting)) = pending.pop() {
-                    let key = std::rc::Rc::as_ptr(&point);
+                    let key = std::rc::Rc::as_ptr(&point).cast::<()>();
                     if exiting {
                         active.remove(&key);
-                        completed.borrow_mut().insert(key, point);
+                        completed.borrow_mut().insert(key, Some(point));
                         continue;
                     }
                     if completed.borrow().contains_key(&key) {
@@ -810,5 +833,111 @@ impl ExpressionReferenceReadV1 {
         });
         observed.validate(context, function, None)?;
         Ok(observed)
+    }
+}
+
+#[cfg(test)]
+mod acquisition_order_tests {
+    use super::*;
+    impl ExpressionReferenceReadV1 {
+        pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assert_branch_acquisition_order(
+            ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1, draft: &MirFunction,
+        ) {
+            for reverse in [false, true] {
+                let mut changed = draft.clone();
+                let mut records = ledger.branch_emissions.0.borrow_mut();
+                let row = records.values_mut().find(|row| row.dynamic.len() == 2).unwrap();
+                let originals = std::mem::take(&mut row.dynamic);
+                let mut ordered: Vec<_> = originals.values().collect();
+                ordered.sort_by_key(|point| point.acquisition_at(1).unwrap().earlier.len());
+                let first = ordered[0].acquisition_at(1).unwrap();
+                let second = ordered[1].acquisition_at(1).unwrap();
+                let id = |point: &BranchDynamicAcquisitionV1| point.pair[1].1.dst_value().unwrap();
+                assert_eq!(second.earlier, [id(first)]);
+                let mut position = [first.pair.clone(), second.pair.clone()];
+                let MirInstruction::Invoke { fault_landing, .. } = second.pair[0].1 else { unreachable!() };
+                let cleanup = changed.blocks.get_mut(&fault_landing).unwrap();
+                let old_end = cleanup.terminator.clone().unwrap();
+                let MirInstruction::Invoke {
+                    operation: crate::mir::instruction::InvokeOperation::DynamicCarrierEnd { carrier },
+                    normal_landing, fault_landing: on_end_fault, ..
+                } = old_end else { panic!("the first successful acquisition is ended here") };
+                assert_eq!(carrier, id(first));
+                if reverse {
+                    for (index, destination) in position.iter_mut().enumerate() {
+                        let other = [second, first][index];
+                        let MirInstruction::Invoke { operation, .. } = &mut destination[0].1 else { unreachable!() };
+                        let MirInstruction::Invoke { operation: expected, .. } = &other.pair[0].1 else { unreachable!() };
+                        *operation = expected.clone();
+                        let MirInstruction::InvokeNormalResult { dst, .. } = &mut destination[1].1 else { unreachable!() };
+                        *dst = id(other);
+                    }
+                    let mut end = old_end.clone();
+                    end.rewrite_value_uses(|value| if *value == id(first) { *value = id(second) });
+                    cleanup.set_terminator(end);
+                } else {
+                    let continuation = changed.blocks[&normal_landing].terminator.clone().unwrap();
+                    assert_eq!(changed.blocks[&on_end_fault].terminator.as_ref(), Some(&continuation));
+                    changed.blocks.get_mut(&fault_landing).unwrap().set_terminator(continuation);
+                    changed.blocks.remove(&normal_landing);
+                    changed.blocks.remove(&on_end_fault);
+                }
+                for pair in &position {
+                    changed.blocks.get_mut(&pair[0].0).unwrap().set_terminator(pair[0].1.clone());
+                    changed.blocks.get_mut(&pair[1].0).unwrap().instructions[0] = pair[1].1.clone();
+                }
+                for (index, point) in ordered.into_iter().enumerate() {
+                    let slot = if reverse { 1 - index } else { index };
+                    let mut bindings = [first, second][slot].bindings.clone();
+                    bindings.retain_mut(|binding| {
+                        if let Some(row) = changed.blocks.get(&binding.0) {
+                            if row.terminator.as_ref() == Some(&binding.1) || row.instructions.contains(&binding.1) {
+                                return true;
+                            }
+                            if let Some(index) = [first, second][slot].pair.iter().position(|row| row == binding) {
+                                *binding = position[slot][index].clone();
+                                return true;
+                            }
+                            if binding.0 == fault_landing {
+                                binding.1 = row.terminator.clone().unwrap();
+                                return true;
+                            }
+                        }
+                        false
+                    });
+                    let original = point.acquisition_at(1).unwrap();
+                    let physical = &point.physical;
+                    let replacement = Rc::new(BranchDynamicPhiObservationV1 {
+                        source: point.source.clone(),
+                        physical: BranchPhiPhysicalV1 {
+                            pending: physical.pending.clone(), branch: physical.branch.clone(),
+                            exits: physical.exits, jumps: physical.jumps.clone(),
+                            inputs: physical.inputs.clone(), relation: physical.relation.clone(),
+                        },
+                        ownership: point.ownership.clone(),
+                        flags: point.flags.clone(),
+                        acquisitions: [None, Some(BranchDynamicAcquisitionV1 {
+                            input: original.input.clone(),
+                            pair: position[slot].clone(),
+                            bindings,
+                            earlier: if reverse && slot == 1 { vec![id(second)] } else { Vec::new() },
+                            carrier_reads: original.carrier_reads.clone(),
+                        })],
+                    });
+                    row.dynamic.insert(point.source.binding(), replacement);
+                }
+                let points: Vec<_> = row.dynamic.values().cloned().collect();
+                drop(records);
+                changed.update_cfg();
+                let context = CallValidationContextV1::Lowering(ledger);
+                for point in points {
+                    point.validate(context, &changed, None).unwrap();
+                }
+                let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+                assert!(error.contains("if-form/merge-census"), "reverse={reverse}: {error}");
+                ledger.branch_emissions.0.borrow_mut().values_mut()
+                    .find(|row| row.dynamic.len() == 2).unwrap().dynamic = originals;
+            }
+        }
     }
 }

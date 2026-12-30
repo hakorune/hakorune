@@ -363,6 +363,10 @@ impl ResolvedExpressionSourceInventoryV1 {
         self.literals.get(site)
     }
 
+    pub(crate) fn loop_condition_has_false_edge_v1(&self, site: &SourceExprSiteV1) -> bool {
+        !matches!(self.literal(site), Some(ResolvedLiteralSourceV1::Bool(true)))
+    }
+
     /// Exact signed immediate already admitted by borrowed actual observation.
     /// This performs no folding or conversion; overflow has no integer result.
     pub(crate) fn negative_integer_immediate(&self, site: &SourceExprSiteV1) -> Option<i64> {

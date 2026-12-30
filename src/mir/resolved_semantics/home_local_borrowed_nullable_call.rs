@@ -82,7 +82,7 @@ pub(crate) fn issue_borrowed_nullable_return_call<E>(
     if loan.local().is_some() || loan.return_statement() != Some(statement) || loan.call() != site
         || site.owner() != input.owner() || !loan.is_declared_read_v1()
         || !input.body_shape().is_some_and(|shape| shape.statements().iter().any(|row|
-            matches!(row, crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site: original, value: Some(value) }
+            matches!(row, crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site: original, value: Some(value), .. }
                 if original == statement && value == site.site())))
         || !input.core().method_call(site.site()).is_some_and(|call| call.receiver_site() == loan.receiver())
         || !lexical_local_call::corroborate_received_arguments_v1(input, site, &arguments) {

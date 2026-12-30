@@ -87,7 +87,6 @@ pub(super) fn scan_statement_flow<'a, E>(
 ) -> Result<bool, E> {
     let input = walk.input;
     let function = input.core();
-    locals.begin_source_loop_body_v1(body);
     for index in 0..body.statements().len() {
         let Ok(statement) = input.source().body_stmt(body, index) else {
             *unavailable = Some(HomePrefixUnavailableV1::SourceMismatch);
@@ -99,7 +98,6 @@ pub(super) fn scan_statement_flow<'a, E>(
         }
         covered_statements.push(statement.site().clone());
         locals.record_comparison_operand_classes_v1(statement.site());
-        locals.visit_source_loop_statement_v1(body, statement.site(), index);
         if matches!(statement.node(), ASTNode::Program { .. }) {
             let Ok(child) = input.source().child_body_from_stmt(
                 &statement, crate::mir::resolved_semantics::BodyChildRoleV1::ProgramBody,
@@ -117,18 +115,13 @@ pub(super) fn scan_statement_flow<'a, E>(
                 selected_seen,
                 unavailable,
             )?;
-            let normal_end = if terminated {
-                None
-            } else if let Some(scope) = function.program_body_scope(&child.site().root()) {
-                locals.finish_lexical_body_v1(child.site(), scope, homes, unavailable)
+            if terminated {
+                return Ok(true);
+            }
+            if let Some(scope) = function.program_body_scope(&child.site().root()) {
+                locals.finish_lexical_body_v1(child.site(), scope, homes, unavailable);
             } else {
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
-                None
-            };
-            locals.record_source_loop_program_v1(statement.site(), child.site(), normal_end);
-            if terminated {
-                locals.end_source_loop_body_v1(body, true);
-                return Ok(true);
             }
             continue;
         }
@@ -226,7 +219,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                 }));
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }
-            locals.end_source_loop_body_v1(body, true);
             return Ok(true);
         }
 
@@ -241,16 +233,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                 selected_seen,
                 unavailable,
             )?;
-            locals.record_source_loop_return_v1(
-                statement.site(),
-                walk.terminal_relations.get(statement.site()),
-                walk.exit_homes.get(statement.site()),
-                walk.local_calls,
-            );
             if let Some(issue) = unavailable.as_ref() {
                 locals.note_source_loop_refusal_v1(issue.clone());
             }
-            locals.end_source_loop_body_v1(body, true);
             return Ok(true);
         }
         if matches!(statement.node(), ASTNode::If { .. }) {
@@ -270,7 +255,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                 unavailable,
             )?;
             if terminated {
-                locals.end_source_loop_body_v1(body, true);
                 return Ok(true);
             }
             continue;
@@ -288,9 +272,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 walk.scalar_field,
                 &mut walk.borrowed_actuals,
             )?;
-            if matches!(printed, Ok(true)) {
-                locals.record_source_loop_expression_v1(statement.site(), None);
-            } else {
+            if !matches!(printed, Ok(true)) {
                 unavailable.get_or_insert_with(|| {
                     let reason = printed.err().or_else(|| locals.in_source_loop_v1().then_some("print-prefix-unavailable"));
                     HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), reason)
@@ -298,10 +280,8 @@ pub(super) fn scan_statement_flow<'a, E>(
             }
             continue;
         }
-        // A literal statement reads, acquires and consumes nothing; a
-        // Script's tail value is one. A checked source loop still needs an
-        // execution root for it, so it stays uncovered there.
-        if matches!(statement.node(), ASTNode::Literal { .. }) && !locals.in_source_loop_v1() {
+        // A literal statement acquires and consumes nothing.
+        if matches!(statement.node(), ASTNode::Literal { .. }) {
             continue;
         }
         let expression_site = SourceExprSiteV1::from_node(statement.site().node().clone());
@@ -355,7 +335,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &mut walk.borrowed_actuals,
                 &mut rebind_refusal,
             )? {
-                locals.record_source_loop_expression_v1(statement.site(), None);
                 continue;
             }
             if unavailable.is_none()
@@ -404,7 +383,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                     &mut super::local_call_route::lexical_i64_of(&mut walk.local_call_route),
                     &mut walk.borrowed_actuals,
                 )? {
-                    locals.record_source_loop_call_v1(statement.site(), &call);
                     path_calls.insert(call.site().clone());
                     walk.local_calls.push(call);
                     locals.commit_statement_takes_v1(statement.site(), walk.local_calls, homes, unavailable, &mut walk.borrowed_actuals)?;
@@ -424,7 +402,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                     &mut walk.borrowed_actuals,
                 )?;
                 if matches!(printed, Ok(true)) {
-                    locals.record_source_loop_expression_v1(statement.site(), None);
                     continue;
                 }
                 declined = printed.err();
@@ -511,7 +488,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 });
                                 continue;
                             };
-                            let plans = locals.expression_plan_mark_v1();
                             let (summary, loop_reason) = super::source_loop::observe(
                                 walk,
                                 &statement,
@@ -523,30 +499,20 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 selected_seen,
                                 unavailable,
                             )?;
-                            let source_refusal = summary.as_ref().and_then(|pending| pending.summary.refused.clone());
+                            let mut source_refusal = summary.as_ref().and_then(|pending| pending.summary.refused.clone());
                             if let Some(summary) = summary {
-                                // Retain the exact whole-source logical product; no retry or
-                                // second scan is permitted after selected failure.
-                                match row.retain_source_recipe_v2(input, summary) {
-                                    Ok(product) => {
-                                        let applied = locals.apply_source_loop_after_v2(std::rc::Rc::clone(&product), homes);
-                                        if applied {
-                                            locals.record_source_loop_child_v1(statement.site(), &product);
-                                            // This is source Home continuation only. The same row's
-                                            // product must still be fulfilled by the physical owner.
+                                if let Ok(product) = row.retain_source_product_v2(input, summary) {
+                                    match locals.publish_source_loop_v2(std::rc::Rc::clone(&product), homes) {
+                                        Ok(outcome) => {
+                                            if outcome.is_break() {
+                                                return Ok(true);
+                                            }
                                             continue;
                                         }
-                                        unavailable
-                                            .get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+                                        Err(reason) => { source_refusal = Some(reason.into()); }
                                     }
-                                    Err(_) => {}
                                 }
                             }
-                            // WIP: the source-backed Recipe and physical product
-                            // must consume this summary before granting After.
-                            // A selected source walk never retries or stages
-                            // its interior again using the pre-loop snapshot.
-                            locals.rewind_expression_plans_v1(plans);
                             unavailable.get_or_insert_with(|| {
                                 HomePrefixUnavailableV1::PrefixNotCovered(statement.site().clone(), loop_reason)
                             });
@@ -590,7 +556,6 @@ pub(super) fn scan_statement_flow<'a, E>(
             )?;
             continue;
         };
-        let initializer_homes = locals.in_source_loop_v1().then(|| homes.clone());
         super::local_statement::observe(
             walk,
             &statement,
@@ -611,21 +576,6 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals.record_dynamic_declaration_v1(binding, homes);
             }
         }
-        let mut calls = walk.local_calls
-            .iter()
-            .filter(|call| call.statement() == statement.site() && !call.is_expression_value());
-        if let Some(call) = calls.next() {
-            if calls.next().is_none() {
-                locals.record_source_loop_call_v1(statement.site(), call);
-            } else {
-                locals.note_source_loop_refusal_v1(HomePrefixUnavailableV1::PrefixNotCovered(
-                    statement.site().clone(), Some("multiple-loop-statement-calls"),
-                ));
-            }
-        } else {
-            locals.record_source_loop_expression_v1(statement.site(), initializer_homes);
-        }
     }
-    locals.end_source_loop_body_v1(body, false);
     Ok(false)
 }

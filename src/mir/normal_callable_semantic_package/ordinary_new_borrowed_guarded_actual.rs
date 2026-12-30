@@ -210,7 +210,8 @@ impl CheckedIntegerGuardV1 {
             BodyStatementShapeV1::Return {
                 site: exit,
                 value: Some(value),
-            } if value == site => Some(exit),
+            ..
+        } if value == site => Some(exit),
             _ => None,
         });
         let exit = returns.next()?;

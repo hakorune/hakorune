@@ -75,7 +75,7 @@ impl FunctionSourceInventory {
         let flow = ledger.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow());
         // Read demand from each condition plan's original Resolve scan.
         let mut loops: Vec<_> = flow.into_iter().flat_map(|flow| flow.expression_plans())
-            .filter_map(|plan| plan.loop_recipe_v2()).collect();
+            .filter_map(|plan| plan.loop_product_v2()).collect();
         loops.sort_by(|a, b| a.source.source.site().cmp(b.source.source.site()));
         for product in &loops {
             match product.direct_text_branch_sources_v2() {
@@ -365,6 +365,58 @@ pub(super) fn validate_completed_if_merges_v1(
         {
             return Err(refuse());
         }
+        use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1::Acquire;
+        let arms = merge.condition.arms();
+        let arm_sites = [
+            (arms.0, Step::IfThenBody, Step::IfThen as fn(u32) -> Step),
+            (arms.1, Step::IfElseBody, Step::IfElse),
+        ];
+        for (arm, (entry, body, child)) in arm_sites.into_iter().enumerate() {
+            let mut acquisitions = dynamic.iter()
+                .filter(|source| matches!(source.incoming()[arm].2, Acquire { .. }))
+                .peekable();
+            if acquisitions.peek().is_none() {
+                continue;
+            }
+            if !normal[arm] {
+                return Err(refuse());
+            }
+            let path = SourcePathV1::from_node(statement.node());
+            let body = path.child(body).node();
+            // Start at the ordinary statement boundary, including a lexical
+            // cleanup between that boundary and the first acquisition.
+            let start = (path.child(child(0)).node(), owner);
+            let end = (path.child(child(u32::MAX)).node(), owner);
+            let body_end = records.range(start..=end).rev().find_map(|((site, function), row)| {
+                (*function == owner && site.segments().len() == body.segments().len())
+                    .then_some(row.statement_end).flatten()
+            }).map_or(entry, |(block, _)| block);
+            let cleanups = ledger.lexical_cleanup.borrow();
+            let cleanup = cleanups.get(&owner).into_iter().flatten().find(|row| row.plan.exit == body);
+            let mut next = match cleanup {
+                Some(row) if row.from == body_end => row.continuation,
+                None if !flow.lexical_body_ends().contains_key(&body) => body_end,
+                _ => return Err(refuse()),
+            };
+            let mut earlier = Vec::new();
+            for source in acquisitions {
+                let point = &row.dynamic[&source.binding()];
+                let acquisition = point.acquisition_at(arm).ok_or_else(refuse)?;
+                let crate::mir::MirInstruction::Invoke { normal_landing, .. } = acquisition.pair[0].1 else {
+                    return Err(refuse());
+                };
+                if acquisition.pair[0].0 != next || acquisition.earlier != earlier {
+                    return Err(refuse());
+                }
+                next = normal_landing;
+                earlier.push(acquisition.pair[1].1.dst_value().ok_or_else(refuse)?);
+            }
+            if !merge.jumps.iter().any(|(block, _)| *block == next)
+                || dynamic.iter().any(|source| row.dynamic[&source.binding()].normal_exits()[arm] != next)
+            {
+                return Err(refuse());
+            }
+        }
         row.validate_merge_v1(context, function, merge, normal)?;
     }
     Ok(())
@@ -398,7 +450,7 @@ mod tests {
         brand_catalog_tests::lower_app_main_for_test(&mut crate::mir::MirBuilder::new(), &package, None)
             .unwrap();
         let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
-        let source = flow.expression_plans().iter().find_map(|plan| plan.loop_recipe_v2())
+        let source = flow.expression_plans().iter().find_map(|plan| plan.loop_product_v2())
             .unwrap().direct_scalar_branch_sources_v2(ledger.terminal_relations_for_owner(owner)).unwrap().pop().unwrap();
         let producer = Producer::BranchNormal(Rc::clone(&source));
         for expression_first in [true, false] {

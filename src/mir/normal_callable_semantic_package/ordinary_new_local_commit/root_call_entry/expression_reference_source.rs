@@ -68,7 +68,10 @@ pub(super) fn prepare_scalar_binding_producer(
                 }
                 ReferenceProducerV1::Entry(value)
             } else {
-                definition_for_initializer(value, function, context)?
+                match initializer_forwarded_join_v1(frame, value, context)? {
+                    Some(join) => join,
+                    None => definition_for_initializer(value, function, context)?,
+                }
             }
         }
         Producer::BindingRebind(frame) => context.with_original_rebind_v1(frame, |packet| {
@@ -105,6 +108,18 @@ pub(super) fn prepare_scalar_binding_producer(
     )?;
     Ok(producer)
 }
+/// The initializer can preserve the original join value. Its exact root read
+/// lends the existing relation through later Phi completion.
+pub(super) fn initializer_forwarded_join_v1(
+    frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedInitializerExpressionFrameV1>,
+    value: ValueId,
+    context: CallValidationContextV1<'_>,
+) -> Result<Option<ReferenceProducerV1>, String> {
+    context.with_original_initializer_v1(frame, |packet| {
+        Ok(packet.reference_read_v1(0).and_then(|root| root.forwarded_join_v1(value)).cloned())
+    })
+}
+
 pub(super) fn definition_for_initializer(
     value: ValueId,
     function: &MirFunction,

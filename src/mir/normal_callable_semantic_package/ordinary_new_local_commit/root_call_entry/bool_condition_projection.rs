@@ -112,7 +112,7 @@ impl BoolConditionNodeProjectionV1 {
 enum BoolConditionOuterV2 {
     If(Rc<IfConditionMaterializationV1>),
     SourceLoop {
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         materialization: Rc<ConditionMaterializationV1>,
         targets: (BasicBlockId, BasicBlockId),
     },
@@ -258,7 +258,7 @@ impl EmittedBoolConditionProjectionV1 {
         entry: Binding,
         prefix: Vec<Binding>,
         materialization: Rc<ConditionMaterializationV1>,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         targets: (BasicBlockId, BasicBlockId),
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &MirFunction,
@@ -304,7 +304,7 @@ impl EmittedBoolConditionProjectionV1 {
     }
     pub(super) fn corroborate_loop_frame_v2(
         &self,
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         expected_frame: &Rc<CheckedBoolConditionFrameV1>,
         entry: BasicBlockId,
         end: BasicBlockId,
@@ -692,12 +692,9 @@ impl OrdinaryNewClaimLedgerV1 {
         context.visit_exit_bindings_v1(owner, |rows| {
             bindings.extend(rows.iter().filter(|row| matches!(row.1, MirInstruction::Phi { .. })).cloned());
         })?;
-        context.with_local_call_group_tree_v2(owner, |groups| {
-            groups.iter().try_for_each(|group| group.append_result_dependencies_v1(&mut bindings))
-        })?;
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
-            bindings.extend(proof.source_dependency_bindings_v2(self)?);
+            bindings.extend(proof.source_dependency_bindings_v2()?);
         }
         Ok(bindings
             .into_iter()

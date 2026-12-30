@@ -52,17 +52,24 @@ impl SourceLoopPortSnapshotV1 {
         &self.crossed
     }
 
-    /// Check the original Header assumptions on this path after its lexical
-    /// Ends. Carrier generations are qualified by the original incoming rows.
-    pub(super) fn verify_next_iteration(
+    /// Check the surviving outer responsibilities after lexical Ends.
+    /// Only edges returning to Header must preserve its narrowing and loans.
+    pub(super) fn verify_retained_homes_and_header(
         &self, header: &PrefixLocalFlow<'_>, header_homes: &[LiveHomeV1],
     ) -> Result<(), &'static str> {
+        let retained = || self.homes.iter().filter(|home| !self.normal_ends.contains(home));
+        if !retained().map(LiveHomeV1::binding).eq(header_homes.iter().map(LiveHomeV1::binding)) {
+            return Err("execution-normal-home-closure");
+        }
+        for (actual, before) in retained().zip(header_homes) {
+            let carried_here = matches!(before, LiveHomeV1::LoopCarrier { .. })
+                && header.source_loop_header_basis_v1(before.binding()).is_some();
+            if !carried_here && actual != before {
+                return Err("execution-normal-home-generation");
+            }
+        }
         if matches!(self.kind, SourceLoopPortKindV1::Break(_)) {
             return Ok(());
-        }
-        let retained = self.homes.iter().filter(|home| !self.normal_ends.contains(home));
-        if !retained.map(LiveHomeV1::binding).eq(header_homes.iter().map(LiveHomeV1::binding)) {
-            return Err("execution-normal-home-closure");
         }
         if !header.nonnull.is_subset(&self.nonnull) || header.null_exclusions.iter()
             .any(|(binding, proof)| self.null_exclusions.get(binding) != Some(proof))
@@ -117,7 +124,6 @@ impl SourceLoopPortSnapshotV1 {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum SourceLoopRefusalV1 {
     Path(HomePrefixUnavailableV1),
-    Bool(SourceStmtSiteV1, String),
     Check(&'static str),
 }
 
@@ -139,7 +145,6 @@ impl SourceLoopRefusalV1 {
     pub(crate) fn label(&self) -> &'static str {
         match self {
             Self::Path(_) => Self::UNAVAILABLE,
-            Self::Bool(..) => "source Loop Bool projection refused",
             Self::Check(reason) => reason,
         }
     }
@@ -147,7 +152,6 @@ impl SourceLoopRefusalV1 {
     pub(crate) fn append_cause(&self, refusal: String, loop_site: &SourceStmtSiteV1) -> String {
         let (site, reason) = match self {
             Self::Path(issue) => issue.reason_v1(),
-            Self::Bool(site, reason) => (Some(site.node()), reason.as_str()),
             Self::Check(reason) => (None, *reason),
         };
         let site = site.unwrap_or_else(|| loop_site.node());
@@ -162,21 +166,21 @@ pub(super) fn first_path_issue(
 }
 
 /// The source walk has checked every port. Only a successful seal lets the
-/// loop summary enter Recipe assembly. Keep the decision out of the retained
-/// product so the old writer has no next-iteration evidence to interpret.
+/// loop summary enter Recipe assembly. The pending port checks stay out of
+/// the retained product.
 pub(crate) struct PendingSourceLoopScanV1 {
     pub(crate) summary: SourceLoopScanSummaryV1,
-    next_iteration: Result<(), SourceLoopRefusalV1>,
+    port_checks: Result<(), SourceLoopRefusalV1>,
 }
 impl PendingSourceLoopScanV1 {
     pub(super) fn new(
-        summary: SourceLoopScanSummaryV1, next_iteration: Result<(), SourceLoopRefusalV1>,
+        summary: SourceLoopScanSummaryV1, port_checks: Result<(), SourceLoopRefusalV1>,
     ) -> Self {
-        Self { summary, next_iteration }
+        Self { summary, port_checks }
     }
 
     pub(crate) fn seal(self) -> Result<SourceLoopScanSummaryV1, SourceLoopRefusalV1> {
-        self.next_iteration?;
+        self.port_checks?;
         Ok(self.summary)
     }
 }
@@ -194,9 +198,6 @@ pub(crate) struct SourceLoopScanSummaryV1 {
     // Own immutable frames, never the shared inventory or this Loop's slot.
     pub(crate) body_expressions: Box<[super::super::super::HomeExpressionPlanV1]>,
     pub(super) rebound_dynamic_carriers: BTreeSet<BindingRefV1>,
-    pub(crate) bool_expressions:
-        Result<Box<[crate::mir::loop_recipe_contract::CheckedLoopBoolExpressionV1]>, SourceLoopRefusalV1>,
-    pub(crate) control: Result<super::control::CheckedSourceLoopBodyV1, &'static str>,
 }
 
 /// Complete original predecessor relations and their checked source producers.
@@ -204,7 +205,7 @@ pub(crate) struct SourceLoopScanSummaryV1 {
 #[derive(Debug)]
 pub(crate) struct CheckedSourceLoopBindingIncomingV1 {
     pub(crate) basis: Rc<LoopHeaderValueBasisV1>,
-    pub(crate) after: SourceValueRefV1,
+    pub(crate) after: Option<SourceValueRefV1>,
     header_incoming: Box<[CheckedSourceLoopIncomingValueV1]>,
     after_incoming: Box<[CheckedSourceLoopIncomingValueV1]>,
 }
@@ -378,6 +379,29 @@ fn dynamic_producer_is_covered(
     source: &Rc<RetainedCallableLoopSourceV1>,
     flow: &Arc<VerifiedSourceValueFlowV1>,
 ) -> bool {
+    let home = match producer {
+        SourceLoopDynamicProducerV1::BindingRebind(frame)
+            if frame.owned_dynamic_loop_carrier_v2().is_some() || frame.owns_lexical_dynamic_v2() =>
+                Some(LiveHomeV1::DynamicRebind(Rc::clone(frame))),
+        SourceLoopDynamicProducerV1::BranchNormal(join) => {
+            if !join.supports_dynamic_inputs_v1(&port.homes) {
+                return false;
+            }
+            join.incoming().iter().any(|(_, _, input)| input.owns())
+                .then(|| LiveHomeV1::DynamicBranch(Rc::clone(join)))
+        }
+        SourceLoopDynamicProducerV1::Header(basis) => Some(LiveHomeV1::LoopCarrier {
+            binding: basis.binding(), producer: SourceLoopValueProducerV1::Dynamic(producer.clone()),
+        }),
+        SourceLoopDynamicProducerV1::After { product, binding }
+            if product.source.rebinds_dynamic_carrier_v2(*binding) => Some(LiveHomeV1::LoopCarrier {
+                binding: *binding, producer: SourceLoopValueProducerV1::Dynamic(producer.clone()),
+            }),
+        _ => None,
+    };
+    if home.is_some_and(|home| !port.homes.contains(&home) || port.normal_ends.contains(&home)) {
+        return false;
+    }
     match producer {
         SourceLoopDynamicProducerV1::Initializer(frame) => {
             frame.is_dynamic_value() && frame.source().owner() == source.owner()
@@ -427,7 +451,7 @@ fn dynamic_producer_is_covered(
                     .is_some_and(|(after, _)| {
                         product.source.incoming.as_ref().ok().is_some_and(|rows| {
                             rows.iter().filter(|row| {
-                                row.after == after
+                                row.after == Some(after)
                                     && row.basis.binding() == *binding
                                     && Rc::ptr_eq(&row.basis, basis)
                             }).count() == 1
@@ -435,7 +459,9 @@ fn dynamic_producer_is_covered(
                     })
                 && port.covered.contains(product.source.source.site())
         }
-        SourceLoopDynamicProducerV1::BranchNormal(_) => false,
+        SourceLoopDynamicProducerV1::BranchNormal(join) =>
+            join.binding().owner() == source.owner()
+                && join.corroborates_original() && port.covered.contains(join.site()),
     }
 }
 
@@ -465,7 +491,12 @@ pub(crate) fn verify_incoming(
         .value_flow()
         .ok_or("source Loop value flow missing")?;
     let mut header_edges = vec![Edge::LoopEntry];
-    let mut after_edges = vec![Edge::ConditionFalse];
+    let condition = source.condition_source_v1(locals.input)
+        .and_then(|condition| condition.root().expression_site())
+        .ok_or("source Loop condition identity")?;
+    let mut after_edges: Vec<_> = locals.input.core().expression_source()
+        .loop_condition_has_false_edge_v1(condition).then_some(Edge::ConditionFalse)
+        .into_iter().collect();
     for port in ports {
         let edge = port.kind.edge_v1();
         let edges = if matches!(edge, Edge::Break(_)) {
@@ -489,9 +520,11 @@ pub(crate) fn verify_incoming(
         let (header, header_incoming) = flow
             .loop_join(source.site(), binding, Join::LoopHeader)
             .ok_or("source Loop Header missing")?;
-        let (after, after_incoming) = flow
-            .loop_join(source.site(), binding, Join::LoopAfter)
-            .ok_or("source Loop After missing")?;
+        let (after, after_incoming) = match flow.loop_join(source.site(), binding, Join::LoopAfter) {
+            Some((after, incoming)) if !after_edges.is_empty() => (Some(after), incoming),
+            None if after_edges.is_empty() => (None, &[][..]),
+            _ => return Err("source Loop After census mismatch".into()),
+        };
         if header != basis.header
             || !exact_edges(header_incoming, &header_edges)
             || !exact_edges(after_incoming, &after_edges)
@@ -595,7 +628,6 @@ pub(crate) fn verify_incoming(
 }
 impl SourceLoopScanSummaryV1 {
     /// The two independent sources of a continuation in the checked flow.
-    /// The legacy source-flow writer still records a false port for literal true.
     pub(crate) fn normal_exit_ports_v1(&self) -> Result<(bool, bool), &'static str> {
         let condition_false = self.incoming_rows()?.iter().any(|row| {
             row.after_incoming().iter().any(|incoming| incoming.edge == Edge::ConditionFalse)
@@ -675,13 +707,7 @@ impl PrefixLocalFlow<'_> {
         else {
             return Some(false);
         };
-        let port = context.ports.borrow().len();
-        let available =
-            self.record_source_loop_port(kind, start, homes, covered, calls, unavailable);
-        if available {
-            self.record_source_loop_control_exit_v1(site, *record, port);
-        }
-        Some(available)
+        Some(self.record_source_loop_port(kind, start, homes, covered, calls, unavailable))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_source_loop_backedge_v1(

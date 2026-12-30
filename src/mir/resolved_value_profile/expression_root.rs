@@ -44,7 +44,7 @@ pub(crate) fn statement_expression_root_v1<'a>(
         BodyStatementShapeV1::Return { value: Some(value), .. } => {
             (StatementExpressionRoleV1::ReturnValue, value)
         }
-        BodyStatementShapeV1::SequenceItem { site } => {
+        BodyStatementShapeV1::SequenceItem { site, .. } => {
             let value = SourceExprSiteV1::from_node(site.node().clone());
             if !(matches!(shape.expression_shape(&value),
                 Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::MethodCall { .. }))

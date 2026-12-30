@@ -317,8 +317,6 @@ pub(super) fn observe_if_statement<'a, E>(
         }
     }
     let then_body = then_body.unwrap();
-    let then_control_body = then_body.site().clone();
-    let else_control_body = else_body.as_ref().ok().map(|body| body.site().clone());
 
     let base_covered = covered_statements.len();
     let base_selected = selected_seen.len();
@@ -410,10 +408,10 @@ pub(super) fn observe_if_statement<'a, E>(
         );
     }
     if then_path.terminated && else_path.terminated {
-        locals.record_source_loop_if_v1(
-            statement.site(), *bundle, then_control_body, else_control_body,
-            true, true, both_paths_available, Vec::new(),
-        );
+        if let Some(issue) = then_path.unavailable.or(else_path.unavailable) {
+            locals.note_source_loop_refusal_v1(issue.clone());
+            unavailable.get_or_insert(issue);
+        }
         // Every path exits inside this `If` — the enclosing path ends here.
         return Ok(true);
     }
@@ -426,7 +424,7 @@ pub(super) fn observe_if_statement<'a, E>(
                 else_path.covered,
                 else_path.selected_seen,
                 else_path.calls,
-                else_path.unavailable,
+                else_path.unavailable.or(then_path.unavailable),
             )
         } else if else_path.terminated {
             (
@@ -435,7 +433,7 @@ pub(super) fn observe_if_statement<'a, E>(
                 then_path.covered,
                 then_path.selected_seen,
                 then_path.calls,
-                then_path.unavailable,
+                then_path.unavailable.or(else_path.unavailable),
             )
         } else {
             // Each arm already discharged its lexical obligations. The
@@ -449,7 +447,7 @@ pub(super) fn observe_if_statement<'a, E>(
             let joined = if locals_match && both_paths_available
                 && (!dynamic_joins.is_empty() || !text_joins.is_empty())
             {
-                HomesV1::join_branch_v1(&then_path.homes, &else_path.homes, &text_joins, &dynamic_joins)
+                HomesV1::join_branch_v1(&then_path.homes, &else_path.homes, &text_joins, &dynamic_joins, &join_locals)
             } else if same_homes && locals_match {
                 Some(then_path.homes.clone())
             } else {
@@ -534,10 +532,6 @@ pub(super) fn observe_if_statement<'a, E>(
     if both_paths_available && branch_issue.is_none() {
         finish_branch_initializers_v1(input, locals, &dynamic_joins);
     }
-    locals.record_source_loop_if_v1(
-        statement.site(), *bundle, then_control_body, else_control_body,
-        then_path.terminated, else_path.terminated, both_paths_available && branch_issue.is_none(), dynamic_joins,
-    );
     *locals = join_locals;
     homes.commit(join_homes);
     *covered_statements = join_covered;
@@ -556,19 +550,10 @@ fn finish_branch_initializers_v1(
         let Some(initializer) = input.core().expression_source().sole_initializer(proof.binding()) else {
             continue;
         };
-        let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. } = initializer.declaration_site() else {
-            continue;
-        };
-        let Some(homes) = locals.pending_initializer_homes_v1(statement) else { continue; };
-        let Some(plan) = super::expression_plan::qualify_branch_literal_initializer_v1(input, initializer, proof, &homes)
-        else { continue; };
-        let mut installation = locals.expression_installation();
-        if !installation.approve(&plan) {
-            locals.note_source_loop_refusal_v1("duplicate source expression execution root");
-            return;
+        let Some(definition) = initializer.initializer_site() else { continue };
+        if proof.acquires_initializer_v1(definition) {
+            locals.activate_branch_initializer_v1(initializer);
         }
-        installation.commit();
-        locals.record_completed_loop_initializer_v1(statement, plan);
     }
 }
 

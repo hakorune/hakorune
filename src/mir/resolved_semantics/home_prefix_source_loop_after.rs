@@ -1,21 +1,24 @@
-//! Atomic source Loop After publication and its retained product lookup.
+//! Source Loop registration and optional normal continuation publication.
 use super::*;
 
 impl PrefixLocalFlow<'_> {
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn apply_source_loop_after_v2(
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn publish_source_loop_v2(
         &mut self,
-        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         homes: &mut HomesV1,
-    ) -> bool {
+    ) -> Result<std::ops::ControlFlow<()>, &'static str> {
         if product.source.source.owner() != self.input.owner()
             || product.source.entry_homes.as_ref() != &**homes
         {
-            return false;
+            return Err("source Loop entry homes mismatch");
         }
-        let flow = match self.input.core().expression_source().value_flow() {
-            Some(flow) => flow,
-            None => return false,
-        };
+        let (condition_false, reaches_break) = product.source.normal_exit_ports_v1()?;
+        if !condition_false && !reaches_break {
+            self.register_source_loop_v2(&product)?;
+            return Ok(std::ops::ControlFlow::Break(()));
+        }
+        let flow = self.input.core().expression_source().value_flow()
+            .ok_or("source Loop value flow missing")?;
         #[derive(Clone, Copy)]
         enum AfterClass { Scalar, Text, Dynamic }
         let updated: Vec<_> = product.source.headers.iter().map(|(binding, basis)| {
@@ -39,66 +42,65 @@ impl PrefixLocalFlow<'_> {
                     return None;
                 };
                 let incoming = product.source.incoming.as_ref().ok()?;
-                let mut rows = incoming.iter().filter(|row| row.after == after
+                let mut rows = incoming.iter().filter(|row| row.after == Some(after)
                     && row.basis.binding() == *binding && Rc::ptr_eq(&row.basis, basis));
                 (home_matches && rows.next().is_some() && rows.next().is_none())
                     .then_some((*binding, AfterClass::Dynamic))
             } else {
                 None
             }
-        }).collect::<Option<Vec<_>>>().unwrap_or_default();
-        if updated.len() != product.source.headers.len() || updated.is_empty() {
-            return false;
-        }
-        let mut plans = self.expression_plans.borrow_mut();
-        let indices: Vec<_> = plans
-            .iter()
-            .enumerate()
-            .filter_map(|(index, plan)| {
-                std::rc::Rc::ptr_eq(plan.source(), product.source.condition.source())
-                    .then_some(index)
-            })
-            .collect();
-        if indices.len() != 1 {
-            return false;
-        }
-        if !plans[indices[0]].attach_loop_recipe_v2(Rc::clone(&product)) {
-            return false;
-        }
-        drop(plans);
-        self.forget_loop_mutable_narrowing(product.source.source.site());
+        }).collect::<Option<Vec<_>>>().filter(|updates| !updates.is_empty())
+            .ok_or("source Loop After binding census mismatch")?;
         let mut after_homes = HomesV1::snapshot(product.source.condition.prior_homes());
-        for (binding, class) in updated {
+        for &(binding, class) in &updated {
             match class {
                 AfterClass::Text => {
-                    self.store(binding, StoredLocal::LoopText { product: Rc::clone(&product) });
                     let producer = SourceLoopValueProducerV1::Text(SourceLoopTextProducerV1::After { product: product.clone(), binding });
                     if !after_homes.replace_loop_carrier_v1(LiveHomeV1::LoopCarrier { binding, producer }) {
-                        return false;
+                        return Err("source Loop After home mismatch");
                     }
                 }
                 AfterClass::Dynamic => {
-                    self.store(binding, StoredLocal::TaggedDynamic);
                     if product.source.rebinds_dynamic_carrier_v2(binding) {
                         let producer = SourceLoopValueProducerV1::Dynamic(
                             SourceLoopDynamicProducerV1::After { product: Rc::clone(&product), binding },
                         );
                         let home = LiveHomeV1::LoopCarrier { binding, producer };
                         if !after_homes.replace_loop_carrier_v1(home) {
-                            return false;
+                            return Err("source Loop After home mismatch");
                         }
                     } else {
                         after_homes.release(binding);
                     }
                 }
-                AfterClass::Scalar => self.store(
-                    binding,
-                    StoredLocal::Trivial(Some(SourceScalarKind::Integer)),
-                ),
+                AfterClass::Scalar => {}
             }
         }
+        self.register_source_loop_v2(&product)?;
+        self.forget_loop_mutable_narrowing(product.source.source.site());
+        for (binding, class) in updated {
+            let local = match class {
+                AfterClass::Text => StoredLocal::LoopText { product: Rc::clone(&product) },
+                AfterClass::Dynamic => StoredLocal::TaggedDynamic,
+                AfterClass::Scalar => StoredLocal::Trivial(Some(SourceScalarKind::Integer)),
+            };
+            self.store(binding, local);
+        }
         homes.commit(after_homes);
-        true
+        Ok(std::ops::ControlFlow::Continue(()))
+    }
+
+    fn register_source_loop_v2(
+        &self, product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
+    ) -> Result<(), &'static str> {
+        let mut plans = self.expression_plans.borrow_mut();
+        let mut plans = plans.iter_mut()
+            .filter(|plan| Rc::ptr_eq(plan.source(), product.source.condition.source()));
+        let plan = plans.next().ok_or("source Loop condition plan missing")?;
+        if plans.next().is_some() || !plan.attach_loop_product_v2(Rc::clone(product)) {
+            return Err("source Loop condition plan already registered");
+        }
+        Ok(())
     }
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn source_loop_after_for_value_v2(
         &self,
@@ -108,7 +110,7 @@ impl PrefixLocalFlow<'_> {
         let plans = self.expression_plans.borrow();
         let mut matching = plans
             .iter()
-            .filter_map(|plan| plan.loop_recipe_v2())
+            .filter_map(|plan| plan.loop_product_v2())
             .flat_map(|product| {
                 product
                     .source
@@ -118,7 +120,7 @@ impl PrefixLocalFlow<'_> {
                     .into_iter()
                     .flat_map(move |rows| rows.iter())
                     .filter(move |row| {
-                        row.after == value
+                        row.after == Some(value)
                             && row.basis.entry_producer().scalar().is_some()
                             && Arc::ptr_eq(&row.basis.flow, flow)
                     })

@@ -13,7 +13,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn exact_bool_value_return_
             && shape.statements().iter().any(|statement| match statement {
                 crate::mir::resolved_semantics::BodyStatementShapeV1::Return {
                     site: exit, value: Some(value),
-                } if value == site => shape.relations().iter().filter(|relation|
+                ..
+            } if value == site => shape.relations().iter().filter(|relation|
                     relation.parent() == exit.node()
                         && relation.role() == &crate::mir::resolved_semantics::SourcePathSegmentV1::Value
                         && relation.child() == site).count() == 1,
