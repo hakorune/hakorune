@@ -151,6 +151,7 @@ impl CheckedFieldWriteGraphV1 {
         expected_mode: crate::mir::instruction::FieldSetModeV1,
         prior_homes: &[LiveHomeV1],
         text_arrays: &std::collections::BTreeSet<ValueId>,
+        fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
         deferred: &[InvokeOperation], finalized: bool,
     ) -> Result<(), String> {
         for original in self.bindings() {
@@ -239,7 +240,7 @@ impl CheckedFieldWriteGraphV1 {
             }).collect::<Vec<_>>();
             paths::validate_to_continuation_v2(
                 function, *normal_landing, stop, &normal_ends, &residuals, Some(*fault_frame),
-                &mut |_, operation| Ok(operation.clone()), text_arrays,
+                &mut |_, operation| Ok(operation.clone()), text_arrays, fault_exit,
                 &mut |index, normal, _| {
                     let observed = map(&origins[index])?;
                     if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
@@ -262,7 +263,7 @@ impl CheckedFieldWriteGraphV1 {
             *fault_landing,
             &operations,
             Some(*fault_frame),
-            text_arrays,
+            &fault_exit.from_invoke(invoke.0),
         )?;
         let mut expected = Vec::new();
         for original in &self.fault_bindings {

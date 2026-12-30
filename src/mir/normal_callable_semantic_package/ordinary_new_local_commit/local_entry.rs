@@ -140,7 +140,7 @@ impl CountedBindingLocalV1 {
             return Err(freeze("counted-binding/retain-drift"));
         }
         super::root_cleanup_graph::ordered_paths::pending_operations(
-            function, *fault_landing, &unwind, Some(*fault_frame), &ledger.planned_text_array_releases(owner),
+            function, *fault_landing, &unwind, Some(*fault_frame), &BodyFaultPath::projected(ledger, function, owner, projection)?.from_invoke(block),
         )?;
         Ok(())
     }

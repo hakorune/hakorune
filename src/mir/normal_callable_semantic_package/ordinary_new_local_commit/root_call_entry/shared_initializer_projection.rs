@@ -207,7 +207,7 @@ impl SharedLocalCommitV1 {
             MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == mapped.0 && *dst == self.local)).count() != 1 {
             return Err(freeze("shared-initializer/normal-result"));
         }
-        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &ledger.planned_text_array_releases(self.binding.owner()))?;
+        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &BodyFaultPath::projected(ledger, function, self.binding.owner(), projection)?.from_invoke(mapped.0))?;
         Ok(())
     }
 }

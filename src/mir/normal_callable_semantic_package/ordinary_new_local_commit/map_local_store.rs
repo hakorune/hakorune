@@ -160,22 +160,23 @@ impl MapLocalProgress {
                     && matches!(instruction, MirInstruction::InvokeNormalResult { invoke_block, dst }
                         if invoke_block == block && *dst == map)
             }))
-                .then_some((*fault_landing, *fault_frame))
+                .then_some((*block, (*fault_landing, *fault_frame)))
         });
-        let (fault, frame) = allocation.next().ok_or_else(|| freeze("map-emission-binding-drift"))?;
+        let ingress = allocation.next().ok_or_else(|| freeze("map-emission-binding-drift"))?;
         if allocation.next().is_some() { return Err(freeze("map-emission-binding-drift")); }
-        let array_releases = ledger.planned_text_array_releases(site.owner());
-        let check = |fault, frame, expected: &[HomeCleanupActionV1]| {
-            prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &array_releases)
+        let fault_exit = BodyFaultPath::projected(ledger, function, site.owner(), Some(projection))?;
+        let check = |(origin, (fault, frame)), expected: &[HomeCleanupActionV1]| {
+            let origin = projection.destination(origin).ok_or_else(|| freeze("map-emission-binding-drift"))?;
+            prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &fault_exit.from_invoke(origin))
         };
-        covered.extend(check(fault, frame, &ledger.map_outer_operations(site, 0)?)?);
+        covered.extend(check(ingress, &ledger.map_outer_operations(site, 0)?)?);
         let release = map_cleanup(flow.placement(), map);
         let entries = map_entry_faults(construction, flow.entries().len())?;
         for (index, entry) in entries.into_iter().enumerate() {
-            for (offset, (_, (fault, frame))) in entry.into_iter().enumerate() {
+            for (offset, aperture) in entry.into_iter().enumerate() {
                 let mut expected = vec![release.clone()];
                 expected.extend(ledger.map_outer_operations(site, index + usize::from(offset == 2))?);
-                covered.extend(check(fault, frame, &expected)?);
+                covered.extend(check(aperture, &expected)?);
             }
         }
         lend_recorded_text_ends_v1(projection, bindings, &covered, originals)
@@ -196,12 +197,15 @@ impl OrdinaryNewClaimLedgerV1 {
         let receiver = self.map_value_at_home_v1(store.support())
             .ok_or_else(|| freeze("map-store-map-not-emitted"))?;
         self.validate_map_installations_v1(std::iter::once((store.entry(), receiver)), group)?;
-        let [(prepare, key_fault), (_, install_fault), (_, end_fault)] = map_entry_faults(group, 1)?[0];
+        let [key_fault, install_fault, end_fault] = map_entry_faults(group, 1)?[0];
         let homes = self.prior_home_unwind_for(store.homes())?;
-        let arrays = self.planned_text_array_releases(store.call().owner());
-        let check = |(fault, frame), expected: &[HomeCleanupActionV1]| match projection {
-            Some(projection) => prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &arrays),
-            None => pending_operations(function, fault, expected, Some(frame), &arrays),
+        let fault_exit = BodyFaultPath::projected(self, function, store.call().owner(), projection)?;
+        let check = |(origin, (fault, frame)), expected: &[HomeCleanupActionV1]| match projection {
+            Some(projection) => {
+                let origin = projection.destination(origin).ok_or_else(|| freeze("map-emission-binding-drift"))?;
+                prove_recorded_fault_order_v1(function, projection, fault, frame, expected, &fault_exit.from_invoke(origin))
+            }
+            None => pending_operations(function, fault, expected, Some(frame), &fault_exit.from_invoke(origin)),
         };
 
         let mut retains = group.iter().filter_map(|(block, row)| {
@@ -220,12 +224,12 @@ impl OrdinaryNewClaimLedgerV1 {
             }).ok_or_else(|| freeze("map-install-counted-origin"))?;
             let Some((block, CountedBoxTargetV1::Map, value, false, normal, fault)) = retains.next()
                 else { return Err(freeze("map-install-counted-origin")); };
-            if value != share || normal != prepare || !group.iter().any(|(id, row)| {
+            if value != share || normal != key_fault.0 || !group.iter().any(|(id, row)| {
                 *id == block && matches!(row, MirInstruction::Copy { dst, src } if *dst == share && *src == source)
             }) {
                 return Err(freeze("map-install-counted-origin"));
             }
-            covered.extend(check(fault, &homes)?);
+            covered.extend(check((block, fault), &homes)?);
             before.push(InvokeOperation::CountedBox(
                 Counted::release_share(CountedBoxTargetV1::Map, share, false),
             ).into());

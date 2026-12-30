@@ -160,6 +160,19 @@ impl<'a> FunctionVerificationGeometry<'a> {
             result
         })
     }
+    /// Visit the actual edge slots, including repeated targets of one terminator.
+    pub(in crate::mir) fn actual_incoming_edges(
+        &self,
+        target: BasicBlockId,
+    ) -> impl Iterator<Item = (BasicBlockId, usize, &'a MirInstruction, crate::mir::basic_block::OutEdge)> + '_ {
+        self.actual_predecessors().get(&target).into_iter().flatten().flat_map(move |&source| {
+            let block = &self.function.blocks[&source];
+            block.out_edges().into_iter().enumerate().filter_map(move |(slot, edge)| {
+                let terminal = block.terminator.as_ref()?;
+                (edge.target == target).then_some((source, slot, terminal, edge))
+            })
+        })
+    }
     pub(in crate::mir) fn dominators(&self) -> &cfg::DominatorTree {
         self.facts.dominators.get_or_init(|| {
             cfg::compute_dominators_with_predecessors(self.function, self.predecessors())

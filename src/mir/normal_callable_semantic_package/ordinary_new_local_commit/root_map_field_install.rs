@@ -321,12 +321,14 @@ impl MapFieldInstallEmissionV1 {
                 .unwrap_or_else(|| Ok(rows.to_vec()))
         };
         let ledger = context.ledger();
+        let fault_exit = BodyFaultPath::projected(ledger, function, self.frame().site().owner(), finishing)?;
         ledger.validate_source_field_fault_v1(
             self.frame().site().owner(),
             function,
             &invoke,
             &faults(&self.prior_faults)?,
             self.frame().prior_homes(),
+            &fault_exit,
         )?;
         ledger.validate_source_field_fault_v1(
             self.frame().site().owner(),
@@ -334,6 +336,7 @@ impl MapFieldInstallEmissionV1 {
             &end,
             &faults(&self.normal_faults)?,
             self.frame().normal_homes(),
+            &fault_exit,
         )
     }
 }

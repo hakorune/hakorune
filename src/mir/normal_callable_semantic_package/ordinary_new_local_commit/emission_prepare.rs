@@ -420,6 +420,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("duplicate-child-physical-validation"));
         }
         self.seal_physical_observations_v1(owner)?;
+        let _scope = self.physical_validation_scope_v1(function, None, false);
         self.validate_field_reads(owner, function)?;
         self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
 
@@ -440,9 +441,11 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
     ) -> Result<physical_boundary::PhysicalBoundary, String> {
         let _scope = self.physical_validation_scope_v1(function, None, false);
-        super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
+        self.validate_new_emissions(owner, function, None)?;
         super::super::branch_source_index::validate_completed_if_merges_v1(self, owner, function)?;
         self.validate_root_cleanup_shape(owner, function)?;
+        _scope.validate_fault_incoming()?;
+        super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
         let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
         let copies = self.source_local_copies(owner)?;
         let mut aliases = self.borrowed_ordinary_alias_bindings_v1(owner)?;

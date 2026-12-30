@@ -286,10 +286,24 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         }
         let start = coordinate(emitted.from)?;
         let stop = coordinate(emitted.continuation)?;
-        ordered_structure::validate_to_continuation_v2(function, &terminals, start, stop)?;
+        context.ledger().with_function_geometry_v1(function, |geometry| {
+            ordered_structure::validate_to_continuation_v2(geometry, &terminals, start, stop)
+        })?;
         let text_arrays = context.ledger().planned_text_array_releases(self.owner);
+        let mut localized = BTreeSet::new();
+        for original in &prefix_allowed {
+            let Some((block, instruction)) = producer(original)? else { continue; };
+            let at = crate::mir::verification::utils::unique_instruction_position(
+                function.blocks[&block].all_instructions(), &instruction,
+                || freeze("source-loop/cleanup-prefix-missing"),
+                || freeze("source-loop/cleanup-prefix-repeat"),
+            )?;
+            localized.insert((block, at));
+        }
+        let fault_exit = BodyFaultPath::projected(context.ledger(), function, self.owner, finishing)?
+            .with_localized_prefix(localized);
         let mut used = BTreeSet::new();
-        self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &mut |id, expected| {
+        self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &fault_exit, &mut |id, expected| {
             if let HomeCleanupActionV1::GuardedInvoke { condition, operation } = expected {
                 let (original_flag, actual_flag, owned) = guards.get(&id)
                     .ok_or_else(|| freeze("source-loop/cleanup-guard"))?;

@@ -196,9 +196,9 @@ impl BranchDynamicAcquisitionV1 {
         let pending = context.ledger().branch_acquisition_pending(
             source, arm, &self.earlier, &self.carrier_reads, context, function, finishing,
         )?;
-        let arrays = context.ledger().planned_text_array_releases(incoming.0.owner());
+        let fault_exit = BodyFaultPath::projected(context.ledger(), function, incoming.0.owner(), finishing)?;
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
-            function, fault_landing, &pending, Some(fault_frame), &arrays,
+            function, fault_landing, &pending, Some(fault_frame), &fault_exit.from_invoke(call_block),
         )?;
         Ok(())
     }

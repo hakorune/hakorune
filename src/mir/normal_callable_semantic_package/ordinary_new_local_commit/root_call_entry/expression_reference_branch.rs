@@ -317,10 +317,9 @@ impl BranchTextPhiObservationV1 {
         function: &MirFunction,
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
-        context.ledger().with_physical_geometry_v1(
+        context.with_physical_geometry_v1(
             function,
             finishing,
-            context.is_finalized(),
             |geometry, _| {
                 self.validate_in_query(
                     context,
@@ -451,7 +450,7 @@ impl BranchDynamicPhiObservationV1 {
     ) -> Result<(), String> {
         let reason = "source-loop/dynamic-branch-correlation";
         context.ledger().require_branch_dynamic_source_v1(&self.source)?;
-        context.ledger().with_physical_geometry_v1(function, finishing, context.is_finalized(), |geometry, completed| {
+        context.with_physical_geometry_v1(function, finishing, |geometry, completed| {
             let key = Rc::as_ptr(self).cast::<()>();
             match completed.borrow().get(&key).map(Option::is_some) {
                 Some(true) => return Ok(()),
@@ -587,10 +586,9 @@ impl BranchScalarPhiObservationV1 {
         function: &MirFunction,
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
-        context.ledger().with_physical_geometry_v1(
+        context.with_physical_geometry_v1(
             function,
             finishing,
-            context.is_finalized(),
             |geometry, completed| {
                 // A query borrows exactly one immutable MIR/context/projection. Every
                 // read edge is checked; only completed shared observation bodies reuse

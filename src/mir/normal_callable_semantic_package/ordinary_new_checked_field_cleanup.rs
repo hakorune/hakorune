@@ -84,6 +84,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let fault = fault.iter().map(&mut map).collect::<Result<Vec<_>, _>>()?;
         self.validate_source_field_fault_v1(
             site.owner(), function, &invoke, &fault, requirement.prior_homes(),
+            &self.body_fault_exit(site.owner(), |row| map(row).map(|mapped| mapped.0))?.into(),
         )
     }
     pub(in crate::mir) fn original_checked_field_bindings_v1(&self, owner: FunctionOwnerIdV1) -> Result<Vec<Binding>, String> {

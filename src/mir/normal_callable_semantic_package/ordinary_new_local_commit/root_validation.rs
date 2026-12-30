@@ -48,14 +48,12 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         };
         self.seal_physical_observations_v1(owner)?;
-        self.main_arguments_bindings_v1(function)?;
-        {
-            let _physical_scope = self.physical_validation_scope_v1(function, None, false);
-            self.validate_terminal_unit_return(owner, function)?;
-            self.validate_root_home_exit(owner, function, None)?;
-            self.validate_field_reads(owner, function)?;
-            self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
-        }
+        self.main_arguments_projected_bindings_v1(function, |row| Ok(row.clone()))?;
+        let _physical_scope = self.physical_validation_scope_v1(function, None, false);
+        self.validate_terminal_unit_return(owner, function)?;
+        self.validate_root_home_exit(owner, function, None)?;
+        self.validate_field_reads(owner, function)?;
+        self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
         let observation = self.finalized_root_observation(owner)?;
         let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
         *state = RootNewValidation::Checked(owner, boundary);
@@ -138,6 +136,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 self.validate_artifact_lifecycle_coverage(owner, function, projection.recorded())?;
             }
+            _physical_scope.validate_fault_incoming()?;
             drop(_physical_scope);
             *state = ChildPhysicalValidation::FinishingChecked {
                 symbol: symbol.clone(),
@@ -309,6 +308,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if artifact {
             self.validate_artifact_lifecycle_coverage(owner, function, projection.recorded())?;
         }
+        _physical_scope.validate_fault_incoming()?;
         drop(_physical_scope);
         *state = RootNewValidation::FinishingChecked {
             owner,

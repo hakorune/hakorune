@@ -348,17 +348,18 @@ pub(in super::super) fn validate_finished_cleanup_entry(
     order.validate_direct_entry(ledger, owner, exit, entry, bindings, finishing)?;
     order.validate_null_return(entry, bindings, Some(projection), finishing)?;
     let text_arrays = ledger.planned_text_array_releases(owner);
+    let fault_exit = BodyFaultPath::projected(ledger, function, owner, Some(projection))?;
     if let Some(finishing) = finishing {
-        return root_cleanup_graph::validate_projected_exit_v1(
-            function, bindings, entry, order, finishing, projection, &text_arrays,
-        );
+        return ledger.with_function_geometry_v1(function, |geometry| root_cleanup_graph::validate_projected_exit_v1(
+            geometry, bindings, entry, order, finishing, projection, &text_arrays, &fault_exit,
+        ));
     }
     root_cleanup_graph::ordered_paths::validate_with_packet_projection_v1(
-        function, bindings, entry, order, None, Some(projection), &text_arrays,
+        function, bindings, entry, order, None, Some(projection), &text_arrays, &fault_exit,
     )?;
-    root_cleanup_graph::ordered_structure::validate_finished_call(
-        function, bindings, entry, order.ingress_result_for_entry(entry),
-    )
+    ledger.with_function_geometry_v1(function, |geometry| root_cleanup_graph::ordered_structure::validate_finished_call(
+        geometry, bindings, entry, order.ingress_result_for_entry(entry), &fault_exit,
+    ))
 }
 
 pub(super) fn validate_finished_implicit_cleanup(

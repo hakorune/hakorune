@@ -7,11 +7,12 @@ use crate::mir::ValueId;
 
 /// Called with existing FinishedBindings projections after contraction.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn ingress(
-    function: &MirFunction,
+    geometry: &FunctionVerificationGeometry<'_>,
     bindings: &Bindings,
     invoke: &(BasicBlockId, MirInstruction),
     projection: &(BasicBlockId, MirInstruction),
     expected_kind: InvokeCallResultKind,
+    fault_path: &ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(BasicBlockId, BasicBlockId, ValueId, ValueId), String> {
     let (fault_frame, normal_landing, fault_landing) =
         check_invoke_result(&invoke.1, expected_kind).ok_or_else(|| fault("call-ingress"))?;
@@ -22,15 +23,17 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     else {
         return Err(fault("call-projection"));
     };
-    let nodes: BTreeSet<_> = bindings.iter().map(|(id, _)| *id).collect();
+    let certified_fault = fault_path.crosses_fault_edge(invoke.0, 1, fault_landing);
+    let nodes: BTreeSet<_> = bindings.iter().map(|(id, _)| *id)
+        .filter(|id| !fault_path.covers_fault_block(*id)).collect();
     if *origin != invoke.0
         || projection.0 != normal_landing
         || normal_landing == fault_landing
         || nodes.contains(&invoke.0)
         || !nodes.contains(&normal_landing)
-        || !nodes.contains(&fault_landing)
-        || nodes.contains(&function.entry_block)
-        || function
+        || !certified_fault && !nodes.contains(&fault_landing)
+        || nodes.contains(&geometry.entry_block)
+        || geometry
             .blocks
             .get(&invoke.0)
             .and_then(|b| b.terminator.as_ref())
@@ -39,25 +42,22 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         return Err(fault("call-ingress"));
     }
     let mut incoming = BTreeSet::new();
-    for (id, block) in &function.blocks {
-        if nodes.contains(id) {
-            continue;
-        }
-        for (slot, edge) in block.out_edges().into_iter().enumerate() {
-            if !nodes.contains(&edge.target) {
+    for &target in &nodes {
+        for (source, slot, _, edge) in geometry.actual_incoming_edges(target) {
+            if nodes.contains(&source) {
                 continue;
             }
-            if *id != invoke.0
+            if source != invoke.0
                 || edge.args.is_some()
-                || !matches!((slot, edge.target), (0, target) if target == normal_landing)
-                    && !matches!((slot, edge.target), (1, target) if target == fault_landing)
+                || !matches!((slot, target), (0, target) if target == normal_landing)
+                    && !matches!((slot, target), (1, target) if target == fault_landing)
             {
                 return Err(fault("call-foreign-incoming"));
             }
             incoming.insert(slot);
         }
     }
-    if incoming != BTreeSet::from([0, 1]) {
+    if incoming != (if certified_fault { BTreeSet::from([0]) } else { BTreeSet::from([0, 1]) }) {
         return Err(fault("call-missing-incoming"));
     }
     Ok((normal_landing, fault_landing, fault_frame, *dst))

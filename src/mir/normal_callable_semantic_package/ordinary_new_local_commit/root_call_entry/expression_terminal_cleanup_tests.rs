@@ -134,6 +134,7 @@ fn replacement_cleanup_checks_independent_normal_and_fault_sequences() {
             Some(FRAME),
             &mut |_, operation| Ok(operation.clone()),
             &BTreeSet::new(),
+            &Default::default(),
             &mut |_, _, _| Ok(true),
             None,
         )

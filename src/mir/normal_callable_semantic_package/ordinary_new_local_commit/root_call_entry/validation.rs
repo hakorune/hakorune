@@ -314,13 +314,13 @@ impl OrdinaryNewClaimLedgerV1 {
             Some(p) => p.bindings(cleanup)?,
             None => cleanup.to_vec(),
         };
-        super::super::super::root_cleanup_graph::call::ingress(
-            function,
+        self.with_function_geometry_v1(function, |geometry| super::super::super::root_cleanup_graph::call::ingress(
+            geometry,
             &cleanup,
             &mapped(invoke)?,
             &mapped(projection)?,
-            expected_kind,
-        )?;
+            expected_kind, &Default::default(),
+        ))?;
         Ok(())
     }
 

@@ -52,6 +52,23 @@ impl OrdinaryNewClaimLedgerV1 {
             .filter(|row| row.owner() == owner)
             .map_or_else(Vec::new, |row| row.original_bindings())
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn body_fault_exit(
+        &self,
+        owner: FunctionOwnerIdV1,
+        project: impl FnOnce(&(BasicBlockId, MirInstruction)) -> Result<BasicBlockId, String>,
+    ) -> Result<crate::mir::builder::BodyFaultExit, String> {
+        let slot = self.main_arguments.borrow();
+        let Some(emission) = slot.as_ref().filter(|row| row.owner() == owner) else {
+            return Ok(Default::default());
+        };
+        corroborate_main_arguments_v1(self, emission)?;
+        let mut expected = emission.body_fault_exit()?;
+        if let Some(failed) = expected.allocation_failure.as_mut() {
+            failed.0 = project(failed)?;
+        }
+        Ok(expected)
+    }
+
     pub(crate) fn main_arguments_release_suffix_v1(
         &self,
         owner: FunctionOwnerIdV1,
@@ -61,21 +78,18 @@ impl OrdinaryNewClaimLedgerV1 {
             .main_arguments
             .borrow()
             .as_ref()
-            .is_some_and(|row| row.owner() == owner)
+            .filter(|row| row.owner() == owner)
+            .map(|row| row.body_fault_exit())
+            .transpose()?
+            .is_some_and(|exit| exit.outer.is_some())
         {
             return Ok(Vec::new());
         }
         Ok(self
-            .main_arguments_bindings_v1(function)?
+            .main_arguments_projected_bindings_v1(function, |row| Ok(row.clone()))?
             .into_iter()
             .filter(|(_, row)| matches!(row, MirInstruction::ArrayResidenceRelease { .. }))
             .collect())
-    }
-    pub(crate) fn main_arguments_bindings_v1(
-        &self,
-        function: &MirFunction,
-    ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
-        self.main_arguments_projected_bindings_v1(function, |binding| Ok(binding.clone()))
     }
     pub(super) fn main_arguments_projected_bindings_v1(
         &self,

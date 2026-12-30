@@ -10,7 +10,6 @@ use std::collections::BTreeMap;
 #[path = "owned_array_fresh.rs"]
 pub(in crate::mir::normal_callable_semantic_package) mod fresh_array;
 pub(crate) use fresh_array::release_array_first_v1;
-pub(super) use fresh_array::check_fault_chain;
 
 fn is_conditional_text_end_v1(operation: &HomeCleanupActionV1) -> bool {
     if let HomeCleanupActionV1::Invoke(operation) = operation {
@@ -414,20 +413,23 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         let expected = self.owned_array_construction_unwind_for(&row.source)?;
         let mut covered = std::collections::BTreeSet::new();
-        let mut check = |fault, frame, unclaimed, expected: &[HomeCleanupActionV1]| {
-            check_fault_chain(bindings, fault, frame, unclaimed, expected)?;
-            if let Some(projection) = projection.filter(|_| expected.iter().any(is_conditional_text_end_v1)) {
-                let mut arrays = self.planned_text_array_releases(site.owner());
-                arrays.insert(*array);
-                let plan: Vec<_> = unclaimed.into_iter().map(HomeCleanupActionV1::ArrayRelease)
-                    .chain(expected.iter().cloned()).collect();
-                covered.extend(super::root_cleanup_graph::ordered_paths::prove_recorded_fault_order_v1(
-                    function, projection, fault, frame, &plan, &arrays,
-                )?);
+        let fault_exit = BodyFaultPath::projected(self, function, site.owner(), projection)?;
+        let mut check = |origin, fault, frame, unclaimed, expected: &[HomeCleanupActionV1]| {
+            let actual = |id| match projection {
+                Some(projection) => projection.destination(id)
+                    .ok_or_else(|| freeze("emission-binding-drift")),
+                None => Ok(id),
+            };
+            let checked = super::root_cleanup_graph::ordered_paths::check_array_fault(
+                function, actual(fault)?, frame, unclaimed, expected, projection.is_some(),
+                &fault_exit.from_invoke(actual(origin)?),
+            )?;
+            if expected.iter().any(is_conditional_text_end_v1) {
+                covered.extend(checked);
             }
             Ok::<_, String>(())
         };
-        check(allocation_fault, frame, None, &expected)?;
+        check(origin, allocation_fault, frame, None, &expected)?;
         // Each element of an Array literal is one LiteralAppend of the value its
         // evaluation made to this Array; its Fault edge ends the incomplete Array, then unwinds.
         // Child literals are checked as trees, each slot by its own shape.
@@ -437,51 +439,8 @@ impl OrdinaryNewClaimLedgerV1 {
             let release = fresh_array::release_array_first_v1(*array, &expected);
             fresh_array::check_elements(bindings, frame, children, *array, &release, &mut check)?;
         }
-        match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
-            Some(count) if appends.len() == count => {
-                let release = fresh_array::release_array_first_v1(*array, &expected);
-                for (ordinal, (append, receiver, value, append_frame, fault)) in appends.into_iter().enumerate() {
-                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand,
-                        StringInvokeOperation as StringInvoke};
-                    let MirInstruction::Invoke { normal_landing: normal, .. } = append.1 else {
-                        return Err(freeze("owned-array-literal-append-drift"));
-                    };
-                    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
-                    use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
-                    let element = row.source.literal_elements_v1().get(ordinal)
-                        .ok_or_else(|| freeze("owned-array-literal-append-drift"))?;
-                    let expected_value = match (element.root_class(), element.constant_text_v1(), value) {
-                        (Leaf::Value(Class::I64), None, Value::Scalar(_))
-                        | (Leaf::Value(Class::Bool), None, Value::Bool(_))
-                        | (Leaf::Value(Class::Null), None, Value::Null(_))
-                        | (Leaf::Value(Class::F64), None, Value::F64(_)) => true,
-                        (Leaf::Value(Class::String), Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
-                        (Leaf::Value(Class::String), None, Value::Text(operand)) => operand.is_text(),
-                        _ => false,
-                    };
-                    if receiver != *array || !expected_value
-                        || append_frame != frame
-                    {
-                        return Err(freeze("owned-array-literal-append-drift"));
-                    }
-                    // The element's temporary Texts end before the incomplete
-                    // Array does, on either outcome of the write; a Local's
-                    // Text is one of the Homes unwound after it.
-                    let mut expected: Vec<HomeCleanupActionV1> = text_ends_after_v1(bindings, normal).into_iter()
-                        .map(|value| InvokeOperation::String(StringInvoke::End { value }).into())
-                        .filter(|end| !release.contains(end)).collect();
-                    if let Value::Text(StringInvokeOperand::OwnedString(value)) = value {
-                        let end = InvokeOperation::String(StringInvoke::End { value: *value }).into();
-                        if !expected.contains(&end) && !release.contains(&end) {
-                            return Err(freeze("owned-array-literal-append-drift"));
-                        }
-                    }
-                    expected.extend(release.iter().cloned());
-                    check(fault, frame, None, &expected)?;
-                }
-            }
-            None if appends.is_empty() || children.is_some() => {}
-            _ => return Err(freeze("owned-array-literal-append-drift")),
+        if elements.len() != row.source.literal_elements_v1().len() {
+            return Err(freeze("owned-array-literal-append-drift"));
         }
         if row.source.plain_value_source_v1().is_some() && !row.source.uses_owned_slots_v1() {
             if claim.is_some() {
@@ -494,25 +453,47 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("owned-array-normal-projection-drift"));
             }
             if holds_arrays {
-                check(claim_fault, frame, None, &fresh_array::release_array_first_v1(*array, &expected))?;
+                check(claim_origin, claim_fault, frame, None, &fresh_array::release_array_first_v1(*array, &expected))?;
             } else {
-                check(claim_fault, frame, Some(*array), &expected)?;
+                check(claim_origin, claim_fault, frame, Some(*array), &expected)?;
             }
         }
-        if elements.len() != row.source.literal_elements_v1().len() {
-            return Err(freeze("owned-array-literal-append-drift"));
-        }
-        let prefix = fresh_array::release_array_first_v1(*array, &[]);
-        for (element, source) in elements.iter().zip(row.source.literal_elements_v1()) {
-            if !Rc::ptr_eq(&element.contract, source) {
-                return Err(freeze("owned-array-literal-append-drift"));
+        match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
+            Some(count) if appends.len() == count => {
+                let prefix = fresh_array::release_array_first_v1(*array, &[]);
+                let context = CallValidationContextV1::Lowering(self);
+                if appends.len() != elements.len() {
+                    return Err(freeze("owned-array-literal-append-drift"));
+                }
+                for (((append, receiver, value, append_frame, _), element), source) in appends
+                    .into_iter().zip(elements).zip(row.source.literal_elements_v1())
+                {
+                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+                    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+                    use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
+                    let expected_value = match (source.root_class(), source.constant_text_v1(), value) {
+                        (Leaf::Value(Class::I64), None, Value::Scalar(_))
+                        | (Leaf::Value(Class::Bool), None, Value::Bool(_))
+                        | (Leaf::Value(Class::Null), None, Value::Null(_))
+                        | (Leaf::Value(Class::F64), None, Value::F64(_)) => true,
+                        (Leaf::Value(Class::String), Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
+                        (Leaf::Value(Class::String), None, Value::Text(operand)) => operand.is_text(),
+                        _ => false,
+                    };
+                    if receiver != *array || !expected_value || append_frame != frame
+                        || !Rc::ptr_eq(&element.contract, source)
+                        || element.terminal.as_ref() != Some(append)
+                    {
+                        return Err(freeze("owned-array-literal-append-drift"));
+                    }
+                    covered.extend(element.expression().with_fault_prefix(&prefix).validate_continuation_v1(
+                        context, function, projection, &element.terminal, &element.continuation,
+                        root_home::ExpressionContinuationPolicyV1::default(),
+                    )?);
+                }
             }
-            if !expected.iter().any(is_conditional_text_end_v1) || element.inline_range.is_some() { continue; }
-            let context = CallValidationContextV1::Lowering(self);
-            covered.extend(element.expression().with_fault_prefix(&prefix).validate_continuation_v1(
-                context, function, projection, &element.terminal, &element.continuation,
-                root_home::ExpressionContinuationPolicyV1::default(),
-            )?);
+            None if appends.is_empty() || children.is_some() => {}
+            _ => return Err(freeze("owned-array-literal-append-drift")),
         }
         Ok(covered)
     }
@@ -537,27 +518,6 @@ fn literal_appends(
     }).collect()
 }
 /// The temporary Texts ended on the straight path from `at`, in order.
-fn text_ends_after_v1(bindings: &[(BasicBlockId, MirInstruction)], mut at: BasicBlockId) -> Vec<ValueId> {
-    let mut ends = Vec::new();
-    for _ in 0..bindings.len() {
-        let mut rows = bindings.iter().filter(|(block, _)| *block == at).map(|(_, instruction)| instruction);
-        match (rows.next(), rows.next()) {
-            (Some(MirInstruction::Jump { target, edge_args: None }), None) => at = *target,
-            (Some(MirInstruction::Invoke {
-                operation: InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value }),
-                normal_landing, ..
-            }), None) => {
-                ends.push(*value);
-                at = *normal_landing;
-            }
-            _ => break,
-        }
-    }
-    ends
-}
-/// Validate both outcomes of each cleanup step against the original release
-/// sequence; a pre-Claim storage release is allowed only before that sequence.
-
 impl OrdinaryNewClaimLedgerV1 {
     /// The physical holder comes only from its exact source-selected Claim and
     /// installed LOCAL. A matching runtime type or raw value cannot substitute.
@@ -794,3 +754,88 @@ impl OrdinaryNewClaimLedgerV1 {
 #[path = "owned_array_holder.rs"]
 mod holder;
 pub(crate) use holder::EmittedOwnedArrayHolderV1;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mir::instruction::StringInvokeOperation;
+    use crate::mir::normal_callable_semantic_package::{
+        brand_catalog_tests, PackagePhysicalSelectionV1,
+    };
+
+    #[test]
+    fn literal_element_refuses_text_order_forged_in_both_mir_and_bindings() {
+        let source = r#"static box Main { main() {
+            local text = "abc"
+            local values = [(text + "d") + (text + "x")]
+            print(values.get(0))
+            return 0
+        } }"#;
+        let package = brand_catalog_tests::issue_with_brand_catalog_selection(
+            source, PackagePhysicalSelectionV1::ClosedAppExecutable,
+        ).unwrap();
+        let mut draft = brand_catalog_tests::lower_app_main_for_test(
+            &mut crate::mir::MirBuilder::new(), &package, None,
+        ).unwrap();
+        let ledger = &package.ordinary_new_claim_ledger;
+        let site = ledger.local_commits.borrow().iter().find_map(|(site, commit)| {
+            matches!(commit, LocalCommitV1::OwnedArray(_)).then(|| site.clone())
+        }).expect("owned Array construction");
+        ledger.validate_owned_array_construction(&site, &draft, None).unwrap();
+
+        let mut commits = ledger.local_commits.borrow_mut();
+        let Some(LocalCommitV1::OwnedArray(array)) = commits.get_mut(&site) else {
+            panic!("Array commit");
+        };
+        let Progress::Emitted { bindings, detail, .. } = &mut array.progress else {
+            panic!("emitted Array");
+        };
+        let element = detail.first_mut().unwrap();
+        let Some((_, MirInstruction::Invoke { normal_landing, fault_landing, .. })) = &element.terminal else {
+            panic!("literal append");
+        };
+        let text_ends = |mut cursor| {
+            let mut ends = Vec::new();
+            while ends.len() < 3 {
+                match draft.blocks[&cursor].terminator.as_ref().unwrap() {
+                    MirInstruction::Jump { target, .. } => cursor = *target,
+                    MirInstruction::Invoke {
+                        operation: InvokeOperation::String(StringInvokeOperation::End { value }),
+                        normal_landing, ..
+                    } => {
+                        ends.push((cursor, *value));
+                        cursor = *normal_landing;
+                    }
+                    row => panic!("Text End expected, found {row:?}"),
+                }
+            }
+            ends
+        };
+        let normal = text_ends(*normal_landing);
+        let fault = text_ends(*fault_landing);
+        assert!(normal.iter().map(|row| row.1).eq(fault.iter().map(|row| row.1)));
+        for ends in [normal, fault] {
+            for (at, value) in [(ends[1].0, ends[2].1), (ends[2].0, ends[1].1)] {
+                let block = draft.blocks.get_mut(&at).unwrap();
+                let mut replacement = block.terminator.clone().unwrap();
+                let MirInstruction::Invoke {
+                    operation: InvokeOperation::String(StringInvokeOperation::End { value: payload }),
+                    ..
+                } = &mut replacement else {
+                    panic!("String End");
+                };
+                *payload = value;
+                for (_, recorded) in bindings.iter_mut().chain(&mut element.original).filter(|row| {
+                    row.0 == at && Some(&row.1) == block.terminator.as_ref()
+                }) {
+                    *recorded = replacement.clone();
+                }
+                block.set_terminator(replacement);
+            }
+        }
+        drop(commits);
+        let issue = ledger.validate_owned_array_construction(&site, &draft, None)
+            .expect_err("source Text order");
+        assert!(issue.contains("ordered-path/operation"), "{issue}");
+    }
+}

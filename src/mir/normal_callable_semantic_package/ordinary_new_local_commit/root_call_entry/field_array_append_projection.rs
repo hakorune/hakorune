@@ -498,7 +498,7 @@ impl EmittedFieldArrayAppendV1 {
             *fault_landing,
             &operations,
             Some(*fault_frame),
-            &ledger.planned_text_array_releases(self.source.site().owner()),
+            &BodyFaultPath::projected(ledger, function, self.source.site().owner(), finishing)?.from_invoke(invoke.0),
         )?;
         // Every instruction on the Fault graph belongs to the actual writer
         // packet, not just its terminators. No extra effect may hide in a block.

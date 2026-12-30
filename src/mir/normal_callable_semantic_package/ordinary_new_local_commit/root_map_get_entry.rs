@@ -32,13 +32,13 @@ impl OrdinaryNewClaimLedgerV1 {
                 &invoke,
                 &projection,
             )?;
-            super::super::root_cleanup_graph::call::ingress(
-                function,
+            self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::call::ingress(
+                geometry,
                 &bindings,
                 &invoke,
                 &projection,
-                kind,
-            )?;
+                kind, &Default::default(),
+            ))?;
         }
         self.record_root_home_exit_with_entry(
             owner,
@@ -155,13 +155,13 @@ impl OrdinaryNewClaimLedgerV1 {
             None => Ok(binding.clone()),
         };
         let cleanup = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, cleanup)?;
-        super::super::root_cleanup_graph::call::ingress(
-            function,
+        self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::call::ingress(
+            geometry,
             &cleanup,
             &mapped(invoke)?,
             &mapped(projection)?,
-            expected,
-        )?;
+            expected, &Default::default(),
+        ))?;
         Ok(())
     }
 }
@@ -584,6 +584,7 @@ impl StoredMapGetLocalEmissionV1 {
             &map(&self.invoke)?,
             &faults,
             self.frame.prior_homes(),
+            &BodyFaultPath::projected(ledger, function, self.frame.site().owner(), finishing)?,
         )
     }
 }

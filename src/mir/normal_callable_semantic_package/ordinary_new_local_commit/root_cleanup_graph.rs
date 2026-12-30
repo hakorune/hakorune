@@ -6,6 +6,7 @@ use super::{freeze, BasicBlockId, MirFunction, MirInstruction};
 use crate::mir::instruction::InvokeOperation;
 use super::root_home::{RootHomeCleanupOrderV1, RootHomeExitEntry};
 use crate::mir::{EdgeArgs, ValueId};
+use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem::{discriminant, Discriminant};
 
@@ -21,33 +22,97 @@ pub(super) mod ordered_paths;
 #[path = "root_cleanup_order_structure.rs"]
 pub(super) mod ordered_structure;
 
+#[derive(Debug, Default)]
+struct FaultTrace {
+    incoming: BTreeMap<BasicBlockId, BTreeSet<(BasicBlockId, usize)>>,
+    effects: BTreeSet<(BasicBlockId, usize)>,
+    guard_owned: BTreeMap<BasicBlockId, Option<(BasicBlockId, usize)>>,
+}
+impl FaultTrace {
+    fn follow(&mut self, source: BasicBlockId, slot: usize, target: BasicBlockId) {
+        self.incoming.entry(target).or_default().insert((source, slot));
+    }
+    fn guard_edge(&mut self, target: BasicBlockId, edge: Option<(BasicBlockId, usize)>) {
+        self.guard_owned.entry(target).and_modify(|previous| {
+            if *previous != edge {
+                *previous = None;
+            }
+        }).or_insert(edge);
+    }
+    fn effect(&mut self, block: BasicBlockId, index: usize) {
+        self.effects.insert((block, index));
+    }
+}
+
+#[derive(Debug, Default)]
+pub(super) struct FaultPaths {
+    heads: BTreeMap<(BasicBlockId, ValueId), ordered_paths::CheckedSuffix>,
+    trace: FaultTrace,
+}
+impl FaultPaths {
+    pub(super) fn check_incoming(&self, geometry: &FunctionVerificationGeometry<'_>) -> Result<(), String> {
+        for (&target, approved) in &self.trace.incoming {
+            if target == geometry.entry_block {
+                return Err(fault("internal-incoming"));
+            }
+            let mut actual = BTreeSet::new();
+            for (source, slot, terminal, edge) in geometry.actual_incoming_edges(target) {
+                if !approved.contains(&(source, slot))
+                    || edge.args.is_some()
+                    || !matches!(terminal, MirInstruction::Invoke { .. }
+                        | MirInstruction::Jump { .. } | MirInstruction::Branch { .. })
+                {
+                    return Err(format!("{} {} {source:?}:{slot} -> {target:?}",
+                        fault("internal-incoming"), geometry.signature.name));
+                }
+                actual.insert((source, slot));
+            }
+            if &actual != approved || self.trace.guard_owned.get(&target).is_some_and(|inner|
+                !actual.iter().copied().eq(*inner))
+            {
+                return Err(format!("{} {} -> {target:?}", fault("internal-incoming"), geometry.signature.name));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn contains_effect(&self, block: BasicBlockId, index: usize) -> bool {
+        self.trace.effects.contains(&(block, index))
+    }
+}
+
 /// Check both independent graph obligations at the same projected exit.
 pub(super) fn validate_projected_exit_v1(
-    function: &MirFunction,
+    geometry: &FunctionVerificationGeometry<'_>,
     bindings: &Bindings,
     entry: &RootHomeExitEntry,
     order: &RootHomeCleanupOrderV1,
     projection: &super::physical_boundary::FinishedBindings,
     packet_projection: &super::physical_boundary::FinishedBindings,
     text_arrays: &BTreeSet<ValueId>,
+    fault_exit: &ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(), String> {
     ordered_paths::validate_with_packet_projection_v1(
-        function, bindings, entry, order, Some(projection), Some(packet_projection), text_arrays,
+        geometry, bindings, entry, order, Some(projection), Some(packet_projection), text_arrays, fault_exit,
     )?;
     ordered_structure::validate_projected(
-        function, bindings, entry, projection,
-        order.ingress_result_for_entry(entry), order.borrowed_expression_fault_v1(),
+        geometry, bindings, entry, projection,
+        order.ingress_result_for_entry(entry), order.borrowed_expression_fault_v1(), fault_exit,
     )
 }
 
 // Reachability alone admits a release loop. The original emitted cleanup must
 // be a DAG, including the no-opt case where no deleted node is followed.
-fn require_acyclic_until(nodes: &BTreeMap<BasicBlockId, &MirInstruction>, stop: Option<BasicBlockId>) -> Result<(), String> {
+fn require_acyclic_until(
+    nodes: &BTreeMap<BasicBlockId, &MirInstruction>,
+    stop: Option<BasicBlockId>,
+    fault_path: &ordered_paths::BodyFaultPath<'_>,
+) -> Result<(), String> {
     if stop.is_some_and(|id| nodes.contains_key(&id)) { return Err(fault("owned-stop")); }
     let mut incoming: BTreeMap<_, usize> = nodes.keys().map(|id| (*id, 0)).collect();
-    for terminal in nodes.values() {
-        for (_, target) in edges(terminal)? {
-            if Some(target) == stop { continue; }
+    for (&source, terminal) in nodes {
+        for (slot, target) in edges(terminal)? {
+            if Some(target) == stop || fault_path.crosses_fault_edge(source, slot, target) { continue; }
             *incoming
                 .get_mut(&target)
                 .ok_or_else(|| fault("outward-edge"))? += 1;
@@ -60,8 +125,8 @@ fn require_acyclic_until(nodes: &BTreeMap<BasicBlockId, &MirInstruction>, stop: 
     let mut consumed = 0;
     while let Some(id) = ready.pop() {
         consumed += 1;
-        for (_, target) in edges(nodes[&id])? {
-            if Some(target) == stop { continue; }
+        for (slot, target) in edges(nodes[&id])? {
+            if Some(target) == stop || fault_path.crosses_fault_edge(id, slot, target) { continue; }
             let count = incoming.get_mut(&target).expect("checked internal target");
             *count -= 1;
             if *count == 0 {
@@ -77,35 +142,30 @@ fn require_acyclic_until(nodes: &BTreeMap<BasicBlockId, &MirInstruction>, stop: 
 
 /// Slot order and instruction variant preserve Normal/Fault and branch identity.
 fn boundary_incoming(
-    function: &MirFunction,
+    geometry: &FunctionVerificationGeometry<'_>,
     nodes: &BTreeSet<BasicBlockId>,
     entry: BasicBlockId,
     borrowed: Option<(BasicBlockId, &Bindings)>,
 ) -> Result<Incoming, String> {
     let mut incoming = BTreeMap::new();
-    for (id, block) in &function.blocks {
-        if nodes.contains(id) {
-            continue;
-        }
-        for (slot, edge) in block.out_edges().into_iter().enumerate() {
-            if !nodes.contains(&edge.target) {
+    for &target in nodes {
+        for (source, slot, terminal, edge) in geometry.actual_incoming_edges(target) {
+            if nodes.contains(&source) {
                 continue;
             }
-            if edge.target != entry {
-                let allowed = borrowed.is_some_and(|(fault, rows)| edge.target == fault
-                    && block.terminator.as_ref().is_some_and(|instruction| rows.contains(&(*id, instruction.clone()))));
-                if allowed { continue; }
+            if target != entry {
+                if borrowed.is_some_and(|(fault, rows)| target == fault
+                    && rows.iter().any(|row| row.0 == source && &row.1 == terminal))
+                {
+                    continue;
+                }
                 if crate::config::env::builder_debug_enabled() {
-                    eprintln!("[root-cleanup/incoming] function={} source={id:?} target={:?} entry={entry:?} borrowed={:?} instruction={:?}",
-                        function.signature.name, edge.target, borrowed.map(|(entry, _)| entry), block.terminator);
+                    eprintln!("[root-cleanup/incoming] function={} source={source:?} target={target:?} entry={entry:?} borrowed={:?} instruction={terminal:?}",
+                        geometry.signature.name, borrowed.map(|(entry, _)| entry));
                 }
                 return Err(fault("internal-incoming"));
             }
-            let terminal = block
-                .terminator
-                .as_ref()
-                .ok_or_else(|| fault("incoming-terminal"))?;
-            incoming.insert((*id, slot), (discriminant(terminal), edge.args));
+            incoming.insert((source, slot), (discriminant(terminal), edge.args));
         }
     }
     Ok(incoming)
@@ -162,11 +222,11 @@ fn fault(reason: &str) -> String {
 }
 
 pub(super) fn validate_projected_ingress(
-    function: &MirFunction,
+    geometry: &FunctionVerificationGeometry<'_>,
     bindings: &Bindings,
     entry: BasicBlockId,
     borrowed: Option<(BasicBlockId, &Bindings)>,
 ) -> Result<(), String> {
     let nodes = bindings.iter().map(|(id, _)| *id).collect();
-    boundary_incoming(function, &nodes, entry, borrowed).map(drop)
+    boundary_incoming(geometry, &nodes, entry, borrowed).map(drop)
 }

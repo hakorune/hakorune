@@ -437,6 +437,7 @@ impl EmittedOwnedArrayAppendV1 {
             return Err(freeze("array-append/transfer-drift"));
         }
         let homes = ledger.owned_array_append_unwind_v1(source)?;
+        let fault_exit = BodyFaultPath::projected(ledger, function, owner, projection)?;
         let cancellation = match &self.candidate {
             OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked value append"),
             OwnedArrayAppendCandidateV1::Fresh(original) => {
@@ -448,7 +449,8 @@ impl EmittedOwnedArrayAppendV1 {
                     None => self.original.clone(),
                 };
                 super::super::owned_array::fresh_array::check_fresh(
-                    &inventory, *fault_frame, literal, candidate, &homes)?;
+                    function, &inventory, *fault_frame, literal, candidate, &homes, projection.is_some(), &fault_exit,
+                )?;
                 require_before(
                     function,
                     &entry,
@@ -500,7 +502,7 @@ impl EmittedOwnedArrayAppendV1 {
                 require_before(function, &copy, &retain, allow_unreachable_source_order.then_some(self.original.as_slice()))?;
                 super::super::root_cleanup_graph::ordered_paths::pending_operations(
                     function, retain_fault, &homes, Some(retain_frame),
-                    &ledger.planned_text_array_releases(owner),
+                    &fault_exit.from_invoke(retain.0),
                 )?;
                 vec![InvokeOperation::CountedBox(Counted::release_share(
                     CountedBoxTargetV1::Map, candidate, false,
@@ -559,7 +561,7 @@ impl EmittedOwnedArrayAppendV1 {
                     call_fault,
                     &fault_operations,
                     Some(call_frame),
-                    &ledger.planned_text_array_releases(self.source.site().owner()),
+                    &fault_exit.from_invoke(call.0),
                 )?;
                 require_before(
                     function,
@@ -576,7 +578,7 @@ impl EmittedOwnedArrayAppendV1 {
             *fault_landing,
             &unwind,
             Some(*fault_frame),
-            &ledger.planned_text_array_releases(self.source.site().owner()),
+            &fault_exit.from_invoke(invoke.0),
         )?;
         if let Some(continuation) = continuation {
             require_before(

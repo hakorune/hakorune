@@ -86,6 +86,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         continuation: BasicBlockId,
         frame: Option<ValueId>,
         text_arrays: &std::collections::BTreeSet<ValueId>,
+        fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
         resolve: &mut impl FnMut(
             BasicBlockId,
             &HomeCleanupActionV1,
@@ -110,6 +111,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             frame,
             resolve,
             text_arrays,
+            fault_exit,
             &mut |_, _, _| Ok(true),
             None,
         ).map(drop)

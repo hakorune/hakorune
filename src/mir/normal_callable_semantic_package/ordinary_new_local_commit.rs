@@ -707,6 +707,7 @@ mod mixed_call;
 mod reclaim;
 #[path = "ordinary_new_local_commit/root_cleanup_graph.rs"]
 mod root_cleanup_graph;
+use root_cleanup_graph::ordered_paths::BodyFaultPath;
 pub(in crate::mir) use call_validation_context::CallValidationContextV1;
 #[path = "ordinary_new_local_commit/root_home.rs"]
 mod root_home;

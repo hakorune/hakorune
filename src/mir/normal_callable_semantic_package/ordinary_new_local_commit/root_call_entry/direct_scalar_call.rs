@@ -220,8 +220,8 @@ impl DirectScalarCallProjectionV1 {
                             result: invoke_result,
                         },
                     normal_landing,
-                    fault_landing,
                     fault_frame,
+                    ..
                 } = &invoke.1
                 else {
                     return Err(freeze("direct-scalar/invoke"));
@@ -229,14 +229,9 @@ impl DirectScalarCallProjectionV1 {
                 let MirInstruction::InvokeNormalResult { invoke_block, dst } = normal.1 else {
                     return Err(freeze("direct-scalar/normal"));
                 };
-                // The callee-fault path ends every prior Home newest-first, then returns the Fault.
-                let unwind = context
-                    .ledger()
-                    .prior_home_unwind_for(self.source.prior_homes())?;
                 if Some(*invoke_result) != self.source.result().scalar_invoke_result()
                     || actual != &call || *normal_landing != normal.0 || invoke_block != invoke.0
                     || !self.original.contains(invoke) || !self.original.contains(normal)
-                    || super::super::owned_array::check_fault_chain(&self.original, *fault_landing, *fault_frame, None, &unwind).is_err()
                     || !self.original.iter().any(|(_, row)| matches!(row, MirInstruction::FaultFrameEnter { dst, .. } if dst == fault_frame)) {
                     return Err(freeze("direct-scalar/call-or-continuation"));
                 }
@@ -300,6 +295,19 @@ impl DirectScalarCallProjectionV1 {
         };
         if expected.as_slice() != bindings {
             return Err(freeze("direct-scalar/recorded-membership"));
+        }
+        if let DirectScalarPhysicalV1::Invoke { invoke, .. } = &self.physical {
+            let drift = || freeze("direct-scalar/call-or-continuation");
+            let (origin, MirInstruction::Invoke { fault_frame, fault_landing, .. }) =
+                Boundary::required_or_original(finishing, invoke, drift)?
+            else {
+                return Err(drift());
+            };
+            let unwind = context.ledger().prior_home_unwind_for(self.source.prior_homes())?;
+            super::super::super::root_cleanup_graph::ordered_paths::check_array_fault(
+                function, fault_landing, fault_frame, None, &unwind, finishing.is_some(),
+                &BodyFaultPath::projected(context.ledger(), function, self.source.owner(), finishing)?.from_invoke(origin),
+            ).map_err(|_| drift())?;
         }
         let require_completed = finishing.is_some() || context.is_finalized();
         let projections = match &self.origin {

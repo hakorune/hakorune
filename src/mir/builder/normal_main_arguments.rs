@@ -12,12 +12,19 @@ use std::{
     rc::Rc,
 };
 
+#[derive(Debug, Default, Clone, PartialEq)]
+pub(in crate::mir) struct BodyFaultExit {
+    pub(in crate::mir) allocation_failure: Option<(BasicBlockId, MirInstruction)>,
+    pub(in crate::mir) outer: Option<MirInstruction>,
+}
+
 #[derive(Debug)]
 pub(in crate::mir) struct MainArgumentsEmissionV1 {
     source: Rc<crate::mir::normal_callable_semantic_package::MainArgumentsSourceV1>,
     owner: FunctionOwnerIdV1,
     parameters: Box<[(BindingRefV1, String, ValueId)]>,
     snapshot: Rc<[String]>,
+    finished: bool,
     physical: MainArgumentsPhysicalBindingsV1,
 }
 
@@ -49,6 +56,7 @@ impl MainArgumentsEmissionV1 {
             owner: input.owner(),
             parameters: Box::new([]),
             snapshot: runtime.script_args_snapshot(),
+            finished: false,
             physical: MainArgumentsPhysicalBindingsV1 {
                 allocation: None,
                 releases: Vec::new(),
@@ -160,6 +168,7 @@ impl MainArgumentsEmissionV1 {
     /// manufacturing a source Home. Only live paths receive this exact suffix.
     pub(in crate::mir) fn finish(&mut self, function: &mut MirFunction) -> Result<(), String> {
         let Some((_, _, normal, _)) = &self.physical.allocation else {
+            self.finished = true;
             return Ok(());
         };
         let value = self.argv_value()?;
@@ -184,7 +193,26 @@ impl MainArgumentsEmissionV1 {
                 pending.extend(block.out_edges().into_iter().map(|edge| edge.target));
             }
         }
-        self.validate(function)
+        self.validate(function)?;
+        self.finished = true;
+        Ok(())
+    }
+
+    /// The wrapper's source-issued release for an exit from the body. The
+    /// allocation fault is outside the body, including before finish.
+    pub(in crate::mir) fn body_fault_exit(
+        &self,
+    ) -> Result<BodyFaultExit, String> {
+        if self.source.resource_ordinal().is_none() {
+            return Ok(BodyFaultExit::default());
+        }
+        let allocation_failure = self.physical.allocation_fault.clone()
+            .ok_or_else(|| fault("allocation-fault-missing"))?;
+        let value = self.argv_value()?;
+        Ok(BodyFaultExit {
+            allocation_failure: Some(allocation_failure),
+            outer: self.finished.then_some(MirInstruction::ArrayResidenceRelease { value }),
+        })
     }
 
     fn argv_value(&self) -> Result<ValueId, String> {

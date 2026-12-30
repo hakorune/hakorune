@@ -23,6 +23,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
         use std::collections::BTreeSet;
         let text_arrays = context.ledger().planned_text_array_releases(self.frame.source().owner());
+        let fault_exit = BodyFaultPath::projected(context.ledger(), function, self.frame.source().owner(), finishing)?;
         let mut live = Vec::<ExpressionOwnedTemporaryV1>::new();
         let mut covered = BTreeSet::new();
         let inherited_homes = inherited
@@ -228,7 +229,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 let suffix = end_sequence(&live, &current_homes);
                 covered.extend(validate_dynamic_invoke_cleanup_v1(
                     function, finishing, packet, *id, operation, *normal_landing,
-                    *fault_landing, fault_frame, &ends, &text_arrays, &suffix,
+                    *fault_landing, fault_frame, &ends, &text_arrays, &suffix, &fault_exit,
                 )?);
                 let value = match finishing {
                     Some(boundary) => boundary.binding(packet.projection_binding().0, &packet.projection_binding().1)?
@@ -324,7 +325,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     *fault_landing,
                     &end_sequence(&live, &current_homes),
                     Some(fault_frame),
-                    &text_arrays,
+                    &fault_exit.from_invoke(*id),
                 )?);
                 live.push(ExpressionOwnedTemporaryV1::DynamicCarrier(value));
                 continue;
@@ -335,7 +336,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 *fault_landing,
                 &end_sequence(&live, &current_homes),
                 Some(fault_frame),
-                &text_arrays,
+                &fault_exit.from_invoke(*id),
             )?);
             if matches!(operation, InvokeOperation::String(operation) if operation.owns_normal_result())
             {
@@ -374,6 +375,7 @@ fn validate_dynamic_invoke_cleanup_v1(
     ends: &[InvokeOperation],
     planned_text_arrays: &std::collections::BTreeSet<ValueId>,
     suffix: &[HomeCleanupActionV1],
+    fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
 ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
     use super::super::super::root_cleanup_graph::ordered_paths as paths;
     let text_arrays = planned_text_arrays;
@@ -396,7 +398,7 @@ fn validate_dynamic_invoke_cleanup_v1(
         .map(HomeCleanupActionV1::from)
         .collect();
     let all = ends.iter().chain(suffix).cloned().collect::<Vec<_>>();
-    let mut covered = paths::pending_operations(function, fault_landing, &all, Some(fault_frame), &text_arrays)?;
+    let mut covered = paths::pending_operations(function, fault_landing, &all, Some(fault_frame), &fault_exit.from_invoke(id))?;
     covered.insert(id);
     let Some(continuation) = packet.cleanup_continuation() else {
         return if ends.is_empty() { Ok(covered) } else { Err(freeze("dynamic-expression/cleanup-continuation")) };
@@ -423,6 +425,7 @@ fn validate_dynamic_invoke_cleanup_v1(
         Some(fault_frame),
         &mut |_, operation| Ok(operation.clone()),
         text_arrays,
+        fault_exit,
         &mut |_, _, _| Ok(true),
         None,
     )?);
