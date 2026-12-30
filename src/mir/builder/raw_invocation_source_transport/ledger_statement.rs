@@ -1,5 +1,6 @@
-//! Statements the claim ledger already decided are emitted here, not in the port impl.
+//! The statement port consumes the claim ledger's exact statement observations.
 use super::*;
+use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1;
 
 impl RawInvocationChildPortV1<'_, '_> {
     /// Emits one ledger-decided statement (field Map install, local Map store, field Array append).
@@ -37,6 +38,15 @@ impl RawInvocationChildPortV1<'_, '_> {
                 frame.source().field_name(),
             )?;
             field_array_append::emit_text(builder, &mut state.borrow_mut(), ledger, source)?;
+        } else if let Some(observation @ NamedArrayHomeObservationV1::FieldIntegerAppend { .. }) =
+            ledger.completion_for_owner(site.owner())
+                .and_then(|completion| completion.cleanup().root_flow())
+                .map(|flow| flow.original_array_append_at_v1(&site))
+                .transpose()?.flatten()
+        {
+            let call = source_input.core().method_call(site.site())
+                .ok_or("[freeze:contract][source-loop/frame-writer/array-append-original-missing]")?;
+            field_array_append::emit(builder, &mut state.borrow_mut(), ledger, call, observation)?;
         } else {
             return Ok(None);
         }

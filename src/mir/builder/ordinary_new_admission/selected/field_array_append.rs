@@ -1,18 +1,25 @@
 //! Selected source field-Array Push delegates to the existing sole Invoke and
 //! cleanup writers. Its original normalizer output is never lowered again.
 use super::*;
-use crate::mir::normal_callable_semantic_package::{FieldArrayAppendSourceLoanV1, EmittedFieldArrayAppendV1, NamedArrayWriteEmissionPortV1};
+use crate::mir::normal_callable_semantic_package::{FieldArrayAppendSourceLoanV1, EmittedFieldArrayAppendV1};
+use crate::mir::resolved_semantics::{
+    home_new_prefix::NamedArrayHomeObservationV1, VerifiedResolvedMethodCallSourceV1,
+};
 use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
     state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
-    source: FieldArrayAppendSourceLoanV1,
-    receiver_read: Rc<crate::mir::builder::ExactLexicalReadV1>,
-    receiver: ValueId,
-    emission: &NamedArrayWriteEmissionPortV1,
+    call: &VerifiedResolvedMethodCallSourceV1,
+    observation: &NamedArrayHomeObservationV1,
 ) -> Result<(), String> {
+    let (receiver, emission) = state.take_source_array_push(call.site(), call.selector(), call.arity())?
+        .ok_or("[freeze:contract][source-loop/frame-writer/array-append-source-missing]")?;
+    let (source, receiver_read) = emission.field_append_source_v1(ledger)?;
+    if !source.matches_loop_observation_v1(observation) {
+        return Err("[freeze:contract][source-loop/frame-writer/array-append-source-drift]".into());
+    }
     source.validate_source(ledger)?;
     let evaluation = source.checked_integer_evaluation_v1()
         .ok_or_else(|| freeze("field-array-append/source-operands"))?;

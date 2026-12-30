@@ -20,6 +20,7 @@ pub(crate) struct RootLifecyclePrefixBindingGroupV1 {
     bindings: Rc<[(BasicBlockId, MirInstruction)]>,
     proof: PrefixPhysicalProofV1,
     projected: bool,
+    pub(super) result_relation: Option<Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>>,
 }
 
 #[derive(Debug, Clone)]
@@ -61,6 +62,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from([]),
             proof: PrefixPhysicalProofV1::Loop(packet),
             projected: false,
+            result_relation: None,
         }
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_loop_rc(
@@ -91,6 +93,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: bindings.into(),
             proof: PrefixPhysicalProofV1::Call(lexical),
             projected: false,
+            result_relation: None,
         })
     }
 
@@ -408,7 +411,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
         bindings: impl Into<Rc<[(BasicBlockId, MirInstruction)]>>,
         proof: PrefixPhysicalProofV1,
     ) -> Self {
-        Self { site, bindings: bindings.into(), proof, projected: false }
+        Self { site, bindings: bindings.into(), proof, projected: false, result_relation: None }
     }
 
     pub(super) fn new_print(
@@ -582,6 +585,19 @@ impl RootLifecyclePrefixBindingGroupV1 {
         Ok(pair)
     }
 
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit)
+    fn append_result_dependencies_v1(
+        &self, output: &mut Vec<(BasicBlockId, MirInstruction)>,
+    ) -> Result<(), String> {
+        let Some(relation) = &self.result_relation else { return Ok(()); };
+        let mut dependencies = Vec::new();
+        relation.append_observed_bindings_v1(&mut dependencies);
+        for dependency in dependencies {
+            output.push(relation.resolve_observed_binding_v1(&dependency, true)?.unwrap_or(dependency));
+        }
+        Ok(())
+    }
+
     pub(in crate::mir) fn initializer(
         &self,
     ) -> Option<&ExpressionEmissionV1<InitializerExpressionContractV1>> {
@@ -678,6 +694,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from(packet.prefix()),
             proof: PrefixPhysicalProofV1::BoolCondition(packet),
             projected: false,
+            result_relation: None,
         }
     }
 
@@ -729,6 +746,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: bindings.into(),
             proof: self.proof.clone(),
             projected: true,
+            result_relation: self.result_relation.clone(),
         }
     }
 }

@@ -378,6 +378,41 @@ mod placement {
             .effects
             .get(&owner)
             .cloned();
+        let mut expected = BTreeMap::new();
+        let flow = ledger.completion_for_owner(owner)
+            .and_then(|completion| completion.cleanup().root_flow());
+        for product in flow.into_iter().flat_map(|flow| flow.expression_plans())
+            .filter_map(|plan| plan.loop_recipe_v2())
+        {
+            let condition = product.source.condition.source();
+            let site = OwnedExprSiteV1::new(condition.owner(), condition.nodes()[0].site().clone());
+            super::super::insert_free_v1(&mut expected, site, product, || {
+                freeze("loop-census/duplicate-source")
+            })?;
+        }
+        let loops = ledger.loop_cond_after_roles.borrow();
+        let mut completed = 0;
+        for group in groups {
+            let Some(packet) = group.source_loop_rc() else { continue; };
+            let Some(product) = expected.remove(group.site()) else {
+                return Err(freeze("loop-census/extra-or-duplicate"));
+            };
+            let site = product.source.source.site();
+            let role = loops.get(&(owner, site.clone())).ok_or_else(|| freeze("loop-census/role-missing"))?;
+            if product.source.source.owner() != owner || role.owner() != owner || role.site() != site
+                || !Rc::ptr_eq(packet.product(), product)
+                || packet.completed_graph().is_none_or(|graph| !std::ptr::eq(graph, &role.source_proof_v2().graph))
+            {
+                return Err(freeze("loop-census/source-drift"));
+            }
+            completed += 1;
+        }
+        if !expected.is_empty() {
+            return Err(freeze("loop-census/group-missing"));
+        }
+        if completed != loops.keys().filter(|(function, _)| *function == owner).count() {
+            return Err(freeze("loop-census/extra-role"));
+        }
         let records = ledger.branch_emissions.0.borrow();
         if records.is_empty() && groups.is_empty() {
             return Ok(());
@@ -430,7 +465,6 @@ mod placement {
                     }
                 }
             }
-            let loops = ledger.loop_cond_after_roles.borrow();
             for projection in groups
                 .iter()
                 .filter_map(RootLifecyclePrefixBindingGroupV1::bool_condition)

@@ -11,7 +11,8 @@ impl EmittedSourceLoopProjectionV2 {
         finishing: Option<&crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings>,
         validate_children: bool,
     ) -> Result<Vec<RootLifecyclePrefixBindingGroupV1>, String> {
-        let children = self.snapshot();
+        let mut children = self.snapshot();
+        let completing = self.completion.get().is_none();
         if !Rc::ptr_eq(self.product(), &graph.product)
             || children.len() != self.expected.len()
             || children.len() != graph.frames.len() + graph.effects.iter().filter(|row| row.packet.is_some()).count() + graph.children.len()
@@ -19,7 +20,7 @@ impl EmittedSourceLoopProjectionV2 {
             return Err(freeze("source-loop/frame-census"));
         }
         let mut index = 0;
-        for (child, expected) in children.iter().zip(&self.expected) {
+        for (child, expected) in children.iter_mut().zip(&self.expected) {
             if let LifecyclePrefixSourceV1::Call { site, statement, .. } = expected {
                 let mut rows = graph.effects.iter().filter(|row| row.packet.as_ref().is_some_and(|packet| packet.site() == site));
                 let row = rows
@@ -60,6 +61,7 @@ impl EmittedSourceLoopProjectionV2 {
                     function,
                     finishing.is_none(),
                 )?;
+                child.check_result_relation_v2(row.result.as_ref(), completing)?;
                 child.check_physical_bindings_v1(function, finishing)?;
                 if validate_children {
                     child.validate_recorded_in_context(context, function, finishing)?;
@@ -105,7 +107,9 @@ impl EmittedSourceLoopProjectionV2 {
                 .frames
                 .get(index)
                 .ok_or_else(|| freeze("source-loop/frame-census"))?;
-            if index != observed.index || !child.matches_source(expected) {
+            if index != observed.index || !child.matches_source(expected)
+                || observed.canonical.values().1 != observed.value
+            {
                 return Err(freeze("source-loop/frame-source"));
             }
             match expected {
@@ -153,6 +157,7 @@ impl EmittedSourceLoopProjectionV2 {
                 _ => return Err(freeze("source-loop/frame-purpose")),
             }
             child.require_sealed_condition_v1()?;
+            child.check_result_relation_v2(Some(&observed.canonical), completing)?;
             child.check_physical_bindings_v1(function, finishing)?;
             if validate_children {
                 child.validate_recorded_in_context(context, function, finishing)?;
@@ -163,5 +168,21 @@ impl EmittedSourceLoopProjectionV2 {
             return Err(freeze("source-loop/frame-census"));
         }
         Ok(children)
+    }
+}
+
+impl RootLifecyclePrefixBindingGroupV1 {
+    fn check_result_relation_v2(
+        &mut self,
+        source: Option<&Rc<crate::mir::builder::LocalSsaPhysicalRelationV1>>,
+        completing: bool,
+    ) -> Result<(), String> {
+        match (completing, self.result_relation.as_ref(), source) {
+            (true, None, original) => self.result_relation = original.cloned(),
+            (false, None, None) => {}
+            (false, Some(old), Some(original)) if Rc::ptr_eq(old, original) => {}
+            _ => return Err(freeze("source-loop/frame-result")),
+        }
+        Ok(())
     }
 }

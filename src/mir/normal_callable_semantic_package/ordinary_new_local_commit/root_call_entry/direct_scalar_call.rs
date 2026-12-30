@@ -601,6 +601,7 @@ impl OrdinaryNewClaimLedgerV1 {
             bindings: bindings.into(),
             proof: PrefixPhysicalProofV1::DirectScalar(Rc::new(packet)),
             projected: false,
+            result_relation: None,
         };
         self.prepare_local_call_binding_group(owner, group)?
             .commit()

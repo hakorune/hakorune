@@ -31,6 +31,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from(packet.bindings()),
             proof: PrefixPhysicalProofV1::StoredMapGet(packet),
             projected: false,
+            result_relation: None,
         })
     }
 
@@ -57,6 +58,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
             bindings: Rc::from(packet.bindings()),
             proof: PrefixPhysicalProofV1::FieldMapInstall(packet),
             projected: false,
+            result_relation: None,
         })
     }
 }

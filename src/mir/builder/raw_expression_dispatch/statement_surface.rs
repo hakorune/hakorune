@@ -28,6 +28,7 @@ use crate::mir::builder::stmts::{
 };
 use crate::mir::resolved_semantics::ExprChildRoleV1;
 use crate::mir::{MirBuilder, ValueId};
+use std::ops::ControlFlow;
 
 use super::RawExpressionDispatchPortV1;
 
@@ -271,8 +272,9 @@ where
     }
     match ast {
         node @ ASTNode::Program { .. } => {
-            let value = lower_program_body_with_port_v1(builder, port, node)?
-                .ok_or("[freeze:contract][program/expression-value-missing]")?;
+            let tail = lower_program_body_with_port_v1(builder, port, node)?;
+            let (ControlFlow::Continue(value) | ControlFlow::Break(value)) = tail;
+            let value = value.ok_or("[freeze:contract][program/expression-value-missing]")?;
             Ok(StatementSurfaceDispatch::Lowered(value))
         }
         node @ ASTNode::ScopeBox { .. } => {
@@ -606,7 +608,7 @@ where
 
 pub(in crate::mir::builder) fn lower_program_body_with_port_v1<Port>(
     builder: &mut MirBuilder, port: &mut Port, node: ASTNode,
-) -> Result<Option<ValueId>, String>
+) -> Result<ControlFlow<Option<ValueId>, Option<ValueId>>, String>
 where
     Port: RawExpressionDispatchPortV1,
 {
@@ -620,5 +622,9 @@ where
     let mut scoped = RawStructuredChildScopePortV1::for_body(port, source);
     let result = drive_legacy_body_v1(builder, &mut scoped, statements)?;
     scoped.complete_exact_demands_v1()?;
-    Ok(result)
+    if builder.checked_current_block_terminated()? {
+        Ok(ControlFlow::Break(result))
+    } else {
+        Ok(ControlFlow::Continue(result))
+    }
 }
