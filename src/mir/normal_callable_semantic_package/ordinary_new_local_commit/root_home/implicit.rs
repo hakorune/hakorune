@@ -326,9 +326,10 @@ impl OrdinaryNewClaimLedgerV1 {
             )? {
                 return Err(freeze("implicit-exit/producer-actual-drift"));
             }
+            let validate_children = !self.physical_validation_scope.is_checking_complete_function(function);
             for group in local_bindings {
                 if projection.is_none() || context.is_finalized() || group.is_rebound() {
-                    group.validate_recorded_in_context(context, function, projection)?;
+                    group.validate_group_v2(context, function, projection, validate_children)?;
                 }
                 group.check_physical_bindings_v1(function, projection)?;
             }

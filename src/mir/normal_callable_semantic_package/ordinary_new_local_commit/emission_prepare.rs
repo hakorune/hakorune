@@ -463,7 +463,7 @@ impl OrdinaryNewClaimLedgerV1 {
             &aliases,
             &source_phi_roles,
             &self.recorded_source_loop_roles_v2(owner),
-            &self.initializer_optional_bindings_v1(owner, function)?,
+            &self.initializer_optional_bindings_v1(owner)?,
         )
     }
 

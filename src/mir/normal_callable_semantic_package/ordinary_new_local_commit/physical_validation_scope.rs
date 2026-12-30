@@ -105,6 +105,11 @@ impl PhysicalValidationScopeV1 {
             previous,
         }
     }
+    pub(super) fn is_checking_complete_function(&self, function: &MirFunction) -> bool {
+        self.active.borrow().as_ref().is_some_and(|scope|
+            std::ptr::eq(scope.function, function) && scope.complete.get())
+    }
+
     pub(super) fn checks_complete_function(&self, function: &MirFunction) -> bool {
         self.active.borrow().as_ref().is_none_or(|scope|
             !std::ptr::eq(scope.function, function) || scope.complete.get())

@@ -74,12 +74,11 @@ impl RootLifecyclePrefixBindingGroupV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// Source-validated ordinary initializer rows use the same physical omission
-    /// certificate. Mandatory rows in any consumer remain protected.
+    /// Collect omissions after the completed function has checked the source groups.
+    /// Mandatory rows in any consumer remain protected.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn initializer_optional_bindings_v1(
         &self,
         owner: FunctionOwnerIdV1,
-        function: &MirFunction,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
         let roots = self
             .root_local_call_bindings
@@ -102,11 +101,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 crate::mir::passes::dce::local_fields::is_removable_effect_sensitive_read_instruction(row,&reads)));
             let mut source = group.bindings().to_vec();
             if let Some(packet) = packet {
-                group.validate_recorded_in_context(
-                    CallValidationContextV1::Lowering(self),
-                    function,
-                    None,
-                )?;
                 source.extend(
                     packet.source_dependencies_v1(CallValidationContextV1::Lowering(self))?,
                 );
