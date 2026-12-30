@@ -415,8 +415,10 @@ impl Summary {
     pub(crate) fn evaluation_carriers_v2(
         &self, frame: &Evaluation,
     ) -> Result<Vec<(BindingRefV1, SourceProducer)>, String> {
-        let mut originals = self.body_expressions.iter().filter_map(|plan| plan.evaluation())
-            .filter(|original| std::ptr::eq(*original, frame));
+        let mut originals = self.body_expressions.iter().filter_map(|plan| {
+            plan.initializer_frame().map(|original| original.evaluation())
+                .or_else(|| plan.rebind_frame().map(|original| original.evaluation()))
+        }).filter(|original| std::ptr::eq(*original, frame));
         if originals.next().is_none() || originals.next().is_some() {
             return Err(reject("schedule-original-frame"));
         }

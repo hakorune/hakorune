@@ -98,10 +98,11 @@ impl<'a> CheckedLoopCallSourcesV1<'a> {
     fn frame_sources(&self) -> impl Iterator<Item = &'a ExpressionSourcePlanV1> + '_ {
         let source = &self.product.source;
         std::iter::once(source.condition.source().as_ref()).chain(
-            source.body_expressions.iter().filter_map(|plan| {
-                if let Some(frame) = plan.condition_frame() { Some(frame.source().as_ref()) }
-                else { plan.evaluation().map(|evaluation| evaluation.source().as_ref()) }
-            }),
+            // An argument frame qualifies part of its enclosing Call. It
+            // does not introduce another statement frame for the site census.
+            source.body_expressions.iter()
+                .filter(|plan| plan.argument_frame().is_none())
+                .filter_map(|plan| plan.evaluation().map(|evaluation| evaluation.source().as_ref())),
         )
     }
 
@@ -145,11 +146,7 @@ impl<'a> CheckedLoopCallSourcesV1<'a> {
             | NamedArrayHomeObservationV1::Append { value_evaluation: Some(evaluation), .. } => Some(evaluation.as_ref()),
             _ => None,
         }).chain(std::iter::once(self.product.source.condition.evaluation()))
-            .chain(self.product.source.body_expressions.iter().flat_map(|plan| {
-                plan.evaluation().into_iter()
-                    .chain(plan.argument_frame().map(|frame| frame.evaluation()))
-                    .chain(plan.condition_frame().map(|frame| frame.evaluation()))
-            }))
+            .chain(self.product.source.body_expressions.iter().filter_map(|plan| plan.evaluation()))
     }
 
     pub(in crate::mir::builder) fn delegates_call(&self, site: &OwnedExprSiteV1) -> bool {
