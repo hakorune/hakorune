@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Observe forward same-module call-result representation timing for S0."""
+"""Check same-module Call results used as loop carriers in closed executables."""
 
 from __future__ import annotations
 
@@ -10,18 +10,18 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 
 APP_DIR = Path("apps/same-module-call-result-representation-proof")
 ARTIFACT_DIR = Path("target/checks/same-module-call-result-representation-proof")
-MISSING = "GenericLoop carrier representation failed: MissingTransientType { init:"
 CASES = {
-    "forward_direct": {"expected_rc": 1, "outcome": "missing"},
-    "forward_copy": {"expected_rc": 1, "outcome": "missing"},
-    "reverse_direct": {"expected_rc": 6, "outcome": "exact"},
-    "typed_forward": {"expected_rc": 1, "outcome": "missing"},
-    "valid_numeric_control": {"expected_rc": 6, "outcome": "exact"},
+    "forward_direct": 6,
+    "forward_copy": 6,
+    "reverse_direct": 6,
+    "typed_forward": 6,
+    "valid_numeric_control": 6,
 }
 
 
@@ -49,12 +49,13 @@ def require_success(completed: subprocess.CompletedProcess[str], label: str) -> 
 
 
 def build_bins(root: Path) -> dict[str, Path]:
-    common = ["cargo", "build", "-q", "--bin", "hakorune"]
+    target = root / os.environ.get("CARGO_TARGET_DIR", "target")
+    common = ["cargo", "build", "-q", "--features", "llvm-harness", "--bin", "hakorune"]
     require_success(run(common, root), "debug build")
-    require_success(run(common[:2] + ["--release"] + common[2:], root), "release build")
+    require_success(run([*common, "--release"], root), "release build")
     return {
-        "debug": root / "target/debug/hakorune",
-        "release": root / "target/release/hakorune",
+        "debug": target / "debug/hakorune",
+        "release": target / "release/hakorune",
     }
 
 
@@ -100,142 +101,73 @@ def verify_source(root: Path) -> dict[str, Any]:
     }
 
 
-def run_case(root: Path, binary: Path, mode: str, name: str) -> dict[str, Any]:
+def run_case(
+    root: Path, binary: Path, runtime: Path, mode: str, name: str
+) -> dict[str, int]:
     fixture = root / APP_DIR / f"{name}.hako"
-    completed = run(
-        [str(binary), "--backend", "mir", str(fixture)],
-        root,
-        {
-            "HAKO_EMIT_EXE_CACHE": "0",
-            "HAKO_JOINIR_DEBUG": "1",
-            "NYASH_DEBUG_ANNOTATION": "1",
-        },
-    )
-    log = completed.stdout + completed.stderr
-    (root / ARTIFACT_DIR / f"{mode}.{name}.log").write_text(log, encoding="utf-8")
+    log = root / ARTIFACT_DIR / f"{mode}.{name}.log"
+    env = {
+        "HAKO_ROOT": str(root),
+        "NYASH_ROOT": str(root),
+        "NYASH_DISABLE_PLUGINS": "1",
+        "HAKO_NYRT_PLUGIN_HOST": "off",
+        "NYASH_LLVM_SKIP_BUILD": "1",
+        "HAKO_AOT_FFI_LIB": os.environ.get("HAKO_AOT_FFI_LIB", str(runtime / "libhako_llvmc_ffi.so")),
+        "NYASH_NY_LLVM_COMPILER": os.environ.get("NYASH_NY_LLVM_COMPILER", str(runtime / "ny-llvmc")),
+    }
+    with tempfile.TemporaryDirectory(prefix="same-module-call-") as work:
+        program = Path(work) / "program"
+        env["TMPDIR"] = work
+        built = run([str(binary), "--emit-exe", str(program), "--emit-exe-nyrt",
+                     str(runtime), str(fixture)], root, env)
+        log.write_text(built.stdout + built.stderr, encoding="utf-8")
+        require_success(built, f"{mode} {name} EXE build")
+        if not program.is_file():
+            raise ProofFailure(f"{mode} {name} build did not produce an executable")
+        completed = run([str(program)], root, env)
+        with log.open("a", encoding="utf-8") as evidence:
+            evidence.write(completed.stdout + completed.stderr)
 
     expected = CASES[name]
-    if completed.returncode != expected["expected_rc"]:
+    if completed.returncode != expected or completed.stderr:
         raise ProofFailure(
-            f"{mode} {name} rc drift: expected {expected['expected_rc']}, "
-            f"got {completed.returncode}\n{log}"
+            f"{mode} {name} expected exit {expected} and empty stderr, "
+            f"got exit {completed.returncode} and stderr {completed.stderr!r}"
         )
-    missing = MISSING in log
-    if expected["outcome"] == "missing" and not missing:
-        raise ProofFailure(f"{mode} {name} must expose MissingTransientType")
-    if expected["outcome"] == "exact":
-        if missing or "route=generic_loop_v1" not in log:
-            raise ProofFailure(f"{mode} {name} must execute the exact GenericLoop route")
-    return {
-        "returncode": completed.returncode,
-        "transient_state": "Missing" if missing else "Exact",
-        "generic_loop_route": "generic_loop_v1" in log,
-    }
-
-
-def instructions(function: dict[str, Any]):
-    for block in function.get("blocks", []):
-        yield from block.get("instructions", [])
-
-
-def final_mir_diagnostic(root: Path, binary: Path, mode: str) -> dict[str, Any]:
-    output = root / ARTIFACT_DIR / f"{mode}.reverse_direct.mir.json"
-    fixture = root / APP_DIR / "reverse_direct.hako"
-    completed = run([str(binary), "--emit-mir-json", str(output), str(fixture)], root)
-    require_success(completed, f"{mode} reverse MIR emission")
-    document = json.loads(output.read_text(encoding="utf-8"))
-    rows = [
-        function
-        for function in document.get("functions", [])
-        if function.get("name") == "OrderConsumerV1.run/1"
-    ]
-    if len(rows) != 1:
-        raise ProofFailure(f"{mode} reverse consumer function cardinality drift")
-    function = rows[0]
-    insts = list(instructions(function))
-    calls = [
-        inst
-        for inst in insts
-        if inst.get("op") == "mir_call"
-        and inst.get("mir_call", {}).get("callee", {}).get("name")
-        == "OrderProviderV1.seed/0"
-    ]
-    if len(calls) != 1 or not isinstance(calls[0].get("dst"), int):
-        raise ProofFailure(f"{mode} reverse call row drift")
-    call_dst = calls[0]["dst"]
-    copies = [
-        inst
-        for inst in insts
-        if inst.get("op") == "copy" and inst.get("src") == call_dst
-    ]
-    if len(copies) != 1 or not isinstance(copies[0].get("dst"), int):
-        raise ProofFailure(f"{mode} reverse call-result copy drift")
-    copy_dst = copies[0]["dst"]
-    phis = [
-        inst
-        for inst in insts
-        if inst.get("op") == "phi"
-        and any(row[0] == copy_dst for row in inst.get("incoming", []))
-    ]
-    if len(phis) != 1 or phis[0].get("dst_type") != "i64":
-        raise ProofFailure(f"{mode} reverse carrier PHI representation drift")
-    types = function.get("metadata", {}).get("value_types", {})
-    for value in (call_dst, copy_dst, phis[0].get("dst")):
-        if types.get(str(value)) != "i64":
-            raise ProofFailure(f"{mode} final diagnostic value %{value} is not i64")
-    return {
-        "authority": "diagnostic-only-final-metadata",
-        "call_result_type": "i64",
-        "copy_result_type": "i64",
-        "phi_result_type": "i64",
-    }
+    return {"returncode": completed.returncode}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".")
+    parser.add_argument("--bin", type=Path, help="test an already built LLVM harness CLI")
+    parser.add_argument("--runtime", type=Path, help="use an already built native runtime directory")
     args = parser.parse_args()
     root = Path(args.root).resolve()
+    runtime = (args.runtime or root / "target/quick").resolve()
     (root / ARTIFACT_DIR).mkdir(parents=True, exist_ok=True)
 
     source = verify_source(root)
-    bins = build_bins(root)
-    modes: dict[str, Any] = {}
-    for mode, binary in bins.items():
-        cases = {
-            name: run_case(root, binary, mode, name)
-            for name in CASES
-        }
-        modes[mode] = {
-            "cases": cases,
-            "final_mir_diagnostic": final_mir_diagnostic(root, binary, mode),
-        }
-    if modes["debug"] != modes["release"]:
+    bins = {"provided": args.bin.resolve()} if args.bin else build_bins(root)
+    modes = {
+        mode: {name: run_case(root, binary, runtime, mode, name) for name in CASES}
+        for mode, binary in bins.items()
+    }
+    if len(modes) == 2 and modes["debug"] != modes["release"]:
         raise ProofFailure("debug/release normalized observation drift")
 
     observation = {
-        "schema_version": 1,
+        "schema_version": 2,
         "row": "R0-SAME-MODULE-CALL-RESULT-REP0-S0",
-        "selection": "FORWARD_UNTYPED_RESULT_MISSING_BEFORE_CONSUMER",
-        "production_behavior_delta": 0,
-        "production_type_publishers": 0,
         "source": source,
-        "normalized": modes["debug"],
+        "modes": modes,
     }
     (root / ARTIFACT_DIR / "s0_observation.json").write_text(
         json.dumps(observation, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    print("selection=FORWARD_UNTYPED_RESULT_MISSING_BEFORE_CONSUMER")
-    print("forward_direct_transient=Missing")
-    print("forward_copy_transient=Missing")
-    print("typed_forward_transient=Missing")
-    print("reverse_direct_transient=Exact")
-    print("valid_numeric_control=Exact")
-    print("final_metadata_authority=diagnostic-only")
-    print("production_behavior_delta=0")
-    print("production_type_publishers=0")
-    print("debug_release_parity=green")
-    print("summary=observed")
+    for mode, results in modes.items():
+        for name, result in results.items():
+            print(f"{mode} {name} exit={result['returncode']}")
     return 0
 
 
