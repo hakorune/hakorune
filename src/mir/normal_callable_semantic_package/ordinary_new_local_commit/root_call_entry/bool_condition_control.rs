@@ -298,13 +298,22 @@ impl EmittedBoolConditionProjectionV1 {
                 .get(&id)
                 .ok_or_else(|| freeze("bool-condition/scope-block"))?;
             for row in block.all_instructions() {
-                if !allowed.contains(&(id, row.clone()))
-                {
-                    return Err(format!(
-                        "{} block={id:?} instruction={row:?}",
-                        freeze("bool-condition/unowned-instruction")
-                    ));
+                let binding = (id, row.clone());
+                if allowed.contains(&binding) {
+                    continue;
                 }
+                // Short-circuit condition receipts can still visit an argv-owned
+                // exit. Ask the wrapper for that exact previously checked row.
+                if fault_path.exit.outer.as_ref() == Some(row)
+                    && ledger.main_arguments_release_suffix_v1(self.frame.source().owner(), function)?
+                        .contains(&binding)
+                {
+                    continue;
+                }
+                return Err(format!(
+                    "{} block={id:?} instruction={row:?}",
+                    freeze("bool-condition/unowned-instruction")
+                ));
             }
             if id == self.materialization.physical().block() {
                 if let Some(outer) = self.outer.borrow().as_ref() {
