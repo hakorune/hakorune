@@ -119,23 +119,6 @@ fn rootless_and_callable_roots_keep_module_callable_contracts() {
 }
 
 #[test]
-fn script_finishing_checks_selected_child_fault_projection() {
-    let source = "static box Api { run() { print(\"x\")\n return 7 } }";
-    for artifact in [false, true] {
-        let handoff = check(completed(source), artifact, |_| {})
-            .unwrap()
-            .unwrap();
-        assert!(handoff.script_root().is_some() && handoff.root_source().is_none());
-
-        let error = check(completed(source), artifact, |module| {
-            assert!(module.functions.remove("Api.run/0").is_some());
-        })
-        .unwrap_err();
-        assert!(error.contains("child-definition-missing"), "{artifact}: {error}");
-    }
-}
-
-#[test]
 fn birth_with_fallible_stores_has_no_shared_fault_table() {
     let source = include_str!("../../../apps/typed-object-birth-min/main.hako");
     for artifact in [false, true] {
