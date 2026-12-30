@@ -140,7 +140,7 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
                     None => crate::mir::function::RootOrdinaryNewObservation::NotIssued,
                 };
                 root_validation = match (script_source, root_new_ledger) {
-                    (Some(mut source), _) => {
+                    (Some(mut source), child_ledger) => {
                         let Some(entry) = root_entry else {
                             return Err("[freeze:contract][script-source/root-missing]".into());
                         };
@@ -160,6 +160,7 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
                             key: function.signature.name.clone(),
                             entry,
                             source,
+                            child_ledger,
                             result: Some(result),
                             finalized: None,
                         }

@@ -364,6 +364,7 @@ impl PhysicalBoundary {
         }
         let mut destinations = BTreeMap::new();
         let mut expected = BTreeMap::new();
+        let mut branch_sequences = BTreeMap::new();
         for (id, node) in &walk_graph {
             if !function.blocks.contains_key(id) {
                 continue;
@@ -429,6 +430,8 @@ impl PhysicalBoundary {
             }
             if carries_binding {
                 expected.insert(*id, (instructions, current.terminal.clone()));
+            } else if matches!(current.terminal, MirInstruction::Branch { .. }) {
+                branch_sequences.insert(*id, (instructions, current.terminal.clone()));
             }
         }
         let threaded_branches = ThreadedBranches::project(
@@ -438,6 +441,7 @@ impl PhysicalBoundary {
             function,
             &mut destinations,
             &mut expected,
+            branch_sequences,
         )?;
         literal_controls.validate_carrier_destinations(&walk_graph, &destinations)?;
         if controls.iter().any(|id| !destinations.contains_key(id)) {

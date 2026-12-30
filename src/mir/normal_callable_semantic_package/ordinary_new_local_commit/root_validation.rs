@@ -74,6 +74,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .keys()
             .copied()
             .collect();
+        self.physical_validation_scope.validate_fault_table_owners(self.root_owner(), &owners)?;
         let mut covered = BTreeSet::new();
         for owner in owners {
             let mut states = self.child_physical_validation.borrow_mut();
@@ -136,7 +137,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 self.validate_artifact_lifecycle_coverage(owner, function, projection.recorded())?;
             }
-            _physical_scope.validate_fault_incoming()?;
+            super::root_cleanup_graph::complete_fault_inlet_checks(self, owner, function, Some(&projection), &_physical_scope)?;
             drop(_physical_scope);
             *state = ChildPhysicalValidation::FinishingChecked {
                 symbol: symbol.clone(),
@@ -317,7 +318,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if artifact {
             self.validate_artifact_lifecycle_coverage(owner, function, projection.recorded())?;
         }
-        _physical_scope.validate_fault_incoming()?;
+        super::root_cleanup_graph::complete_fault_inlet_checks(self, owner, function, Some(&projection), &_physical_scope)?;
         drop(_physical_scope);
         *state = RootNewValidation::FinishingChecked {
             owner,

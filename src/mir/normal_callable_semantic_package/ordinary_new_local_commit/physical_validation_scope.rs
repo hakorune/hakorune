@@ -52,12 +52,18 @@ impl PhysicalValidationGuard<'_> {
         self.owner.active.borrow().as_ref()
             .expect("active physical validation").complete.set(true);
     }
-    pub(super) fn validate_fault_incoming(&self) -> Result<(), String> {
+    pub(super) fn validate_fault_incoming(
+        &self, owner: FunctionOwnerIdV1, wrapper: &crate::mir::builder::BodyFaultExit,
+    ) -> Result<(), String> {
         let active = self.owner.active.borrow();
         let state = active.as_ref().expect("active physical validation");
         let geometry = FunctionVerificationGeometry::borrow(self._function, &state.facts);
-        let verdict = state.fault_paths.borrow().check_incoming(&geometry);
-        verdict
+        let paths = state.fault_paths.borrow();
+        paths.check_incoming(&geometry)?;
+        if self.owner.shared_fault.borrow().contains_key(&owner) {
+            paths.require_normal_inlets(&geometry, wrapper)?;
+        }
+        Ok(())
     }
 
     pub(super) fn validate_shared_fault_draft(
@@ -80,6 +86,17 @@ impl Drop for PhysicalValidationGuard<'_> {
     }
 }
 impl PhysicalValidationScopeV1 {
+    pub(super) fn validate_fault_table_owners(
+        &self, root: Option<FunctionOwnerIdV1>, children: &[FunctionOwnerIdV1],
+    ) -> Result<(), String> {
+        for owner in self.shared_fault.borrow().keys() {
+            if Some(*owner) != root && !children.contains(owner) {
+                return Err(freeze("shared-fault/owner-missing"));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn open<'a>(
         &'a self,
         function: &'a MirFunction,

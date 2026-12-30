@@ -693,6 +693,7 @@ mod map_field_install;
 pub(crate) use map_field_install::{MapFieldInstallEmissionV1, PreparedMapFieldInstallV1};
 #[path = "root_map_get_entry.rs"]
 mod map_get_entry;
+pub(super) use map_get_entry::visit_original_keys_count_reads;
 #[path = "root_map_key_read.rs"]
 mod map_key_read;
 pub(crate) use map_get_entry::{

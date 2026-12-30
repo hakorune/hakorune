@@ -19,6 +19,7 @@ pub(in crate::mir::builder) enum RootValidation {
         key: String,
         entry: crate::mir::BasicBlockId,
         source: super::super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState,
+        child_ledger: Option<Rc<OrdinaryNewClaimLedgerV1>>,
         result: Option<ScriptRootResultCheckV1>,
         finalized: Option<FinalizedScriptRootV1>,
     },
@@ -67,6 +68,7 @@ impl RootValidation {
             Self::Script {
                 entry,
                 source,
+                child_ledger,
                 result,
                 finalized,
                 ..
@@ -79,6 +81,11 @@ impl RootValidation {
                     .take()
                     .ok_or_else(|| fault("script-result-already-finished"))?;
                 *finalized = Some(result.finish(root)?);
+                if let Some(ledger) = child_ledger {
+                    // Check the children's finished bodies without lending
+                    // a callable-root lifecycle admission to this Script.
+                    ledger.validate_finalized_child_functions(module, false)?;
+                }
                 Ok(BTreeSet::new())
             }
         }
@@ -91,9 +98,9 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         &self,
     ) -> Result<crate::mir::passes::dce::RequiredLivenessRoots, String> {
         match &self.root_validation {
-            RootValidation::OrdinaryNew { key, ledger } => {
-                ledger.scalar_finishing_liveness_v1(&self.module, key)
-            }
+            RootValidation::OrdinaryNew { key, ledger }
+            | RootValidation::Script { key, child_ledger: Some(ledger), .. } =>
+                ledger.scalar_finishing_liveness_v1(&self.module, key),
             RootValidation::Absent | RootValidation::Script { .. } => Ok(Default::default()),
         }
     }

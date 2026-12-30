@@ -470,22 +470,8 @@ impl EmittedBoolConditionProjectionV1 {
                     };
                     let (a, b) = match crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {
                         Some(comparison) if comparison.source.site().site() == original.site() => {
-                            let completion = ledger.completion_source_for_owner_v1(source.owner())
-                                .ok_or_else(|| freeze("bool-condition/binary-source"))?;
-                            let prefix = completion.cleanup().root_flow()
-                                .and_then(|flow| flow.comparison_prefix(comparison.source.site()))
-                                .filter(|row| row.source == comparison.source)
-                                .ok_or_else(|| freeze("bool-condition/binary-source"))?;
-                            let original = comparison.support.iter().find(|row| matches!(row.1,
-                                MirInstruction::Invoke { operation: InvokeOperation::DynamicBorrowedInteger { .. }, .. }
-                            )).ok_or_else(|| freeze("bool-condition/binary-source"))?;
-                            let actual = mapped(original, finishing)?.ok_or_else(|| freeze("bool-condition/binary-source"))?;
-                            let MirInstruction::Invoke { fault_landing, fault_frame, .. } = actual.1
-                                else { return Err(freeze("bool-condition/binary-source")); };
-                            let path = BodyFaultPath::projected(ledger, function, source.owner(), finishing)?;
-                            BodyFaultPath::validate_inlet_v1(
-                                function, actual.0, fault_landing, fault_frame,
-                                &ledger.prior_home_unwind_for(&prefix.homes)?, &path,
+                            super::super::super::root_cleanup_graph::validate_integer_comparison_fault(
+                                ledger, function, finishing, comparison,
                             )?;
                             comparison.original_operands()
                         }

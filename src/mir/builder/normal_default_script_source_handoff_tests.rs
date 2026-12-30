@@ -117,3 +117,47 @@ fn rootless_and_callable_roots_keep_module_callable_contracts() {
 
     }
 }
+
+#[test]
+fn script_finishing_checks_selected_child_fault_projection() {
+    let source = "static box Api { run() { print(\"x\")\n return 7 } }";
+    for artifact in [false, true] {
+        let handoff = check(completed(source), artifact, |_| {})
+            .unwrap()
+            .unwrap();
+        assert!(handoff.script_root().is_some() && handoff.root_source().is_none());
+
+        let error = check(completed(source), artifact, |module| {
+            assert!(module.functions.remove("Api.run/0").is_some());
+        })
+        .unwrap_err();
+        assert!(error.contains("child-definition-missing"), "{artifact}: {error}");
+    }
+}
+
+#[test]
+fn birth_with_fallible_stores_has_no_shared_fault_table() {
+    let source = include_str!("../../../apps/typed-object-birth-min/main.hako");
+    for artifact in [false, true] {
+        // Both finishing consumers reject even an empty table for an owner
+        // outside the selected root and children. Birth must finish its own
+        // two fallible stores with its private ReturnFault.
+        let handoff = check(completed(source), artifact, |module| {
+            use crate::mir::instruction::InvokeOperation;
+            let birth = &module.functions["Pair.birth/2"];
+            let stores = birth.blocks.values().filter(|block| matches!(
+                block.terminator.as_ref(),
+                Some(MirInstruction::Invoke {
+                    operation: InvokeOperation::ObjectFieldSet { .. },
+                    ..
+                })
+            )).count();
+            assert_eq!(stores, 2);
+            assert!(birth.blocks.values().any(|block|
+                matches!(block.terminator.as_ref(), Some(MirInstruction::ReturnFault { .. }))));
+        })
+        .unwrap()
+        .unwrap();
+        assert_eq!(handoff.births().unwrap().len(), 1);
+    }
+}

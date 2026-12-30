@@ -22,8 +22,10 @@ pub(super) fn validate_external_call_fault_paths(
     projection: Option<&FinishedBindings>,
 ) -> Result<(), String> {
     let emissions = ledger.external_call_emissions.borrow();
-    let mut path = None;
-    for (site, emission) in emissions.iter().filter(|(site, _)| site.owner() == owner) {
+    let mut owned = emissions.iter().filter(|(site, _)| site.owner() == owner).peekable();
+    if owned.peek().is_none() { return Ok(()); }
+    let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
+    for (site, emission) in owned {
         let (source, homes) = ledger.plugin_call_v1(owner, site.site())
             .ok_or("[freeze:contract][plugin/foreign-emission]")?;
         let mut rows = emission.bindings.iter().filter(|(_, row)| matches!(row,
@@ -35,12 +37,9 @@ pub(super) fn validate_external_call_fault_paths(
             return Err("[freeze:contract][plugin/duplicate-emission]".into());
         }
         let expected = ledger.prior_home_unwind_for(homes)?;
-        if path.is_none() {
-            path = Some(BodyFaultPath::projected(ledger, function, owner, projection)?);
-        }
-        path.as_ref().expect("opened Fault path").validate_recorded_invoke(
-            function, projection, call, &expected,
-        )?;
+        let private_steps = if source.receiver_site.is_none() { expected.len() } else { 0 };
+        path.clone().with_private_steps(private_steps)
+            .validate_recorded_invoke(function, projection, call, &expected)?;
     }
     Ok(())
 }

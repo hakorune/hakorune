@@ -1138,6 +1138,27 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
             .expect_err("equal End sequences have different source inlets");
         assert!(issue.contains("ordered-path/private-inlet"), "{issue}");
     }
+    {
+        use super::super::super::super::physical_validation_scope::function_fault_tail_v1;
+        let package = issue_with_brand_catalog("static box Main { main() { return 0 } }").unwrap();
+        let owner = package.batch().declarations().next().unwrap().owner();
+        let ledger = &package.ordinary_new_claim_ledger;
+        let scope = ledger.physical_validation_scope.open(&base, None, false);
+        let wrapper = Default::default();
+        scope.validate_fault_incoming(owner, &wrapper).unwrap();
+        let _table = function_fault_tail_v1(ledger, owner);
+        let issue = scope.validate_fault_incoming(owner, &wrapper)
+            .expect_err("a shared table requires proof even when no Fault path was recorded");
+        assert!(issue.contains("unproved-entry"), "{issue}");
+        let path = BodyFaultPath::projected(ledger, &base, owner, None).unwrap();
+        ordered_paths::pending_operations(
+            &base, head, &expected, Some(ValueId(9)), &path.from_invoke(origin),
+        ).unwrap();
+        // The peer is unreachable in this fixture. The separate incoming
+        // census still refuses its extra edge into the now-proved chain.
+        let issue = scope.validate_fault_incoming(owner, &wrapper).unwrap_err();
+        assert!(issue.contains("internal-incoming"), "{issue}");
+    }
     let verify = |function: &MirFunction, wrong_residual| verify_order(function, wrong_residual, [origin, peer], true);
     for memo in [false, true] {
         for order in [[origin, peer], [peer, origin]] {
@@ -1235,7 +1256,7 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
         ordered_paths::pending_operations(
             function, peer_shim, &expected, Some(ValueId(9)), &path.from_invoke(peer),
         )?;
-        scope.validate_fault_incoming()
+        scope.validate_fault_incoming(owner, &Default::default())
     };
     check_guarded(&guarded).unwrap();
     guarded.blocks.get_mut(&peer_shim).unwrap().set_terminator(jump(head));
@@ -1246,6 +1267,6 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
     let scope = ledger.physical_validation_scope.open(&guarded, None, false);
     let path = BodyFaultPath::projected(ledger, &guarded, owner, None).unwrap();
     ordered_paths::pending_operations(&guarded, end, &[], Some(ValueId(9)), &path).unwrap();
-    let issue = scope.validate_fault_incoming().expect_err("borrowed empty tail with unproved incoming edges");
+    let issue = scope.validate_fault_incoming(owner, &Default::default()).expect_err("borrowed empty tail with unproved incoming edges");
     assert!(issue.contains("internal-incoming"), "{issue}");
 }

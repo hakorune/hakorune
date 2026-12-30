@@ -21,6 +21,7 @@ impl ThreadedBranches {
         function: &MirFunction,
         destinations: &mut BTreeMap<BasicBlockId, BasicBlockId>,
         expected: &mut BTreeMap<BasicBlockId, (Vec<MirInstruction>, MirInstruction)>,
+        mut branch_sequences: BTreeMap<BasicBlockId, (Vec<MirInstruction>, MirInstruction)>,
     ) -> Result<Self, String> {
         let mut proof = Self::default();
         let mut required: BTreeSet<_> = recorded.keys().chain(controls).copied().collect();
@@ -36,13 +37,21 @@ impl ThreadedBranches {
                 let mut pending: Vec<_> = component.iter().copied().collect();
                 let mut visited = BTreeSet::new();
                 let mut certified = Vec::new();
+                let mut predecessors = BTreeSet::new();
                 while let Some(member) = pending.pop() {
                     if !visited.insert(member) { continue; }
                     for (&source, row) in graph.iter().filter(|(_, row)| row.edges.contains(&member)) {
                         if let MirInstruction::Branch { then_bb, else_bb, then_edge_args, else_edge_args, .. } = &row.terminal {
-                            if !destinations.get(&source).is_some_and(|id| expected.contains_key(id)) {
+                            let Some(&destination) = destinations.get(&source) else {
                                 awaiting_branch = true;
                                 continue 'component;
+                            };
+                            if !expected.contains_key(&destination) {
+                                if !branch_sequences.get(&destination).is_some_and(|(_, terminal)| terminal == &row.terminal) {
+                                    awaiting_branch = true;
+                                    continue 'component;
+                                }
+                                predecessors.insert(destination);
                             }
                             if graph.values().filter(|other| other.terminal == row.terminal).count() != 1 {
                                 return Err(fault("threading-branch-unvalidated"));
@@ -79,6 +88,11 @@ impl ThreadedBranches {
                         required.extend(graph[&id].edges.iter().copied());
                     }
                     expected.insert(id, (Vec::new(), terminal));
+                }
+                // An originally unrecorded, surviving Branch that now forwards
+                // a recorded arm owes its full original instruction sequence.
+                for id in predecessors {
+                    expected.insert(id, branch_sequences.remove(&id).expect("checked Branch sequence"));
                 }
                 for (source, original, then_arm, else_arm) in certified {
                     let row = proof.rows.entry(source).or_insert(ThreadedBranch {

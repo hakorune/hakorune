@@ -9,6 +9,7 @@ use crate::mir::builder::BodyFaultExit;
 use std::cell::RefCell;
 use std::rc::Rc;
 use crate::mir::instruction::InvokeOperation;
+use crate::mir::resolved_semantics::FunctionOwnerIdV1;
 use super::root_home::{RootHomeCleanupOrderV1, RootHomeExitEntry};
 use crate::mir::{EdgeArgs, ValueId};
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
@@ -63,6 +64,9 @@ impl BodyFaultPath<'_> {
             Some(projection) => projection.required_recorded_binding(original, "ordered-path/ingress")?,
             None => original.clone(),
         };
+        if function.blocks.get(&origin).and_then(|block| block.terminator.as_ref()) != Some(&row) {
+            return Err(fault("ordered-path/ingress"));
+        }
         let MirInstruction::Invoke { fault_frame, fault_landing, .. } = row else {
             return Err(fault("ordered-path/ingress"));
         };
@@ -138,7 +142,7 @@ impl<'a> BodyFaultPath<'a> {
     pub(in crate::mir::normal_callable_semantic_package) fn projected(
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &'a MirFunction,
-        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
+        owner: FunctionOwnerIdV1,
         projection: Option<&'a FinishedBindings>,
     ) -> Result<BodyFaultPath<'a>, String> {
         let exit = ledger.body_fault_exit(owner, |original| match projection {
@@ -154,6 +158,74 @@ impl<'a> BodyFaultPath<'a> {
             ..Default::default()
         })
     }
+}
+
+pub(super) fn validate_integer_comparison_fault(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    function: &MirFunction,
+    projection: Option<&FinishedBindings>,
+    comparison: &crate::mir::function::integer_comparison_record::ComparisonBinding,
+) -> Result<(), String> {
+    let owner = comparison.source.site().owner();
+    let refuse = || super::freeze("borrowed-integer/source-or-cleanup");
+    let prefix = ledger.completion_source_for_owner_v1(owner)
+        .and_then(|completion| completion.cleanup().root_flow())
+        .and_then(|flow| flow.comparison_prefix(comparison.source.site()))
+        .filter(|prefix| prefix.source == comparison.source)
+        .ok_or_else(refuse)?;
+    let mut invokes = comparison.support.iter().filter(|(_, row)| matches!(row,
+        MirInstruction::Invoke { operation: InvokeOperation::DynamicBorrowedInteger { tagged }, .. }
+        if *tagged == comparison.tagged));
+    let original = invokes.next().ok_or_else(refuse)?;
+    if invokes.next().is_some() { return Err(refuse()); }
+    let (origin, MirInstruction::Invoke { fault_frame, fault_landing, .. }) =
+        FinishedBindings::required_or_original(projection, original, refuse)?
+    else { return Err(refuse()); };
+    let expected = ledger.prior_home_unwind_for(&prefix.homes)?;
+    let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
+    BodyFaultPath::validate_inlet_v1(function, origin, fault_landing, fault_frame, &expected, &path)
+}
+
+pub(super) fn complete_fault_inlet_checks(
+    ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1, function: &MirFunction,
+    projection: Option<&FinishedBindings>,
+    scope: &super::physical_validation_scope::PhysicalValidationGuard<'_>,
+) -> Result<(), String> {
+    let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
+    super::root_home::visit_original_keys_count_reads(ledger, owner, |invoke| {
+        path.validate_recorded_invoke(function, projection, invoke, &[])
+    })?;
+    for comparison in &function.metadata.borrowed_integer_comparisons {
+        validate_integer_comparison_fault(
+            ledger, function, projection, comparison,
+        )?;
+    }
+    scope.validate_fault_incoming(owner, &path.exit)?;
+    if projection.is_none() {
+        scope.validate_shared_fault_draft(owner, path.exit.outer.as_ref())?;
+    }
+    Ok(())
+}
+
+/// Local Call owners have already corroborated the callee and original
+/// actuals. They all owe the same source-ordered prior Homes on this inlet.
+pub(super) fn validate_local_call_fault(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    function: &MirFunction,
+    projection: Option<&FinishedBindings>,
+    source: &super::LocalCallObservationV1,
+    original: &(BasicBlockId, MirInstruction),
+) -> Result<(), String> {
+    let (origin, row) = FinishedBindings::required_or_original(projection, original, ||
+        fault("ordered-path/ingress"))?;
+    let MirInstruction::Invoke { operation: InvokeOperation::Call { .. }, fault_frame, fault_landing, .. } = row
+    else { return Err(fault("ordered-path/ingress")); };
+    let unwind = ledger.prior_home_unwind_for(source.prior_homes())?;
+    let path = BodyFaultPath::projected(ledger, function, source.owner(), projection)?;
+    ordered_paths::check_array_fault(
+        function, fault_landing, fault_frame, None, &unwind, projection.is_some(),
+        &path.from_invoke(origin),
+    ).map(drop)
 }
 
 pub(super) fn validate_private_incoming_v1(
@@ -256,6 +328,28 @@ impl FaultPaths {
 
     pub(super) fn all_entry_blocks(&self, function: &MirFunction) -> BTreeSet<BasicBlockId> {
         self.entry_blocks(function, self.entries.values().map(|entry| entry.0))
+    }
+
+    pub(super) fn require_normal_inlets(
+        &self, geometry: &FunctionVerificationGeometry<'_>, wrapper: &BodyFaultExit,
+    ) -> Result<(), String> {
+        let normal = geometry.normal_reachable();
+        for (&origin, block) in &geometry.blocks {
+            let Some(MirInstruction::Invoke { operation, fault_landing, .. }) = &block.terminator else {
+                continue;
+            };
+            if !normal.contains(&origin) { continue; }
+            // This edge belongs to the independently checked argv
+            // acquisition at entry, before the body's Homes exist.
+            if origin == geometry.entry_block
+                && matches!(operation, InvokeOperation::ScriptArgumentsNew { .. })
+                && wrapper.allocation_failure.as_ref().is_some_and(|(target, _)| target == fault_landing)
+            {
+                continue;
+            }
+            self.require_entries(geometry, &[(origin, 1, *fault_landing)])?;
+        }
+        Ok(())
     }
 
     pub(super) fn check_incoming(&self, geometry: &FunctionVerificationGeometry<'_>) -> Result<(), String> {

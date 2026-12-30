@@ -172,20 +172,20 @@ impl OrdinaryNewClaimLedgerV1 {
         if allocation.next().is_some() { return Err(freeze("map-emission-binding-drift")); }
 
         let fault_exit = BodyFaultPath::projected(self, function, site.owner(), projection)?;
-        let check = |(origin, fault), expected: &[HomeCleanupActionV1], private_steps, group| {
-            check_map_fault(function, projection, (origin, fault), expected, private_steps, group, &fault_exit)
-        };
-        let mut covered = check(ingress, &self.map_outer_operations(site, 0)?, 0, None)?;
         let release = map_cleanup(flow.placement(), map);
+        let check = |aperture, installed, pending, group| {
+            let mut expected = self.map_outer_operations(site, installed)?;
+            if pending { expected.insert(0, release.clone()); }
+            check_map_fault(
+                function, projection, aperture, &expected, usize::from(pending), group, &fault_exit,
+            )
+        };
+        let mut covered = check(ingress, 0, false, None)?;
         for (index, MapEntryFaults { key, install, end }) in map_entry_faults(construction, flow.entries().len())?.into_iter().enumerate() {
-            // Prepare and Install are two inlets into the same uncommitted entry.
-            let mut before = vec![release.clone()];
-            before.extend(self.map_outer_operations(site, index)?);
-            covered.extend(check(key, &before, 1, Some(key.0))?);
-            covered.extend(check(install, &before, 1, Some(key.0))?);
-            let mut after = vec![release.clone()];
-            after.extend(self.map_outer_operations(site, index + 1)?);
-            covered.extend(check(end, &after, 1, None)?);
+            // Prepare and Install belong to the same uncommitted entry.
+            covered.extend(check(key, index, true, Some(key.0))?);
+            covered.extend(check(install, index, true, Some(key.0))?);
+            covered.extend(check(end, index + 1, true, None)?);
         }
         Ok(covered)
     }

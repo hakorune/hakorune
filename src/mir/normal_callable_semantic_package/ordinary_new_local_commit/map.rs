@@ -741,9 +741,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 return Err(freeze("map-emission-binding-drift"));
             }
         }
-        let unwind = self.prior_home_unwind_for(call.prior_homes())?;
-        BodyFaultPath::projected(self, function, site.owner(), projection)?
-            .validate_recorded_invoke(function, projection, invokes[0], &unwind)
+        super::root_cleanup_graph::validate_local_call_fault(self, function, projection, call, invokes[0])
     }
 }
 

@@ -395,16 +395,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         if packet.is_none() {
-            let homes = match row.release {
-                CallReceivedReleaseV1::Handle => self.handle_call_source(site)
-                    .ok_or_else(|| freeze("handle-call-source-missing"))?.prior_homes(),
-                CallReceivedReleaseV1::Nullable => self.nullable_call_source(site)
-                    .ok_or_else(|| freeze("nullable-call-source-missing"))?.prior_homes(),
-                CallReceivedReleaseV1::Mixed { .. } => unreachable!("mixed calls need a packet"),
-            };
-            let expected = self.prior_home_unwind_for(homes)?;
-            BodyFaultPath::projected(self, function, site.owner(), projection)?
-                .validate_recorded_invoke(function, projection, invokes[0], &expected)?;
+            let source = self.local_call_for_owner(site.owner(), site.site())
+                .ok_or_else(|| freeze("handle-call-source-missing"))?;
+            super::root_cleanup_graph::validate_local_call_fault(self, function, projection, source, invokes[0])?;
         }
         // An owned object whose residences were never proven has no
         // teardown plan at all; emitting one is a contract violation,

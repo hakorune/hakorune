@@ -394,10 +394,9 @@ pub(in crate::mir::builder) fn emit_local(
         InvokeCallResultKind::Handle | InvokeCallResultKind::NullableHandle => {
             ledger.record_handle_call_emission(&owned_site, result, bindings)?
         }
-        InvokeCallResultKind::I64 => ledger.record_root_direct_scalar_call_bindings_v1(
+        _ => ledger.record_root_direct_scalar_call_bindings_v1(
             row, relation.clone(), arguments, invoke, projection, bindings,
             builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?)?,
-        _ => ledger.record_root_local_call_bindings(owner, owned_site, bindings)?,
     }
     Ok(result)
 }

@@ -22,7 +22,9 @@ impl CallableSemanticLoweringState {
             .ok_or_else(|| freeze("state-transferred"))?
             .materialize(builder)?;
         let scratch = &mut builder.function_state.compilation;
-        if let Some(ledger) = self.ordinary_new_claim_ledger() {
+        if let (super::construction::ConstructionState::NotConstruction, Some(ledger)) =
+            (&self.construction, self.ordinary_new_claim_ledger())
+        {
             scratch.shared_fault_tail.get_or_insert_with(|| crate::mir::normal_callable_semantic_package::function_fault_tail_v1(ledger, self.owner()));
         }
         Ok(frame)
