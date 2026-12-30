@@ -32,13 +32,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 &invoke,
                 &projection,
             )?;
-            super::super::root_cleanup_graph::call::ingress(
-                function,
-                &bindings,
-                &invoke,
-                &projection,
-                kind,
-            )?;
+            super::super::root_cleanup_graph::call::ingress(function, &invoke, &projection, kind)?;
         }
         self.record_root_home_exit_with_entry(
             owner,
@@ -86,7 +80,6 @@ impl OrdinaryNewClaimLedgerV1 {
         invoke: &(BasicBlockId, MirInstruction),
         projection: &(BasicBlockId, MirInstruction),
         frame: &(BasicBlockId, MirInstruction),
-        cleanup: &[(BasicBlockId, MirInstruction)],
         stored: Option<&StoredMapGetReturnEmissionV1>,
         context: CallValidationContextV1<'_>,
     ) -> Result<(), String> {
@@ -117,6 +110,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             crate::mir::instruction::InvokeCallResultKind::I64
         };
+        if super::super::root_cleanup_graph::call::check_invoke_result(&invoke.1, expected).is_none() {
+            return Err(freeze("map-get-shape"));
+        }
         let MirInstruction::Invoke { fault_frame, .. } = &invoke.1 else {
             return Err(freeze("map-get-shape"));
         };
@@ -147,20 +143,6 @@ impl OrdinaryNewClaimLedgerV1 {
             finishing,
             local_bindings,
             &[],
-        )?;
-        let mapped = |binding: &(BasicBlockId, MirInstruction)| match finishing {
-            Some(p) => p
-                .binding(binding.0, &binding.1)?
-                .ok_or_else(|| freeze("map-get-binding-missing")),
-            None => Ok(binding.clone()),
-        };
-        let cleanup = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, cleanup)?;
-        super::super::root_cleanup_graph::call::ingress(
-            function,
-            &cleanup,
-            &mapped(invoke)?,
-            &mapped(projection)?,
-            expected,
         )?;
         Ok(())
     }
@@ -325,36 +307,48 @@ impl StoredMapGetReadEmissionV1 {
     }
 }
 
+/// The FieldKeys acquisition is tied to the existing source read
+/// packet. Its borrowed receiver and failed snapshot owe no local End.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn visit_original_keys_count_reads(
+    ledger: &OrdinaryNewClaimLedgerV1,
+    owner: FunctionOwnerIdV1,
+    mut visit: impl FnMut(&(BasicBlockId, MirInstruction)) -> Result<(), String>,
+) -> Result<(), String> {
+    let groups = ledger.map_read_bindings.borrow();
+    for (site, bindings) in groups.get(&owner).into_iter().flatten() {
+        let mut keys = bindings.iter().filter_map(|binding| {
+            use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};
+            match &binding.1 {
+                MirInstruction::Invoke {
+                    operation: InvokeOperation::Map(MapInvokeOperation::FieldKeys { field, .. }),
+                    ..
+                } => Some((binding, *field)),
+                _ => None,
+            }
+        });
+        let (recipe, (original, field)) = match (ledger.field_keys_count_recipe_v1(owner, site)?, keys.next()) {
+            (None, None) => continue,
+            (Some(recipe), Some(keys)) => (recipe, keys),
+            _ => return Err(freeze("keys-count/source-binding")),
+        };
+        if keys.next().is_some() || field != recipe.map().field() {
+            return Err(freeze("keys-count/source-binding"));
+        }
+        visit(original)?;
+    }
+    Ok(())
+}
+
 impl OrdinaryNewClaimLedgerV1 {
-    /// The `FieldKeys` snapshot of a recorded `keys().length()` read group,
-    /// as its finished binding. Other recorded Map reads have their own visitors.
     pub(in crate::mir::normal_callable_semantic_package) fn visit_keys_count_reads_v1(
         &self,
         owner: FunctionOwnerIdV1,
         finishing: &super::super::physical_boundary::FinishedBindings,
         mut visit: impl FnMut((BasicBlockId, MirInstruction)) -> Result<(), String>,
     ) -> Result<(), String> {
-        let groups = self.map_read_bindings.borrow();
-        for (_, bindings) in groups.get(&owner).into_iter().flatten() {
-            let mut keys = bindings.iter().filter(|(_, row)| {
-                matches!(
-                    row,
-                    MirInstruction::Invoke {
-                        operation: crate::mir::instruction::InvokeOperation::Map(
-                            crate::mir::instruction::MapInvokeOperation::FieldKeys { .. }
-                        ),
-                        ..
-                    }
-                )
-            });
-            let Some(keys) = keys.next() else { continue };
-            let mapped = finishing.required_binding(&keys, || freeze("map-get-binding-missing"))?;
-            if !finishing.recorded().contains(&mapped) {
-                return Err(freeze("keys-count-binding-unrecorded"));
-            }
-            visit(mapped)?;
-        }
-        Ok(())
+        visit_original_keys_count_reads(self, owner, |keys| {
+            visit(finishing.required_recorded_binding(keys, "keys-count")?)
+        })
     }
     pub(in crate::mir::normal_callable_semantic_package) fn visit_stored_map_get_groups_v1(
         &self,
@@ -422,7 +416,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 invoke,
                 projection,
                 frame,
-                bindings,
                 Some(stored),
                 context,
             )?;
@@ -574,16 +567,11 @@ impl StoredMapGetLocalEmissionV1 {
                 &[map(&self.normal)?, copy],
             )?;
         }
-        let faults = match finishing {
-            Some(p) => p.bindings(&self.faults)?,
-            None => self.faults.clone(),
-        };
         ledger.validate_source_field_fault_v1(
-            self.frame.site().owner(),
             function,
             &map(&self.invoke)?,
-            &faults,
-            self.frame.prior_homes(),
+            &FaultOrderV1::locals(ledger.prior_home_unwind_for(self.frame.prior_homes())?),
+            &BodyFaultPath::projected(ledger, function, self.frame.site().owner(), finishing)?,
         )
     }
 }

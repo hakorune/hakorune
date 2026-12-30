@@ -115,13 +115,12 @@ impl super::super::MirBuilder {
             emit_scalar_operation_to_landing_v1,
             root_graph::{prepare_operation_cleanup_v1, RawRootGraphWriterV1},
         };
-        let outward = self.next_block_id();
         let normal = self.next_block_id();
         let mut bindings = Vec::new();
         let (fault, _) = prepare_operation_cleanup_v1(
             self,
             frame,
-            outward,
+            Vec::new(),
             Vec::new(),
             unwind.clone(),
             &[],

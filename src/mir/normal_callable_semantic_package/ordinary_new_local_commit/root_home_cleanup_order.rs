@@ -585,13 +585,7 @@ impl RootHomeCleanupOrderV1 {
         Ok(())
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn borrowed_expression_fault_v1(
-        &self,
-    ) -> Option<(BasicBlockId, &[(BasicBlockId, MirInstruction)])> {
-        self.return_expression
-            .as_ref()
-            .and_then(|row| row.borrowed_root_boundary_v1())
-    }
+
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn normal(
         &self,
@@ -608,11 +602,11 @@ impl RootHomeCleanupOrderV1 {
         &self.full
     }
 
-    pub(super) fn acquisition_fault_indices(&self) -> &[usize] {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn acquisition_fault_indices(&self) -> &[usize] {
         &self.acquisition_fault
     }
 
-    pub(super) fn fault_indices_after_normal_step(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn fault_indices_after_normal_step(
         &self,
         step: usize,
     ) -> Result<Vec<usize>, String> {

@@ -204,6 +204,7 @@ pub(super) struct FunctionCompilationScratchV1 {
     #[cfg(test)]
     pub(super) reserved_value_ids: HashSet<ValueId>,
     pub(super) record_local_values: HashMap<ValueId, RecordLocalValue>,
+    pub(super) shared_fault_tail: Option<crate::mir::normal_callable_semantic_package::FunctionFaultTailV1>,
 }
 
 impl FunctionCompilationScratchV1 {

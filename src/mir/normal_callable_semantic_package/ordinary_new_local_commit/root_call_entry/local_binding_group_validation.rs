@@ -94,6 +94,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
                         &self.bindings,
                         coordinates,
                         None,
+                        None,
                         &[],
                     )
                     .map(drop)

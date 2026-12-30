@@ -60,6 +60,8 @@ impl CountedBindingLocalV1 {
             }
         }
         let retain = self.retain()?;
+        let unwind = super::FaultOrderV1::locals(unwind);
+        let fault_path = BodyFaultPath::projected(ledger, function, owner, projection)?;
         let support = if let Some(read) = &effect.slot_read {
             use crate::mir::resolved_semantics::home_new_prefix::CountedMapSlotReadV1;
             use crate::mir::instruction::{OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1};
@@ -94,13 +96,18 @@ impl CountedBindingLocalV1 {
             if !valid || *normal_landing != retain.0 || ops.next().is_some() {
                 return Err(freeze("counted-binding/slot-read-drift"));
             }
-            let (_, actual) = required(original, "counted-binding/array-read-drift")?;
+            let (read_block, actual) = required(original, "counted-binding/array-read-drift")?;
+            let MirInstruction::Invoke {
+                fault_frame: read_frame, fault_landing: read_fault, normal_landing: read_normal, ..
+            } = actual else { return Err(freeze("counted-binding/array-read-fault-drift")); };
             if !matches!(&retain.1, MirInstruction::Invoke { fault_frame: frame, fault_landing: fault, .. }
                 if frame == fault_frame && fault == fault_landing)
-                || !matches!(actual, MirInstruction::Invoke { .. })
+                || read_normal == read_fault
+                || function.get_block(read_block).and_then(|row| row.terminator.as_ref()) != Some(&actual)
             {
                 return Err(freeze("counted-binding/array-read-fault-drift"));
             }
+            BodyFaultPath::validate_inlet_v1(function, read_block, read_fault, read_frame, &unwind, &fault_path)?;
             let mut results = self.bindings.iter().filter_map(|(block, ins)| match ins {
                 MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == original.0 && block == normal_landing => Some((*dst, (*block, ins.clone()))),
                 _ => None,
@@ -139,10 +146,7 @@ impl CountedBindingLocalV1 {
         {
             return Err(freeze("counted-binding/retain-drift"));
         }
-        super::root_cleanup_graph::ordered_paths::pending_operations(
-            function, *fault_landing, &unwind, Some(*fault_frame), &ledger.planned_text_array_releases(owner),
-        )?;
-        Ok(())
+        BodyFaultPath::validate_inlet_v1(function, block, *fault_landing, *fault_frame, &unwind, &fault_path)
     }
 }
 

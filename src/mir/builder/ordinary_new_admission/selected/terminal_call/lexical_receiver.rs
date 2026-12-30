@@ -5,7 +5,7 @@ type Binding = (BasicBlockId, MirInstruction);
 use crate::mir::normal_callable_semantic_package::{StoredReceiverReadV1, StoredReceiverFaultV1};
 
 pub(super) enum Fault<'a> {
-    Call(&'a [HomeCleanupActionV1]),
+    Call { private: &'a [HomeCleanupActionV1], homes: &'a [HomeCleanupActionV1] },
     Return(&'a crate::mir::resolved_semantics::SourceStmtSiteV1),
     Constructor { frame: ValueId, landing: BasicBlockId },
 }
@@ -30,17 +30,20 @@ pub(super) fn prepare(
         let base = receiver.value_for(owner, site.node(), binding)
             .map_err(|error| error.to_string())?;
         if ledger.stored_receiver_requires_checked_read_v1(row.source_target())? {
-            let (frame, prior_fault, unwind, owner) = match fault_source {
-                Fault::Call(unwind) => (state.borrow_fault_frame(builder)?, None, unwind.to_vec(), StoredReceiverFaultV1::Call),
+            let (frame, prior_fault, private, homes, owner) = match fault_source {
+                Fault::Call { private, homes } => (state.borrow_fault_frame(builder)?, None,
+                    private.to_vec(), homes.to_vec(), StoredReceiverFaultV1::Call),
                 Fault::Return(exit) => (state.borrow_fault_frame(builder)?, None,
-                    ledger.stored_receiver_return_unwind_v1(row.call_site(), exit)?, StoredReceiverFaultV1::Return(exit.clone())),
-                Fault::Constructor { frame, landing } => (frame, Some(landing), Vec::new(), StoredReceiverFaultV1::Constructor),
+                    ledger.stored_receiver_return_unwind_v1(row.call_site(), exit)?, Vec::new(),
+                    StoredReceiverFaultV1::Return(exit.clone())),
+                Fault::Constructor { frame, landing } => (frame, Some(landing), Vec::new(), Vec::new(),
+                    StoredReceiverFaultV1::Constructor),
             };
             let shared = fault_frame_binding(builder, state, frame)?;
             if !bindings.contains(&shared) { bindings.push(shared); }
             let mut fault = Vec::new();
             let landing = if let Some(landing) = prior_fault { landing } else {
-                fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut fault)?
+                fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(private, homes), &mut fault)?
             };
             bindings.extend_from_slice(&fault);
             let start = bindings.len();

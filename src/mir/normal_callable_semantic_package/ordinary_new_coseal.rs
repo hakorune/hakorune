@@ -172,7 +172,7 @@ pub(crate) use local_commit::{
 pub(crate) use local_commit::{NewEmissionSelectionV1, NewEmissionUnavailableV1};
 pub(crate) use local_commit::BodyEndValueV1;
 pub(crate) use local_commit::release_array_first_v1;
-pub(crate) use local_commit::{HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
+pub(crate) use local_commit::{function_fault_tail_v1, FunctionFaultTailV1, HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
 #[path = "ordinary_new_local_commit.rs"]
 mod local_commit;
 pub(in crate::mir) use lexical_instance_call::BorrowedCompareCarrierOperandLoanV1;
@@ -335,7 +335,7 @@ mod unacquired_claims {
 
 #[derive(Debug)]
 pub(crate) struct OrdinaryNewClaimLedgerV1 {
-    physical_validation_scope: RefCell<Option<Rc<local_commit::PhysicalValidationState>>>,
+    physical_validation_scope: local_commit::PhysicalValidationScopeV1,
     source_inventories: RefCell<BTreeMap<FunctionOwnerIdV1, branch_source_index::FunctionSourceInventory>>,
     /// Lower's unacquired local and return-position claims. A take removes
     /// the row; the pending commit in `local_commits` then follows it.

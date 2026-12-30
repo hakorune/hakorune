@@ -186,77 +186,19 @@ impl EmittedBorrowedFieldWriteV1 {
             mode,
             self.source.frame().prior_homes(),
             &ledger.planned_text_array_releases(self.source.frame().source().owner()),
+            &BodyFaultPath::projected(ledger, function, self.source.frame().source().owner(), finishing)?,
             &deferred,
             context.is_finalized(),
         )
     }
 }
-pub(super) fn validate_fault_inventory_v1(
-    function: &MirFunction,
-    landing: BasicBlockId,
-    frame: crate::mir::ValueId,
-    expected: &[Binding],
-    family: &str,
-) -> Result<(), String> {
-    let mut pending = vec![landing];
-    let mut seen = std::collections::BTreeSet::new();
-    while let Some(block) = pending.pop() {
-        if !seen.insert(block) {
-            continue;
-        }
-        let body = function
-            .blocks
-            .get(&block)
-            .ok_or_else(|| freeze(&format!("{family}/fault-block")))?;
-        for row in body.all_instructions() {
-            if !matches!(
-                row,
-                MirInstruction::Invoke { .. }
-                    | MirInstruction::Jump { .. }
-                    | MirInstruction::ReturnFault { .. }
-                    | MirInstruction::ArrayResidenceRelease { .. }
-            ) {
-                return Err(freeze(&format!("{family}/fault-unexpected-effect")));
-            }
-            if expected
-                .iter()
-                .filter(|binding| binding.0 == block && &binding.1 == row)
-                .count()
-                != 1
-            {
-                return Err(freeze(&format!("{family}/fault-extra-instruction")));
-            }
-        }
-        let terminal = body
-            .terminator
-            .as_ref()
-            .ok_or_else(|| freeze(&format!("{family}/fault-terminal")))?;
-        match terminal {
-            MirInstruction::Invoke {
-                normal_landing,
-                fault_landing,
-                ..
-            } => {
-                pending.push(*normal_landing);
-                pending.push(*fault_landing);
-            }
-            MirInstruction::Jump { target, .. } => pending.push(*target),
-            MirInstruction::ReturnFault {
-                fault_frame: actual,
-            } if actual == &frame => {}
-            _ => return Err(freeze(&format!("{family}/fault-escape"))),
-        }
-    }
-    Ok(())
-}
 impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn validate_source_field_fault_v1(
         &self,
-        owner: FunctionOwnerIdV1,
         function: &MirFunction,
         invoke: &Binding,
-        rows: &[Binding],
-        homes: &[LiveHomeV1],
+        owed: &super::super::super::root_cleanup_graph::FaultOrderV1,
+        fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
     ) -> Result<(), String> {
         let MirInstruction::Invoke {
             operation:
@@ -275,23 +217,13 @@ impl OrdinaryNewClaimLedgerV1 {
         else {
             return Err(freeze("field-read/fault-invoke"));
         };
-        let operations = self.prior_home_unwind_for(homes)?;
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
-            &operations,
+            owed,
             Some(*fault_frame),
-            &self.planned_text_array_releases(owner),
-        )?;
-        let mut expected = rows.to_vec();
-        expected.extend(self.main_arguments_release_suffix_v1(owner, function)?);
-        validate_fault_inventory_v1(
-            function,
-            *fault_landing,
-            *fault_frame,
-            &expected,
-            "field-read",
-        )
+            &fault_exit.from_invoke(invoke.0),
+        ).map(drop)
     }
     pub(crate) fn record_borrowed_field_write_bindings_v1(
         &self,

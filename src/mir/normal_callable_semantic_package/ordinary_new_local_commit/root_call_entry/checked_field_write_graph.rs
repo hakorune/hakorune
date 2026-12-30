@@ -151,6 +151,7 @@ impl CheckedFieldWriteGraphV1 {
         expected_mode: crate::mir::instruction::FieldSetModeV1,
         prior_homes: &[LiveHomeV1],
         text_arrays: &std::collections::BTreeSet<ValueId>,
+        fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
         deferred: &[InvokeOperation], finalized: bool,
     ) -> Result<(), String> {
         for original in self.bindings() {
@@ -213,7 +214,7 @@ impl CheckedFieldWriteGraphV1 {
         {
             return Err(freeze("borrowed-field-write/invoke-operands"));
         }
-        let prior = ledger.prior_home_unwind_for(prior_homes)?;
+        let prior = FaultOrderV1::locals(ledger.prior_home_unwind_for(prior_homes)?);
         if deferred.is_empty() != self.normal_cleanup.is_none()
             || !deferred.is_empty() && !expected_mode.consumes_text_candidate_on_fault_v1() {
             return Err(freeze("borrowed-field-write/invoke-operands"));
@@ -235,11 +236,11 @@ impl CheckedFieldWriteGraphV1 {
             use super::super::super::root_cleanup_graph::ordered_paths as paths;
             let normal_ends: Vec<_> = deferred.iter().cloned().map(HomeCleanupActionV1::from).collect();
             let residuals = (1..=normal_ends.len()).map(|next| {
-                normal_ends[next..].iter().chain(&prior).cloned().collect()
+                FaultOrderV1::owned(normal_ends[next..].to_vec(), &prior, &[])
             }).collect::<Vec<_>>();
             paths::validate_to_continuation_v2(
                 function, *normal_landing, stop, &normal_ends, &residuals, Some(*fault_frame),
-                &mut |_, operation| Ok(operation.clone()), text_arrays,
+                &mut |_, operation| Ok(operation.clone()), text_arrays, fault_exit,
                 &mut |index, normal, _| {
                     let observed = map(&origins[index])?;
                     if observed.0 != normal || !super::super::super::physical_boundary::check_binding(
@@ -251,34 +252,23 @@ impl CheckedFieldWriteGraphV1 {
                 Some("borrowed-field-write/invoke-operands"),
             )?;
         }
-        let operations = deferred
-            .iter()
-            .cloned()
-            .map(HomeCleanupActionV1::from)
-            .chain(prior.iter().cloned())
-            .collect::<Vec<_>>();
+        let operations = FaultOrderV1::owned(
+            deferred.iter().cloned().map(HomeCleanupActionV1::from), &prior, &[]);
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
             &operations,
             Some(*fault_frame),
-            text_arrays,
+            &fault_exit.from_invoke(invoke.0),
         )?;
-        let mut expected = Vec::new();
         for original in &self.fault_bindings {
-            let row = match finishing {
-                Some(boundary) if matches!(original.1, MirInstruction::Jump { edge_args: None, .. }) =>
-                    boundary.structural_jump_binding(function, original, finalized)?,
-                _ => Some(map(original)?),
-            };
-            if let Some(row) = row { expected.push(row); }
+            match finishing {
+                Some(boundary) if matches!(original.1, MirInstruction::Jump { edge_args: None, .. }) => {
+                    boundary.structural_jump_binding(function, original, finalized)?;
+                }
+                _ => { map(original)?; }
+            }
         }
-        super::validate_fault_inventory_v1(
-            function,
-            *fault_landing,
-            *fault_frame,
-            &expected,
-            "borrowed-field-write",
-        )
+        Ok(())
     }
 }

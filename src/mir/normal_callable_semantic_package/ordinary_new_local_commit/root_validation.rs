@@ -48,14 +48,11 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         };
         self.seal_physical_observations_v1(owner)?;
-        self.main_arguments_bindings_v1(function)?;
-        {
-            let _physical_scope = self.physical_validation_scope_v1(function, None, false);
-            self.validate_terminal_unit_return(owner, function)?;
-            self.validate_root_home_exit(owner, function, None)?;
-            self.validate_field_reads(owner, function)?;
-            self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
-        }
+        self.main_arguments_projected_bindings_v1(function, |row| Ok(row.clone()))?;
+        let _physical_scope = self.physical_validation_scope.open(function, None, false);
+        self.validate_terminal_unit_return(owner, function)?;
+        self.validate_field_reads(owner, function)?;
+        self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
         let observation = self.finalized_root_observation(owner)?;
         let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
         *state = RootNewValidation::Checked(owner, boundary);
@@ -77,6 +74,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .keys()
             .copied()
             .collect();
+        self.physical_validation_scope.validate_fault_table_owners(self.root_owner(), &owners)?;
         let mut covered = BTreeSet::new();
         for owner in owners {
             let mut states = self.child_physical_validation.borrow_mut();
@@ -99,7 +97,8 @@ impl OrdinaryNewClaimLedgerV1 {
             // projection, including its exact dead-producer omissions.
             boundary.validate_complete(function, &mut projection, &bindings)?;
             let _physical_scope =
-                self.physical_validation_scope_v1(function, Some(&projection), false);
+                self.physical_validation_scope.open(function, Some(&projection), false);
+            _physical_scope.begin_complete_function_checks();
             self.validate_owner_body(owner, function, &projection, true)?;
             self.validate_finished_operations_v1(owner, function, &projection, true)?;
             if artifact {
@@ -138,6 +137,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 self.validate_artifact_lifecycle_coverage(owner, function, projection.recorded())?;
             }
+            super::root_cleanup_graph::complete_fault_inlet_checks(self, owner, function, Some(&projection), &_physical_scope)?;
             drop(_physical_scope);
             *state = ChildPhysicalValidation::FinishingChecked {
                 symbol: symbol.clone(),
@@ -171,6 +171,14 @@ impl OrdinaryNewClaimLedgerV1 {
         self.validate_terminal_scalar_literal_return_projected(owner, function, Some(projection))?;
         if child {
             self.validate_root_home_exit(owner, function, Some(projection))?;
+        }
+
+        let context = CallValidationContextV1::Lowering(self);
+        for point in self.branch_emissions.0.borrow().iter()
+            .filter(|((_, branch_owner), _)| *branch_owner == owner)
+            .flat_map(|(_, branch)| branch.dynamic.values())
+        {
+            point.validate(context, function, Some(projection))?;
         }
 
         Ok(())
@@ -266,7 +274,8 @@ impl OrdinaryNewClaimLedgerV1 {
         let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
         let mut projection = boundary.project(function)?;
         boundary.validate_complete(function, &mut projection, &bindings)?;
-        let _physical_scope = self.physical_validation_scope_v1(function, Some(&projection), false);
+        let _physical_scope = self.physical_validation_scope.open(function, Some(&projection), false);
+        _physical_scope.begin_complete_function_checks();
         self.validate_owner_body(owner, function, &projection, false)?;
         self.main_arguments_projected_bindings_v1(function, |original| {
             projection.required_recorded_binding(original, "main-arguments")
@@ -309,6 +318,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if artifact {
             self.validate_artifact_lifecycle_coverage(owner, function, projection.recorded())?;
         }
+        super::root_cleanup_graph::complete_fault_inlet_checks(self, owner, function, Some(&projection), &_physical_scope)?;
         drop(_physical_scope);
         *state = RootNewValidation::FinishingChecked {
             owner,
@@ -713,6 +723,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        self.physical_validation_scope.with_shared_fault_bindings(owner, |shared| {
+            result.extend_from_slice(shared);
+        });
         let mut frames = Vec::new();
         result.retain(|row| {
             if !matches!(row.1, MirInstruction::FaultFrameEnter { .. }) {

@@ -53,6 +53,7 @@ impl MainArgumentsSourceV1 {
             .map_err(|_| "main-arguments/source-input")? { return Err("main-arguments/source-parameters"); }
         Ok(())
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn owner(&self) -> FunctionOwnerIdV1 { self.owner }
     pub(in crate::mir) fn parameters(&self) -> &[MainArgumentParameterV1] { &self.parameters }
     pub(in crate::mir) fn requires_lifecycle(&self) -> bool {
         self.parameters.iter().any(|row| row.kind == MainArgumentKindV1::ScriptArguments)

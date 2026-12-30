@@ -1,5 +1,6 @@
 //! Independent expression terminal cleanup.
 use super::*;
+use super::super::super::root_cleanup_graph::FaultOrderV1;
 
 impl ExpressionPhysicalProjectionRefV1<'_> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_effective_root_v1(
@@ -137,6 +138,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         }
         let text_arrays = context.ledger().planned_text_array_releases(self.frame.source().owner());
         let ledger = context.ledger();
+        let fault_exit = BodyFaultPath::projected(ledger, function, self.frame.source().owner(), finishing)?;
         use super::super::super::root_cleanup_graph::ordered_paths as paths;
         self.validate_source(context)?;
         self.validate_reference_dependencies(context, function, finishing)?;
@@ -202,8 +204,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             original_order.extend(pair.iter().cloned());
         }
         let (normal, fault_frame) = match &terminal.1 {
-            MirInstruction::Invoke { fault_frame, .. } => {
-                original_order.push(terminal.clone());
+            MirInstruction::Invoke { operation, fault_frame, .. } => {
+                if !matches!(operation, InvokeOperation::ArrayElementWrite { kind: crate::mir::ArrayElementWriteKind::LiteralAppend, .. }) {
+                    original_order.push(terminal.clone());
+                }
                 let (_, current) = mapped(terminal)?;
                 let MirInstruction::Invoke { normal_landing, .. } = current else {
                     return Err(freeze("expression/terminal-invoke"));
@@ -293,21 +297,19 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .map(|prefix| prefix.homes_after_site_v1(&end_site, self.frame.ownership_v1().end()))
             .transpose()?
             .unwrap_or_else(|| self.frame.ownership_v1().end());
-        homes.extend(ledger.expression_home_unwind_at_v1(
-            self.frame,
-            current,
-            self.fault_prefix,
-        )?);
+        homes.extend(self.fault_prefix.into_iter().flatten().cloned());
+        let homes = FaultOrderV1::owned(homes,
+            &FaultOrderV1::locals(ledger.expression_home_unwind_at_v1(self.frame, current, None)?), &[]);
         let (mut live, mut covered) = self.validate_acquisition_paths_v1(
             context,
             function,
             finishing,
             &ordered,
-            &homes,
+            homes.actions(),
             fault_frame,
             inherited,
         )?;
-        if let Some(root_fault) = self.root_fault {
+        if self.root_fault.is_some() {
             if !ledger.expression_root_cleanup_v1(self.frame)?.is_some()
                 || !live.is_empty()
                 || residence.is_some()
@@ -318,14 +320,6 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             {
                 return Err(freeze("expression/residence-original-pair"));
             }
-            let start = match finishing {
-                Some(boundary) => boundary
-                    .destination(root_fault)
-                    .ok_or_else(|| freeze("expression/residence-original-pair"))?,
-                None => root_fault,
-            };
-            let borrowed = paths::pending_operations(function, start, &homes, Some(fault_frame), &text_arrays)?;
-            covered.retain(|block| !borrowed.contains(block));
         }
         if let Some((carrier, _)) = forwarded_dynamic_carrier {
             if live.pop() != Some(ExpressionOwnedTemporaryV1::DynamicCarrier(carrier)) {
@@ -401,34 +395,39 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         } else {
             None
         };
-        let mut full: Vec<_> = live
+        let mut head: Vec<HomeCleanupActionV1> = live
             .iter()
             .rev()
             .copied()
             .map(|temporary| temporary.end_operation().into())
             .chain(installed.map(|value| ExpressionOwnedTemporaryV1::String(value).end_operation().into()))
-            .chain(homes.iter().cloned())
             .collect();
-        if matches!(
-            &terminal.1,
-            MirInstruction::Invoke {
-                operation: InvokeOperation::ArrayElementWrite {
-                    value: crate::mir::instruction::ArrayElementWriteValueV1::Text(_),
-                    ..
-                },
-                ..
+        let full = FaultOrderV1::owned(head.clone(), &homes, &[]);
+        use crate::mir::instruction::{ArrayElementWriteValueV1 as ArrayValue, StringInvokeOperand};
+        if let MirInstruction::Invoke {
+            operation: InvokeOperation::ArrayElementWrite { kind, value, .. }, ..
+        } = &terminal.1 {
+            let literal = *kind == crate::mir::ArrayElementWriteKind::LiteralAppend;
+            if literal || matches!(value, ArrayValue::Text(_)) {
+                let (origin, MirInstruction::Invoke { fault_landing, .. }) = mapped(terminal)? else {
+                    return Err(freeze("array-append/text-invoke-missing"));
+                };
+                if literal {
+                    if let ArrayValue::Text(StringInvokeOperand::OwnedString(value)) = value {
+                        let end = ExpressionOwnedTemporaryV1::String(*value).end_operation().into();
+                        if !full.actions().contains(&end) {
+                            return Err(freeze("owned-array-literal-append-drift"));
+                        }
+                    }
+                    covered.extend(paths::check_array_fault(
+                        function, fault_landing, fault_frame, None, &full, finishing.is_some(), &fault_exit.from_invoke(origin),
+                    )?);
+                } else {
+                    covered.extend(paths::pending_operations(
+                        function, fault_landing, &full, Some(fault_frame), &fault_exit.from_invoke(origin),
+                    )?);
+                }
             }
-        ) {
-            let (_, MirInstruction::Invoke { fault_landing, .. }) = mapped(terminal)? else {
-                return Err(freeze("array-append/text-invoke-missing"));
-            };
-            covered.extend(paths::pending_operations(
-                function,
-                fault_landing,
-                &full,
-                Some(fault_frame),
-                &text_arrays,
-            )?);
         }
         let mut normal_indices: Vec<_> = if defer_owned_argument {
             Vec::new()
@@ -436,7 +435,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             (0..live.len()).collect()
         };
         if let Some((carrier, CarrierHandoffV1::Pending)) = forwarded_dynamic_carrier {
-            full.insert(0, InvokeOperation::DynamicCarrierEnd { carrier }.into());
+            head.insert(0, InvokeOperation::DynamicCarrierEnd { carrier }.into());
             normal_indices.iter_mut().for_each(|index| *index += 1);
         }
         let dynamic_replacement = match forwarded_dynamic_carrier {
@@ -444,10 +443,11 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             _ => None,
         };
         if let Some(carrier) = dynamic_replacement {
-            full.insert(normal_indices.len(), InvokeOperation::DynamicCarrierEnd { carrier }.into());
+            head.insert(normal_indices.len(), InvokeOperation::DynamicCarrierEnd { carrier }.into());
         }
         let (normal_ends, residuals) = expected_terminal_cleanup(
-            full,
+            head,
+            &homes,
             normal_indices,
             displaced,
             residence.is_some() || dynamic_replacement.is_some() || replaces_carrier
@@ -461,7 +461,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         };
         covered.extend(paths::validate_to_continuation_v2(
             function, normal, stop, &normal_ends, &residuals, Some(fault_frame),
-            &mut |_, operation| Ok(operation.clone()), &text_arrays,
+            &mut |_, operation| Ok(operation.clone()), &text_arrays, &fault_exit,
             &mut |_, block, operation| {
                 if !matches!(operation, HomeCleanupActionV1::Invoke(_) | HomeCleanupActionV1::GuardedInvoke { .. }) {
                     return Err(freeze("expression/normal-cleanup-kind"));
@@ -518,11 +518,15 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
 /// Derive the obligations from the acquired temporaries, the prospective
 /// residence and the source-ordered Homes, independently of the emitter.
 fn expected_terminal_cleanup(
-    full: Vec<HomeCleanupActionV1>,
+    head: Vec<HomeCleanupActionV1>,
+    homes: &FaultOrderV1,
     mut normal_indices: Vec<usize>,
     displaced: Option<&HomeCleanupActionV1>,
     replacement_installed: bool,
-) -> Result<(Vec<HomeCleanupActionV1>, Vec<Vec<HomeCleanupActionV1>>), String> {
+) -> Result<(Vec<HomeCleanupActionV1>, Vec<FaultOrderV1>), String> {
+    let moving = displaced.map(HomeCleanupActionV1::used_values).unwrap_or_default();
+    let order = FaultOrderV1::owned(head, homes, &moving);
+    let full = order.actions();
     if let Some(old) = displaced {
         let mut old_slots = full.iter().enumerate().filter(|(_, action)| *action == old);
         let old_slot = old_slots.next().ok_or_else(|| freeze("rebind-expression/old-home-missing"))?.0;
@@ -542,8 +546,7 @@ fn expected_terminal_cleanup(
     let normal = normal_indices.iter().map(|&index| full[index].clone()).collect();
     let residuals = normal_indices.into_iter().map(|index| {
         attempted[index] = true;
-        full.iter().zip(&attempted).filter(|(_, attempted)| !**attempted)
-            .map(|(action, _)| action.clone()).collect()
+        order.selecting(&(0..full.len()).filter(|&left| !attempted[left]).collect::<Vec<_>>())
     }).collect();
     Ok((normal, residuals))
 }

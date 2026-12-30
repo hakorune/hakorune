@@ -663,8 +663,10 @@ fn completed_loop_draft_refuses_a_false_arm_that_bypasses_its_port() {
                 changed.blocks.get_mut(&branch).unwrap().set_terminator(rewritten);
             }
             changed.update_cfg();
-            let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+            let error = validate_draft_placement(ledger, owner, &changed).unwrap_err();
             assert!(error.contains("control-placement/branch-edge"), "{error}");
+            let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+            assert!(error.contains("source-loop/condition-branch"), "{error}");
             ledger.root_local_call_bindings.borrow_mut().remove(&owner);
             ledger.loop_cond_after_roles.borrow_mut().retain(|(actual, _), _| *actual != owner);
             ledger.branch_emissions.0.borrow_mut().retain(|(_, actual), _| *actual != owner);
@@ -953,8 +955,10 @@ fn capture_rejects_a_changed_live_preheader_value() {
                 _ => panic!("live preheader initializer"),
             }
         }
-        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        let error = validate_draft_placement(ledger, owner, &changed).unwrap_err();
         assert!(error.contains("source-loop/original-producer-drift"), "{error}");
+        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        assert!(error.contains("local-ssa-correspondence/original-producer"), "{error}");
     });
 }
 
@@ -1056,7 +1060,11 @@ fn completed_if_refuses_a_continuation_from_a_closed_arm() {
         });
         drop(records);
         changed.update_cfg();
-        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        let error = super::super::super::branch_source_index::validate_completed_if_merges_v1(
+            ledger, owner, &changed,
+        ).unwrap_err();
         assert!(error.contains("if-form/merge-census"), "{error}");
+        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        assert!(error.contains("root-exit-binding-drift"), "{error}");
     });
 }

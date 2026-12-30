@@ -79,7 +79,7 @@ pub(in crate::mir::builder) fn emit_local(builder: &mut MirBuilder,
     let operation = read.operation(CallValidationContextV1::Lowering(ledger),
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?)?;
     let mut faults = Vec::new();
-    let fault = fault_landing_for(builder, fault_frame, &FaultCleanupPlanV1::unwind(operations), &mut faults)?;
+    let fault = fault_landing_for(builder, fault_frame, &FaultCleanupPlanV1::unwind(Vec::new(), operations), &mut faults)?;
     let mut invoke_rows = Vec::new();
     let (value, normal) = invoke_operation::emit(builder, fault_frame, operation, fault, &mut invoke_rows)?;
     let value = value.ok_or_else(|| freeze("map-get-shape"))?;
@@ -103,8 +103,7 @@ pub(in crate::mir::builder) fn emit_keys_count(builder: &mut MirBuilder,
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &receiver)?;
     let frame = state.borrow_fault_frame(builder)?;
     let mut rows = Vec::new();
-    let outward = builder.next_block_id();
-    append_block(builder, outward, MirInstruction::ReturnFault { fault_frame: frame }, &mut rows)?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut rows)?;
     let (keys, _) = invoke_operation::emit(builder, frame,
         InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::FieldKeys { field: map.field(), base }),
         outward, &mut rows)?;

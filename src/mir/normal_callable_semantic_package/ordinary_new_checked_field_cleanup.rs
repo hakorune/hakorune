@@ -54,6 +54,7 @@ impl OrdinaryNewClaimLedgerV1 {
     }
     pub(in crate::mir::normal_callable_semantic_package) fn validate_checked_field_cleanup_v1(&self, site: &OwnedExprSiteV1,
         function: &MirFunction, context: CallValidationContextV1<'_>,
+        finishing: Option<&super::local_commit::physical_boundary::FinishedBindings>,
         project: &mut impl FnMut(&Binding) -> Result<Option<Binding>, String>,
     ) -> Result<(), String> {
         let rows = self.local_field_reads.rows();
@@ -80,11 +81,32 @@ impl OrdinaryNewClaimLedgerV1 {
             (MirInstruction::FaultFrameEnter { dst, .. }, MirInstruction::Invoke { fault_frame, .. }) if dst == fault_frame) {
             return Err(fault_error("source-cleanup/frame"));
         }
-        for row in normal_prefix { map(row)?; }
-        let fault = fault.iter().map(&mut map).collect::<Result<Vec<_>, _>>()?;
-        self.validate_source_field_fault_v1(
-            site.owner(), function, &invoke, &fault, requirement.prior_homes(),
-        )
+        // The read's Borrow and Get share one Fault chain that nothing else enters.
+        let fault_path = super::local_commit::BodyFaultPath::projected(self, function, site.owner(), finishing)?
+            .with_private_group(Some(invoke.0));
+        let owed = super::local_commit::FaultOrderV1::owned(self.prior_home_unwind_for(requirement.prior_homes())?,
+            &super::local_commit::FaultOrderV1::locals(Vec::new()), &[]);
+        for row in normal_prefix {
+            let actual = map(row)?;
+            if let MirInstruction::Invoke {
+                operation: crate::mir::instruction::InvokeOperation::Shared(
+                    crate::mir::instruction::SharedInvokeOperation::Borrow { .. },
+                ),
+                fault_landing, fault_frame, ..
+            } = actual.1 {
+                super::local_commit::BodyFaultPath::validate_inlet_v1(
+                    function, actual.0, fault_landing, fault_frame, &owed, &fault_path,
+                )?;
+            }
+        }
+        for row in fault {
+            if let (Some(projection), MirInstruction::Jump { .. }) = (finishing, &row.1) {
+                projection.structural_jump_binding(function, row, context.is_finalized())?;
+            } else {
+                map(row)?;
+            }
+        }
+        self.validate_source_field_fault_v1(function, &invoke, &owed, &fault_path)
     }
     pub(in crate::mir) fn original_checked_field_bindings_v1(&self, owner: FunctionOwnerIdV1) -> Result<Vec<Binding>, String> {
         let sites: Vec<_> = self.local_field_reads.rows().iter()

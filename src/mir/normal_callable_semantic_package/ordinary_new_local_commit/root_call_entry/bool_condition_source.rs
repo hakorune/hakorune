@@ -298,6 +298,11 @@ impl EmittedBoolConditionProjectionV1 {
                     BoolConditionValueProofV1::Field(binding),
                 ) => {
                     let site = OwnedExprSiteV1::new(source.owner(), original.site().clone());
+                    if ledger.checked_field_pair_v1(&site, context)?.is_some() {
+                        ledger.validate_checked_field_cleanup_v1(
+                            &site, function, context, finishing, &mut |row| mapped(row, finishing),
+                        )?;
+                    }
                     let field_binding_matches =
                         match ledger.checked_field_pair_v1(&site, context)? {
                             Some([_, normal]) => normal == *binding,
@@ -395,6 +400,13 @@ impl EmittedBoolConditionProjectionV1 {
                         })
                         .collect::<Result<Vec<_>, String>>()?;
                     packet.validate_recorded_projected(&projected, finishing)?;
+                    if finishing.is_some() {
+                        let prefix = ExpressionCallTransientPrefixV1::for_condition_v1(self.frame.evaluation(), observation)?;
+                        packet.validate_expression_arguments_at_source_v1(
+                            context, function, finishing, &projected, finishing, Some(&prefix),
+                            Some(ExpressionCallArgumentSourceV1::from_local(observation)), None, &[],
+                        )?;
+                    }
                 }
                 (Node::Binary(binary), BoolConditionValueProofV1::Binary { append, operands }) => {
                     let loan = self
@@ -457,8 +469,12 @@ impl EmittedBoolConditionProjectionV1 {
                         _ => return Err(freeze("bool-condition/operator-append")),
                     };
                     let (a, b) = match crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {
-                        Some(comparison) if comparison.source.site().site() == original.site() =>
-                            comparison.original_operands(),
+                        Some(comparison) if comparison.source.site().site() == original.site() => {
+                            super::super::super::root_cleanup_graph::validate_integer_comparison_fault(
+                                ledger, function, finishing, comparison,
+                            )?;
+                            comparison.original_operands()
+                        }
                         Some(_) => return Err(freeze("bool-condition/operator-source")),
                         None if comparison.is_some_and(|plan| {
                             plan.kind() == crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionKindV1::BorrowedInteger
@@ -494,7 +510,7 @@ impl EmittedBoolConditionProjectionV1 {
                     },
                 ) => {
                     self.validate_logical(
-                        node, binary, completed, conditions, function, finishing,
+                        node, binary, completed, conditions, function, finishing, ledger,
                     )?;
                 }
                 (

@@ -275,6 +275,7 @@ impl EmittedOwnedArrayAppendV1 {
         projection: Option<&FinishedBindings>,
         allow_unreachable_source_order: bool,
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, projection, context.is_finalized());
         let ledger = context.ledger();
         let source = &self.source;
         let owner = source.site().owner();
@@ -436,7 +437,8 @@ impl EmittedOwnedArrayAppendV1 {
         {
             return Err(freeze("array-append/transfer-drift"));
         }
-        let homes = ledger.owned_array_append_unwind_v1(source)?;
+        let homes = super::super::FaultOrderV1::locals(ledger.owned_array_append_unwind_v1(source)?);
+        let fault_exit = BodyFaultPath::projected(ledger, function, owner, projection)?;
         let cancellation = match &self.candidate {
             OwnedArrayAppendCandidateV1::ValueExpression(_) => unreachable!("checked value append"),
             OwnedArrayAppendCandidateV1::Fresh(original) => {
@@ -448,7 +450,8 @@ impl EmittedOwnedArrayAppendV1 {
                     None => self.original.clone(),
                 };
                 super::super::owned_array::fresh_array::check_fresh(
-                    &inventory, *fault_frame, literal, candidate, &homes)?;
+                    function, &inventory, *fault_frame, literal, candidate, &homes, projection.is_some(), &fault_exit,
+                )?;
                 require_before(
                     function,
                     &entry,
@@ -500,7 +503,7 @@ impl EmittedOwnedArrayAppendV1 {
                 require_before(function, &copy, &retain, allow_unreachable_source_order.then_some(self.original.as_slice()))?;
                 super::super::root_cleanup_graph::ordered_paths::pending_operations(
                     function, retain_fault, &homes, Some(retain_frame),
-                    &ledger.planned_text_array_releases(owner),
+                    &fault_exit.from_invoke(retain.0),
                 )?;
                 vec![InvokeOperation::CountedBox(Counted::release_share(
                     CountedBoxTargetV1::Map, candidate, false,
@@ -528,6 +531,7 @@ impl EmittedOwnedArrayAppendV1 {
                     projection,
                     None,
                     Some(argument_source),
+                    None,
                     &original.cancellation_operations_v1(candidate),
                 )?;
                 let call = map(packet.invoke_binding())?;
@@ -536,7 +540,7 @@ impl EmittedOwnedArrayAppendV1 {
                     operation: InvokeOperation::Call { result, .. },
                     fault_frame: call_frame,
                     normal_landing: call_normal,
-                    fault_landing: call_fault,
+                    ..
                 } = call.1
                 else {
                     return Err(freeze("array-append/candidate-call-missing"));
@@ -548,19 +552,6 @@ impl EmittedOwnedArrayAppendV1 {
                 {
                     return Err(freeze("array-append/candidate-normal-link"));
                 }
-                let fault_operations: Vec<_> = packet
-                    .deferred_argument_ends_v1(context)?
-                    .into_iter()
-                    .map(HomeCleanupActionV1::from)
-                    .chain(homes.iter().cloned())
-                    .collect();
-                super::super::root_cleanup_graph::ordered_paths::pending_operations(
-                    function,
-                    call_fault,
-                    &fault_operations,
-                    Some(call_frame),
-                    &ledger.planned_text_array_releases(self.source.site().owner()),
-                )?;
                 require_before(
                     function,
                     &map(packet.argument_completion_binding_v1()?)?,
@@ -570,13 +561,13 @@ impl EmittedOwnedArrayAppendV1 {
                 original.cancellation_operations_v1(candidate)
             }
         };
-        let unwind: Vec<_> = cancellation.into_iter().chain(homes).collect();
+        let unwind = super::super::FaultOrderV1::owned(cancellation, &homes, &[]);
         super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function,
             *fault_landing,
             &unwind,
             Some(*fault_frame),
-            &ledger.planned_text_array_releases(self.source.site().owner()),
+            &fault_exit.from_invoke(invoke.0),
         )?;
         if let Some(continuation) = continuation {
             require_before(

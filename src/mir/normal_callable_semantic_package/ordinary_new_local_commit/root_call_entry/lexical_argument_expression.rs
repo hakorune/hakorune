@@ -139,6 +139,7 @@ impl LexicalCallArgumentProjectionV1 {
             retained_argument_frames,
         };
         let context = CallValidationContextV1::Lowering(ledger);
+        let _scope = ledger.physical_validation_scope.open(function, None, false);
         let (covered, normal_end_bindings) =
             packet.observe_continuation(context, function, None, inherited)?;
         packet.normal_end_bindings = normal_end_bindings;
@@ -312,6 +313,9 @@ impl LexicalCallArgumentProjectionV1 {
                 .expression()
                 .validate_recorded(bindings, coordinates)?;
             return Ok(covered);
+        }
+        if let Self::BorrowedReadArgument { read, .. } = self {
+            read.validate_fault_v1(context, function, finishing)?;
         }
         Ok(Default::default())
     }

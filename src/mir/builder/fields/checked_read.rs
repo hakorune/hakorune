@@ -112,7 +112,7 @@ impl crate::mir::MirBuilder {
             return Err("[freeze:contract][ordinary-field-read/checked-frame-append]".into());
         }
         let mut fault = Vec::new();
-        let landing = fault_landing_for(self, fault_frame, &FaultCleanupPlanV1::unwind(operations), &mut fault)?;
+        let landing = fault_landing_for(self, fault_frame, &FaultCleanupPlanV1::unwind(operations, Vec::new()), &mut fault)?;
         let (base, shared_prefix) = self.append_checked_field_receiver_v1(base, source, site, ledger, fault_frame, landing)?;
         normal_prefix.extend(shared_prefix);
         let normal = self.next_block_id();

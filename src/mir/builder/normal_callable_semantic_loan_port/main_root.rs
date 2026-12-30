@@ -177,9 +177,9 @@ pub(super) fn lower_app_main_root_body_v1(
                                     "[freeze:contract][mir/callable-main/qualified-route-retired]".to_owned()
                                 }));
                         }
+                        ordinary_new_claim_ledger.retain_main_arguments_v1(main_arguments)?;
                         let value = inner.lower_body(builder, body)?;
                         inner.complete_construction_stores_v1(builder)?;
-                        ordinary_new_claim_ledger.retain_main_arguments_v1(main_arguments)?;
                         Ok(value)
                     })
                 },

@@ -222,6 +222,58 @@ impl HomeCleanupActionV1 {
         }
     }
 
+    pub(in crate::mir) fn preserves_cleanup_operands(operation: &InvokeOperation) -> bool {
+        // These Ends consume the exact slot that owns disposal on either edge.
+        use crate::mir::instruction::StringInvokeOperation as StringOp;
+        matches!(operation,
+            InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
+            | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
+            | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. })
+            | InvokeOperation::DynamicCarrierEnd { .. })
+    }
+
+    pub(in crate::mir) fn copy_free_suffix(actions: &[Self]) -> usize {
+        actions.iter().rposition(|action| match action {
+            Self::Invoke(operation) | Self::GuardedInvoke { operation, .. } =>
+                !Self::preserves_cleanup_operands(operation),
+            Self::ArrayRelease(_) => false,
+        }).map_or(0, |index| index + 1)
+    }
+
+    /// Locate a suffix whose operands all denote settled source Homes.
+    pub(in crate::mir) fn settled_suffix(
+        fault: &[Self], private_len: usize, unsettled: &[ValueId],
+    ) -> usize {
+        let mut unmatched: std::collections::BTreeSet<_> = unsettled.iter().copied().collect();
+        let mut settled_from = private_len;
+        for (index, action) in fault.iter().enumerate().rev() {
+            if unmatched.is_empty() {
+                break;
+            }
+            for value in action.used_values() {
+                if unmatched.remove(&value) {
+                    settled_from = settled_from.max(index + 1);
+                }
+            }
+        }
+        if !unmatched.is_empty() {
+            settled_from = fault.len();
+        }
+        settled_from
+    }
+
+    pub(crate) fn used_values(&self) -> Vec<ValueId> {
+        match self {
+            Self::Invoke(operation) => operation.used_values(),
+            Self::GuardedInvoke { condition, operation } => {
+                let mut values = operation.used_values();
+                values.push(*condition);
+                values
+            }
+            Self::ArrayRelease(value) => vec![*value],
+        }
+    }
+
     pub(crate) fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
             Self::Invoke(operation) => operation.rewrite_values(rewrite),
@@ -283,6 +335,11 @@ impl RootHomeReleaseOriginV1 {
     pub(crate) fn operation(&self) -> &HomeCleanupActionV1 {
         &self.operation
     }
+    /// The leading entries of an exit order that belong to its own value: all up
+    /// to the last one that no source binding owns.
+    pub(crate) fn private_head_v1(origins: &[Self]) -> usize {
+        origins.iter().rposition(|origin| origin.binding().is_none()).map_or(0, |index| index + 1)
+    }
 }
 
 #[derive(Debug)]
@@ -312,12 +369,21 @@ pub(crate) struct RootHomeFaultSequencesV1 {
     pub(crate) full: Vec<RootHomeReleaseOriginV1>,
     pub(crate) acquisition: Vec<usize>,
     pub(crate) after_normal: Vec<Vec<usize>>,
+    pub(crate) return_hold: Option<ValueId>,
 }
 
 impl RootHomeCleanupOrderV1 {
+    pub(super) fn return_hold_value_v1(&self) -> Option<ValueId> {
+        self.text_return_hold_binding().and_then(|(_, row)| match row {
+            MirInstruction::StringResidenceInstall { value, returning: true, .. } => Some(*value),
+            _ => None,
+        })
+    }
+
     fn fault_sequences(&self) -> Result<RootHomeFaultSequencesV1, String> {
         Ok(RootHomeFaultSequencesV1 {
             full: self.full().to_vec(),
+            return_hold: self.return_hold_value_v1(),
             acquisition: self.acquisition_fault_indices().to_vec(),
             after_normal: (0..self.normal().len())
                 .map(|index| self.fault_indices_after_normal_step(index))
@@ -632,6 +698,7 @@ mod map_field_install;
 pub(crate) use map_field_install::{MapFieldInstallEmissionV1, PreparedMapFieldInstallV1};
 #[path = "root_map_get_entry.rs"]
 mod map_get_entry;
+pub(super) use map_get_entry::visit_original_keys_count_reads;
 #[path = "root_map_key_read.rs"]
 mod map_key_read;
 pub(crate) use map_get_entry::{

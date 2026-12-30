@@ -1,12 +1,13 @@
 # same-module-call-result-representation-proof
 
-This disconnected S0 fixture records when an ordinary same-module static call
-result becomes available in the lowering-time type context.
+S0 checks that same-module static Call results can serve as integer loop
+carriers. The fixtures cover forward declaration order, an explicit local
+copy, reverse declaration order, a typed forward declaration, and a numeric
+control. Each generated executable returns 6.
 
-It deliberately keeps the forward callee untyped and after its caller. The
-reverse-order and explicitly typed cases are controls only. The fixture does
-not authorize a result-representation producer, reorder declarations, add a
-fallback, or change GenericLoop.
+Build the native LLVM runtime in `target/quick` as described in the root
+README, or pass `--runtime DIR` to use an existing runtime.
+`--bin PATH` checks an existing LLVM harness CLI.
 
 Run the direct checker through:
 

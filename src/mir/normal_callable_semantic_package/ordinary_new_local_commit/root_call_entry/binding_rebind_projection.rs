@@ -134,7 +134,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         );
         // Rebind's prior-home unwind is a destination contract, not a Return root Fault.
         packet.root_fault = None;
-        let _physical_scope = ledger.physical_validation_scope_v1(function, None, false);
+        let _physical_scope = ledger.physical_validation_scope.open(function, None, false);
         let context = CallValidationContextV1::Lowering(ledger);
         let covered = packet.validate_admitted_write_paths_v1(context, function, None, None)?;
         packet.validate_binding_write_scope_v1(
@@ -172,6 +172,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         let selected = context
             .ledger()
             .rebind_expression_frame_v1(
@@ -179,7 +180,11 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
                 self.contract.frame.source().root().statement().node(),
             )?
             .ok_or_else(|| freeze("rebind-expression/source-missing"))?;
-        self.validate_admitted_write_paths_v1(context, function, finishing, Some(&selected))
+        let covered = self.validate_admitted_write_paths_v1(context, function, finishing, Some(&selected))?;
+        if finishing.is_none() {
+            self.validate_binding_write_scope_v1(context, function, &covered, self.contract.purpose_acquisition.as_ref(), self.contract.install.as_ref())?;
+        }
+        Ok(covered)
     }
 
     fn validate_admitted_write_paths_v1(

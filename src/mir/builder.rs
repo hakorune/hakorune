@@ -130,7 +130,7 @@ pub(in crate::mir) use entry_materialization::{
     CallableMainMaterializationPolicyV1, CallableMainMaterializationTargetV1,
     NormalEntryMaterializationSourceReceiptV1, RawEntryMaterializationSourceReceiptV1,
 };
-pub(in crate::mir) use normal_main_arguments::{fault as main_arguments_fault, MainArgumentsEmissionV1};
+pub(in crate::mir) use normal_main_arguments::{fault as main_arguments_fault, BodyFaultExit, MainArgumentsEmissionV1};
 #[cfg(test)]
 pub(in crate::mir) use normal_root_execution::NormalRootExecutionConsumerRejectV1;
 pub(in crate::mir) use normal_root_execution::{

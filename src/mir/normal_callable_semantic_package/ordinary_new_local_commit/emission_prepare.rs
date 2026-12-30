@@ -420,10 +420,10 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("duplicate-child-physical-validation"));
         }
         self.seal_physical_observations_v1(owner)?;
+        let _scope = self.physical_validation_scope.open(function, None, false);
         self.validate_field_reads(owner, function)?;
         self.validate_terminal_scalar_literal_return_projected(owner, function, None)?;
 
-        self.validate_root_home_exit(owner, function, None)?;
         let boundary = self.capture_owner_physical_boundary_v1(owner, function)?;
         let state = ChildPhysicalValidation::Checked {
             symbol: function.signature.name.clone(),
@@ -439,10 +439,14 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
     ) -> Result<physical_boundary::PhysicalBoundary, String> {
-        let _scope = self.physical_validation_scope_v1(function, None, false);
-        super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
+        let _scope = self.physical_validation_scope.open(function, None, false);
+        _scope.begin_complete_function_checks();
+        self.validate_root_home_exit(owner, function, None)?;
+        self.validate_new_emissions(owner, function, None)?;
         super::super::branch_source_index::validate_completed_if_merges_v1(self, owner, function)?;
-        self.validate_root_cleanup_shape(owner, function)?;
+        CallValidationContextV1::Lowering(self).validate_local_call_group_tree_v2(owner, function, None)?;
+        super::root_cleanup_graph::complete_fault_inlet_checks(self, owner, function, None, &_scope)?;
+        super::physical_validation_scope::validate_draft_placement(self, owner, function)?;
         let bindings = self.lifecycle_bindings(owner, CallValidationContextV1::Lowering(self))?;
         let copies = self.source_local_copies(owner)?;
         let mut aliases = self.borrowed_ordinary_alias_bindings_v1(owner)?;
@@ -459,7 +463,7 @@ impl OrdinaryNewClaimLedgerV1 {
             &aliases,
             &source_phi_roles,
             &self.recorded_source_loop_roles_v2(owner),
-            &self.initializer_optional_bindings_v1(owner, function)?,
+            &self.initializer_optional_bindings_v1(owner)?,
         )
     }
 

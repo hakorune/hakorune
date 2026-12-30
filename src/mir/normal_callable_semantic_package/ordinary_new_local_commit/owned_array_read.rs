@@ -85,9 +85,9 @@ impl EmittedOwnedArrayReadV1 {
                     descriptor,
                     index: read_index,
                 }),
-            fault_frame,
             normal_landing,
             fault_landing,
+            ..
         } = &self.invoke.1
         else {
             return Err(freeze("owned-array-read-invoke-missing"));
@@ -106,14 +106,6 @@ impl EmittedOwnedArrayReadV1 {
         if *invoke_block != self.invoke.0 {
             return Err(freeze("owned-array-read-normal-origin"));
         }
-        let expected = ledger.owned_array_read_fault_unwind_v1(call, source)?;
-        super::owned_array::check_fault_chain(
-            &self.fault_bindings,
-            *fault_landing,
-            *fault_frame,
-            None,
-            &expected,
-        )?;
         Ok(*dst)
     }
 
@@ -209,7 +201,7 @@ impl EmittedOwnedArrayReadV1 {
         self.check_physical_v1(function, None, ledger)
     }
 
-    fn check_physical_v1(
+    pub(super) fn check_physical_v1(
         &self,
         function: &MirFunction,
         projection: Option<&super::physical_boundary::FinishedBindings>,
@@ -231,12 +223,15 @@ impl EmittedOwnedArrayReadV1 {
         else {
             return Err(freeze("owned-array-read-physical-get-missing"));
         };
-        super::root_cleanup_graph::ordered_paths::pending_operations(
+        super::root_cleanup_graph::ordered_paths::check_array_fault(
             function,
             fault_landing,
-            &ledger.owned_array_read_fault_unwind_v1(&self.call, &self.source)?,
-            Some(fault_frame),
-            &ledger.planned_text_array_releases(self.call.owner()),
+            fault_frame,
+            None,
+            &super::FaultOrderV1::owned(ledger.owned_array_read_fault_unwind_v1(&self.call, &self.source)?,
+                &super::FaultOrderV1::locals(Vec::new()), &[]),
+            projection.is_some(),
+            &BodyFaultPath::projected(ledger, function, self.call.owner(), projection)?.from_invoke(invoke.0),
         )?;
         Ok(())
     }

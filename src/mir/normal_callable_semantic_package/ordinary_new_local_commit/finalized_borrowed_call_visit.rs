@@ -578,6 +578,9 @@ impl FinalizedRootSourceHandoffV1 {
                     };
                     originals.extend(order.return_value_bindings_v1(context)?);
                 }
+                self.ledger.physical_validation_scope.with_shared_fault_bindings(*owner, |shared| {
+                    originals.extend_from_slice(shared);
+                });
                 let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
                 for mut view in views.into_values() {
                     view.operations.clone_from(&operations);
@@ -632,7 +635,7 @@ impl FinalizedRootSourceHandoffV1 {
                     use super::root_cleanup_graph::ordered_paths::{is_recorded_text_end_v1, lend_recorded_text_ends_v1};
                     match row {
                         LocalCommitV1::OwnedArray(array) if array.emitted_bindings().iter().any(is_recorded_text_end_v1) => {
-                            let checked = self.ledger.validate_owned_array_construction(site, function, Some(projection))?;
+                            let checked = self.ledger.validate_owned_array_construction(context, site, function, Some(projection))?;
                             lend_recorded_text_ends_v1(projection, array.emitted_bindings(), &checked, &mut originals)?;
                             continue;
                         }
@@ -652,6 +655,9 @@ impl FinalizedRootSourceHandoffV1 {
                     lend_recorded_text_ends_v1(projection, bindings, &covered, &mut originals)?;
                 }
                 drop(rows);
+                self.ledger.physical_validation_scope.with_shared_fault_bindings(owner, |shared| {
+                    originals.extend_from_slice(shared);
+                });
                 let operations = Self::project_text_operations_v1(function, symbol, projection, &originals)?;
                 let mut slots = BTreeMap::new();
                 for proof in proofs {

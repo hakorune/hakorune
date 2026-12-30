@@ -41,7 +41,12 @@ pub(in crate::mir::builder) fn emit<Exit>(builder: &mut MirBuilder,
     let mut writer = LocalizedCleanupWriterV2 {
         operations: Vec::new(),
     };
-    let cleanup = FaultCleanupPlanV1::from_residuals(plan.normal_operations(), plan.fault_operations(), plan.residuals().to_vec(), Vec::new());
+    let mut private = plan.fault_operations();
+    let first_copyless = HomeCleanupActionV1::copy_free_suffix(&private);
+    let homes = private.split_off(first_copyless);
+    let cleanup = FaultCleanupPlanV1::from_residuals(
+        plan.normal_operations(), private, homes, plan.residuals().to_vec(), Vec::new(), plan.unsettled(),
+    );
     let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(&mut writer, builder, frame, continuation,
         &cleanup, None, &mut bindings)?;
     // graph.clean is an ENTRY; only continuation becomes the Loop predecessor.
@@ -70,13 +75,7 @@ impl RootGraphWriterPortV1 for LocalizedCleanupWriterV2 {
             return Err(freeze("source-loop/cleanup-origin-repeat"));
         }
         let original = operation.clone();
-        // These Ends consume the exact slot that owns disposal on either edge.
-        use crate::mir::instruction::StringInvokeOperation as StringOp;
-        let preserve_operand = matches!(operation,
-            InvokeOperation::String(StringOp::End { .. } | StringOp::EndIfOwned { .. })
-            | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. })
-            | InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::End { .. })
-            | InvokeOperation::DynamicCarrierEnd { .. });
+        let preserve_operand = HomeCleanupActionV1::preserves_cleanup_operands(&operation);
         let action = (|| {
             builder.start_new_block(id)?;
             let mut error = None;

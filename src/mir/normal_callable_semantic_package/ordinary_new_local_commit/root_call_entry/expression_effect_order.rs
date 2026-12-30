@@ -248,6 +248,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         use std::collections::BTreeSet;
         let ledger = context.ledger();
+        let fault_path = BodyFaultPath::projected(ledger, function, self.frame.source().owner(), finishing)?;
         self.validate_source(context)?;
         self.validate_reference_dependencies(context, function, finishing)?;
         let mut calls = Vec::new();
@@ -303,6 +304,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
 
         let mut scope = BTreeSet::new();
         let mut scope_bindings = Vec::new();
+        let mut stopped = Vec::new();
         let framed = match (entry_binding, terminal, continuation) {
             (None, None, None) => {
                 if ledger.expression_requires_fault_frame_v1(self.frame)? {
@@ -422,9 +424,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 let mut pending = vec![entry];
                 while let Some(id) = pending.pop() {
-                    if self.root_fault == Some(id) {
-                        continue;
-                    }
                     if !scope.insert(id) {
                         continue;
                     }
@@ -458,15 +457,19 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             normal_landing,
                             fault_landing,
                             ..
-                        } => pending.extend([*normal_landing, *fault_landing]),
+                        } => {
+                            pending.push(*normal_landing);
+                            stopped.push((id, 1, *fault_landing));
+                        }
                         MirInstruction::Branch {
                             then_bb,
                             else_bb,
                             then_edge_args: None,
                             else_edge_args: None,
                             ..
-                        } if covered.contains(&id) => pending.extend([*then_bb, *else_bb]),
-                        MirInstruction::ReturnFault { .. } => {}
+                        } if covered.contains(&id) => {
+                            pending.extend([*then_bb, *else_bb]);
+                        }
                         _ => return Err(freeze("print-expression/scope-escape")),
                     }
                 }
@@ -484,7 +487,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     MirInstruction::Jump {
                         edge_args: None,
                         ..
-                    } | MirInstruction::ReturnFault { .. }
+                    }
                 );
             let approved = structural
                 || ordered.contains(binding)
@@ -520,10 +523,11 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
         }
         if let Some((entry_binding, terminal, continuation, entry)) = framed {
+            let fault_blocks = fault_path.stopped_blocks(function, &stopped)?;
             if !scope.contains(&terminal.0)
                 || !scope.contains(&continuation.0)
                 || ordered.iter().any(|(id, _)| !scope.contains(id))
-                || covered.iter().any(|id| !scope.contains(id))
+                || covered.iter().any(|id| !scope.contains(id) && !fault_blocks.contains(id))
             {
                 return Err(freeze("print-expression/scope-disconnected"));
             }
@@ -539,28 +543,26 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 if pair.iter().any(|(_, row)| matches!(row, MirInstruction::Invoke { fault_frame, .. } if *fault_frame != dst)) {
                     return Err(freeze("print-expression/scope-frame"));
                 }
-                if self
-                    .original
-                    .iter()
-                    .any(|row| !scope.contains(&row.0) && row != entry_binding && row != frame)
-                {
-                    return Err(freeze("print-expression/unowned-scope-instruction"));
-                }
-            }
-            for (id, block) in &function.blocks {
-                if scope.contains(id) {
-                    continue;
-                }
-                for edge in block.out_edges() {
-                    if scope.contains(&edge.target)
-                        && !(*id == entry_binding.0
-                            && edge.target == entry
-                            && block.terminator.as_ref() == Some(&entry_binding.1))
-                    {
-                        return Err(freeze("print-expression/scope-foreign-entry"));
+                for original in self.original {
+                    if original == entry_binding || original == frame {
+                        continue;
+                    }
+                    let projected;
+                    let actual = match finishing {
+                        Some(boundary) => {
+                            projected = boundary.binding(original.0, &original.1)?;
+                            let Some(actual) = projected.as_ref() else { continue };
+                            actual
+                        }
+                        None => original,
+                    };
+                    if !scope.contains(&actual.0) && !fault_path.check_fault_binding(function, &fault_blocks, actual) {
+                        return Err(freeze("print-expression/unowned-scope-instruction"));
                     }
                 }
             }
+            super::super::root_cleanup_graph::validate_private_incoming_v1(ledger, function, &scope, entry_binding, entry,
+                "print-expression/scope-foreign-entry")?;
         }
         Ok(scope)
     }

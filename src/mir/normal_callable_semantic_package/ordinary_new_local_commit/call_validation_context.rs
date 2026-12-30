@@ -391,10 +391,10 @@ impl<'a> CallValidationContextV1<'a> {
         self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
-        projection: &physical_boundary::FinishedBindings,
+        projection: Option<&physical_boundary::FinishedBindings>,
     ) -> Result<(), String> {
         self.with_local_call_group_tree_v2(owner, |groups| {
-            groups.iter().try_for_each(|group| group.validate_group_v2(self, function, Some(projection), false))
+            groups.iter().try_for_each(|group| group.validate_group_v2(self, function, projection, false))
         })
     }
 

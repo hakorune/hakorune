@@ -37,8 +37,18 @@ pub(super) struct DirectScalarCallProjectionV1 {
 }
 impl DirectScalarCallProjectionV1 {
     fn validate_source(&self, context: CallValidationContextV1<'_>) -> Result<ValueId, String> {
-        if context.ledger().lexical_i64_call_source(self.source.site()) != Some(&self.source)
-            || self.source.result().scalar_invoke_result().is_none()
+        let (source, result) = match self.physical {
+            DirectScalarPhysicalV1::Plain(_) => (
+                context.ledger().lexical_i64_call_source(self.source.site()),
+                self.source.result().scalar_invoke_result(),
+            ),
+            DirectScalarPhysicalV1::Invoke { .. } => (
+                context.ledger().local_call_for_owner(self.source.owner(), self.source.site().site()),
+                self.source.result().invoke_result(),
+            ),
+        };
+        if source != Some(&self.source)
+            || result.is_none()
             || !self.source.prior_homes().iter().all(|home| {
                 home.stable_origin().is_some() && home.binding().owner() == self.source.owner()
             })
@@ -50,7 +60,7 @@ impl DirectScalarCallProjectionV1 {
             ScalarCallSourceV1::Direct(row) => {
                 row.validate_static_source_v1(context.ledger())?;
                 if row.taken_site() != Some(self.source.site())
-                    || row.result() != self.source.result().scalar_invoke_result()
+                    || row.result() != result
                 {
                     return Err(freeze("direct-scalar/taken-source"));
                 }
@@ -220,8 +230,8 @@ impl DirectScalarCallProjectionV1 {
                             result: invoke_result,
                         },
                     normal_landing,
-                    fault_landing,
                     fault_frame,
+                    ..
                 } = &invoke.1
                 else {
                     return Err(freeze("direct-scalar/invoke"));
@@ -229,14 +239,9 @@ impl DirectScalarCallProjectionV1 {
                 let MirInstruction::InvokeNormalResult { invoke_block, dst } = normal.1 else {
                     return Err(freeze("direct-scalar/normal"));
                 };
-                // The callee-fault path ends every prior Home newest-first, then returns the Fault.
-                let unwind = context
-                    .ledger()
-                    .prior_home_unwind_for(self.source.prior_homes())?;
-                if Some(*invoke_result) != self.source.result().scalar_invoke_result()
+                if Some(*invoke_result) != result
                     || actual != &call || *normal_landing != normal.0 || invoke_block != invoke.0
                     || !self.original.contains(invoke) || !self.original.contains(normal)
-                    || super::super::owned_array::check_fault_chain(&self.original, *fault_landing, *fault_frame, None, &unwind).is_err()
                     || !self.original.iter().any(|(_, row)| matches!(row, MirInstruction::FaultFrameEnter { dst, .. } if dst == fault_frame)) {
                     return Err(freeze("direct-scalar/call-or-continuation"));
                 }
@@ -300,6 +305,11 @@ impl DirectScalarCallProjectionV1 {
         };
         if expected.as_slice() != bindings {
             return Err(freeze("direct-scalar/recorded-membership"));
+        }
+        if let DirectScalarPhysicalV1::Invoke { invoke, .. } = &self.physical {
+            super::super::super::root_cleanup_graph::validate_local_call_fault(
+                context.ledger(), function, finishing, &self.source, invoke,
+            ).map_err(|_| freeze("direct-scalar/call-or-continuation"))?;
         }
         let require_completed = finishing.is_some() || context.is_finalized();
         let projections = match &self.origin {

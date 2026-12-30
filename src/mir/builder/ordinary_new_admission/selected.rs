@@ -107,27 +107,16 @@ pub(in crate::mir::builder) fn emit(
     let arguments = arguments::materialize_arguments(builder, state, ledger, &site, arity,
         argument_rows, consume_receiver, static_source, inherited, &mut bindings)?;
     let constructor = core.constructor();
-    let (mut prior, reclaim_origin) = ledger.begin_new_emission(&site)?;
-    let argument_ends = arguments::temporary_ends_v1(&arguments)?;
-    prior.splice(
-        0..0,
-        argument_ends
-            .into_iter()
-            .map(HomeCleanupActionV1::from)
-            .chain(inherited.iter().cloned()),
-    );
+    let (prior, reclaim_origin) = ledger.begin_new_emission(&site)?;
+    let private = arguments::temporary_ends_v1(&arguments)?.into_iter()
+        .map(HomeCleanupActionV1::from).chain(inherited.iter().cloned()).collect();
     let frame = state.borrow_fault_frame(builder)?;
     let result = builder.next_value_id();
     let frame_binding = fault_frame_binding(builder, state, frame)?;
     bindings.push(frame_binding);
-    let outward = builder.next_block_id();
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut bindings,
+    let allocation_fault = fault_landing_for(
+        builder, frame, &FaultCleanupPlanV1::unwind(private, prior), &mut bindings,
     )?;
-    let allocation_fault = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(prior), outward, &mut bindings)?;
     let mut reclaim = None;
     let birth_fault = if matches!(constructor, OrdinaryNewConstructorDispositionV1::Birth(_)) {
         let origin = reclaim_origin.ok_or_else(|| freeze("reclaim-origin-missing"))?;
@@ -486,14 +475,9 @@ pub(in crate::mir::builder) fn cleanup_chain(
     tail: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let mut next = tail;
-    // Build links backwards; execution preserves the source-issued order.
-    for operation in plan.fault().iter().rev().cloned() {
-        next = root_graph::cleanup_action_step_with_writer(
-            &mut RawRootGraphWriterV1, builder, frame, operation, next, next, bindings,
-        )?.0;
-    }
-    Ok(next)
+    root_graph::emit_pending_root_fault_sequence(
+        &mut RawRootGraphWriterV1, builder, frame, plan, plan.acquisition(), tail, bindings,
+    )
 }
 
 /// The shared Fault landing: a `ReturnFault` block and the plan's chain in front of it.
@@ -503,8 +487,7 @@ pub(in crate::mir::builder) fn fault_landing_for(
     plan: &FaultCleanupPlanV1,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let outward = builder.next_block_id();
-    append_block(builder, outward, MirInstruction::ReturnFault { fault_frame: frame }, bindings)?;
+    let outward = root_graph::fault_return_for_plan(builder, frame, plan, bindings)?;
     cleanup_chain(builder, frame, plan, outward, bindings)
 }
 

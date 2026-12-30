@@ -298,6 +298,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_tex
     }
     let pending = FaultCleanupPlanV1::pending(
         &expression.body.temporaries,
+        &expression.body.private_prefix,
         &expression.body.homes,
     )?;
     let (value, _, pair) = emit_scalar_operation_with_pending_v1(
@@ -325,7 +326,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_car
     if expression.purpose_acquisition.is_some() {
         return Err(freeze("expression/return-carrier-origin"));
     }
-    let pending = FaultCleanupPlanV1::pending(&expression.body.temporaries, &expression.body.homes)?;
+    let pending = FaultCleanupPlanV1::pending(&expression.body.temporaries, &expression.body.private_prefix, &expression.body.homes)?;
     let (value, pair) = super::emit_dynamic_acquisition_v1(
         builder, operand, expression.body.required_fault_frame_v1()?,
         &pending, &mut expression.body.bindings,
@@ -348,7 +349,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn check_i64_desti
     if expression.purpose_acquisition.is_some() {
         return Err(freeze("expression/scalar-continuation-result"));
     }
-    let pending = FaultCleanupPlanV1::pending(&expression.body.temporaries, &expression.body.homes)?;
+    let pending = FaultCleanupPlanV1::pending(&expression.body.temporaries, &expression.body.private_prefix, &expression.body.homes)?;
     let (value, result, pair) = emit_scalar_operation_with_pending_v1(
         builder,
         &mut RawRootGraphWriterV1,
@@ -450,12 +451,8 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_bool_con
     body: &mut EmittedExpressionBodyV1,
     normal: Vec<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
-    let fault = normal
-        .iter()
-        .cloned()
-        .chain(body.homes.iter().cloned())
-        .collect();
-    finish_body_cleanup(builder, body, (0..normal.len()).collect(), fault, None)
+    let private = normal.iter().cloned().chain(body.private_prefix.iter().cloned()).collect();
+    finish_body_cleanup(builder, body, (0..normal.len()).collect(), private, None)
 }
 
 /// Transfer the exact Normal Dynamic carrier result into its Local receipt.
@@ -496,15 +493,12 @@ fn finish_body_continuation(
         }
     }
     let normal = (0..body.temporaries.len()).collect();
-    let mut homes = body.homes.clone();
+    let mut private = FaultCleanupPlanV1::owed_operations(&body.temporaries, &[])?;
     if let Some(value) = residence {
-        homes.insert(0, InvokeOperation::String(Operation::End { value }).into());
+        private.push(InvokeOperation::String(Operation::End { value }).into());
     }
-    let fault = FaultCleanupPlanV1::owed_operations(
-        &body.temporaries,
-        &homes,
-    )?;
-    finish_body_cleanup(builder, body, normal, fault, displaced)
+    private.extend(body.private_prefix.iter().cloned());
+    finish_body_cleanup(builder, body, normal, private, displaced)
 }
 
 pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_handoff(
@@ -518,19 +512,20 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_
         return Err(freeze("expression/return-carrier-origin"));
     }
     body.temporaries.pop();
-    let mut fault = FaultCleanupPlanV1::owed_operations(&body.temporaries, &body.homes)?;
+    let mut private = FaultCleanupPlanV1::owed_operations(&body.temporaries, &[])?;
     let mut normal = (0..body.temporaries.len()).collect::<Vec<_>>();
     if !normal.is_empty() || displaced.is_some() {
-        handoff.place_fault_end(carrier, &mut fault, &mut normal);
+        handoff.place_fault_end(carrier, &mut private, &mut normal);
     }
-    finish_body_cleanup(builder, body, normal, fault, displaced)
+    private.extend(body.private_prefix.iter().cloned());
+    finish_body_cleanup(builder, body, normal, private, displaced)
 }
 
 fn finish_body_cleanup(
     builder: &mut MirBuilder,
     body: &mut EmittedExpressionBodyV1,
     normal: Vec<usize>,
-    fault: Vec<HomeCleanupActionV1>,
+    private: Vec<HomeCleanupActionV1>,
     displaced: Option<HomeCleanupActionV1>,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
     if (body.fault_frame.is_none() || body.root_cleanup.is_some())
@@ -542,7 +537,7 @@ fn finish_body_cleanup(
         return Ok((None, None));
     };
     if let Some((continuation, _)) = &body.root_cleanup {
-        if fault != body.homes {
+        if private != body.private_prefix {
             return Err(freeze("expression/fault-frame-required"));
         }
         let terminal = RawRootGraphWriterV1.emit_current(
@@ -559,7 +554,7 @@ fn finish_body_cleanup(
         builder,
         body,
         fault_frame,
-        |_| FaultCleanupPlanV1::body(normal, fault, displaced),
+        |body| FaultCleanupPlanV1::body(normal, private, body.homes.clone(), displaced, &[]),
         BodyContinuationV1::Value,
     )
 }
@@ -585,6 +580,7 @@ impl EmittedExpressionValueV1 {
                 |body| {
                     FaultCleanupPlanV1::temporaries_then_homes(
                         &body.temporaries,
+                        &body.private_prefix,
                         &body.homes,
                         !frame.is_discard(),
                     )
@@ -645,7 +641,7 @@ impl EmittedExpressionValueV1 {
             builder,
             &mut self.body,
             frame,
-            |body| FaultCleanupPlanV1::temporaries_then_homes(&body.temporaries, &body.homes, true),
+            |body| FaultCleanupPlanV1::temporaries_then_homes(&body.temporaries, &body.private_prefix, &body.homes, true),
             BodyContinuationV1::Statement(Some(operation)),
         )?;
         Ok((

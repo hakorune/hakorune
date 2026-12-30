@@ -30,11 +30,10 @@ pub(in crate::mir::builder) fn emit(
     let carrier = result_type(result_kind, Some(class))?;
     let arguments = packet.arguments();
     let unwind = ledger.owned_array_append_unwind_v1(source)?;
-    let (receiver, stored) = lexical_receiver::prepare(builder, state, site.owner(), &row, ledger, lexical_receiver::Fault::Call(&unwind), bindings)?;
+    let (receiver, stored) = lexical_receiver::prepare(builder, state, site.owner(), &row, ledger, lexical_receiver::Fault::Call { private: &[], homes: &unwind }, bindings)?;
     let frame = state.borrow_fault_frame(builder)?;
     let frame_binding = fault_frame_binding(builder, state, frame)?;
     if !bindings.contains(&frame_binding) { bindings.push(frame_binding); }
-    let outward = builder.next_block_id();
     let original = crate::mir::normal_callable_semantic_package::ExpressionCallArgumentSourceV1::for_owned_array_candidate_v1(
         ledger, source, &row)?;
     let mut prepared = lexical_i64::prepare_arguments_for_original_v1(
@@ -47,7 +46,7 @@ pub(in crate::mir::builder) fn emit(
         ledger,
         &prepared,
         frame,
-        outward,
+        Vec::new(),
         ledger.owned_array_append_unwind_v1(source)?,
         &cancellation,
         bindings,

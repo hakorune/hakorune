@@ -157,7 +157,7 @@ pub(in crate::mir::builder) fn emit_counted_binding_v1(
     let frame = state.borrow_fault_frame(builder)?;
     let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
     let fault = fault_landing_for(
-        builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings,
+        builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), unwind), &mut bindings,
     )?;
     let source = if let Some(read) = &effect.slot_read {
         let receiver = read.receiver().node();
@@ -259,6 +259,7 @@ pub(in crate::mir::builder) fn emit_shared_initializer_v1(
         prior_homes,
         descriptor,
         payload,
+        Vec::new(),
         unwind,
         is_clone,
     )
@@ -276,7 +277,7 @@ pub(in crate::mir::builder) fn emit_shared_fresh_initializer_v1(
     prior_homes: Box<[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]>,
     value: ValueId,
 ) -> Result<PendingInitializerExpressionV1, String> {
-    let (descriptor, payload, unwind) =
+    let (descriptor, payload, private, homes) =
         ledger.prepare_shared_fresh_payload_v1(&site, &shared_site, binding, &prior_homes)?;
     if payload != value {
         return Err(freeze("shared-fresh/payload-value-drift"));
@@ -292,7 +293,8 @@ pub(in crate::mir::builder) fn emit_shared_fresh_initializer_v1(
         prior_homes,
         descriptor,
         payload,
-        unwind,
+        private,
+        homes,
         false,
     )
 }
@@ -306,7 +308,8 @@ fn emit_shared_initializer_common_v1(
     prior_homes: Box<[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]>,
     descriptor: crate::mir::instruction::SharedDescriptorV1,
     payload: ValueId,
-    unwind: Vec<HomeCleanupActionV1>,
+    private_prefix: Vec<HomeCleanupActionV1>,
+    homes: Vec<HomeCleanupActionV1>,
     is_clone: bool,
 ) -> Result<PendingInitializerExpressionV1, String> {
     let frame = state.borrow_fault_frame(builder)?;
@@ -314,7 +317,7 @@ fn emit_shared_initializer_common_v1(
     let fault = fault_landing_for(
         builder,
         frame,
-        &FaultCleanupPlanV1::unwind(unwind),
+        &FaultCleanupPlanV1::unwind(private_prefix, homes),
         &mut bindings,
     )?;
     let operation = if is_clone {

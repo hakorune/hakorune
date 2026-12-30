@@ -130,6 +130,7 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn record_root_local_call_bindings(
         &self,
         owner: FunctionOwnerIdV1,

@@ -102,6 +102,7 @@ impl OrdinaryNewClaimLedgerV1 {
             crate::mir::instruction::SharedDescriptorV1,
             ValueId,
             Vec<HomeCleanupActionV1>,
+            Vec<HomeCleanupActionV1>,
         ),
         String,
     > {
@@ -126,9 +127,8 @@ impl OrdinaryNewClaimLedgerV1 {
             (crate::mir::instruction::SharedDescriptorV1 { payload: row.original.object,
                 end: vec![crate::mir::instruction::ObjectEndStepV1::ReleaseOuter].into_boxed_slice() }, *result, end)
         };
-        let mut unwind: Vec<_> = end.into_iter().map(HomeCleanupActionV1::from).collect();
-        unwind.extend(self.prior_home_unwind_for(prior)?);
-        Ok((descriptor, payload, unwind))
+        let private = end.into_iter().map(HomeCleanupActionV1::from).collect();
+        Ok((descriptor, payload, private, self.prior_home_unwind_for(prior)?))
     }
 
     /// Retain the exact Shared expression and its pre-New Fault Homes; this
@@ -164,17 +164,18 @@ impl SharedLocalCommitV1 {
         if !Rc::ptr_eq(&source, &self.source) || actual_payload != self.payload_source || prior != self.prior_homes {
             return Err(freeze("shared-initializer/source-drift"));
         }
+        use super::super::FaultOrderV1;
         let (descriptor, payload, unwind, is_clone) = match &self.payload_source {
             SharedPayloadSourceV1::Existing { from, acquisition, is_clone } => {
                 let (descriptor, payload, unwind) = if *is_clone {
                     ledger.prepare_shared_clone_handle_v1(*from, acquisition, &prior)?
                 } else { ledger.prepare_shared_move_payload_v1(*from, acquisition, &prior)? };
-                (descriptor, payload, unwind, *is_clone)
+                (descriptor, payload, FaultOrderV1::locals(unwind), *is_clone)
             }
             SharedPayloadSourceV1::Fresh { site } => {
                 let shared_site = OwnedExprSiteV1::new(self.binding.owner(), source.nodes().first().ok_or_else(|| freeze("shared-initializer/source-missing"))?.site().clone());
-                let (descriptor, payload, unwind) = ledger.prepare_shared_fresh_payload_v1(site, &shared_site, self.binding, &prior)?;
-                (descriptor, payload, unwind, false)
+                let (descriptor, payload, private, homes) = ledger.prepare_shared_fresh_payload_v1(site, &shared_site, self.binding, &prior)?;
+                (descriptor, payload, FaultOrderV1::owned(private, &FaultOrderV1::locals(homes), &[]), false)
             }
         };
         if self.source.root().initializer().is_none_or(|row| row.binding() != self.binding || row.declaration_site() != &self.declaration) {
@@ -207,7 +208,7 @@ impl SharedLocalCommitV1 {
             MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == mapped.0 && *dst == self.local)).count() != 1 {
             return Err(freeze("shared-initializer/normal-result"));
         }
-        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &ledger.planned_text_array_releases(self.binding.owner()))?;
+        super::super::root_cleanup_graph::ordered_paths::pending_operations(function, *fault_landing, &unwind, Some(*fault_frame), &BodyFaultPath::projected(ledger, function, self.binding.owner(), projection)?.from_invoke(mapped.0))?;
         Ok(())
     }
 }

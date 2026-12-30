@@ -129,6 +129,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         self.validate_lexical_body_cleanup(owner, function, projection)?;
+        super::super::external_home_calls::validate_external_call_fault_paths(self, owner, function, projection)?;
         let context = CallValidationContextV1::Lowering(self);
         let intervals = super::read_argument::IntervalViewV1::new(function);
         for (site, row) in self
@@ -162,7 +163,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     continue;
                 }
                 LocalCommitV1::OwnedArray(_) => {
-                    self.validate_owned_array_construction(site, function, projection)?;
+                    self.validate_owned_array_construction(context, site, function, projection)?;
                     continue;
                 }
                 LocalCommitV1::Map(_) => {
@@ -192,7 +193,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // Finished paths live in the original tree, including Text and
         // Dynamic homes matched above. Loop packets visit their own children.
         if let Some(projection) = projection {
-            context.validate_local_call_group_tree_v2(owner, function, projection)?;
+            context.validate_local_call_group_tree_v2(owner, function, Some(projection))?;
         }
         Ok(())
     }
@@ -393,6 +394,11 @@ impl OrdinaryNewClaimLedgerV1 {
                 ));
             }
         }
+        if packet.is_none() {
+            let source = self.local_call_for_owner(site.owner(), site.site())
+                .ok_or_else(|| freeze("handle-call-source-missing"))?;
+            super::root_cleanup_graph::validate_local_call_fault(self, function, projection, source, invokes[0])?;
+        }
         // An owned object whose residences were never proven has no
         // teardown plan at all; emitting one is a contract violation,
         // not a plain release.
@@ -486,6 +492,9 @@ impl OrdinaryNewClaimLedgerV1 {
                     .filter(|(_, instruction)| operation.matches_instruction(instruction))
                     .count())
             })?;
+            owed += self.physical_validation_scope.with_shared_fault_bindings(row.owner, |shared| {
+                shared.iter().filter(|(_, instruction)| operation.matches_instruction(instruction)).count()
+            });
             if crate::config::env::builder_debug_enabled() && actual != owed {
                 eprintln!(
                     "[release-count] breakdown exit={owed_exit} rows={} groups={}",

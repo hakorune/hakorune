@@ -1058,6 +1058,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
                     bindings: bindings.clone(),
                     dynamic_calls: vec![],
                     temporaries: Vec::new(),
+                    private_prefix: Vec::new(),
                     homes: vec![],
                     fault_frame: None,
                     root_cleanup: None,
@@ -1117,6 +1118,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
                 bindings: bindings.clone(),
                 dynamic_calls: vec![],
                 temporaries: Vec::new(),
+                private_prefix: Vec::new(),
                 homes: vec![],
                 fault_frame: None,
                 root_cleanup: None
@@ -1149,6 +1151,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
                     bindings: bindings.clone(),
                     dynamic_calls: vec![],
                     temporaries: Vec::new(),
+                    private_prefix: Vec::new(),
                     homes: vec![],
                     fault_frame: None,
                     root_cleanup: None
@@ -1192,6 +1195,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
                     bindings: observed,
                     dynamic_calls: vec![],
                     temporaries: Vec::new(),
+                    private_prefix: Vec::new(),
                     homes: vec![],
                     fault_frame: None,
                     root_cleanup: None,

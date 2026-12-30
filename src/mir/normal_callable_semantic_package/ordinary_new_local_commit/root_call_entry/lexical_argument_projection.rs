@@ -238,6 +238,7 @@ impl EmittedLexicalCallProjectionV1 {
         bindings: &[Binding],
         coordinates: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
+        terminal_exit: Option<&crate::mir::resolved_semantics::SourceStmtSiteV1>,
         normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let original = match self.row.loan() {
@@ -250,6 +251,17 @@ impl EmittedLexicalCallProjectionV1 {
                     .map(ExpressionCallArgumentSourceV1::from_local)
             }
         };
+        // The enclosing Return still owns the outer Invoke's cleanup.
+        // Lend its checked argument tree to the nested argument Call alone.
+        let terminal_arguments = if original.is_none() && self.prepared.arguments.iter()
+            .any(|argument| matches!(argument, LexicalCallArgumentProjectionV1::CallResult(_)))
+        {
+            terminal_exit.map(|exit| context.ledger().validate_lexical_terminal_packet_in_context(
+                self.call_site().owner(), exit, self, context,
+            )).transpose()?
+        } else {
+            None
+        };
         self.validate_expression_arguments_at_source_v1(
             context,
             function,
@@ -258,6 +270,7 @@ impl EmittedLexicalCallProjectionV1 {
             coordinates,
             inherited,
             original,
+            terminal_arguments.as_deref(),
             normal_fault_cancellation,
         )
     }
@@ -304,6 +317,7 @@ impl EmittedLexicalCallProjectionV1 {
         coordinates: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
         original: Option<ExpressionCallArgumentSourceV1<'_>>,
+        terminal_arguments: Option<&[LocalCallArgumentV1]>,
         normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         if let Some(prefix) = inherited {
@@ -321,6 +335,7 @@ impl EmittedLexicalCallProjectionV1 {
         let mut covered = std::collections::BTreeSet::new();
         for (ordinal, argument) in self.prepared.arguments.iter().enumerate() {
             if let LexicalCallArgumentProjectionV1::TakenObjectArgument {
+                ordinal: checked_ordinal,
                 site,
                 value,
                 origin: TakenObjectArgumentOriginV1::Completed(_),
@@ -339,6 +354,12 @@ impl EmittedLexicalCallProjectionV1 {
                 context
                     .ledger()
                     .require_taken_new_prefix_v1(&acquisition, *value, &expected)?;
+                borrowed_projection::value(
+                    argument, self.call_site().owner(), self.row.loan(), *checked_ordinal, site, context,
+                )?;
+                covered.extend(context.ledger().validate_taken_new_argument_scope_v1(
+                    &acquisition, function, finishing, context,
+                )?);
                 continue;
             }
             if let LexicalCallArgumentProjectionV1::Expression(packet) = argument {
@@ -384,7 +405,8 @@ impl EmittedLexicalCallProjectionV1 {
                 inherited,
             )?);
             if let LexicalCallArgumentProjectionV1::CallResult(inner) = argument {
-                let source = original.and_then(|source| match source.arguments().get(ordinal) {
+                let arguments = original.map(ExpressionCallArgumentSourceV1::arguments).or(terminal_arguments);
+                let source = arguments.and_then(|arguments| match arguments.get(ordinal) {
                     Some(LocalCallArgumentV1::CallResult(inner)) => {
                         Some(ExpressionCallArgumentSourceV1::from_nested(inner))
                     }
@@ -413,6 +435,7 @@ impl EmittedLexicalCallProjectionV1 {
                         coordinates,
                         Some(&prefix),
                         source,
+                        None,
                         &[],
                     )?);
                 } else {
@@ -424,6 +447,7 @@ impl EmittedLexicalCallProjectionV1 {
                         coordinates,
                         inherited,
                         source,
+                        None,
                         &[],
                     )?);
                 }
@@ -535,6 +559,7 @@ use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
                     path_reads: Vec::new(),
                     reference_reads: Default::default(),
                     temporaries: Vec::new(),
+                    private_prefix: Vec::new(),
                     homes: Vec::new(),
                     fault_frame: Some(crate::mir::ValueId(0)),
                     inline_range: None,
@@ -705,47 +730,6 @@ impl EmittedLexicalCallProjectionV1 {
 }
 
 impl EmittedLexicalCallProjectionV1 {
-    pub(in crate::mir) fn validate_taken_argument_scopes_v1(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &crate::mir::MirFunction,
-        finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
-    ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
-        let mut covered = std::collections::BTreeSet::new();
-        for argument in &self.prepared.arguments {
-            match argument {
-                LexicalCallArgumentProjectionV1::TakenObjectArgument {
-                    ordinal,
-                    site,
-                    origin: TakenObjectArgumentOriginV1::Completed(_),
-                    ..
-                } => {
-                    borrowed_projection::value(
-                        argument,
-                        self.call_site().owner(),
-                        self.row.loan(),
-                        *ordinal,
-                        site,
-                        context,
-                    )?;
-                    covered.extend(context.ledger().validate_taken_new_argument_scope_v1(
-                        &OwnedExprSiteV1::new(self.call_site().owner(), site.clone()),
-                        function,
-                        finishing,
-                        context,
-                    )?);
-                }
-                LexicalCallArgumentProjectionV1::CallResult(child) => {
-                    covered.extend(
-                        child.validate_taken_argument_scopes_v1(context, function, finishing)?,
-                    );
-                }
-                _ => {}
-            }
-        }
-        Ok(covered)
-    }
-
     /// The source-checked completed New remains owned by this argument packet.
     pub(in crate::mir) fn taken_argument_scope_bindings_v1(
         &self,

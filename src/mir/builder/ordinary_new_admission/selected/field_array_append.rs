@@ -73,7 +73,7 @@ fn emit_push(
     let frame_binding = fault_frame_binding(builder, state, frame)?;
     if !bindings.contains(&frame_binding) { bindings.push(frame_binding); }
     let mut fault_bindings = Vec::new();
-    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(operations), &mut fault_bindings)?;
+    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), operations), &mut fault_bindings)?;
     bindings.extend(fault_bindings.iter().cloned());
     let site_id = builder.next_array_write_site_id();
     let mut invoke = Vec::new();

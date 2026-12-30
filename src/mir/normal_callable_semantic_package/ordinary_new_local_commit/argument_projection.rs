@@ -209,6 +209,7 @@ impl EmittedNewExpressionV1 {
         finishing: Option<&physical_boundary::FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         self.require_source_v1(source, payload)?;
         let view = self.projection();
         view.validate_source(context)?;

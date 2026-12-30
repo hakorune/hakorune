@@ -36,17 +36,11 @@ pub(in crate::mir::builder) fn emit(
     let unwind = ledger.prior_home_unwind_for(store.homes())?;
     let frame = state.borrow_fault_frame(builder)?;
     let mut bindings = vec![fault_frame_binding(builder, state, frame)?];
-    let outward = builder.next_block_id();
-    append_block(
-        builder,
-        outward,
-        MirInstruction::ReturnFault { fault_frame: frame },
-        &mut bindings,
-    )?;
+    let outward = root_graph::fault_return_v1(builder, frame, &mut bindings)?;
     let fault = cleanup_chain(
         builder,
         frame,
-        &FaultCleanupPlanV1::unwind(unwind.clone()),
+        &FaultCleanupPlanV1::unwind(Vec::new(), unwind.clone()),
         outward,
         &mut bindings,
     )?;
@@ -60,12 +54,12 @@ pub(in crate::mir::builder) fn emit(
         let (value, _, _) = super::initializer_expression::emit_share_retain_v1(
             builder, frame, fault, source, CountedBoxTargetV1::Map, false, &mut bindings,
         )?;
-        let mut acquired = vec![InvokeOperation::CountedBox(
+        let acquired = vec![InvokeOperation::CountedBox(
             CountedBoxInvokeOperation::release_share(CountedBoxTargetV1::Map, value, false),
         ).into()];
-        acquired.extend(unwind.iter().cloned());
+        let homes = unwind.clone();
         let precommit = cleanup_chain(
-            builder, frame, &FaultCleanupPlanV1::unwind(acquired), outward, &mut bindings,
+            builder, frame, &FaultCleanupPlanV1::unwind(acquired, homes), outward, &mut bindings,
         )?;
         (PendingInstall::Counted(value), precommit)
     } else {
@@ -81,7 +75,7 @@ pub(in crate::mir::builder) fn emit(
     let committed = cleanup_chain(
         builder,
         frame,
-        &FaultCleanupPlanV1::unwind(unwind),
+        &FaultCleanupPlanV1::unwind(Vec::new(), unwind),
         outward,
         &mut bindings,
     )?;

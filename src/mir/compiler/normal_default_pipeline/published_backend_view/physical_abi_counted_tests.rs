@@ -337,6 +337,11 @@ pub(super) fn direct_counted_publication_and_mutations() {
                         }),
                         ("missing-release", "MissingDispositionAtExit", |f, g| {
                             f.blocks.get_mut(&g.joined).unwrap().set_terminator(jump(g.original_end));
+                            // Keep the malformed path separate from the valid Fault
+                            // inlets, so their merge does not fail before this exit.
+                            redirect_fault(f, g.original_end, g.fresh_block);
+                            put(f, g.fresh_block, vec![], MirInstruction::ReturnFault { fault_frame: g.frame });
+                            f.prune_unreachable_blocks();
                         }),
                         ("missing-mid-fault-cleanup", "MissingDispositionAtExit", |f, g| {
                             let normal = BasicBlockId::new(g.retained_fault_end.0 + 1);
@@ -546,36 +551,45 @@ fn counted_array_ownership_ssa_rejects_double_transfer_and_unacquired_release() 
             block: second_append, value: transferred,
         }));
 
-        let (pending, retain_fault) = original.blocks.values().find_map(|block| {
+        let (retain, pending, retain_fault, frame) = original.blocks.values().find_map(|block| {
             match block.terminator.as_ref()? {
                 MirInstruction::Invoke {
                     operation: InvokeOperation::CountedBox(Counted::Retain { value, .. }),
-                    fault_landing, ..
-                } => Some((*value, *fault_landing)),
+                    fault_landing, fault_frame, ..
+                } => Some((block.id, *value, *fault_landing, *fault_frame)),
                 _ => None,
             }
         }).expect("first Retain");
         let mut cleanup = next_invoke(original, retain_fault);
-        for _ in 0..original.blocks.len() {
+        let operation = (0..original.blocks.len()).find_map(|_| {
             match original.blocks[&cleanup].terminator.as_ref().unwrap() {
                 MirInstruction::Invoke {
-                    operation: InvokeOperation::CountedBox(Counted::Release { .. }), ..
-                } => break,
+                    operation: InvokeOperation::CountedBox(release @ Counted::Release { .. }), ..
+                } => Some(release.clone()),
                 MirInstruction::Invoke { normal_landing, .. } => {
                     cleanup = next_invoke(original, *normal_landing);
+                    None
                 }
                 other => panic!("expected cleanup Invoke, got {other:?}"),
             }
-        }
+        }).expect("Retain Fault cleanup must reach Map Release");
+        let Counted::Release { object, nullable, end, .. } = operation else { unreachable!() };
         let mut released = module.clone();
         let function = released.functions.get_mut("main").unwrap();
-        let Some(MirInstruction::Invoke {
-            operation: InvokeOperation::CountedBox(Counted::Release { value, .. }), ..
-        }) = function.blocks.get_mut(&cleanup).unwrap().terminator.as_mut()
-        else { panic!("Retain Fault cleanup must reach Map Release"); };
-        *value = pending;
+        let next = function.blocks.keys().map(|id| id.0).max().unwrap() + 1;
+        let [forged, normal, fault] = [next, next + 1, next + 2].map(BasicBlockId::new);
+        // The original cleanup may also be entered before pending is defined.
+        // Exercise an unacquired slot on the Retain Fault edge alone.
+        redirect_fault(function, retain, forged);
+        put(function, forged, vec![], invoke(
+            InvokeOperation::CountedBox(Counted::Release { object, value: pending, nullable, end }),
+            frame, normal, fault,
+        ));
+        put(function, normal, vec![], jump(retain_fault));
+        put(function, fault, vec![], jump(retain_fault));
+        function.update_cfg();
         assert_eq!(verify(&released), Err(OwnershipSsaErrorV1::InvalidCountedSlot {
-            block: cleanup, value: pending,
+            block: forged, value: pending,
         }));
     });
     counted_map_residence_checks();

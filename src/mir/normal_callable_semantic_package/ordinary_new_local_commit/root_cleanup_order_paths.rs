@@ -1,8 +1,40 @@
 //! Independently walk MIR paths against the SAME retained source obligation order.
 //! Recorded MIR cannot shorten the expected Normal or Fault sequences.
 use super::super::physical_boundary::FinishedBindings;
-use super::super::root_home::{HomeCleanupActionV1, RootHomeCleanupOrderV1, RootHomeExitEntry};
+use super::super::root_home::{HomeCleanupActionV1, RootHomeCleanupOrderV1, RootHomeExitEntry,
+    RootHomeReleaseOriginV1};
 use super::*;
+use crate::mir::builder::BodyFaultExit;
+use std::rc::Rc;
+
+pub(in crate::mir) use super::BodyFaultPath;
+pub(super) use super::FaultOrderV1;
+
+#[derive(Debug, Clone, PartialEq)]
+struct CheckedStep {
+    start: CleanupCursor,
+    operation: HomeCleanupActionV1,
+    guarded_invoke: Option<BasicBlockId>,
+    direct_array_form: bool,
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) struct CheckedEntrance {
+    steps: Rc<[CheckedStep]>,
+    // How many leading stages belong to one source operation, and which.
+    private: Option<(usize, BasicBlockId)>,
+    frame: Option<ValueId>,
+    end: CleanupCursor,
+    exit: BodyFaultExit,
+}
+
+#[derive(Debug)]
+pub(super) struct CheckedSuffix {
+    steps: Rc<[CheckedStep]>,
+    from: usize,
+    end: CleanupCursor,
+    exit: Rc<BodyFaultExit>,
+}
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate(
     function: &MirFunction,
@@ -11,8 +43,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     order: &RootHomeCleanupOrderV1,
     projection: Option<&FinishedBindings>,
     text_arrays: &BTreeSet<crate::mir::ValueId>,
+    fault_exit: &BodyFaultPath<'_>,
 ) -> Result<(), String> {
-    validate_with_packet_projection_v1(function, bindings, entry, order, projection, projection, text_arrays)
+    validate_with_packet_projection_v1(function, bindings, entry, order, projection, projection, text_arrays, fault_exit)
 }
 
 /// Root storage may already be rebound while the same source packet retains
@@ -22,6 +55,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     order: &RootHomeCleanupOrderV1, projection: Option<&FinishedBindings>,
     packet_projection: Option<&FinishedBindings>,
     text_arrays: &BTreeSet<crate::mir::ValueId>,
+    fault_exit: &BodyFaultPath<'_>,
 ) -> Result<(), String> {
     let coordinate = |id| match projection {
         Some(p) => p
@@ -46,7 +80,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             projection: result_projection,
             ..
         } => {
-            let (_, invoke) = binding(invoke)?;
+            let (origin, invoke) = binding(invoke)?;
             let (_, projected) = binding(result_projection)?;
             let MirInstruction::Invoke { operation, .. } = &invoke else {
                 return Err(fault("ordered-path/ingress"));
@@ -65,7 +99,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             };
             (
                 normal_landing,
-                Some(fault_landing),
+                Some((origin, fault_landing)),
                 Some(fault_frame),
                 Some(dst),
             )
@@ -86,49 +120,47 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
                 MirInstruction::Invoke { fault_frame, .. } => Some(*fault_frame),
                 _ => None,
             });
-            (coordinate(start)?, order.borrowed_expression_fault_v1()
-                .map(|(entry, _)| coordinate(entry)).transpose()?, frame, result)
+            (coordinate(start)?, None, frame, result)
         }
     };
     // Root argument cleanup is owned by the same lexical packet, separately
     // checked against its source arguments. Home order begins at its suffixes.
-    let acquisition = if let RootHomeExitEntry::Call {
-        row: crate::mir::normal_callable_semantic_package::RootCallDispositionV1::Lexical(packet), ..
-    } = entry {
-        if let Some((normal, fault)) = packet.root_cleanup_suffixes_v1(packet_projection)? {
-            clean = normal;
-            Some(fault)
-        } else { acquisition }
-    } else { acquisition };
-    if let Some(acquisition) = acquisition {
-        if crate::config::env::builder_debug_enabled() {
-            let kind = match entry {
-                RootHomeExitEntry::Call { invoke, .. } => format!("Call invoke={:?}", invoke),
-                RootHomeExitEntry::MapGet { invoke, .. } => format!("MapGet invoke={:?}", invoke),
-
-                RootHomeExitEntry::Plain { .. } => "Plain".to_owned(),
-            };
-            eprintln!("[ordered-path] function={} entry={kind} acquisition_fault={acquisition:?}", function.signature.name);
-        }
-        pending(function, acquisition, &order.acquisition_fault(), frame, text_arrays)?;
+    let argument_suffixes = match entry {
+        RootHomeExitEntry::Call {
+            row: crate::mir::normal_callable_semantic_package::RootCallDispositionV1::Lexical(packet), ..
+        } => packet.root_cleanup_suffixes_v1(packet_projection)?,
+        _ => None,
+    };
+    let mut fault_ops: Vec<_> = order.full().iter().map(|origin| origin.operation().clone()).collect();
+    let locals = fault_ops.split_off(RootHomeReleaseOriginV1::private_head_v1(order.full()));
+    let moving = order.return_hold_value_v1();
+    let full = FaultOrderV1::owned(fault_ops, &FaultOrderV1::locals(locals), moving.as_slice());
+    if let Some((normal, _)) = argument_suffixes {
+        clean = normal;
+    } else if let Some((origin, landing)) = acquisition {
+        let owed = full.selecting(order.acquisition_fault_indices());
+        pending_operations(function, landing, &owed, frame, &fault_exit.from_invoke(origin))?;
     }
     let normal: Vec<_> = order.normal().iter().map(|origin| origin.operation().clone()).collect();
-    let residuals = (0..normal.len()).map(|step| order.fault_after_normal_step(step)
-        .map(|rows| rows.into_iter().map(|origin| origin.operation().clone()).collect()))
-        .collect::<Result<Vec<Vec<_>>, _>>()?;
-    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
+    let mut residuals = Vec::with_capacity(normal.len());
+    for step in 0..normal.len() {
+        residuals.push(full.selecting(&order.fault_indices_after_normal_step(step)?));
+    }
+    let planned_arrays = planned_array_releases(
+        normal.iter().chain(residuals.iter().flat_map(|owed| owed.actions())), text_arrays);
+    let mut walk = CleanupWalk { function, mode: CleanupMode::Normal(&planned_arrays) };
     let (cursor, _) = normal_steps_with_resolver_v2(
-        function,
+        &mut walk,
         clean,
         &normal,
         &residuals,
         frame,
         None,
-        &planned_arrays,
         &mut |_, operation| Ok(operation.clone()),
         &mut |_, _, _| Ok(true),
+        fault_exit,
     )?;
-    clean = cleanup_terminal(function, cursor, None, &planned_arrays)?;
+    clean = walk.end(cursor, None)?;
     if terminal(function, clean)? != &(MirInstruction::Return { value: result }) {
         return Err(fault("ordered-path/normal-terminal"));
     }
@@ -202,7 +234,7 @@ fn planned_array_releases<'plan>(
 
 // CFG finishing can merge release effects into their predecessor or into
 // the block that contains the next Invoke/Return. Keep the effect position.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct CleanupCursor {
     block: BasicBlockId,
     next: usize,
@@ -213,142 +245,143 @@ impl CleanupCursor {
         Self { block, next: 0 }
     }
 
-    fn next_release<'f>(
-        self,
-        function: &'f MirFunction,
-        planned_arrays: &BTreeSet<crate::mir::ValueId>,
-    ) -> Result<Option<(usize, &'f MirInstruction)>, String> {
-        let block = function
-            .blocks
-            .get(&self.block)
+    fn require_prefix(self, until: usize, authorized: &BTreeSet<(BasicBlockId, usize)>) -> Result<(), String> {
+        if (self.next..until).any(|index| !authorized.contains(&(self.block, index))) {
+            return Err(fault("ordered-path/operation"));
+        }
+        Ok(())
+    }
+}
+
+enum CleanupMode<'a> {
+    Normal(&'a BTreeSet<ValueId>),
+    Fault {
+        prefix: &'a BTreeSet<(BasicBlockId, usize)>,
+        trace: FaultTrace,
+    },
+}
+
+struct CleanupWalk<'f, 'a> {
+    function: &'f MirFunction,
+    mode: CleanupMode<'a>,
+}
+
+impl<'f> CleanupWalk<'f, '_> {
+    fn next_release(&self, cursor: CleanupCursor) -> Result<Option<(usize, &'f MirInstruction)>, String> {
+        let block = self.function.blocks.get(&cursor.block)
             .ok_or_else(|| fault("ordered-path/missing-node"))?;
-        Ok(block.instructions.iter().enumerate().skip(self.next)
-            .find(|(_, row)| matches!(row, MirInstruction::ArrayResidenceRelease { value }
-                if planned_arrays.contains(value))))
+        Ok(block.instructions.iter().enumerate().skip(cursor.next).find(|(_, row)| {
+            let MirInstruction::ArrayResidenceRelease { value } = row else { return false };
+            match self.mode {
+                CleanupMode::Normal(planned) => planned.contains(value),
+                CleanupMode::Fault { .. } => true,
+            }
+        }))
+    }
+
+    fn require_prefix(&self, cursor: CleanupCursor, until: usize) -> Result<(), String> {
+        if let CleanupMode::Fault { prefix, .. } = self.mode {
+            cursor.require_prefix(until, prefix)?;
+        }
+        Ok(())
+    }
+
+    fn follow_jump(&mut self, source: BasicBlockId, target: BasicBlockId) {
+        if let CleanupMode::Fault { trace, .. } = &mut self.mode {
+            trace.follow(source, 0, target);
+            if trace.guard_owned.contains_key(&source) {
+                trace.guard_edge(target, Some((source, 0)));
+            }
+        }
     }
 
     fn skip_forwarding(
-        mut self,
-        function: &MirFunction,
+        &mut self,
+        mut cursor: CleanupCursor,
         stop: Option<BasicBlockId>,
-        planned_arrays: &BTreeSet<crate::mir::ValueId>,
-    ) -> Result<Self, String> {
+    ) -> Result<CleanupCursor, String> {
         let mut visited = BTreeSet::new();
-        loop {
-            if Some(self.block) == stop || self.next_release(function, planned_arrays)?.is_some() {
-                return Ok(self);
-            }
-            if !visited.insert(self.block) {
+        while Some(cursor.block) != stop && self.next_release(cursor)?.is_none() {
+            if !visited.insert(cursor.block) {
                 return Err(fault("ordered-path/cycle"));
             }
-            match terminal(function, self.block)? {
-                MirInstruction::Jump {
-                    target,
-                    edge_args: None,
-                } => self = Self::at(*target),
-                _ => return Ok(self),
+            let MirInstruction::Jump { target, edge_args: None } = terminal(self.function, cursor.block)?
+                else { break };
+            self.require_prefix(cursor, self.function.blocks[&cursor.block].instructions.len())?;
+            self.follow_jump(cursor.block, *target);
+            cursor = CleanupCursor::at(*target);
+        }
+        Ok(cursor)
+    }
+
+    fn end(&mut self, cursor: CleanupCursor, stop: Option<BasicBlockId>) -> Result<BasicBlockId, String> {
+        let cursor = self.skip_forwarding(cursor, stop)?;
+        if Some(cursor.block) != stop && self.next_release(cursor)?.is_some() {
+            return Err(fault("ordered-path/unexpected-array-release"));
+        }
+        Ok(cursor.block)
+    }
+
+    fn invoke(
+        &mut self, id: BasicBlockId, expected: &InvokeOperation, frame: Option<ValueId>,
+    ) -> Result<(BasicBlockId, BasicBlockId), String> {
+        let (normal, fault_edge) = release(self.function, id, expected, frame)?;
+        if let CleanupMode::Fault { trace, .. } = &mut self.mode {
+            trace.effect(id, self.function.blocks[&id].instructions.len());
+            trace.follow(id, 0, normal);
+            trace.follow(id, 1, fault_edge);
+        }
+        Ok((normal, fault_edge))
+    }
+
+    fn step(
+        &mut self,
+        cursor: CleanupCursor,
+        expected: &HomeCleanupActionV1,
+        frame: Option<ValueId>,
+    ) -> Result<(CleanupCursor, Option<BasicBlockId>, Option<BasicBlockId>), String> {
+        let next_release = self.next_release(cursor)?;
+        let end = next_release.map_or(self.function.blocks[&cursor.block].instructions.len(), |(index, _)| index);
+        self.require_prefix(cursor, end)?;
+        match (expected, next_release) {
+            (HomeCleanupActionV1::ArrayRelease(_), Some((index, row)))
+                if expected.matches_instruction(row) =>
+            {
+                if let CleanupMode::Fault { trace, .. } = &mut self.mode {
+                    trace.effect(cursor.block, index);
+                }
+                Ok((CleanupCursor { next: index + 1, ..cursor }, None, None))
             }
+            (HomeCleanupActionV1::Invoke(operation), None) => {
+                let (normal, fault_edge) = self.invoke(cursor.block, operation, frame)?;
+                Ok((CleanupCursor::at(normal), Some(fault_edge), None))
+            }
+            (HomeCleanupActionV1::GuardedInvoke { condition, operation }, None) => {
+                let MirInstruction::Branch {
+                    condition: actual, then_bb, else_bb, then_edge_args: None, else_edge_args: None,
+                } = *terminal(self.function, cursor.block)? else {
+                    return Err(fault("ordered-path/operation"));
+                };
+                if *condition != actual || then_bb == else_bb {
+                    return Err(fault("ordered-path/operation"));
+                }
+                if let CleanupMode::Fault { trace, .. } = &mut self.mode {
+                    trace.follow(cursor.block, 0, then_bb);
+                    trace.guard_edge(then_bb, Some((cursor.block, 0)));
+                    trace.follow(cursor.block, 1, else_bb);
+                }
+                let invoked = self.end(CleanupCursor::at(then_bb), None)?;
+                self.require_prefix(CleanupCursor::at(invoked), self.function.blocks[&invoked].instructions.len())?;
+                let (normal, fault_edge) = self.invoke(invoked, operation, frame)?;
+                let joined = self.skip_forwarding(CleanupCursor::at(normal), Some(else_bb))?;
+                if joined != CleanupCursor::at(else_bb) {
+                    return Err(fault("ordered-path/operation"));
+                }
+                Ok((joined, Some(fault_edge), Some(invoked)))
+            }
+            _ => Err(fault("ordered-path/operation")),
         }
     }
-}
-
-fn cleanup_terminal(
-    function: &MirFunction,
-    cursor: CleanupCursor,
-    stop: Option<BasicBlockId>,
-    planned_arrays: &BTreeSet<crate::mir::ValueId>,
-) -> Result<BasicBlockId, String> {
-    let cursor = cursor.skip_forwarding(function, stop, planned_arrays)?;
-    if Some(cursor.block) != stop && cursor.next_release(function, planned_arrays)?.is_some() {
-        return Err(fault("ordered-path/unexpected-array-release"));
-    }
-    Ok(cursor.block)
-}
-
-fn cleanup_step(
-    function: &MirFunction,
-    cursor: CleanupCursor,
-    expected: &HomeCleanupActionV1,
-    frame: Option<crate::mir::ValueId>,
-    planned_arrays: &BTreeSet<crate::mir::ValueId>,
-) -> Result<(CleanupCursor, Option<BasicBlockId>, Option<BasicBlockId>), String> {
-    match (expected, cursor.next_release(function, planned_arrays)?) {
-        (HomeCleanupActionV1::ArrayRelease(_), Some((index, row)))
-            if expected.matches_instruction(row) =>
-        {
-            Ok((
-                CleanupCursor {
-                    next: index + 1,
-                    ..cursor
-                },
-                None,
-                None,
-            ))
-        }
-        (HomeCleanupActionV1::Invoke(operation), None) => {
-            let (normal, fault_edge) = release(function, cursor.block, operation, frame)?;
-            Ok((CleanupCursor::at(normal), Some(fault_edge), None))
-        }
-        (HomeCleanupActionV1::GuardedInvoke { condition, operation }, None) => {
-            let MirInstruction::Branch {
-                condition: actual, then_bb, else_bb, then_edge_args: None, else_edge_args: None,
-            } = terminal(function, cursor.block)? else {
-                if crate::config::env::builder_debug_enabled() {
-                    eprintln!("[ordered-path] guard {:?}: expected {expected:?}, found {:?}", cursor.block, terminal(function, cursor.block)?);
-                }
-                return Err(fault("ordered-path/operation"));
-            };
-            if condition != actual || then_bb == else_bb {
-                if crate::config::env::builder_debug_enabled() {
-                    eprintln!("[ordered-path] guard {:?}: expected {condition:?}, found {actual:?}; targets {then_bb:?}/{else_bb:?}", cursor.block);
-                }
-                return Err(fault("ordered-path/operation"));
-            }
-            let invoked = cleanup_terminal(
-                function, CleanupCursor::at(*then_bb), None, planned_arrays,
-            )?;
-            let (normal, fault_edge) = release(function, invoked, operation, frame)?;
-            let joined = CleanupCursor::at(normal).skip_forwarding(
-                function, Some(*else_bb), planned_arrays,
-            )?;
-            if joined != CleanupCursor::at(*else_bb) {
-                if crate::config::env::builder_debug_enabled() {
-                    eprintln!("[ordered-path] guard {:?} joins {:?}, expected {else_bb:?}", cursor.block, joined.block);
-                }
-                return Err(fault("ordered-path/operation"));
-            }
-            Ok((joined, Some(fault_edge), Some(invoked)))
-        }
-        _ => Err(fault("ordered-path/operation")),
-    }
-}
-
-fn pending(
-    function: &MirFunction,
-    id: BasicBlockId,
-    expected: &[super::super::root_home::RootHomeReleaseOriginV1],
-    frame: Option<crate::mir::ValueId>,
-    text_arrays: &BTreeSet<crate::mir::ValueId>,
-) -> Result<(), String> {
-    pending_operations(function, id, &expected.iter().map(|origin| origin.operation().clone()).collect::<Vec<_>>(), frame, text_arrays).map(drop)
-}
-
-/// Reused by body-expression prefixes, whose source includes String End before
-/// the same prior-Home unwind. Expected operations never come from MIR census.
-/// A source-issued Fault order checked on the physical edges of a retained
-/// emission. Only the original writer's bindings may be lent for those edges.
-pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn prove_recorded_fault_order_v1(
-    function: &MirFunction,
-    projection: &FinishedBindings,
-    fault: BasicBlockId,
-    frame: ValueId,
-    expected: &[HomeCleanupActionV1],
-    array_releases: &BTreeSet<ValueId>,
-) -> Result<BTreeSet<BasicBlockId>, String> {
-    let fault = projection.destination(fault).ok_or_else(|| freeze("emission-binding-drift"))?;
-    pending_operations(
-        function, fault, expected, Some(frame), array_releases,
-    )
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn lend_recorded_text_ends_v1(
@@ -380,53 +413,238 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn pending_operations(
     function: &MirFunction,
     id: BasicBlockId,
-    expected: &[HomeCleanupActionV1],
-    frame: Option<crate::mir::ValueId>,
-    text_arrays: &BTreeSet<crate::mir::ValueId>,
+    expected: &FaultOrderV1,
+    frame: Option<ValueId>,
+    fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
-    let planned_arrays = planned_array_releases(expected, text_arrays);
+    pending_operations_with_checkpoint(function, id, expected, frame, None, fault_exit)
+}
+
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn pending_operations_with_checkpoint(
+    function: &MirFunction, id: BasicBlockId, expected: &FaultOrderV1,
+    frame: Option<ValueId>, checkpoint: Option<(usize, BasicBlockId)>, fault_exit: &BodyFaultPath<'_>,
+) -> Result<BTreeSet<BasicBlockId>, String> {
     pending_operations_with_resolver_v2(
-        function, id, expected, frame, None, &planned_arrays, &mut |_, operation| Ok(operation.clone()),
+        function, id, expected, frame, None, checkpoint, &mut |_, action| Ok(action.clone()),
+        false, fault_exit,
     )
+}
+
+/// Original Array receipts require a direct first step and a dedicated Jump
+/// after each inline release. Seal can pack inline releases in the final CFG.
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn check_array_fault(
+    function: &MirFunction,
+    start: BasicBlockId,
+    frame: ValueId,
+    unclaimed: Option<ValueId>,
+    expected: &FaultOrderV1,
+    projected: bool,
+    fault_exit: &BodyFaultPath<'_>,
+) -> Result<BTreeSet<BasicBlockId>, String> {
+    let expected = FaultOrderV1::owned(unclaimed.map(HomeCleanupActionV1::ArrayRelease), expected, &[]);
+    pending_operations_with_resolver_v2(
+        function, start, &expected, Some(frame), None, None, &mut |_, action| Ok(action.clone()),
+        !projected, fault_exit,
+    )
+}
+
+fn fault_terminal(
+    function: &MirFunction,
+    cursor: CleanupCursor,
+    frame: Option<ValueId>,
+    stop: Option<BasicBlockId>,
+    expected: &BodyFaultExit,
+) -> Result<(), String> {
+    let id = cursor.block;
+    if Some(id) == stop {
+        return Err(fault("ordered-path/fault-continuation"));
+    }
+    let block = function.blocks.get(&id).ok_or_else(|| fault("ordered-path/missing-node"))?;
+    if expected.allocation_failure.as_ref().is_some_and(|(failed, _)| *failed == id)
+        || &block.instructions[cursor.next..] != expected.outer.as_slice()
+        || !matches!(block.terminator, Some(MirInstruction::ReturnFault { fault_frame }) if Some(fault_frame) == frame)
+    {
+        return Err(fault("ordered-path/fault-terminal"));
+    }
+    Ok(())
 }
 
 fn pending_operations_with_resolver_v2(
     function: &MirFunction,
     id: BasicBlockId,
-    expected: &[HomeCleanupActionV1],
-    frame: Option<crate::mir::ValueId>,
+    order: &FaultOrderV1,
+    frame: Option<ValueId>,
     stop: Option<BasicBlockId>,
-    planned_arrays: &BTreeSet<crate::mir::ValueId>,
+    checkpoint: Option<(usize, BasicBlockId)>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
+    direct_array_steps: bool,
+    fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
+    let expected = order.actions();
     let mut consumed = BTreeSet::new();
+    if fault_exit.scope.is_some_and(|original| !std::ptr::eq(original, function)) {
+        return Err(fault("ordered-path/foreign-function"));
+    }
+    let proofs = fault_exit.proofs();
+    let localized_prefix = &*fault_exit.localized_prefix;
+    let memo = fault_exit.scope.filter(|_| localized_prefix.is_empty() && checkpoint.is_none()
+        && !expected.iter().any(|action| matches!(action, HomeCleanupActionV1::Invoke(InvokeOperation::ReclaimUnpublished { .. }))));
+    let mut trace = FaultTrace::default();
+    trace.incoming.entry(id).or_default();
+    if let Some(source) = fault_exit.inlet {
+        let block = function.blocks.get(&source).ok_or_else(|| fault("ordered-path/ingress"))?;
+        if !matches!(block.terminator, Some(MirInstruction::Invoke { fault_frame, fault_landing, .. })
+            if Some(fault_frame) == frame && fault_landing == id)
+            || !block.out_edges().get(1).is_some_and(|edge| edge.args.is_none())
+        {
+            return Err(fault("ordered-path/ingress"));
+        }
+    }
+    let mut walk = CleanupWalk {
+        function,
+        mode: CleanupMode::Fault { prefix: localized_prefix, trace },
+    };
+    let mut checked = Vec::new();
     let mut cursor = CleanupCursor::at(id);
-    for operation in expected {
-        cursor = cursor.skip_forwarding(function, stop, planned_arrays)?;
+    if !direct_array_steps {
+        cursor = walk.skip_forwarding(cursor, stop)?;
+    }
+    let checkpoint = checkpoint.map(|(step, anchor)| {
+        let mut boundary = CleanupWalk { function, mode: CleanupMode::Fault {
+            prefix: localized_prefix, trace: FaultTrace::default(),
+        } };
+        Ok::<_, String>((step, boundary.skip_forwarding(CleanupCursor::at(anchor), stop)?))
+    }).transpose()?;
+    let mut new_steps = 0;
+    let mut checked_terminal = false;
+    for (offset, operation) in expected.iter().map(Some).chain(std::iter::once(None)).enumerate() {
+        if checkpoint.is_some_and(|(step, anchor)| offset == step && cursor != anchor) {
+            return Err(fault("ordered-path/cleanup-delimiters"));
+        }
         if Some(cursor.block) == stop {
             return Err(fault("ordered-path/fault-continuation"));
         }
-        consumed.insert(cursor.block);
-        let expected = resolve(cursor.block, operation)?;
-        let (normal, fault_edge, invoked) = cleanup_step(function, cursor, &expected, frame, planned_arrays)?;
+        if let Some((_, frame)) = memo.zip(frame).filter(|_| cursor.next == 0) {
+            let remembered = proofs.borrow();
+            // Every visited node of a cached suffix is in the trace. If stop was
+            // ever in that trace, walk this suffix again to locate it precisely.
+            if let Some(suffix) = remembered.heads.get(&(cursor.block, frame))
+                .filter(|_| stop.is_none_or(|stop| !remembered.trace.incoming.contains_key(&stop))) {
+
+                if *suffix.exit != fault_exit.exit {
+                    return Err(fault("ordered-path/fault-terminal"));
+                }
+                let steps = &suffix.steps[suffix.from..];
+                let rest = &expected[offset..];
+                if steps.len() != rest.len() {
+                    return Err(fault("ordered-path/operation"));
+                }
+                for (step, original) in steps.iter().zip(rest) {
+                    if step.operation != resolve(step.start.block, original)?
+                        || direct_array_steps && !step.direct_array_form
+                    {
+                        return Err(fault("ordered-path/operation"));
+                    }
+                    consumed.insert(step.start.block);
+                    consumed.extend(step.guarded_invoke);
+                }
+                checked.extend_from_slice(steps);
+                cursor = suffix.end;
+                checked_terminal = true;
+                break;
+            }
+        }
+        let Some(operation) = operation else { break; };
+        let start = cursor;
+        consumed.insert(start.block);
+        let expected = resolve(start.block, operation)?;
+        if matches!(expected, HomeCleanupActionV1::Invoke(InvokeOperation::ReclaimUnpublished { .. })) {
+            let CleanupMode::Fault { trace, .. } = &mut walk.mode else { unreachable!(); };
+            let incoming = trace.incoming.get(&start.block).into_iter().flatten().copied();
+            let direct = (start.block == id).then_some(fault_exit.inlet).flatten().map(|origin| (origin, 1));
+            let mut candidates = incoming.chain(direct);
+            let owner = candidates.next();
+            if candidates.next().is_some() {
+                return Err(fault("ordered-path/reclaim-entry"));
+            }
+            if owner.is_some() { trace.guard_edge(start.block, owner); }
+        }
+        let (normal, fault_edge, invoked) = walk.step(start, &expected, frame)?;
         consumed.extend(invoked);
-        cursor = normal.skip_forwarding(function, stop, planned_arrays)?;
-        if Some(cursor.block) == stop {
-            return Err(fault("ordered-path/fault-continuation"));
+        let body = &function.blocks[&start.block].instructions[start.next..];
+        let exact_array_body = body.split_first().map_or(fault_edge.is_some(), |(row, later)| {
+            fault_edge.is_none() && later.is_empty() && expected.matches_instruction(row)
+        });
+        cursor = if direct_array_steps && fault_edge.is_none() {
+            let MirInstruction::Jump { target, edge_args: None } = terminal(function, start.block)? else {
+                return Err(fault("ordered-path/operation"));
+            };
+            walk.follow_jump(start.block, *target);
+            CleanupCursor::at(*target)
+        } else {
+            walk.skip_forwarding(normal, stop)?
+        };
+        let direct_array_form = exact_array_body
+            && (fault_edge.is_some() || matches!(terminal(function, start.block)?,
+                MirInstruction::Jump { target, edge_args: None } if cursor == CleanupCursor::at(*target)));
+        if direct_array_steps && !direct_array_form {
+            return Err(fault("ordered-path/operation"));
         }
         if let Some(fault_edge) = fault_edge {
-            if CleanupCursor::at(fault_edge).skip_forwarding(function, stop, planned_arrays)? != cursor {
+            if walk.skip_forwarding(CleanupCursor::at(fault_edge), stop)? != cursor {
                 return Err(fault("ordered-path/fault-outcomes"));
             }
         }
+        if memo.is_some() || fault_exit.inlet.is_some() {
+            checked.push(CheckedStep { start, operation: expected, guarded_invoke: invoked, direct_array_form });
+            new_steps += 1;
+        }
     }
-    let id = cleanup_terminal(function, cursor, stop, planned_arrays)?;
-    if Some(id) == stop {
-        return Err(fault("ordered-path/fault-continuation"));
+    if !checked_terminal {
+        fault_terminal(function, cursor, frame, stop, &fault_exit.exit)?;
     }
-    if !matches!(terminal(function, id)?, MirInstruction::ReturnFault { fault_frame } if Some(*fault_frame) == frame)
-    {
-        return Err(fault("ordered-path/fault-terminal"));
+    let steps: Rc<[_]> = Rc::from(checked);
+    let mut proofs = proofs.borrow_mut();
+    if let Some(source) = fault_exit.inlet {
+        let group = fault_exit.private_group.unwrap_or(source);
+        if group != source {
+            if proofs.entry_groups.insert((source, 1), group).is_some_and(|old| old != group) {
+                return Err(fault("ordered-path/private-inlet"));
+            }
+        }
+        for step in steps.iter().take(order.settled_from) {
+            if proofs.private_stages.insert(step.start.block, group).is_some_and(|old| old != group) {
+                return Err(fault("ordered-path/private-inlet"));
+            }
+        }
+        proofs.record_entry((source, 1, id), CheckedEntrance {
+            steps: Rc::clone(&steps), private: (order.settled_from > 0).then_some((order.settled_from, group)),
+            frame, end: cursor, exit: fault_exit.exit.clone(),
+        })?;
+    }
+    if let CleanupMode::Fault { trace, .. } = walk.mode {
+        for (target, incoming) in trace.incoming {
+            proofs.trace.incoming.entry(target).or_default().extend(incoming);
+        }
+        proofs.trace.effects.extend(trace.effects);
+        for (target, edges) in trace.guard_owned {
+            proofs.trace.guard_edge(target, edges);
+        }
+    }
+    if let Some((_, frame)) = memo.zip(frame).filter(|_| new_steps > 0 || !checked_terminal) {
+        let exit = Rc::new(fault_exit.exit.clone());
+        for (from, step) in steps.iter().take(new_steps).enumerate() {
+            if step.start.next == 0 {
+                proofs.heads.entry((step.start.block, frame)).or_insert_with(|| CheckedSuffix {
+                    steps: Rc::clone(&steps), from, end: cursor, exit: Rc::clone(&exit),
+                });
+            }
+        }
+        if cursor.next == 0 {
+            proofs.heads.entry((cursor.block, frame)).or_insert_with(|| CheckedSuffix {
+                from: steps.len(), steps, end: cursor, exit,
+            });
+        }
     }
     Ok(consumed)
 }
@@ -435,34 +653,35 @@ fn pending_operations_with_resolver_v2(
 /// The callback lends an original operation's exact per-origin SSA projection;
 /// it never selects the expected source operation by inspecting MIR.
 fn normal_steps_with_resolver_v2(
-    function: &MirFunction,
+    walk: &mut CleanupWalk<'_, '_>,
     clean: BasicBlockId,
     normal: &[HomeCleanupActionV1],
-    residuals: &[Vec<HomeCleanupActionV1>],
+    residuals: &[FaultOrderV1],
     frame: Option<crate::mir::ValueId>,
     stop: Option<BasicBlockId>,
-    planned_arrays: &BTreeSet<crate::mir::ValueId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
     check_normal: &mut impl FnMut(usize, BasicBlockId, &HomeCleanupActionV1) -> Result<bool, String>,
+    fault_exit: &BodyFaultPath<'_>,
 ) -> Result<(CleanupCursor, BTreeSet<BasicBlockId>), String> {
     if normal.len() != residuals.len() { return Err(fault("ordered-path/residual-census")); }
     let mut covered = BTreeSet::new();
     let mut cursor = CleanupCursor::at(clean);
     for (step, (expected, residual)) in normal.iter().zip(residuals).enumerate() {
-        cursor = cursor.skip_forwarding(function, stop, planned_arrays)?;
-        if Some(cursor.block) == stop && cursor.next_release(function, planned_arrays)?.is_none() {
+        cursor = walk.skip_forwarding(cursor, stop)?;
+        if Some(cursor.block) == stop && walk.next_release(cursor)?.is_none() {
             return Err(fault("ordered-path/early-continuation"));
         }
         let cover = check_normal(step, cursor.block, expected)?;
         let operation = resolve(cursor.block, expected)?;
-        let (next, fault_edge, invoked) = cleanup_step(function, cursor, &operation, frame, planned_arrays)?;
+        let (next, fault_edge, invoked) = walk.step(cursor, &operation, frame)?;
         if cover {
             covered.insert(cursor.block);
             covered.extend(invoked);
         }
         if let Some(fault_edge) = fault_edge {
             covered.extend(pending_operations_with_resolver_v2(
-                function, fault_edge, residual, frame, stop, planned_arrays, resolve,
+                walk.function, fault_edge, residual, frame, stop, None, resolve, false,
+                &fault_exit.from_invoke(invoked.unwrap_or(cursor.block)),
             )?);
         }
         cursor = next;
@@ -475,18 +694,21 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     entry: BasicBlockId,
     continuation: BasicBlockId,
     normal: &[HomeCleanupActionV1],
-    residuals: &[Vec<HomeCleanupActionV1>],
+    residuals: &[FaultOrderV1],
     frame: Option<crate::mir::ValueId>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
     text_arrays: &BTreeSet<crate::mir::ValueId>,
+    fault_exit: &BodyFaultPath<'_>,
     check_normal: &mut impl FnMut(usize, BasicBlockId, &HomeCleanupActionV1) -> Result<bool, String>,
     continuation_error: Option<&str>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
-    let planned_arrays = planned_array_releases(normal.iter().chain(residuals.iter().flatten()), text_arrays);
+    let planned_arrays = planned_array_releases(
+        normal.iter().chain(residuals.iter().flat_map(|owed| owed.actions())), text_arrays);
+    let mut walk = CleanupWalk { function, mode: CleanupMode::Normal(&planned_arrays) };
     let (clean, covered) = normal_steps_with_resolver_v2(
-        function, entry, normal, residuals, frame, Some(continuation), &planned_arrays, resolve, check_normal,
+        &mut walk, entry, normal, residuals, frame, Some(continuation), resolve, check_normal, fault_exit,
     )?;
-    if cleanup_terminal(function, clean, Some(continuation), &planned_arrays)? != continuation {
+    if walk.end(clean, Some(continuation))? != continuation {
         return Err(continuation_error.map_or_else(|| fault("ordered-path/normal-continuation"), freeze));
     }
     Ok(covered)

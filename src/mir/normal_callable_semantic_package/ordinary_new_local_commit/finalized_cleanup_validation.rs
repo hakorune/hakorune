@@ -16,14 +16,6 @@ impl FinalizedRootSourceHandoffV1 {
                 self.main_arguments_bindings_v1(module, root).map(|_| ())
             })?;
         let context = CallValidationContextV1::Finalized(self);
-        let branches = self.ledger.branch_emissions.0.borrow();
-        for point in branches.values().flat_map(|branch| branch.dynamic.values()) {
-            self.ledger.with_finished_projection(point.source().binding().owner(), |symbol, projection| {
-                let function = module.functions.get(symbol)
-                    .ok_or_else(|| freeze("final-cleanup/function-missing"))?;
-                point.validate(context, function, Some(projection))
-            })?;
-        }
         let lifecycle_owners = self.initializer_lifecycle_owners_v1();
         for owner in &lifecycle_owners {
             context.with_local_call_group_tree_v2(*owner, |groups| {
@@ -178,6 +170,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
     finishing: Option<&physical_boundary::FinishedBindings>,
 ) -> Result<(), String> {
     let ledger = context.ledger();
+    let _scope = ledger.physical_validation_scope.open(function, Some(projection), context.is_finalized());
     let declared = ledger
         .terminal_relation_for_owner_at(owner, exit)
         .and_then(|terminal| {
@@ -212,33 +205,9 @@ pub(in super::super) fn validate_finished_cleanup_entry(
             &[],
         )?;
     }
-    if let RootHomeExitEntry::Call {
-        row: super::super::super::super::RootCallDispositionV1::Lexical(packet),
-        arguments,
-        invoke,
-        projection: result,
-        frame,
-        ..
-    } = entry
-    {
-        let mut recorded = arguments.clone();
-        recorded.extend_from_slice(bindings);
-        recorded.extend([invoke.clone(), result.clone()]);
-        // Expression actuals already retain the same borrowed FaultFrame.
-        // This inventory lends its sole definition; it does not emit another.
-        if !recorded.contains(frame) {
-            recorded.push(frame.clone());
-        }
-        packet.validate_expression_arguments_with_cancellation_v1(
-            context,
-            function,
-            Some(projection),
-            &recorded,
-            finishing.is_none().then_some(projection),
-            None,
-            &order.result_cancellation_v1()?,
-        )?;
-    }
+    validate_root_argument_lifetimes(
+        context, function, Some(projection), finishing.is_none().then_some(projection), exit, order, entry, bindings,
+    )?;
     let mut mandatory = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, bindings)?;
     if let Some(original) = &order.original_frame {
         let frame = projection.required_binding(&original, || freeze("root-frame-missing"))?;
@@ -348,17 +317,60 @@ pub(in super::super) fn validate_finished_cleanup_entry(
     order.validate_direct_entry(ledger, owner, exit, entry, bindings, finishing)?;
     order.validate_null_return(entry, bindings, Some(projection), finishing)?;
     let text_arrays = ledger.planned_text_array_releases(owner);
+    let fault_exit = BodyFaultPath::projected(ledger, function, owner, Some(projection))?;
     if let Some(finishing) = finishing {
-        return root_cleanup_graph::validate_projected_exit_v1(
-            function, bindings, entry, order, finishing, projection, &text_arrays,
-        );
+        return ledger.with_function_geometry_v1(function, |geometry| root_cleanup_graph::validate_projected_exit_v1(
+            geometry, bindings, entry, order, finishing, projection, &text_arrays, &fault_exit,
+        ));
     }
     root_cleanup_graph::ordered_paths::validate_with_packet_projection_v1(
-        function, bindings, entry, order, None, Some(projection), &text_arrays,
+        function, bindings, entry, order, None, Some(projection), &text_arrays, &fault_exit,
     )?;
-    root_cleanup_graph::ordered_structure::validate_finished_call(
-        function, bindings, entry, order.ingress_result_for_entry(entry),
-    )
+    ledger.with_function_geometry_v1(function, |geometry| root_cleanup_graph::ordered_structure::validate_finished_call(
+        geometry, bindings, entry, order.ingress_result_for_entry(entry), &fault_exit,
+    ))
+}
+
+/// The terminal Call packet owns argument teardown through the root suffix.
+pub(in super::super) fn validate_root_argument_lifetimes(
+    context: CallValidationContextV1<'_>,
+    function: &MirFunction,
+    packet_projection: Option<&physical_boundary::FinishedBindings>,
+    coordinates: Option<&physical_boundary::FinishedBindings>,
+    exit: &SourceStmtSiteV1,
+    order: &super::super::root_home::RootHomeCleanupOrderV1,
+    entry: &RootHomeExitEntry,
+    bindings: &[(BasicBlockId, MirInstruction)],
+) -> Result<(), String> {
+    if let RootHomeExitEntry::Call {
+        row: super::super::super::super::RootCallDispositionV1::Lexical(packet),
+        arguments,
+        invoke,
+        projection: result,
+        frame,
+        ..
+    } = entry
+    {
+        let mut recorded = arguments.clone();
+        recorded.extend_from_slice(bindings);
+        recorded.extend([invoke.clone(), result.clone()]);
+        // Expression actuals already retain the same borrowed FaultFrame.
+        // This inventory lends its sole definition; it does not emit another.
+        if !recorded.contains(frame) {
+            recorded.push(frame.clone());
+        }
+        packet.validate_expression_arguments_with_cancellation_v1(
+            context,
+            function,
+            packet_projection,
+            &recorded,
+            coordinates,
+            None,
+            Some(exit),
+            &order.result_cancellation_v1()?,
+        )?;
+    }
+    Ok(())
 }
 
 pub(super) fn validate_finished_implicit_cleanup(

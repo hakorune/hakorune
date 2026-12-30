@@ -32,7 +32,7 @@ impl SourceLoopCleanupPlanV2 {
             context.is_finalized(),
         )?;
         let expected = self.exit.cleanup_order_v2(context, function)?;
-        if self.full != expected.0 || self.normal != expected.1 {
+        if self.full != expected.0 || self.normal != expected.1 || !self.unsettled.is_empty() {
             return Err(freeze("source-loop/cleanup-source-plan-drift"));
         }
         self.validate_cleanup_emission(emitted, context, function, finishing)
@@ -279,20 +279,42 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                     .blocks
                     .get(id)
                     .ok_or_else(|| freeze("source-loop/cleanup-block"))?;
-                if block.instructions.iter().collect::<Vec<_>>() != expected {
+                // The ordered Fault walk checks the exact wrapper suffix at ReturnFault.
+                // These rows own only the lexical prefix on that terminal.
+                let length = if matches!(block.terminator, Some(MirInstruction::ReturnFault { .. })) {
+                    expected.len()
+                } else {
+                    block.instructions.len()
+                };
+                if !block.instructions.iter().take(length).eq(expected) {
                     return Err(freeze("source-loop/cleanup-prefix-sequence"));
                 }
             }
         }
         let start = coordinate(emitted.from)?;
         let stop = coordinate(emitted.continuation)?;
-        ordered_structure::validate_to_continuation_v2(function, &terminals, start, stop)?;
         let text_arrays = context.ledger().planned_text_array_releases(self.owner);
+        let mut localized = BTreeSet::new();
+        for original in &prefix_allowed {
+            let Some((block, instruction)) = producer(original)? else { continue; };
+            let at = crate::mir::verification::utils::unique_instruction_position(
+                function.blocks[&block].all_instructions(), &instruction,
+                || freeze("source-loop/cleanup-prefix-missing"),
+                || freeze("source-loop/cleanup-prefix-repeat"),
+            )?;
+            localized.insert((block, at));
+        }
+        let fault_exit = BodyFaultPath::projected(context.ledger(), function, self.owner, finishing)?
+            .with_localized_prefix(localized);
+        let shared = context.ledger().physical_validation_scope.shared_fault_stages(self.owner)
+            .into_iter().map(coordinate).collect::<Result<BTreeSet<_>, _>>()?;
         let mut used = BTreeSet::new();
-        self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &mut |id, expected| {
+        self.validate_paths_v2(function, start, stop, Some(frame), &text_arrays, &fault_exit, &mut |id, expected| {
             if let HomeCleanupActionV1::GuardedInvoke { condition, operation } = expected {
-                let (original_flag, actual_flag, owned) = guards.get(&id)
-                    .ok_or_else(|| freeze("source-loop/cleanup-guard"))?;
+                let Some((original_flag, actual_flag, owned)) = guards.get(&id) else {
+                    return shared.contains(&id).then(|| expected.clone())
+                        .ok_or_else(|| freeze("source-loop/cleanup-guard"));
+                };
                 let (index, original, actual) = mapped_operations.get(owned)
                     .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;
                 let HomeCleanupActionV1::Invoke(actual) = actual else {
@@ -306,14 +328,18 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
                     condition: *actual_flag, operation: actual.clone(),
                 });
             }
-            let (index, original, actual) = mapped_operations
-                .get(&id)
-                .ok_or_else(|| freeze("source-loop/cleanup-origin"))?;
+            let Some((index, original, actual)) = mapped_operations.get(&id) else {
+                return shared.contains(&id).then(|| expected.clone())
+                    .ok_or_else(|| freeze("source-loop/cleanup-origin"));
+            };
             if original != expected {
                 return Err(freeze("source-loop/cleanup-source-operation"));
             }
             used.insert(*index);
             Ok(actual.clone())
+        })?;
+        context.ledger().with_function_geometry_v1(function, |geometry| {
+            ordered_structure::validate_to_continuation_v2(geometry, &terminals, start, stop, &fault_exit)
         })?;
         if used.len() != emitted.operations.len() {
             return Err(freeze("source-loop/cleanup-unconsumed-invoke"));

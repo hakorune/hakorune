@@ -25,7 +25,7 @@ pub(in crate::mir::builder) fn emit_construction(
     let allocation_fault = fault_landing_for(
         builder,
         frame,
-        &FaultCleanupPlanV1::unwind(ledger.owned_array_construction_unwind(&site)?),
+        &FaultCleanupPlanV1::unwind(Vec::new(), ledger.owned_array_construction_unwind(&site)?),
         &mut bindings,
     )?;
     let array = super::invoke_operation::emit(
@@ -39,8 +39,9 @@ pub(in crate::mir::builder) fn emit_construction(
     .ok_or_else(|| freeze("owned-array-allocation-result"))?;
     if let Some(descriptor) = descriptor.filter(|_| plain) {
         // A counted holder of child Arrays ends by its share on every edge.
-        let release = release_first(array, &ledger.owned_array_construction_unwind(&site)?);
-        let claim_fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(release), &mut bindings)?;
+        let private = release_first(array, &[]);
+        let homes = ledger.owned_array_construction_unwind(&site)?;
+        let claim_fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(private, homes), &mut bindings)?;
         let claim = InvokeOperation::OwnedArray(Array::Claim { array, descriptor });
         super::invoke_operation::emit(builder, frame, claim, claim_fault, &mut bindings)?;
     } else if !plain {
@@ -113,10 +114,11 @@ pub(in crate::mir::builder) fn emit_literal_children(
     if owner != site.owner() {
         return Err(freeze("owned-array-owner-drift"));
     }
-    let release = release_first(array, &ledger.owned_array_construction_unwind(site)?);
+    let release = release_first(array, &[]);
+    let homes = ledger.owned_array_construction_unwind(site)?;
     let frame = frame_port.materialize(builder)?;
     let mut bindings = Vec::new();
-    emit_elements(builder, frame, children, array, &release, &mut bindings)?;
+    emit_elements(builder, frame, children, array, &release, &homes, &mut bindings)?;
     ledger.record_owned_array_construction(site, array, bindings)
 }
 
@@ -127,9 +129,10 @@ fn emit_fresh_array(
     frame: ValueId,
     literal: &crate::mir::resolved_semantics::ArrayLiteralV1,
     outer: &[HomeCleanupActionV1],
+    homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<ValueId, String> {
-    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(outer.to_vec()), bindings)?;
+    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(outer.to_vec(), homes.to_vec()), bindings)?;
     let allocation = InvokeOperation::IntrinsicArrayNew { placement: crate::mir::instruction::MapPlacementV1::DirectCounted };
     let array = super::invoke_operation::emit(builder, frame, allocation, fault, bindings)?
         .0
@@ -137,13 +140,13 @@ fn emit_fresh_array(
     builder.function_state.type_ctx.value_types.insert(array, MirType::Box("ArrayBox".into()));
     let release = release_first(array, outer);
     if literal.holds_arrays() {
-        let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(release.clone()), bindings)?;
+        let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(release.clone(), homes.to_vec()), bindings)?;
         let claim = InvokeOperation::OwnedArray(Array::Claim {
             array, descriptor: OwnedArraySlotDescriptorV1::counted_array(false),
         });
         super::invoke_operation::emit(builder, frame, claim, fault, bindings)?;
     }
-    emit_elements(builder, frame, literal.elements(), array, &release, bindings)?;
+    emit_elements(builder, frame, literal.elements(), array, &release, homes, bindings)?;
     Ok(array)
 }
 
@@ -154,6 +157,7 @@ fn emit_elements(
     elements: &[crate::mir::resolved_semantics::ArrayLiteralElementV1],
     array: ValueId,
     release: &[HomeCleanupActionV1],
+    homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<(), String> {
     use crate::mir::builder::emission::constant;
@@ -162,7 +166,7 @@ fn emit_elements(
     for element in elements {
         let (operation, unwind) = match element {
             Element::Array(child) => {
-                let candidate = emit_fresh_array(builder, frame, child, release, bindings)?;
+                let candidate = emit_fresh_array(builder, frame, child, release, homes, bindings)?;
                 let descriptor = OwnedArraySlotDescriptorV1::counted_array(false);
                 (slot_append(array, candidate, descriptor), release_first(candidate, release))
             }
@@ -189,7 +193,7 @@ fn emit_elements(
                 }, release.to_vec())
             }
         };
-        let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), bindings)?;
+        let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind, homes.to_vec()), bindings)?;
         super::invoke_operation::emit(builder, frame, operation, fault, bindings)?;
     }
     Ok(())
@@ -229,7 +233,7 @@ pub(in crate::mir::builder) fn emit_read(
     let fault = fault_landing_for(
         builder,
         frame,
-        &FaultCleanupPlanV1::unwind(ledger.owned_array_read_fault_unwind_v1(call, &source)?),
+        &FaultCleanupPlanV1::unwind(ledger.owned_array_read_fault_unwind_v1(call, &source)?, Vec::new()),
         &mut fault_bindings,
     )?;
     let block = builder
@@ -421,7 +425,7 @@ pub(in crate::mir::builder) fn emit_append(
         let frame = state.borrow_fault_frame(builder)?;
         bindings.push(fault_frame_binding(builder, state, frame)?);
         let fault = fault_landing_for(
-            builder, frame, &FaultCleanupPlanV1::unwind(ledger.owned_array_append_unwind_v1(&source)?),
+            builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), ledger.owned_array_append_unwind_v1(&source)?),
             &mut bindings,
         )?;
         let (value, copy, retain) = super::initializer_expression::emit_share_retain_v1(
@@ -435,7 +439,7 @@ pub(in crate::mir::builder) fn emit_append(
         let frame = state.borrow_fault_frame(builder)?;
         bindings.push(fault_frame_binding(builder, state, frame)?);
         let homes = ledger.owned_array_append_unwind_v1(&source)?;
-        let value = emit_fresh_array(builder, frame, &literal, &homes, &mut bindings)?;
+        let value = emit_fresh_array(builder, frame, &literal, &[], &homes, &mut bindings)?;
         let release = release_first(value, &[]);
         let entry = bindings.iter().find(|(_, row)| matches!(row, MirInstruction::Invoke {
             operation: InvokeOperation::IntrinsicArrayNew { .. }, ..
@@ -471,10 +475,8 @@ pub(in crate::mir::builder) fn emit_append(
     if !bindings.contains(&frame_binding) {
         bindings.push(frame_binding);
     }
-    let unwind = cancellation.into_iter()
-        .chain(ledger.owned_array_append_unwind_v1(&source)?)
-        .collect();
-    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(unwind), &mut bindings)?;
+    let homes = ledger.owned_array_append_unwind_v1(&source)?;
+    let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(cancellation, homes), &mut bindings)?;
     let mut append = Vec::new();
     let descriptor = source
         .descriptor()

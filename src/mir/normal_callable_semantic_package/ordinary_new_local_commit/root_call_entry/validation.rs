@@ -66,7 +66,6 @@ impl OrdinaryNewClaimLedgerV1 {
                     invoke,
                     projection,
                     frame,
-                    cleanup,
                     stored.as_deref(),
                     CallValidationContextV1::Lowering(self),
                 ),
@@ -304,23 +303,6 @@ impl OrdinaryNewClaimLedgerV1 {
             local_bindings,
             pending_routes,
         )?;
-        let mapped = |binding: &(BasicBlockId, MirInstruction)| match finishing {
-            Some(p) => p
-                .binding(binding.0, &binding.1)?
-                .ok_or_else(|| freeze("call-binding-missing")),
-            None => Ok(binding.clone()),
-        };
-        let cleanup = match finishing {
-            Some(p) => p.bindings(cleanup)?,
-            None => cleanup.to_vec(),
-        };
-        super::super::super::root_cleanup_graph::call::ingress(
-            function,
-            &cleanup,
-            &mapped(invoke)?,
-            &mapped(projection)?,
-            expected_kind,
-        )?;
         Ok(())
     }
 
@@ -509,9 +491,10 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("local-call-binding-sequence"));
         }
         self.validate_local_call_binding_groups_with_pending(owner, exit, groups, pending_routes)?;
+        let validate_children = !self.physical_validation_scope.is_checking_complete_function(function);
         for group in groups {
             if proof_projection.is_none() || context.is_finalized() || group.is_rebound() {
-                group.validate_recorded_in_context(context, function, proof_projection)?;
+                group.validate_group_v2(context, function, proof_projection, validate_children)?;
             }
             group.check_physical_bindings_v1(function, if group.is_rebound() {
                 storage_projection

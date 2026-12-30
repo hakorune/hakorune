@@ -185,13 +185,18 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             return Err(freeze("expression/reference-execution-pending"));
         }
     }
-    let inherited_homes = inherited.map(|prefix| prefix.for_argument(frame)).transpose()?.unwrap_or_default();
-    let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<Vec<HomeCleanupActionV1>, String> {
-        let mut unwind = inherited_homes.clone();
-        unwind.extend(ledger.expression_home_unwind_at_v1(frame, current, fault_prefix)?);
-        Ok(unwind)
-    };
+    let mut private_prefix = inherited.map(|prefix| prefix.for_argument(frame)).transpose()?.unwrap_or_default();
+    private_prefix.extend(fault_prefix.into_iter().flatten().cloned());
+    let project_homes = |current| ledger.expression_home_unwind_at_v1(frame, current, None);
     let mut homes = project_homes(frame.prior_homes())?;
+    let pending = |temporaries: &[_], homes: &[HomeCleanupActionV1]| {
+        let (private, homes) = if root_cleanup.is_some() {
+            (&[][..], &[][..])
+        } else {
+            (private_prefix.as_slice(), homes)
+        };
+        FaultCleanupPlanV1::pending(temporaries, private, homes)
+    };
     let source = frame.source();
     let reads::ExpressionReadInputsV1 { mut reads, path_reads, reference_reads, mut direct_fields,
         inline_start, needs_fault_frame } = reads::fulfill_v1(builder, state, ledger, frame, &order)?;
@@ -256,8 +261,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             let path_text = matches!(descriptor.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(_));
             let value = if descriptor.requires_checked_field_read_v1() {
                 let normal = writer.reserve_block(builder)?;
-                let pending = FaultCleanupPlanV1::pending(&temporaries,
-                    if root_cleanup.is_some() { &[] } else { &homes })?;
+                let pending = pending(&temporaries, &homes)?;
                 let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(&mut writer, builder, require_fault_frame()?,
                     normal, &pending, root_cleanup.as_ref().and_then(|(_, entry)| *entry), &mut bindings)?;
                 let (value, pair, prefix) = builder.append_checked_received_field_read_v1(base, &descriptor,
@@ -310,8 +314,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         if let Some((op, operand)) = source.unary_operand_node_v1(index) {
             let boolean = op == crate::mir::UnaryOp::Not;
             let input = if boolean && frame.truth_node_v1(operand) {
-                let pending = FaultCleanupPlanV1::pending(&temporaries,
-                    if root_cleanup.is_some() { &[] } else { &homes })?;
+                let pending = pending(&temporaries, &homes)?;
                 emit_checked_scalar_condition_v1(builder, frame, operand, &values, None,
                     fault_frame, &pending, root_cleanup.as_ref().and_then(|(_, fault)| *fault), &mut bindings)?
             } else {
@@ -407,8 +410,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 let text = matches!(source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(_));
                 let value = if source.requires_checked_field_read_v1() {
                     let normal = writer.reserve_block(builder)?;
-                    let pending = FaultCleanupPlanV1::pending(&temporaries,
-                    if root_cleanup.is_some() { &[] } else { &homes })?;
+                    let pending = pending(&temporaries, &homes)?;
                     let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(&mut writer, builder, require_fault_frame()?,
                         normal, &pending, root_cleanup.as_ref().and_then(|(_, entry)| *entry), &mut bindings)?;
                     let (value, pair, prefix) = builder.append_checked_received_field_read_v1(base, &source,
@@ -444,9 +446,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     &frame.cores()[&index],
                     &values,
                     |carrier| {
-                        let pending = FaultCleanupPlanV1::pending(
-                            &temporaries, if root_cleanup.is_some() { &[] } else { &homes },
-                        )?;
+                        let pending = pending(&temporaries, &homes)?;
                         let (integer, _, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, InvokeOperation::DynamicCarrierInteger { carrier },
                             require_fault_frame()?, &pending, &mut bindings,
@@ -489,10 +489,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 let value = match operation {
                     InvokeOperation::String(operation) => emit_string_value(builder, &mut writer, operation,
                         index, require_fault_frame()?, &mut temporaries,
-                        &homes, &mut bindings)?,
+                        &private_prefix, &homes, &mut bindings)?,
                     operation @ InvokeOperation::DynamicArrayGet { .. } => {
-                        let pending = FaultCleanupPlanV1::pending(&temporaries,
-                    if root_cleanup.is_some() { &[] } else { &homes })?;
+                        let pending = pending(&temporaries, &homes)?;
                         let (value, result, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
                         if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
@@ -504,8 +503,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     // A checked i64 read of a named-local Map: a normal scalar, no
                     // owned temporary; a Fault unwinds the live Homes, Map included.
                     operation @ InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::CheckedGetI64 { .. }) => {
-                        let pending = FaultCleanupPlanV1::pending(&temporaries,
-                            if root_cleanup.is_some() { &[] } else { &homes })?;
+                        let pending = pending(&temporaries, &homes)?;
                         let (value, result, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
                         if result != crate::mir::instruction::InvokeNormalResultKind::I64 {
@@ -561,8 +559,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             }
             Node::Binary(_) if frame.operations().iter().any(|operation|
                 operation.node() == index && operation.normal_result_v1() == Some(ResultKind::TrivialBool)) => {
-                let pending = FaultCleanupPlanV1::pending(&temporaries,
-                    if root_cleanup.is_some() { &[] } else { &homes })?;
+                let pending = pending(&temporaries, &homes)?;
                 let value = emit_checked_scalar_condition_v1(builder, frame, index, &values, None,
                     fault_frame, &pending, root_cleanup.as_ref().and_then(|(_, fault)| *fault), &mut bindings)?;
                 values[index] = Some(EvaluatedExpressionValueV1::Bool(value));
@@ -615,7 +612,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         let right = frame.display_operand_v1(binary.rhs(), right);
                         emit_string_value(builder, &mut writer, Operation::Add { left, right }, index,
                             require_fault_frame()?, &mut temporaries,
-                            &homes, &mut bindings)?
+                            &private_prefix, &homes, &mut bindings)?
                     }
                     ResultKind::SelfContainedNonAliasingDynamicCarrier => {
                         let envelope = operation.single_envelope().ok_or_else(|| freeze("print-expression/operator-envelope"))?;
@@ -635,8 +632,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                             }
                             _ => return Err(freeze("print-expression/dynamic-operator-contract")),
                         };
-                        let pending = FaultCleanupPlanV1::pending(&temporaries,
-                            if root_cleanup.is_some() { &[] } else { &homes })?;
+                        let pending = pending(&temporaries, &homes)?;
                         let (value, result, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
                         if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
@@ -663,5 +659,5 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     }
     let inline_range = cleanup::finish_inline_scope_v1(builder, inline_start)?;
     Ok(EmittedExpressionBodyV1 { values, calls, dynamic_calls,
-        path_reads: path_reads.into_values().collect(), reference_reads, temporaries, homes, fault_frame, entry, inline_range, bindings, root_cleanup })
+        path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup })
 }

@@ -19,6 +19,7 @@ pub(in crate::mir) struct SourceCleanupPlanV2<Exit> {
     full: Vec<SourceCleanupRowV2>,
     normal: Vec<usize>,
     residuals: Vec<Vec<usize>>,
+    unsettled: Vec<ValueId>,
 }
 impl<Exit> SourceCleanupPlanV2<Exit> {
     fn new(
@@ -26,6 +27,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         owner: FunctionOwnerIdV1,
         full: Vec<SourceCleanupRowV2>,
         normal: Vec<usize>,
+        moving: &[LiveHomeV1],
     ) -> Result<Self, String> {
         // The Normal continuation can retain an outer Home, while Fault
         // still owes it an End. The published Text checker has no evidence
@@ -60,7 +62,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         let residuals = (0..normal.len())
             .map(|step| super::super::fault_indices_after_normal_step_v2(full.len(), &normal, step))
             .collect::<Result<_, _>>()?;
-        Ok(Self { exit, owner, full, normal, residuals })
+        let unsettled = full.iter()
+            .filter(|(source, _, _)| source.as_ref().is_some_and(|home| moving.contains(home)))
+            .flat_map(|(_, _, operation)| operation.used_values()).collect();
+        Ok(Self { exit, owner, full, normal, residuals, unsettled })
     }
     pub(in crate::mir) fn normal_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.normal
@@ -70,6 +75,9 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
     }
     pub(in crate::mir) fn fault_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.full.iter().map(|row| row.2.clone()).collect()
+    }
+    pub(in crate::mir) fn unsettled(&self) -> &[ValueId] {
+        &self.unsettled
     }
     pub(in crate::mir) fn residuals(&self) -> &[Vec<usize>] {
         &self.residuals
@@ -86,21 +94,19 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         continuation: BasicBlockId,
         frame: Option<ValueId>,
         text_arrays: &std::collections::BTreeSet<ValueId>,
+        fault_exit: &super::super::super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
         resolve: &mut impl FnMut(
             BasicBlockId,
             &HomeCleanupActionV1,
         ) -> Result<HomeCleanupActionV1, String>,
     ) -> Result<(), String> {
-        let residuals = self
-            .residuals
-            .iter()
-            .map(|indices| {
-                indices
-                    .iter()
-                    .map(|index| self.full[*index].2.clone())
-                    .collect()
-            })
-            .collect::<Vec<Vec<_>>>();
+        use super::super::super::root_cleanup_graph::FaultOrderV1;
+        let mut head = self.fault_operations();
+        let locals = head.split_off(HomeCleanupActionV1::copy_free_suffix(&head));
+        let full = FaultOrderV1::owned(head, &FaultOrderV1::locals(locals), &self.unsettled);
+        let residuals = self.residuals.iter()
+            .map(|indices| full.selecting(indices))
+            .collect::<Vec<_>>();
         super::super::super::root_cleanup_graph::ordered_paths::validate_to_continuation_v2(
             function,
             entry,
@@ -110,6 +116,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             frame,
             resolve,
             text_arrays,
+            fault_exit,
             &mut |_, _, _| Ok(true),
             None,
         ).map(drop)
@@ -156,7 +163,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let exit = SourceLoopExitV2 { product: Rc::clone(product), port, carrier_reads };
         let context = CallValidationContextV1::Lowering(self);
         let (full, normal) = exit.cleanup_order_v2(context, function)?;
-        SourceCleanupPlanV2::new(exit, product.source.source.owner(), full, normal)
+        SourceCleanupPlanV2::new(exit, product.source.source.owner(), full, normal, &[])
     }
 }
 

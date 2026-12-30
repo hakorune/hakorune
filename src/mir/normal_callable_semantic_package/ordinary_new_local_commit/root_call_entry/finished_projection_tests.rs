@@ -274,7 +274,9 @@ fn finalized_call_visitor_rejects_duplicate_source_and_changed_finished_function
         }
         let source = handoff.root_source().unwrap();
         let error = source
-            .visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
+            .visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| {
+                panic!("a changed Call must be rejected before the visitor lends it")
+            })
             .unwrap_err();
         assert!(
             error.contains(if mutation == 1 {
@@ -282,7 +284,7 @@ fn finalized_call_visitor_rejects_duplicate_source_and_changed_finished_function
                 // ingress, which is checked before individual Call functions.
                 "main-arguments/root-missing"
             } else {
-                "producer-missing"
+                "physical-boundary/control-finished-sequence"
             }),
             "{error}"
         );

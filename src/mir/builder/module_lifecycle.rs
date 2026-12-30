@@ -419,6 +419,7 @@ impl super::MirBuilder {
             self,
             "finalize_module",
         )?;
+        self.function_state.compilation.shared_fault_tail = None;
         let mut function = self.function_state.current_function.take().unwrap();
 
         // ===== Step 1: Type Propagation (TypePropagationPipeline SSOT) =====

@@ -2,6 +2,7 @@
 //! literal trees the lowering read. Every child has one share: it is released
 //! by its own cleanup until the Append moves it, and by its holder afterwards.
 use super::*;
+use super::super::FaultOrderV1;
 use crate::mir::instruction::{
     ArrayElementWriteValueV1 as Value, CountedBoxInvokeOperation, CountedBoxTargetV1, MapPlacementV1,
     OwnedArrayInvokeOperation as Array, OwnedArraySlotDescriptorV1, StringInvokeOperand,
@@ -18,21 +19,31 @@ pub(crate) fn release_array_first_v1(array: ValueId, rest: &[HomeCleanupActionV1
     std::iter::once(HomeCleanupActionV1::from(release)).chain(rest.iter().cloned()).collect()
 }
 
+/// The check side's order while `array`'s share is held: its release is private.
+pub(in crate::mir::normal_callable_semantic_package) fn held(array: ValueId, rest: &FaultOrderV1) -> FaultOrderV1 {
+    FaultOrderV1::owned(release_array_first_v1(array, &[]), rest, &[])
+}
+
 /// `array` is one fresh `literal`; `outer` was owed while it did not exist.
 pub(in crate::mir::normal_callable_semantic_package) fn check_fresh(
+    function: &MirFunction,
     bindings: &[Binding], frame: ValueId, literal: &ArrayLiteralV1, array: ValueId,
-    outer: &[HomeCleanupActionV1],
+    outer: &FaultOrderV1,
+    projected: bool,
+    fault_exit: &super::root_cleanup_graph::ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(), String> {
-    check_fresh_with(bindings, frame, literal, array, outer, &mut |at, frame, unclaimed, expected| {
-        check_fault_chain(bindings, at, frame, unclaimed, expected)
+    check_fresh_with(bindings, frame, literal, array, outer, &mut |origin, at, frame, unclaimed, expected| {
+        super::super::root_cleanup_graph::ordered_paths::check_array_fault(
+            function, at, frame, unclaimed, expected, projected, &fault_exit.from_invoke(origin),
+        ).map(drop)
     })
 }
 
-type FaultCheck<'a> = dyn FnMut(BasicBlockId, ValueId, Option<ValueId>, &[HomeCleanupActionV1]) -> Result<(), String> + 'a;
+type FaultCheck<'a> = dyn FnMut(BasicBlockId, BasicBlockId, ValueId, Option<ValueId>, &FaultOrderV1) -> Result<(), String> + 'a;
 
 fn check_fresh_with(
     bindings: &[Binding], frame: ValueId, literal: &ArrayLiteralV1, array: ValueId,
-    outer: &[HomeCleanupActionV1], check: &mut FaultCheck<'_>,
+    outer: &FaultOrderV1, check: &mut FaultCheck<'_>,
 ) -> Result<(), String> {
     let drift = || freeze("array-child/allocation-drift");
     let origin = bindings.iter().find_map(|(_, row)| match row {
@@ -46,22 +57,22 @@ fn check_fresh_with(
         } if *block == origin && *fault_frame == frame => Some(*fault_landing),
         _ => None,
     }).ok_or_else(drift)?;
-    check(fault, frame, None, outer)?;
-    let release = release_array_first_v1(array, outer);
+    check(origin, fault, frame, None, outer)?;
+    let release = held(array, outer);
     if literal.holds_arrays() {
-        let mut claims = bindings.iter().filter_map(|(_, row)| match row {
+        let mut claims = bindings.iter().filter_map(|(block, row)| match row {
             MirInstruction::Invoke {
                 operation: InvokeOperation::OwnedArray(Array::Claim { array: actual, descriptor }),
                 fault_landing, ..
             } if *actual == array && *descriptor == OwnedArraySlotDescriptorV1::counted_array(false) =>
-                Some(*fault_landing),
+                Some((*block, *fault_landing)),
             _ => None,
         });
-        let claim = claims.next().ok_or_else(|| freeze("array-child/claim-missing"))?;
+        let (claim_origin, claim) = claims.next().ok_or_else(|| freeze("array-child/claim-missing"))?;
         if claims.next().is_some() {
             return Err(freeze("array-child/claim-drift"));
         }
-        check(claim, frame, None, &release)?;
+        check(claim_origin, claim, frame, None, &release)?;
     }
     check_elements(bindings, frame, literal.elements(), array, &release, check)
 }
@@ -69,26 +80,26 @@ fn check_fresh_with(
 /// One write per element, in source order; `release` ends this Array on a fault.
 pub(super) fn check_elements(
     bindings: &[Binding], frame: ValueId, elements: &[Element], array: ValueId,
-    release: &[HomeCleanupActionV1], check: &mut FaultCheck<'_>,
+    release: &FaultOrderV1, check: &mut FaultCheck<'_>,
 ) -> Result<(), String> {
     let drift = || freeze("array-child/element-drift");
     let constant = |value: ValueId, expected: &ConstValue| bindings.iter().any(|(_, row)|
         matches!(row, MirInstruction::Const { dst, value: actual } if *dst == value && actual == expected));
-    let writes: Vec<_> = bindings.iter().filter_map(|(_, row)| {
+    let writes: Vec<_> = bindings.iter().filter_map(|(block, row)| {
         let MirInstruction::Invoke { operation, fault_frame, fault_landing, .. } = row else { return None; };
         match operation {
             InvokeOperation::ArrayElementWrite {
                 kind: crate::mir::ArrayElementWriteKind::LiteralAppend, receiver, index: None, ..
-            } if *receiver == array => Some((operation, *fault_frame, *fault_landing)),
+            } if *receiver == array => Some((*block, operation, *fault_frame, *fault_landing)),
             InvokeOperation::OwnedArray(Array::Append { array: actual, .. }) if *actual == array =>
-                Some((operation, *fault_frame, *fault_landing)),
+                Some((*block, operation, *fault_frame, *fault_landing)),
             _ => None,
         }
     }).collect();
     if writes.len() != elements.len() {
         return Err(drift());
     }
-    for (element, (operation, write_frame, fault)) in elements.iter().zip(writes) {
+    for (element, (origin, operation, write_frame, fault)) in elements.iter().zip(writes) {
         if write_frame != frame {
             return Err(drift());
         }
@@ -96,7 +107,7 @@ pub(super) fn check_elements(
             (Element::Array(child), InvokeOperation::OwnedArray(Array::Append { candidate, descriptor, .. }))
                 if *descriptor == OwnedArraySlotDescriptorV1::counted_array(false) && *candidate != array =>
             {
-                check(fault, frame, None, &release_array_first_v1(*candidate, release))?;
+                check(origin, fault, frame, None, &held(*candidate, release))?;
                 check_fresh_with(bindings, frame, child, *candidate, release, check)?;
             }
             (Element::Constant(literal), InvokeOperation::ArrayElementWrite { value, .. }) => {
@@ -111,106 +122,10 @@ pub(super) fn check_elements(
                 if !written {
                     return Err(drift());
                 }
-                check(fault, frame, None, release)?;
+                check(origin, fault, frame, None, release)?;
             }
             _ => return Err(drift()),
         }
-    }
-    Ok(())
-}
-
-pub(in super::super) fn check_fault_chain(
-    bindings: &[(BasicBlockId, MirInstruction)],
-    mut at: BasicBlockId,
-    frame: ValueId,
-    unclaimed: Option<ValueId>,
-    expected: &[HomeCleanupActionV1],
-) -> Result<(), String> {
-    // The common root writer gives each cleanup outcome its own Jump landing.
-    // Follow only recorded empty forwarding blocks, then compare the common
-    // successor. Distinct landing ids do not mean distinct cleanup outcomes.
-    let skip = |mut block| -> Result<BasicBlockId, String> {
-        let mut seen = std::collections::BTreeSet::new();
-        loop {
-            if !seen.insert(block) {
-                return Err(freeze("owned-array-unwind-jump-cycle"));
-            }
-            let rows: Vec<_> = bindings
-                .iter()
-                .filter(|(id, _)| *id == block)
-                .map(|(_, instruction)| instruction)
-                .collect();
-            match rows.as_slice() {
-                [MirInstruction::Jump {
-                    target,
-                    edge_args: None,
-                }] => block = *target,
-                _ => return Ok(block),
-            }
-        }
-    };
-    if let Some(array) = unclaimed {
-        let block: Vec<_> = bindings
-            .iter()
-            .filter(|(b, _)| *b == at)
-            .map(|(_, i)| i)
-            .collect();
-        let [MirInstruction::ArrayResidenceRelease { value }, MirInstruction::Jump { target, .. }] =
-            block.as_slice()
-        else {
-            return Err(freeze("owned-array-unclaimed-release-missing"));
-        };
-        if *value != array {
-            return Err(freeze("owned-array-unclaimed-value-drift"));
-        }
-        at = *target;
-    }
-    let mut visited = std::collections::BTreeSet::new();
-    for expected in expected {
-        if !visited.insert(at) {
-            return Err(freeze("owned-array-unwind-cycle"));
-        }
-        let block: Vec<_> = bindings
-            .iter()
-            .filter(|(b, _)| *b == at)
-            .map(|(_, i)| i)
-            .collect();
-        if let [release @ MirInstruction::ArrayResidenceRelease { .. }, MirInstruction::Jump {
-            target,
-            edge_args: None,
-        }] = block.as_slice()
-        {
-            if !expected.matches_instruction(release) {
-                return Err(freeze("owned-array-unwind-step"));
-            }
-            at = *target;
-            continue;
-        }
-        let [invoke @ MirInstruction::Invoke {
-            fault_frame,
-            normal_landing,
-            fault_landing,
-            ..
-        }] = block.as_slice()
-        else {
-            return Err(freeze("owned-array-unwind-step"));
-        };
-        if !expected.matches_instruction(invoke)
-            || *fault_frame != frame
-            || skip(*normal_landing)? != skip(*fault_landing)?
-        {
-            return Err(freeze("owned-array-unwind-order"));
-        }
-        at = skip(*normal_landing)?;
-    }
-    let block: Vec<_> = bindings
-        .iter()
-        .filter(|(b, _)| *b == at)
-        .map(|(_, i)| i)
-        .collect();
-    if !matches!(block.as_slice(), [MirInstruction::ReturnFault { fault_frame }] if *fault_frame == frame)
-    {
-        return Err(freeze("owned-array-unwind-outward"));
     }
     Ok(())
 }

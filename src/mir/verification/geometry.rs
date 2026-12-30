@@ -19,6 +19,7 @@ pub(in crate::mir) struct FunctionVerificationFacts {
     invoke_projections: OnceCell<InvokeProjections>,
     dominators: OnceCell<cfg::DominatorTree>,
     reachable: OnceCell<HashSet<BasicBlockId>>,
+    normal_reachable: OnceCell<HashSet<BasicBlockId>>,
     use_errors: OnceCell<uses::FunctionUseErrors>,
     used_values: OnceCell<HashSet<ValueId>>,
 }
@@ -53,6 +54,19 @@ impl<'a> FunctionVerificationGeometry<'a> {
             facts: std::rc::Rc::clone(facts),
         }
     }
+    pub(in crate::mir) fn normal_reachable(&self) -> &HashSet<BasicBlockId> {
+        self.facts.normal_reachable.get_or_init(|| {
+            let mut reached = HashSet::new();
+            let mut pending = vec![self.entry_block];
+            while let Some(block) = pending.pop() {
+                if reached.insert(block) {
+                    pending.extend(normal_successors(self.function, block));
+                }
+            }
+            reached
+        })
+    }
+
     pub(in crate::mir) fn definitions(&self) -> &ValueDefMap {
         &self.definition_image().0
     }
@@ -160,6 +174,22 @@ impl<'a> FunctionVerificationGeometry<'a> {
             result
         })
     }
+    /// Visit the actual edge slots, including repeated targets of one terminator.
+    pub(in crate::mir) fn actual_incoming_edges(
+        &self,
+        target: BasicBlockId,
+    ) -> impl Iterator<Item = (BasicBlockId, usize, &'a MirInstruction, crate::mir::basic_block::OutEdge)> + '_ {
+        self.actual_predecessors().get(&target).into_iter().flat_map(|sources| {
+            sources.chunk_by(|left, right| left == right)
+        }).flat_map(move |sources| {
+            let source = sources[0];
+            let block = &self.function.blocks[&source];
+            block.out_edges().into_iter().enumerate().filter_map(move |(slot, edge)| {
+                let terminal = block.terminator.as_ref()?;
+                (edge.target == target).then_some((source, slot, terminal, edge))
+            })
+        })
+    }
     pub(in crate::mir) fn dominators(&self) -> &cfg::DominatorTree {
         self.facts.dominators.get_or_init(|| {
             cfg::compute_dominators_with_predecessors(self.function, self.predecessors())
@@ -205,5 +235,15 @@ impl<'a> FunctionVerificationGeometry<'a> {
     }
     pub(super) fn merge_errors(&self) -> &[VerificationError] {
         &self.use_errors().merge
+    }
+}
+
+
+pub(in crate::mir) fn normal_successors(function: &MirFunction, id: BasicBlockId) -> Vec<BasicBlockId> {
+    let Some(block) = function.blocks.get(&id) else { return Vec::new(); };
+    match block.terminator.as_ref() {
+        Some(MirInstruction::Invoke { normal_landing, .. }
+            | MirInstruction::CheckedCallOut { normal_landing, .. }) => vec![*normal_landing],
+        _ => block.successors_from_terminator().into_iter().collect(),
     }
 }

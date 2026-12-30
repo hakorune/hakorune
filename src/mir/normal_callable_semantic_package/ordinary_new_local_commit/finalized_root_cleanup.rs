@@ -402,6 +402,7 @@ impl FinalizedRootSourceHandoffV1 {
                             &site,
                             function,
                             context,
+                            Some(projection),
                             &mut |original| projection.binding(original.0, &original.1),
                         )?;
                         let bindings = self.ledger.checked_field_cleanup_bindings_v1(&site)?;
@@ -415,6 +416,16 @@ impl FinalizedRootSourceHandoffV1 {
                     }
                     Ok(())
                 })?;
+        }
+        for owner in self.ledger.physical_validation_scope.shared_fault_owners() {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol == function.signature.name {
+                    self.ledger.physical_validation_scope.with_shared_fault_bindings(owner, |shared|
+                        lend_conditional_end_bindings(&mut result, function, projection, shared, Some(projection))
+                    )?;
+                }
+                Ok(())
+            })?;
         }
         Ok(result)
     }
@@ -478,6 +489,7 @@ impl FinalizedRootSourceHandoffV1 {
                         return Ok(());
                     }
                     self.ledger.validate_owned_array_construction(
+                        context,
                         &site,
                         function,
                         Some(projection),
@@ -576,12 +588,33 @@ impl FinalizedRootSourceHandoffV1 {
                 })
             })?;
         }
+        for owner in self.ledger.physical_validation_scope.shared_fault_owners() {
+            self.ledger.with_finished_projection(owner, |symbol, projection| {
+                if symbol != function.signature.name {
+                    return Ok(());
+                }
+                self.ledger.physical_validation_scope.with_shared_fault_bindings(owner, |shared| {
+                    for original in shared.iter().filter(|(_, row)| is_array_operation(row)) {
+                        let binding = projection.required_binding(original, || freeze("array-construction/shared-binding-removed"))?;
+                        if !projection.recorded().contains(&binding)
+                            || !super::physical_boundary::check_binding(function, None, binding.0, &binding.1)?
+                        {
+                            return Err(freeze("array-construction/shared-binding-unrecorded"));
+                        }
+                        if !result.contains(&binding) {
+                            result.push(binding);
+                        }
+                    }
+                    Ok(())
+                })
+            })?;
+        }
         Ok(result)
     }
 }
 
 #[path = "finalized_cleanup_validation.rs"]
 mod cleanup_validation;
-pub(super) use cleanup_validation::validate_finished_cleanup_entry;
+pub(super) use cleanup_validation::{validate_finished_cleanup_entry, validate_root_argument_lifetimes};
 
 use cleanup_validation::{lend_conditional_end_bindings, validate_finished_implicit_cleanup};

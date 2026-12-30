@@ -1,5 +1,6 @@
 //! Independent validation of emitted root Home exits.
 use super::*;
+use crate::mir::normal_callable_semantic_package::RootCallDispositionV1;
 
 impl OrdinaryNewClaimLedgerV1 {
     /// Validate the emitted root Home exits and record, for the owner,
@@ -77,34 +78,6 @@ impl OrdinaryNewClaimLedgerV1 {
                     .is_some_and(|p| bindings.iter().any(|(id, _)| p.destination(*id).is_none()))
                 {
                     return Err(freeze("root-cleanup-graph/residual-node"));
-                }
-                let mapped = projection.map(|p| p.bindings(bindings)).transpose()?;
-                if let (RootHomeExitEntry::Plain { .. }, Some(projection), Some(mapped)) =
-                    (entry, projection, mapped.as_ref())
-                {
-                    if let Some((entry, _)) = bindings.last() {
-                        let borrowed = order
-                            .borrowed_expression_fault_v1()
-                            .map(|(fault, original)| {
-                                Ok::<_, String>((
-                                    projection.destination(fault).ok_or_else(|| {
-                                        freeze("root-cleanup-graph/residual-node")
-                                    })?,
-                                    projection.bindings(original)?,
-                                ))
-                            })
-                            .transpose()?;
-                        super::super::root_cleanup_graph::validate_projected_ingress(
-                            function,
-                            mapped,
-                            projection
-                                .destination(*entry)
-                                .expect("checked root mapping"),
-                            borrowed
-                                .as_ref()
-                                .map(|(entry, rows)| (*entry, rows.as_slice())),
-                        )?;
-                    }
                 }
                 // Read the original Normal Home slice. Its anchors must
                 // also be present on this edge, independently of Fault Homes.
@@ -242,18 +215,19 @@ impl OrdinaryNewClaimLedgerV1 {
                     projection,
                     Some(function),
                 )?;
+                super::super::finalized_root_cleanup::validate_root_argument_lifetimes(
+                    CallValidationContextV1::Lowering(self), function, projection, None,
+                    expected_exit, order, entry, bindings,
+                )?;
                 if let Some(projection) = projection {
-                    super::super::root_cleanup_graph::validate_projected_exit_v1(
-                        function, bindings, entry, order, projection, projection,
+                    self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::validate_projected_exit_v1(
+                        geometry, bindings, entry, order, projection, projection,
                         &self.planned_text_array_releases(owner),
-                    )?;
+                        &BodyFaultPath::projected(self, function, owner, Some(projection))?,
+                    ))?;
                 } else {
-                    super::super::root_cleanup_graph::ordered_paths::validate(
-                        function, bindings, entry, order, None,
-                        &self.planned_text_array_releases(owner),
-                    )?;
+                    self.validate_original_exit_cleanup(owner, function, bindings, entry, order)?;
                 }
-                let _ = mapped;
             }
         }
         if let (Some(projection), None) = (projection, &unconfirmed) {
@@ -352,38 +326,26 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in super::super) fn validate_root_cleanup_shape(
+    pub(super) fn validate_original_exit_cleanup(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
+        bindings: &[(BasicBlockId, MirInstruction)],
+        entry: &RootHomeExitEntry,
+        order: &RootHomeCleanupOrderV1,
     ) -> Result<(), String> {
-        let exits = self.root_exits.borrow();
-        for (key, progress) in exits.iter() {
-            if key.0 != owner {
-                continue;
-            }
-            let RootHomeExitProgress::Emitted {
-                bindings,
-                entry,
-                order,
-                ..
-            } = progress
-            else {
-                continue;
-            };
-            super::super::root_cleanup_graph::ordered_paths::validate(
-                function, bindings, entry, order, None,
-                &self.planned_text_array_releases(owner),
-            )?;
+        let fault = BodyFaultPath::projected(self, function, owner, None)?;
+        super::super::root_cleanup_graph::ordered_paths::validate(
+            function, bindings, entry, order, None, &self.planned_text_array_releases(owner), &fault,
+        )?;
+        let acquisition = order.return_expression_v1()
+            .map(|expression| expression.acquisition_fault_inlets(None))
+            .transpose()?.unwrap_or_default();
+        self.with_function_geometry_v1(function, |geometry| {
             super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
-                function,
-                bindings,
-                entry,
-                order.ingress_result_for_entry(entry),
-                &self.main_arguments_release_suffix_v1(owner, function)?,
-                order.borrowed_expression_fault_v1(),
-            )?;
-        }
-        Ok(())
+                geometry, bindings, entry, order.ingress_result_for_entry(entry),
+                &self.main_arguments_release_suffix_v1(owner, function)?, &acquisition, &fault,
+            )
+        })
     }
 }

@@ -62,7 +62,8 @@ impl RawInvocationChildPortV1<'_, '_> {
         if !operation.has_checked_signature() {
             return Err("[freeze:contract][plugin/source-call-signature]".into());
         }
-        let pending = FaultCleanupPlanV1::unwind(ledger.prior_home_unwind_for(homes)?);
+        let pending = FaultCleanupPlanV1::unwind(Vec::new(), ledger.prior_home_unwind_for(homes)?);
+        let pending = if call.owns_fault_cleanup() { pending.private() } else { pending };
         let frame = state.borrow_fault_frame(builder)?;
         let mut bindings = vec![fault_frame_binding(builder, &state, frame)?];
         let (value, _, _) = emit_scalar_operation_with_pending_v1(
