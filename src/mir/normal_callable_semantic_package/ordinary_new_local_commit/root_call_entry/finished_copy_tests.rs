@@ -22,17 +22,8 @@ fn fixture() -> Fixture {
 }
 
 fn fixture_at(copy_block: BasicBlockId) -> Fixture {
-    fixture_with_continuation(copy_block, false)
-}
-
-fn fixture_with_continuation(copy_block: BasicBlockId, discard: bool) -> Fixture {
     let text = "box Transport { birth() {} probe(p): i64 { return 0 } forward(q): i64 { local alias = q local recv = new Transport() local out = recv.probe(alias) return 0 } } static box Main { main() { local recv = new Transport() local out = recv.forward(true) return 0 } }";
-    let text = if discard {
-        text.replace("local out = recv.probe(alias)", "recv.probe(alias)")
-    } else {
-        text.into()
-    };
-    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(&text).unwrap();
+    let package = crate::mir::normal_callable_semantic_package::brand_catalog_tests::issue_with_brand_catalog(text).unwrap();
     let (prepared, row, source, ledger, exit, copies) =
         crate::mir::builder::lexical_call_projection_forwarded_fixture(package, copy_block);
     let call = prepared
@@ -201,116 +192,67 @@ fn source_forwarded_copy_survives_block_contraction_and_original_packet_rebind()
 
 #[test]
 fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physical_finish() {
-    use super::super::super::super::{ChildPhysicalValidation, FinalizedRootSourceHandoffV1};
     use crate::mir::normal_callable_semantic_package::FinalizedLexicalCallContextV1 as Context;
-    // Original unannotated borrowed source and one-shot disposition, synthetic
-    // CFG finishing only. This does not claim tagged ABI or EXE execution.
-    let (ledger, _, packet, mut physical, _) = fixture_with_continuation(BasicBlockId(0), true);
-    use hakorune_mir_ir::PhysicalCallableLaneCarrierV1::{BorrowedTaggedValue, ExistingCallableI64};
+    use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
 
-    // The original forwarding fixture installs these exact entry values.
-    physical.params = vec![ValueId(51), ValueId(72)];
-    physical.signature.params = vec![crate::mir::MirType::Box("Transport".into()), crate::mir::MirType::Unknown];
-    physical.metadata.physical_param_carriers =
-        Some(vec![ExistingCallableI64, BorrowedTaggedValue].into_boxed_slice());
-    let owner = packet.call_site().owner();
-    assert!(ledger
-        .lexical_i64_call_source(packet.call_site())
-        .unwrap()
-        .local_binding()
-        .is_none());
-    let bindings = ledger.lifecycle_bindings(owner, CallValidationContextV1::Lowering(&ledger)).unwrap();
-    let aliases = ledger.borrowed_ordinary_alias_bindings_v1(owner).unwrap();
-    let boundary =
-        PhysicalBoundary::capture_with_source_loop_roles_v2(&physical, &bindings, &[], &aliases, &Default::default(), &[], &[]).unwrap();
-    let mut projection = boundary.project(&physical).unwrap();
-    boundary
-        .validate_complete(&physical, &mut projection, &bindings)
-        .unwrap();
-    ledger
-        .validate_forwarded_copies(owner, &physical, &projection)
-        .unwrap();
-    // The final lender requires the root finalization prerequisite even when
-    // this isolated synthetic component visits only an ordinary child.
-    let mut root = crate::mir::test_support::pure_function(
-        "synthetic-root-prerequisite".into(),
-        vec![],
-        crate::mir::MirType::Integer,
+    let (completed, ledger) = crate::mir::builder::lexical_call_projection_document_completion_fixture(
+        "box Transport {
+            birth() {}
+            probe(p): i64 { return 0 }
+            forward(q): i64 {
+                local alias = q
+                local recv = new Transport()
+                recv.probe(alias)
+                return 0
+            }
+        }
+        static box Main {
+            main() {
+                local recv = new Transport()
+                local out = recv.forward(true)
+                return 0
+            }
+        }",
     );
-    root.blocks.get_mut(&BasicBlockId(0)).unwrap().terminator =
-        Some(MirInstruction::Return { value: None });
-    let root_boundary = PhysicalBoundary::capture_with_source_loop_roles_v2(&root, &[], &[], &[], &Default::default(), &[], &[]).unwrap();
-    let mut root_projection = root_boundary.project(&root).unwrap();
-    root_boundary
-        .validate_complete(&root, &mut root_projection, &[])
-        .unwrap();
-    *ledger.root_validation.borrow_mut() =
-        super::super::super::super::RootNewValidation::ArtifactFinalized {
-            owner: ledger.root_owner().unwrap(),
-            symbol: root.signature.name.clone(),
-            projection: Rc::new(root_projection),
-        };
-    ledger.child_physical_validation.borrow_mut().insert(
-        owner,
-        ChildPhysicalValidation::FinishingChecked {
-            symbol: physical.signature.name.clone(),
-            projection,
-        },
-    );
-    let source = FinalizedRootSourceHandoffV1 {
-        ledger: Rc::clone(&ledger),
-        identity: RootSourceIdentityV1::AppMain(
-            ledger.app_main_identity.as_ref().unwrap().clone()),
-        owner: ledger.root_owner().unwrap(),
-        terminals: ledger.terminal_relation.as_ref().clone(),
-        call_entries: Default::default(),
-        local_calls: std::mem::take(&mut *ledger.root_local_call_bindings.borrow_mut()),
-        construction: Vec::new(),
-    };
-    let child_symbol = physical.signature.name.clone();
-    let mut module = crate::mir::MirModule::new("borrowed-discard-loan".into());
-    module.functions.insert(root.signature.name.clone(), root);
-    module
-        .functions
-        .insert(physical.signature.name.clone(), physical);
-    publish_borrowed_visitor_callee(&mut module, &source, &packet);
-    let mut visited = 0;
+    let (_, mut module, finish) = completed.into_artifact_parts();
+    crate::mir::passes::simplify_cfg::simplify(&mut module);
+    let (handoff, _) = finish(&module).unwrap();
+    let handoff = handoff.unwrap();
+    let source = handoff.root_source().unwrap();
+
+    let mut visited = None;
     source.visit_finalized_lexical_call_nodes_v1(&module,
-        |observed_owner, context, original, arguments, function, coordinate, copies| {
-            let Context::Discard { group_site } = context else { panic!("borrowed Discard"); };
-            assert_eq!(group_site, packet.call_site());
-            assert_eq!(observed_owner, owner);
-            assert!(std::ptr::eq(original, packet.as_ref()));
-            assert!(matches!(arguments, [crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1::BorrowedActual { ordinal: 0, .. }]));
-            assert_eq!(coordinate.0, BasicBlockId(10));
-            assert_eq!(copies.len(), 1);
-            let (original_copy, finished_copy) = &copies[0];
-            assert_eq!(original_copy, &packet.copy_dependencies(&ledger).unwrap()[0].1);
+        |owner, context, original, arguments, function, coordinate, copies| {
+            let Context::Discard { group_site } = context else { return Ok(()); };
+            assert_eq!(group_site, original.call_site());
+            assert_ne!(owner, ledger.root_owner().unwrap());
+            let retained = source.local_calls[&owner].iter()
+                .find(|group| group.site() == group_site).unwrap().lexical().unwrap();
+            assert!(std::ptr::eq(original, retained));
+            assert!(ledger.lexical_i64_call_source(group_site).unwrap().local_binding().is_none());
+            assert!(matches!(arguments, [LocalCallArgumentV1::BorrowedActual { ordinal: 0, .. }]));
+            let [(original_copy, finished_copy)] = copies else { panic!("one forwarded Copy"); };
+            let MirInstruction::Copy { src, .. } = original_copy.1 else { panic!("forwarded Copy"); };
+            assert_eq!(src, function.params[1]);
             assert_eq!(function.blocks[&finished_copy.0].instructions[finished_copy.1], original_copy.1);
-            visited += 1;
+            let MirInstruction::Invoke { fault_landing, .. } = function.blocks[&coordinate.0]
+                .all_instructions().nth(coordinate.1).unwrap()
+            else { panic!("discarded Call Invoke"); };
+            assert!(visited.replace((owner, function.signature.name.clone(), *fault_landing,
+                original_copy.clone(), *finished_copy)).is_none());
             Ok(())
         }).unwrap();
-    assert_eq!(visited, 1);
+    let (owner, child_symbol, fault_landing, original, finished) = visited.expect("one borrowed Discard");
+    let dst = original.1.dst_value().unwrap();
+
     // The lender must reject changes before entering the callback, even though
     // optional aliases have their own omission permissions.
     for mutation in 0..3 {
         let mut changed = module.clone();
         let function = changed.functions.get_mut(&child_symbol).unwrap();
-        let original = &packet.copy_dependencies(&ledger).unwrap()[0].1;
-        let dst = original.1.dst_value().unwrap();
         match mutation {
-            0 => function
-                .blocks
-                .get_mut(&original.0)
-                .unwrap()
-                .instructions
-                .retain(|instruction| instruction != &original.1),
-            1 => function
-                .blocks
-                .get_mut(&BasicBlockId(12))
-                .unwrap()
-                .instructions
-                .push(original.1.clone()),
+            0 => { function.blocks.get_mut(&finished.0).unwrap().instructions.remove(finished.1); }
+            1 => function.blocks.get_mut(&fault_landing).unwrap().instructions.push(original.1.clone()),
             _ => function.params.push(dst),
         }
         let error = source
@@ -318,23 +260,26 @@ fn finalized_call_visitor_lends_original_borrowed_discard_with_synthetic_physica
                 panic!("invalid mandatory Copy must not be lent")
             })
             .unwrap_err();
-        assert!(error.contains("finished-"), "{error}");
+        let reason = if mutation == 2 {
+            "physical-boundary/control-parameter-collision"
+        } else {
+            "physical-boundary/control-producer-unique"
+        };
+        assert!(error.contains(reason), "{error}");
     }
     let actual = module.functions.get(&child_symbol).unwrap();
     let mut aliases = 0;
     source
         .with_borrowed_ordinary_alias_copies_v1(owner, actual, |_, _, _, _, value, copies| {
-            assert_eq!(value, ValueId(73));
+            assert_eq!(value, dst);
             assert_eq!(copies.len(), 1);
-            let (finished, coordinate) = source
+            let (binding, coordinate) = source
                 .borrowed_ordinary_alias_finished_copy_v1(owner, actual, &copies[0])
                 .unwrap()
                 .expect("mandatory forwarded alias Copy must survive");
-            assert_eq!(
-                actual.blocks[&coordinate.0].instructions[coordinate.1],
-                finished.1
-            );
-            assert_eq!(finished.1, copies[0].1);
+            assert_eq!(coordinate, finished);
+            assert_eq!(actual.blocks[&coordinate.0].instructions[coordinate.1], binding.1);
+            assert_eq!(binding.1, original.1);
             aliases += 1;
             Ok(())
         })
