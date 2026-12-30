@@ -404,7 +404,7 @@ impl EmittedBoolConditionProjectionV1 {
                         let prefix = ExpressionCallTransientPrefixV1::for_condition_v1(self.frame.evaluation(), observation)?;
                         packet.validate_expression_arguments_at_source_v1(
                             context, function, finishing, &projected, finishing, Some(&prefix),
-                            Some(ExpressionCallArgumentSourceV1::from_local(observation)), &[],
+                            Some(ExpressionCallArgumentSourceV1::from_local(observation)), None, &[],
                         )?;
                     }
                 }

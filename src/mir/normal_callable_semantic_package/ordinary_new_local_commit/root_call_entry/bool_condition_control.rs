@@ -517,6 +517,7 @@ impl EmittedBoolConditionProjectionV1 {
                         None,
                         Some(&prefix),
                         Some(ExpressionCallArgumentSourceV1::from_local(observation)),
+                        None,
                         &[],
                     )?;
                     packet.visit_original_nodes_v1(

@@ -19,7 +19,7 @@ fn unavailable_cleanup_preserves_exact_read_state_but_rejects_artifacts() {
     let declaration = package.batch().declarations()
         .find(|row| row.identity().same_as(main.parser_identity())).unwrap();
     let mut builder = crate::mir::MirBuilder::new();
-    let function = package.batch().with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity|
+    let mut function = package.batch().with_lowering_input_and_source_identity(declaration.batch_slot(), |input, identity|
         builder.lower_map_dependency_for_test(input,
             crate::mir::builder::SelectedNormalCallableKeyV1::Cataloged(main.catalog_key().clone()),
             main.parser_identity(), identity.method_source_observation().cloned(),
@@ -55,7 +55,23 @@ fn unavailable_cleanup_preserves_exact_read_state_but_rejects_artifacts() {
         if let LocalReadProgress::Emitted { block, .. } = &mut ledger.local_field_reads.rows_mut_for_test().get_mut(&site).unwrap().progress { *block = original.0; }
     }
     let exit = ledger.source_field_requirement_v1(&site).unwrap().unwrap().plan().root().statement().clone();
-    ledger.root_exits.borrow_mut().insert((site.owner(), exit.into()), local_commit::RootHomeExitProgress::Unavailable);
+    let previous = ledger.root_exits.borrow_mut().insert(
+        (site.owner(), exit.into()), local_commit::RootHomeExitProgress::Unavailable,
+    );
+    let Some(local_commit::RootHomeExitProgress::Emitted { bindings, .. }) = previous else {
+        panic!("original source-backed exit");
+    };
+    // Model an unavailable cleanup before emission. Its old edges cannot
+    // remain in the graph after the source receipt has been withdrawn.
+    let (ingress, jump) = bindings.last().expect("cleanup ingress");
+    assert!(matches!(jump, crate::mir::MirInstruction::Jump { .. }));
+    let returned = bindings.iter().find_map(|(_, row)|
+        matches!(row, crate::mir::MirInstruction::Return { .. }).then(|| row.clone())
+    ).expect("original Return");
+    let block = function.blocks.get_mut(ingress).unwrap();
+    assert_eq!(block.terminator.as_ref(), Some(jump));
+    block.set_terminator(returned);
+    assert_ne!(function.prune_unreachable_blocks(), 0);
     assert!(ledger.take_local_field_read(&site, |_| panic!("duplicate read cannot resolve"))
         .unwrap_err().contains("already-taken"));
     let source = ledger.local_field_reads.rows().get(&site).unwrap().source().clone();

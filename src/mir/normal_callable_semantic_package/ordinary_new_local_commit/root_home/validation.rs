@@ -217,7 +217,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 )?;
                 super::super::finalized_root_cleanup::validate_root_argument_lifetimes(
                     CallValidationContextV1::Lowering(self), function, projection, None,
-                    order, entry, bindings,
+                    expected_exit, order, entry, bindings,
                 )?;
                 if let Some(projection) = projection {
                     self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::validate_projected_exit_v1(

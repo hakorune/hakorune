@@ -136,6 +136,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                         self.original,
                         None,
                         Some(&prefix),
+                        None,
                         &[],
                     )?);
                 }

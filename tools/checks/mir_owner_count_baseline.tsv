@@ -24,7 +24,7 @@ object_actual_phase_owners	1
 shape_len_literal_compares	192
 shape_len_matches	0
 shape_exact_slice_patterns	189
-shape_nested_matches	90
+shape_nested_matches	89
 builder_branch_terminator_writers	1
 static_incoming_source_entries	1
 branch_binding_join_entries	1

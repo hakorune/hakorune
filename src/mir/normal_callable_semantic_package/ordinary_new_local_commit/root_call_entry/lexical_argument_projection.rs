@@ -238,6 +238,7 @@ impl EmittedLexicalCallProjectionV1 {
         bindings: &[Binding],
         coordinates: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
+        terminal_exit: Option<&crate::mir::resolved_semantics::SourceStmtSiteV1>,
         normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let original = match self.row.loan() {
@@ -250,6 +251,17 @@ impl EmittedLexicalCallProjectionV1 {
                     .map(ExpressionCallArgumentSourceV1::from_local)
             }
         };
+        // The enclosing Return still owns the outer Invoke's cleanup.
+        // Lend its checked argument tree to the nested argument Call alone.
+        let terminal_arguments = if original.is_none() && self.prepared.arguments.iter()
+            .any(|argument| matches!(argument, LexicalCallArgumentProjectionV1::CallResult(_)))
+        {
+            terminal_exit.map(|exit| context.ledger().validate_lexical_terminal_packet_in_context(
+                self.call_site().owner(), exit, self, context,
+            )).transpose()?
+        } else {
+            None
+        };
         self.validate_expression_arguments_at_source_v1(
             context,
             function,
@@ -258,6 +270,7 @@ impl EmittedLexicalCallProjectionV1 {
             coordinates,
             inherited,
             original,
+            terminal_arguments.as_deref(),
             normal_fault_cancellation,
         )
     }
@@ -304,6 +317,7 @@ impl EmittedLexicalCallProjectionV1 {
         coordinates: Option<&FinishedBindings>,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
         original: Option<ExpressionCallArgumentSourceV1<'_>>,
+        terminal_arguments: Option<&[LocalCallArgumentV1]>,
         normal_fault_cancellation: &[HomeCleanupActionV1],
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         if let Some(prefix) = inherited {
@@ -391,7 +405,8 @@ impl EmittedLexicalCallProjectionV1 {
                 inherited,
             )?);
             if let LexicalCallArgumentProjectionV1::CallResult(inner) = argument {
-                let source = original.and_then(|source| match source.arguments().get(ordinal) {
+                let arguments = original.map(ExpressionCallArgumentSourceV1::arguments).or(terminal_arguments);
+                let source = arguments.and_then(|arguments| match arguments.get(ordinal) {
                     Some(LocalCallArgumentV1::CallResult(inner)) => {
                         Some(ExpressionCallArgumentSourceV1::from_nested(inner))
                     }
@@ -420,6 +435,7 @@ impl EmittedLexicalCallProjectionV1 {
                         coordinates,
                         Some(&prefix),
                         source,
+                        None,
                         &[],
                     )?);
                 } else {
@@ -431,6 +447,7 @@ impl EmittedLexicalCallProjectionV1 {
                         coordinates,
                         inherited,
                         source,
+                        None,
                         &[],
                     )?);
                 }

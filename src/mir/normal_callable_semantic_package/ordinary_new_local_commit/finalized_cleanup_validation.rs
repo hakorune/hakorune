@@ -206,7 +206,7 @@ pub(in super::super) fn validate_finished_cleanup_entry(
         )?;
     }
     validate_root_argument_lifetimes(
-        context, function, Some(projection), finishing.is_none().then_some(projection), order, entry, bindings,
+        context, function, Some(projection), finishing.is_none().then_some(projection), exit, order, entry, bindings,
     )?;
     let mut mandatory = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, bindings)?;
     if let Some(original) = &order.original_frame {
@@ -337,6 +337,7 @@ pub(in super::super) fn validate_root_argument_lifetimes(
     function: &MirFunction,
     packet_projection: Option<&physical_boundary::FinishedBindings>,
     coordinates: Option<&physical_boundary::FinishedBindings>,
+    exit: &SourceStmtSiteV1,
     order: &super::super::root_home::RootHomeCleanupOrderV1,
     entry: &RootHomeExitEntry,
     bindings: &[(BasicBlockId, MirInstruction)],
@@ -365,6 +366,7 @@ pub(in super::super) fn validate_root_argument_lifetimes(
             &recorded,
             coordinates,
             None,
+            Some(exit),
             &order.result_cancellation_v1()?,
         )?;
     }

@@ -131,7 +131,7 @@ fn birth_with_fallible_stores_has_no_shared_fault_table() {
             let stores = birth.blocks.values().filter(|block| matches!(
                 block.terminator.as_ref(),
                 Some(MirInstruction::Invoke {
-                    operation: InvokeOperation::ObjectFieldSet { .. },
+                    operation: InvokeOperation::FieldSet { .. },
                     ..
                 })
             )).count();

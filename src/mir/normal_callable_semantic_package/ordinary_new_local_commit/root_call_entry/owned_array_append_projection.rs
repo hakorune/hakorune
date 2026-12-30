@@ -531,6 +531,7 @@ impl EmittedOwnedArrayAppendV1 {
                     projection,
                     None,
                     Some(argument_source),
+                    None,
                     &original.cancellation_operations_v1(candidate),
                 )?;
                 let call = map(packet.invoke_binding())?;
