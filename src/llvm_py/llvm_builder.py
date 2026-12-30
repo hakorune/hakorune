@@ -272,8 +272,12 @@ class NyashLLVMBuilder:
         self.call_arities = builder_input.call_arities
         
         if not functions:
-            # No functions - create dummy ny_main
-            return self._create_dummy_main()
+            # A component without functions has no entry; none is made up.
+            # An empty ny_main exists only for the explicit --dummy request.
+            raise RuntimeError(
+                "[entry/main-missing] functions[] is empty; "
+                "a component cannot be made into an executable"
+            )
         
         # Pre-declare all functions with default i64 signature to allow cross-calls
         for func_data in functions:

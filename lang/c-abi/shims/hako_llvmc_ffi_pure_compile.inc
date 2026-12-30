@@ -207,6 +207,11 @@ static int compile_doc_compat_pure(struct HakoLlvmcInvocation* invocation,
   hako_llvmc_pure_unsupported_shape_emit(&pure_unsupported_diag)
 
   if (hako_json_v1_validate_root(document_root, err_out) != 0) return -1;
+  if (!hako_llvmc_find_entry_function(yyjson_obj_get(document_root, "functions"))) {
+    return set_err_owned(err_out,
+        "[entry/main-missing] functions[] has no `main` or `ny_main`; "
+        "a component cannot be made into an executable");
+  }
   if (hako_llvmc_collect_pinned_text_module_census_root(document_root, &ptfb_census, err_out) != 0) {
     return -1;
   }

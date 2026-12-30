@@ -15,7 +15,12 @@ def extract(text):
         return None
     lines = text[start:].splitlines()
     ends = [index for index, line in enumerate(lines) if line == "}"]
-    return "\n".join(lines[:ends[-1] + 1]) if ends else None
+    if ends:
+        return "\n".join(lines[:ends[-1] + 1])
+    if any(line.startswith("define ") for line in lines):
+        return None
+    # A component may define no function: its dump is the header alone.
+    return "\n".join(line for line in lines if line.startswith(("; MIR Module:", "; Source:")))
 
 
 def parse(text):
@@ -43,7 +48,7 @@ def parse(text):
             functions[current][1][block].append(match[1])
         else:
             raise ValueError("unsupported text in MIR dump")
-    if current is not None or not functions:
+    if current is not None or not (functions or text.startswith("; MIR Module:")):
         raise ValueError("incomplete MIR dump")
     return functions
 

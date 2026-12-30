@@ -57,13 +57,7 @@ static box HmiRootSealV1 {
             functions_node, "array", "document", "$.functions"
         )
         if error != null { return new HmiRootSealResultV1(null, error) }
-        if functions_node.array_size() == 0 {
-            return this.reject(
-                "$.functions", "one or more functions", "size=0",
-                "document contains no function"
-            )
-        }
-
+        // A component may declare no function; cfg.functions is then empty too.
         local cfg = root.object_get("cfg")
         local cfg_fields = HmiObjectContractV1.fields1("functions")
         error = HmiObjectContractV1.exact_fields(
