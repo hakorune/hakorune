@@ -44,18 +44,23 @@ impl HomesV1 {
             if let Some(index) = index {
                 homes.move_at(index, home);
             } else if matches!(basis.entry_producer(), SourceLoopValueProducerV1::Dynamic(_)) {
-                let prefix = declaration_prefixes.get(&basis.binding());
-                let index = homes.iter().position(|current| match prefix {
-                    Some(prefix) => !prefix.contains(&current.binding())
-                        && !current.stable_origin().is_some_and(|origin| prefix.contains(&origin)),
-                    None => current.binding() > basis.binding(),
-                }).unwrap_or(homes.len());
-                homes.0.insert(index, home);
+                homes.insert_dynamic_at_declaration(home, declaration_prefixes.get(&basis.binding()));
             } else {
                 homes.install(home);
             }
         }
         homes
+    }
+
+    fn insert_dynamic_at_declaration(
+        &mut self, home: LiveHomeV1, prefix: Option<&BTreeSet<BindingRefV1>>,
+    ) {
+        let index = self.iter().position(|current| match prefix {
+            Some(prefix) => !prefix.contains(&current.binding())
+                && !current.stable_origin().is_some_and(|origin| prefix.contains(&origin)),
+            None => current.binding() > home.binding(),
+        }).unwrap_or(self.len());
+        self.0.insert(index, home);
     }
 
     pub(crate) fn replace_loop_carrier_v1(&mut self, home: LiveHomeV1) -> bool {
@@ -102,6 +107,7 @@ impl HomesV1 {
     pub(crate) fn commit_dynamic_rebind_v1(
         &mut self,
         frame: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1>,
+        declaration_prefix: Option<&BTreeSet<BindingRefV1>>,
     ) -> bool {
         let home = LiveHomeV1::DynamicRebind(frame.clone());
         if frame.owned_dynamic_loop_carrier_v2().is_some() {
@@ -124,7 +130,7 @@ impl HomesV1 {
             if self.0.iter().any(|existing| existing.binding() == home.binding()) {
                 return false;
             }
-            self.install(home);
+            self.insert_dynamic_at_declaration(home, declaration_prefix);
         }
         true
     }
@@ -160,12 +166,13 @@ impl HomesV1 {
         then: &Self, otherwise: &Self,
         text: &[std::rc::Rc<BranchNormalTextSourceV1>],
         dynamic: &[std::rc::Rc<BranchNormalDynamicSourceV1>],
+        declarations: &PrefixLocalFlow<'_>,
     ) -> Option<Self> {
         let project = |homes: &Self, arm| {
-            let mut projected = homes.project_dynamic_arm_v1(dynamic, arm)?;
+            let mut projected = homes.project_dynamic_arm_v1(dynamic, arm, declarations)?;
             for source in text {
                 let (_, _, input) = source.incoming().get(arm)?;
-                let mut positions = homes.iter().enumerate()
+                let mut positions = projected.iter().enumerate()
                     .filter(|(_, home)| home.binding() == source.binding());
                 let existing = positions.next();
                 if positions.next().is_some() {
@@ -212,11 +219,13 @@ impl HomesV1 {
 
     fn project_dynamic_arm_v1(
         &self, sources: &[std::rc::Rc<BranchNormalDynamicSourceV1>], arm: usize,
+        declarations: &PrefixLocalFlow<'_>,
     ) -> Option<Self> {
         let mut homes = self.clone();
         for source in sources {
             let (_, _, input) = source.incoming().get(arm)?;
-            let mut positions = self.0.iter().enumerate()
+            // Earlier acquisitions can insert a slot ahead of this transfer.
+            let mut positions = homes.iter().enumerate()
                 .filter(|(_, home)| home.binding() == source.binding());
             use super::source_loop::DynamicBranchInputV1 as Input;
             match input {
@@ -232,7 +241,8 @@ impl HomesV1 {
                 }
                 Input::Acquire { prior, .. } => {
                     if prior[..] != self[..] || positions.next().is_some() { return None; }
-                    homes.install(LiveHomeV1::DynamicBranch(source.clone()));
+                    homes.insert_dynamic_at_declaration(LiveHomeV1::DynamicBranch(source.clone()),
+                        declarations.dynamic_declaration_prefixes.get(&source.binding()));
                 }
             }
         }

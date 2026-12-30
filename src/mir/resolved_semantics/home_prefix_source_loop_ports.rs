@@ -52,17 +52,24 @@ impl SourceLoopPortSnapshotV1 {
         &self.crossed
     }
 
-    /// Check the original Header assumptions on this path after its lexical
-    /// Ends. Carrier generations are qualified by the original incoming rows.
-    pub(super) fn verify_next_iteration(
+    /// Check the surviving outer responsibilities after lexical Ends.
+    /// Only edges returning to Header must preserve its narrowing and loans.
+    pub(super) fn verify_retained_homes_and_header(
         &self, header: &PrefixLocalFlow<'_>, header_homes: &[LiveHomeV1],
     ) -> Result<(), &'static str> {
+        let retained = || self.homes.iter().filter(|home| !self.normal_ends.contains(home));
+        if !retained().map(LiveHomeV1::binding).eq(header_homes.iter().map(LiveHomeV1::binding)) {
+            return Err("execution-normal-home-closure");
+        }
+        for (actual, before) in retained().zip(header_homes) {
+            let carried_here = matches!(before, LiveHomeV1::LoopCarrier { .. })
+                && header.source_loop_header_basis_v1(before.binding()).is_some();
+            if !carried_here && actual != before {
+                return Err("execution-normal-home-generation");
+            }
+        }
         if matches!(self.kind, SourceLoopPortKindV1::Break(_)) {
             return Ok(());
-        }
-        let retained = self.homes.iter().filter(|home| !self.normal_ends.contains(home));
-        if !retained.map(LiveHomeV1::binding).eq(header_homes.iter().map(LiveHomeV1::binding)) {
-            return Err("execution-normal-home-closure");
         }
         if !header.nonnull.is_subset(&self.nonnull) || header.null_exclusions.iter()
             .any(|(binding, proof)| self.null_exclusions.get(binding) != Some(proof))
@@ -159,21 +166,21 @@ pub(super) fn first_path_issue(
 }
 
 /// The source walk has checked every port. Only a successful seal lets the
-/// loop summary enter Recipe assembly. Keep the decision out of the retained
-/// product so the old writer has no next-iteration evidence to interpret.
+/// loop summary enter Recipe assembly. The pending port checks stay out of
+/// the retained product.
 pub(crate) struct PendingSourceLoopScanV1 {
     pub(crate) summary: SourceLoopScanSummaryV1,
-    next_iteration: Result<(), SourceLoopRefusalV1>,
+    port_checks: Result<(), SourceLoopRefusalV1>,
 }
 impl PendingSourceLoopScanV1 {
     pub(super) fn new(
-        summary: SourceLoopScanSummaryV1, next_iteration: Result<(), SourceLoopRefusalV1>,
+        summary: SourceLoopScanSummaryV1, port_checks: Result<(), SourceLoopRefusalV1>,
     ) -> Self {
-        Self { summary, next_iteration }
+        Self { summary, port_checks }
     }
 
     pub(crate) fn seal(self) -> Result<SourceLoopScanSummaryV1, SourceLoopRefusalV1> {
-        self.next_iteration?;
+        self.port_checks?;
         Ok(self.summary)
     }
 }
@@ -372,6 +379,29 @@ fn dynamic_producer_is_covered(
     source: &Rc<RetainedCallableLoopSourceV1>,
     flow: &Arc<VerifiedSourceValueFlowV1>,
 ) -> bool {
+    let home = match producer {
+        SourceLoopDynamicProducerV1::BindingRebind(frame)
+            if frame.owned_dynamic_loop_carrier_v2().is_some() || frame.owns_lexical_dynamic_v2() =>
+                Some(LiveHomeV1::DynamicRebind(Rc::clone(frame))),
+        SourceLoopDynamicProducerV1::BranchNormal(join) => {
+            if !join.supports_dynamic_inputs_v1(&port.homes) {
+                return false;
+            }
+            join.incoming().iter().any(|(_, _, input)| input.owns())
+                .then(|| LiveHomeV1::DynamicBranch(Rc::clone(join)))
+        }
+        SourceLoopDynamicProducerV1::Header(basis) => Some(LiveHomeV1::LoopCarrier {
+            binding: basis.binding(), producer: SourceLoopValueProducerV1::Dynamic(producer.clone()),
+        }),
+        SourceLoopDynamicProducerV1::After { product, binding }
+            if product.source.rebinds_dynamic_carrier_v2(*binding) => Some(LiveHomeV1::LoopCarrier {
+                binding: *binding, producer: SourceLoopValueProducerV1::Dynamic(producer.clone()),
+            }),
+        _ => None,
+    };
+    if home.is_some_and(|home| !port.homes.contains(&home) || port.normal_ends.contains(&home)) {
+        return false;
+    }
     match producer {
         SourceLoopDynamicProducerV1::Initializer(frame) => {
             frame.is_dynamic_value() && frame.source().owner() == source.owner()

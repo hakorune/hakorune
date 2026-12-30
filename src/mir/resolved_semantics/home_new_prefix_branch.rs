@@ -447,7 +447,7 @@ pub(super) fn observe_if_statement<'a, E>(
             let joined = if locals_match && both_paths_available
                 && (!dynamic_joins.is_empty() || !text_joins.is_empty())
             {
-                HomesV1::join_branch_v1(&then_path.homes, &else_path.homes, &text_joins, &dynamic_joins)
+                HomesV1::join_branch_v1(&then_path.homes, &else_path.homes, &text_joins, &dynamic_joins, &join_locals)
             } else if same_homes && locals_match {
                 Some(then_path.homes.clone())
             } else {

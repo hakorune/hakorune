@@ -176,7 +176,17 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let mut header = locals.clone();
         let header_homes = summary.condition.prior_homes();
         let backedge = summary.ports.iter().find(|port| port.kind == SourceLoopPortKindV1::Backedge).unwrap();
-        assert_eq!(backedge.verify_next_iteration(&header, header_homes), Ok(()));
+        assert_eq!(backedge.verify_retained_homes_and_header(&header, header_homes), Ok(()));
+        let mut broken = summary.ports.iter()
+            .find(|port| matches!(port.kind, SourceLoopPortKindV1::Break(_))).unwrap().clone();
+        let external = LiveHomeV1::Stable(binding);
+        assert_eq!(broken.verify_retained_homes_and_header(&header, &[external.clone()]),
+            Err("execution-normal-home-closure"));
+        let old = LiveHomeV1::Moved { origin: binding, binding };
+        broken.homes = [broken.homes.as_ref(), &[old]].concat().into_boxed_slice();
+        assert_eq!(broken.verify_retained_homes_and_header(&header, &[external]),
+            Err("execution-normal-home-generation"));
+
         for kind in [SourceLoopPortKindV1::Backedge, SourceLoopPortKindV1::Continue(loop_site.clone())] {
             let mut header = locals.clone();
             let checkpoint = header.stage_source_loop_headers_v1(Rc::clone(&source), &homes, &calls)
@@ -202,15 +212,15 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let mut port = backedge.clone();
         port.kind = SourceLoopPortKindV1::Continue(loop_site.clone());
         port.locals.insert(binding, StoredLocal::Null);
-        assert_eq!(port.verify_next_iteration(&header, header_homes),
+        assert_eq!(port.verify_retained_homes_and_header(&header, header_homes),
             Err("source Loop Header narrowing not preserved"));
         port.locals.insert(binding, nullable);
         port.nonnull.insert(binding);
-        assert_eq!(port.verify_next_iteration(&header, header_homes), Ok(()));
+        assert_eq!(port.verify_retained_homes_and_header(&header, header_homes), Ok(()));
         port.locals.insert(binding, StoredLocal::MovedOut);
         port.nonnull.remove(&binding);
         port.kind = SourceLoopPortKindV1::Break(loop_site.clone());
-        assert_eq!(port.verify_next_iteration(&header, header_homes), Ok(()));
+        assert_eq!(port.verify_retained_homes_and_header(&header, header_homes), Ok(()));
     }
     // A summary is a complete census, never whichever paths happened to work.
     for removed in 0..summary.ports.len() {

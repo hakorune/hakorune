@@ -554,9 +554,9 @@ impl PrefixLocalFlow<'_> {
         }
         let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
         let refused = checkpoint.active.refused.get();
-        let next_iteration = snapshots
+        let port_checks = snapshots
             .iter()
-            .try_for_each(|port| port.verify_next_iteration(header, &checkpoint.header_homes))
+            .try_for_each(|port| port.verify_retained_homes_and_header(header, &checkpoint.header_homes))
             .map_err(SourceLoopRefusalV1::from);
         let incoming = ports::verify_incoming(
             self,
@@ -623,7 +623,7 @@ impl PrefixLocalFlow<'_> {
             }).collect(),
             body_expressions,
         };
-        Some(PendingSourceLoopScanV1::new(summary, next_iteration))
+        Some(PendingSourceLoopScanV1::new(summary, port_checks))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn note_source_loop_refusal_v1(

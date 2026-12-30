@@ -694,7 +694,7 @@ impl OrdinaryNewClaimLedgerV1 {
         })?;
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
-            bindings.extend(proof.source_dependency_bindings_v2(self)?);
+            bindings.extend(proof.source_dependency_bindings_v2()?);
         }
         Ok(bindings
             .into_iter()

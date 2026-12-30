@@ -780,6 +780,37 @@ fn completed_function_return_census_refuses_extra_missing_and_duplicate_exits() 
 
 #[test]
 fn completed_if_merge_census_refuses_an_unobserved_source_join() {
+    completed_if_refuses_a_continuation_from_a_closed_arm();
+    with_draft(r#"static box Main { main() {
+        local a = [1, 2]
+        local s = null
+        local d = a[1]
+        if a[0] == 1 {
+            s = a[1]
+            d = a[0]
+        }
+        print(s)
+        print(d)
+        return 0
+    } }"#, |ledger, owner, draft| {
+        ledger.capture_owner_physical_boundary_v1(owner, draft).unwrap();
+    });
+    with_draft(r#"static box Main { main() {
+        local a = [7, 8]
+        local i = 0
+        loop(i < 2) {
+            local x = 0
+            local y = 3
+            if i == 1 {
+                x = a[0]
+                y = a[1]
+            }
+            print(x)
+            print(y)
+            i = i + 1
+        }
+        return 0
+    } }"#, crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::assert_branch_acquisition_order);
     for (open, close) in [("", ""), ("loop(i < 2) {", "i = i + 1 }")] {
         let source = format!("static box Main {{ main() {{
             local i = 0
@@ -929,6 +960,7 @@ fn capture_rejects_a_changed_live_preheader_value() {
 
 #[test]
 fn statement_boundary_rejects_a_normal_path_around_an_intact_effect() {
+    completed_statements_reject_a_normal_edge_past_the_next_statement();
     with_draft(r#"static box Main { main() {
         local i = 0
         loop(i < 2) {
@@ -965,5 +997,66 @@ fn statement_boundary_rejects_a_normal_path_around_an_intact_effect() {
         let error = placement::condition_binding_for_test(&changed, &site, (entry, Some(exit)), &(moved, printed))
             .unwrap_err();
         assert!(error.contains("control-placement/effect-bypass"), "{error}");
+    });
+}
+
+fn completed_statements_reject_a_normal_edge_past_the_next_statement() {
+    with_draft(r#"static box Main { main() {
+        local i = 0
+        loop(i < 2) {
+            i = i + 1
+            if i > 1 { print(1) }
+            print(2)
+        }
+        return i
+    } }"#, |ledger, owner, draft| {
+        let site = SourceNodeSiteV1::from_segments(vec![Step::Body(1), Step::LoopBody(1)]);
+        let next = SourceNodeSiteV1::from_segments(vec![Step::Body(1), Step::LoopBody(2)]);
+        let records = ledger.branch_emissions.0.borrow();
+        let merge = records[&(site, owner)].if_merge.as_ref().unwrap();
+        let targets = merge.condition.arms();
+        let from = merge.jumps.iter().find(|(block, _)| *block == targets.1).unwrap().0;
+        let target = records[&(next, owner)].statement_end.unwrap().0;
+        let mut changed = draft.clone();
+        changed.blocks.get_mut(&from).unwrap().set_terminator(MirInstruction::Branch {
+            condition: merge.condition.values().1,
+            then_bb: merge.condition.merge(),
+            else_bb: target,
+            then_edge_args: None,
+            else_edge_args: None,
+        });
+        drop(records);
+        changed.update_cfg();
+        for error in [
+            validate_draft_placement(ledger, owner, &changed).unwrap_err(),
+            ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err(),
+        ] {
+            assert!(error.contains("control-placement/statement-continuation"), "{error}");
+        }
+    });
+}
+
+fn completed_if_refuses_a_continuation_from_a_closed_arm() {
+    with_draft(r#"static box Main { main() {
+        local i = 0
+        if i == 0 { return 1 }
+        print(2)
+        return 0
+    } }"#, |ledger, owner, draft| {
+        let mut changed = draft.clone();
+        let records = ledger.branch_emissions.0.borrow();
+        let merge = records.values().find_map(|row| row.if_merge.as_ref()).unwrap();
+        let (then_arm, _) = merge.condition.arms();
+        let Some(MirInstruction::Jump { target, edge_args: None }) = changed.blocks[&then_arm].terminator else {
+            panic!("independent arm jump to the Return");
+        };
+        changed.blocks.get_mut(&then_arm).unwrap().set_terminator(MirInstruction::Branch {
+            condition: merge.condition.values().1, then_bb: merge.condition.merge(), else_bb: target,
+            then_edge_args: None, else_edge_args: None,
+        });
+        drop(records);
+        changed.update_cfg();
+        let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+        assert!(error.contains("if-form/merge-census"), "{error}");
     });
 }

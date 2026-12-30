@@ -55,7 +55,7 @@ impl SourceLoopPhysicalProofV2 {
     /// Lend only producers already required by this same completed proof.
     /// DCE liveness is not a second source/ownership decision.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn source_dependency_bindings_v2(
-        &self, _ledger: &OrdinaryNewClaimLedgerV1,
+        &self,
     ) -> Result<Vec<Binding>, String> {
         let mut output = Vec::new();
         // These exact join producers are consumed again by validate_v2 below,

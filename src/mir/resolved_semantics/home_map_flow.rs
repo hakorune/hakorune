@@ -147,6 +147,9 @@ impl RootHomeFlow {
                 }
             }
         }
+        // Retained homes may first be found at different exits. The
+        // acquisition order is the order of the original lexical bindings.
+        sources.sort_by_key(|source| source.binding());
         sources
     }
     fn retained_homes_v1(&self) -> impl Iterator<Item = &LiveHomeV1> {

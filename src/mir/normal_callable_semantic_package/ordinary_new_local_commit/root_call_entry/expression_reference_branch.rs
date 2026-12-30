@@ -835,3 +835,109 @@ impl ExpressionReferenceReadV1 {
         Ok(observed)
     }
 }
+
+#[cfg(test)]
+mod acquisition_order_tests {
+    use super::*;
+    impl ExpressionReferenceReadV1 {
+        pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assert_branch_acquisition_order(
+            ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1, draft: &MirFunction,
+        ) {
+            for reverse in [false, true] {
+                let mut changed = draft.clone();
+                let mut records = ledger.branch_emissions.0.borrow_mut();
+                let row = records.values_mut().find(|row| row.dynamic.len() == 2).unwrap();
+                let originals = std::mem::take(&mut row.dynamic);
+                let mut ordered: Vec<_> = originals.values().collect();
+                ordered.sort_by_key(|point| point.acquisition_at(1).unwrap().earlier.len());
+                let first = ordered[0].acquisition_at(1).unwrap();
+                let second = ordered[1].acquisition_at(1).unwrap();
+                let id = |point: &BranchDynamicAcquisitionV1| point.pair[1].1.dst_value().unwrap();
+                assert_eq!(second.earlier, [id(first)]);
+                let mut position = [first.pair.clone(), second.pair.clone()];
+                let MirInstruction::Invoke { fault_landing, .. } = second.pair[0].1 else { unreachable!() };
+                let cleanup = changed.blocks.get_mut(&fault_landing).unwrap();
+                let old_end = cleanup.terminator.clone().unwrap();
+                let MirInstruction::Invoke {
+                    operation: crate::mir::instruction::InvokeOperation::DynamicCarrierEnd { carrier },
+                    normal_landing, fault_landing: on_end_fault, ..
+                } = old_end else { panic!("the first successful acquisition is ended here") };
+                assert_eq!(carrier, id(first));
+                if reverse {
+                    for (index, destination) in position.iter_mut().enumerate() {
+                        let other = [second, first][index];
+                        let MirInstruction::Invoke { operation, .. } = &mut destination[0].1 else { unreachable!() };
+                        let MirInstruction::Invoke { operation: expected, .. } = &other.pair[0].1 else { unreachable!() };
+                        *operation = expected.clone();
+                        let MirInstruction::InvokeNormalResult { dst, .. } = &mut destination[1].1 else { unreachable!() };
+                        *dst = id(other);
+                    }
+                    let mut end = old_end.clone();
+                    end.rewrite_value_uses(|value| if *value == id(first) { *value = id(second) });
+                    cleanup.set_terminator(end);
+                } else {
+                    let continuation = changed.blocks[&normal_landing].terminator.clone().unwrap();
+                    assert_eq!(changed.blocks[&on_end_fault].terminator.as_ref(), Some(&continuation));
+                    changed.blocks.get_mut(&fault_landing).unwrap().set_terminator(continuation);
+                    changed.blocks.remove(&normal_landing);
+                    changed.blocks.remove(&on_end_fault);
+                }
+                for pair in &position {
+                    changed.blocks.get_mut(&pair[0].0).unwrap().set_terminator(pair[0].1.clone());
+                    changed.blocks.get_mut(&pair[1].0).unwrap().instructions[0] = pair[1].1.clone();
+                }
+                for (index, point) in ordered.into_iter().enumerate() {
+                    let slot = if reverse { 1 - index } else { index };
+                    let mut bindings = [first, second][slot].bindings.clone();
+                    bindings.retain_mut(|binding| {
+                        if let Some(row) = changed.blocks.get(&binding.0) {
+                            if row.terminator.as_ref() == Some(&binding.1) || row.instructions.contains(&binding.1) {
+                                return true;
+                            }
+                            if let Some(index) = [first, second][slot].pair.iter().position(|row| row == binding) {
+                                *binding = position[slot][index].clone();
+                                return true;
+                            }
+                            if binding.0 == fault_landing {
+                                binding.1 = row.terminator.clone().unwrap();
+                                return true;
+                            }
+                        }
+                        false
+                    });
+                    let original = point.acquisition_at(1).unwrap();
+                    let physical = &point.physical;
+                    let replacement = Rc::new(BranchDynamicPhiObservationV1 {
+                        source: point.source.clone(),
+                        physical: BranchPhiPhysicalV1 {
+                            pending: physical.pending.clone(), branch: physical.branch.clone(),
+                            exits: physical.exits, jumps: physical.jumps.clone(),
+                            inputs: physical.inputs.clone(), relation: physical.relation.clone(),
+                        },
+                        ownership: point.ownership.clone(),
+                        flags: point.flags.clone(),
+                        acquisitions: [None, Some(BranchDynamicAcquisitionV1 {
+                            input: original.input.clone(),
+                            pair: position[slot].clone(),
+                            bindings,
+                            earlier: if reverse && slot == 1 { vec![id(second)] } else { Vec::new() },
+                            carrier_reads: original.carrier_reads.clone(),
+                        })],
+                    });
+                    row.dynamic.insert(point.source.binding(), replacement);
+                }
+                let points: Vec<_> = row.dynamic.values().cloned().collect();
+                drop(records);
+                changed.update_cfg();
+                let context = CallValidationContextV1::Lowering(ledger);
+                for point in points {
+                    point.validate(context, &changed, None).unwrap();
+                }
+                let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
+                assert!(error.contains("if-form/merge-census"), "reverse={reverse}: {error}");
+                ledger.branch_emissions.0.borrow_mut().values_mut()
+                    .find(|row| row.dynamic.len() == 2).unwrap().dynamic = originals;
+            }
+        }
+    }
+}

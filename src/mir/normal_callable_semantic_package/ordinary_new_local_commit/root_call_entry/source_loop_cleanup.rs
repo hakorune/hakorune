@@ -14,7 +14,7 @@ type SourceCleanupRowV2 = (
 
 #[derive(Debug)]
 pub(in crate::mir) struct SourceCleanupPlanV2<Exit> {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) exit: Exit,
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) exit: Exit,
     owner: FunctionOwnerIdV1,
     full: Vec<SourceCleanupRowV2>,
     normal: Vec<usize>,

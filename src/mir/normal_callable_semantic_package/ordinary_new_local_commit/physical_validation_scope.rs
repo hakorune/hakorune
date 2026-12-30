@@ -386,6 +386,69 @@ mod placement {
         }
     }
 
+    /// Check the ordinary statement stack along Normal edges. An open
+    /// statement can leave the stack at its continuation, or across a proved
+    /// source transfer. Record only statements that span blocks.
+    fn statement_continuations(
+        mir: &MirFunction,
+        statements: &BTreeMap<&[Step], (Point, Point)>,
+        transfers: &BTreeMap<BasicBlockId, (&[Step], &[Step])>,
+        returns: &BTreeMap<BasicBlockId, Option<&[Step]>>,
+    ) -> Result<(), String> {
+        if statements.is_empty() {
+            return Ok(());
+        }
+        let parent = |site: &[Step]| {
+            (0..site.len()).rev().find_map(|n| statements.get_key_value(&site[..n]).map(|(key, _)| *key))
+        };
+        let mut points: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for (&site, &(entry, end)) in statements {
+            let parent = parent(site);
+            points.entry(entry.0).or_default().push((entry.1, true, site, parent));
+            points.entry(end.0).or_default().push((end.1, false, site, parent));
+        }
+        for points in points.values_mut() {
+            points.sort_unstable_by_key(|(offset, enter, site, _)| {
+                (*offset, *enter, if *enter { site.len() } else { usize::MAX - site.len() })
+            });
+        }
+        let mut visited = BTreeMap::new();
+        let mut pending = vec![(mir.entry_block, None)];
+        while let Some((block, mut open)) = pending.pop() {
+            if let Some(previous) = visited.insert(block, open) {
+                if previous != open {
+                    return Err(format!("{} {block:?} {previous:?} {open:?}",
+                        freeze("control-placement/statement-continuation")));
+                }
+                continue;
+            }
+            for &(_, enter, site, parent) in points.get(&block).into_iter().flatten() {
+                let (expected, next) = if enter { (parent, Some(site)) } else { (Some(site), parent) };
+                if open != expected {
+                    return Err(format!("{} {block:?} {site:?} {expected:?} {open:?}",
+                        freeze("control-placement/statement-continuation")));
+                }
+                open = next;
+            }
+            if let Some(&site) = returns.get(&block) {
+                if open != site.and_then(parent) {
+                    return Err(format!("{} {block:?} {site:?} {open:?}",
+                        freeze("control-placement/statement-continuation")));
+                }
+            }
+            if let Some(&(exit, loop_site)) = transfers.get(&block) {
+                if open != parent(exit) {
+                    return Err(format!("{} {block:?} {exit:?} {open:?}",
+                        freeze("control-placement/statement-continuation")));
+                }
+                open = statements.get_key_value(loop_site).map(|(key, _)| *key)
+                    .or_else(|| parent(loop_site));
+            }
+            pending.extend(normal_successors(mir, block).into_iter().map(|target| (target, open)));
+        }
+        Ok(())
+    }
+
     fn normal_reachable(mir: &MirFunction) -> BTreeSet<BasicBlockId> {
         reachable(mir.entry_block, |id| normal_successors(mir, id))
     }
@@ -556,7 +619,7 @@ mod placement {
                 graph.validate_boundary_v2(mir)?;
                 // Prove the original live producers before the finished
                 // projection can capture a changed definition as its input.
-                for (block, row) in role.source_proof_v2().source_dependency_bindings_v2(ledger)? {
+                for (block, row) in role.source_proof_v2().source_dependency_bindings_v2()? {
                     if !geometry.matches_exact_definition(block, &row, true) {
                         return Err(freeze("source-loop/original-producer-drift"));
                     }
@@ -616,6 +679,7 @@ mod placement {
                     placement.bindings(original, group.bindings())?;
                 }
             }
+            let mut transfers = BTreeMap::new();
             for ((_, site), role) in loops.iter().filter(|((function, _), _)| *function == owner) {
                 use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
                 for edge in &role.source_proof_v2().graph.edges {
@@ -625,7 +689,8 @@ mod placement {
                         .map_or(edge.from, |cleanup| cleanup.from);
                     match &edge.source {
                         Edge::Break(exit) | Edge::Continue(exit) => {
-                            placement.effect(exit.node(), placement.terminal(from)?)?
+                            placement.effect(exit.node(), placement.terminal(from)?)?;
+                            transfers.insert(edge.predecessor, (exit.node().segments(), site.node().segments()));
                         }
                         Edge::Backedge => {
                             let tail = crate::mir::resolved_semantics::SourcePathV1::from_node(
@@ -717,7 +782,18 @@ mod placement {
             if !expected.is_empty() {
                 return Err(freeze("effect-census/missing"));
             }
-            Ok(())
+            let statements = records.iter().filter_map(|((site, function), row)| {
+                let (entry, end) = row.entry.zip(row.statement_end)?;
+                (*function == owner && entry.0 != end.0).then_some((site.segments(), (entry, end)))
+            }).collect();
+            let exits = ledger.root_exits.borrow();
+            let returns = exits.iter().filter_map(|((function, key), exit)| {
+                let RootHomeExitProgress::Emitted { bindings, .. } = exit else { return None };
+                if *function != owner { return None; }
+                let (block, _) = bindings.iter().find(|(_, row)| matches!(row, MirInstruction::Return { .. }))?;
+                Some((*block, key.explicit_site().map(|site| site.node().segments())))
+            }).collect();
+            statement_continuations(mir, &statements, &transfers, &returns)
         })
     }
 }

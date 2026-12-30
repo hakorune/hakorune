@@ -373,7 +373,7 @@ impl PrefixLocalFlow<'_> {
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn rebind_dynamic_v1(
         &mut self, homes: &mut HomesV1, frame: &Rc<CheckedBindingRebindFrameV1>,
     ) -> bool {
-        if !homes.commit_dynamic_rebind_v1(frame) {
+        if !homes.commit_dynamic_rebind_v1(frame, self.dynamic_declaration_prefixes.get(&frame.target())) {
             return false;
         }
         self.store(frame.target(), StoredLocal::LexicalDynamic(
