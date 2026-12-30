@@ -141,7 +141,7 @@ fn require_acyclic_until(
 }
 
 /// Slot order and instruction variant preserve Normal/Fault and branch identity.
-fn boundary_incoming(
+pub(super) fn boundary_incoming(
     geometry: &FunctionVerificationGeometry<'_>,
     nodes: &BTreeSet<BasicBlockId>,
     entry: BasicBlockId,
@@ -219,14 +219,4 @@ fn edges(terminal: &MirInstruction) -> Result<Vec<(usize, BasicBlockId)>, String
 
 fn fault(reason: &str) -> String {
     freeze(&format!("root-cleanup-graph/{reason}"))
-}
-
-pub(super) fn validate_projected_ingress(
-    geometry: &FunctionVerificationGeometry<'_>,
-    bindings: &Bindings,
-    entry: BasicBlockId,
-    borrowed: Option<(BasicBlockId, &Bindings)>,
-) -> Result<(), String> {
-    let nodes = bindings.iter().map(|(id, _)| *id).collect();
-    boundary_incoming(geometry, &nodes, entry, borrowed).map(drop)
 }

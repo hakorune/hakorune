@@ -78,34 +78,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 {
                     return Err(freeze("root-cleanup-graph/residual-node"));
                 }
-                let mapped = projection.map(|p| p.bindings(bindings)).transpose()?;
-                if let (RootHomeExitEntry::Plain { .. }, Some(projection), Some(mapped)) =
-                    (entry, projection, mapped.as_ref())
-                {
-                    if let Some((entry, _)) = bindings.last() {
-                        let borrowed = order
-                            .borrowed_expression_fault_v1()
-                            .map(|(fault, original)| {
-                                Ok::<_, String>((
-                                    projection.destination(fault).ok_or_else(|| {
-                                        freeze("root-cleanup-graph/residual-node")
-                                    })?,
-                                    projection.bindings(original)?,
-                                ))
-                            })
-                            .transpose()?;
-                        self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::validate_projected_ingress(
-                            geometry,
-                            mapped,
-                            projection
-                                .destination(*entry)
-                                .expect("checked root mapping"),
-                            borrowed
-                                .as_ref()
-                                .map(|(entry, rows)| (*entry, rows.as_slice())),
-                        ))?;
-                    }
-                }
                 // Read the original Normal Home slice. Its anchors must
                 // also be present on this edge, independently of Fault Homes.
                 let mut expected = RootHomeCleanupOrderV1::from_home_end_plans(
@@ -255,7 +227,6 @@ impl OrdinaryNewClaimLedgerV1 {
                         &BodyFaultPath::projected(self, function, owner, None)?,
                     )?;
                 }
-                let _ = mapped;
             }
         }
         if let (Some(projection), None) = (projection, &unconfirmed) {

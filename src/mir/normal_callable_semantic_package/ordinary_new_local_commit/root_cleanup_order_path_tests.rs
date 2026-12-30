@@ -752,7 +752,7 @@ fn root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_node
                 &Default::default(),)
     };
     validate(&function).unwrap();
-    super::super::super::super::root_cleanup_graph::validate_projected_ingress(
+    verify_cleanup_boundary(
         &FunctionVerificationGeometry::new(&function),
         &bindings,
         BasicBlockId(0),
@@ -772,7 +772,7 @@ fn root_ordered_structure_rejects_extra_missing_foreign_cycle_and_duplicate_node
         changed.blocks.insert(block, foreign);
         assert!(validate(&changed).is_err());
         assert!(
-            super::super::super::super::root_cleanup_graph::validate_projected_ingress(
+            verify_cleanup_boundary(
                 &FunctionVerificationGeometry::new(&changed),
                 &bindings,
                 BasicBlockId(0),
@@ -841,8 +841,6 @@ fn root_ordered_structure_and_paths_accept_finished_plain_entry_contraction() {
 
 #[test]
 fn root_ordered_paths_fc1_fault_mutations() {
-    use super::super::super::super::root_cleanup_graph::validate_projected_ingress;
-
     let (_, mut original, _) = fixture();
     let [origin, first, second, finish, other_origin, foreign, normal, guarded] =
         [20, 21, 22, 23, 24, 25, 26, 27].map(BasicBlockId);
@@ -896,7 +894,7 @@ fn root_ordered_paths_fc1_fault_mutations() {
     let mut ingress_original = original.clone();
     ingress_original.blocks.remove(&guarded);
     let ingress = |function: &MirFunction| {
-        validate_projected_ingress(&FunctionVerificationGeometry::new(function), &rows, first, Some((first, &lent)))
+        verify_cleanup_boundary(&FunctionVerificationGeometry::new(function), &rows, first, Some((first, &lent)))
     };
     ingress(&ingress_original).unwrap();
 
@@ -1179,4 +1177,17 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
     ordered_paths::pending_operations(&guarded, end, &[], Some(ValueId(9)), &path).unwrap();
     let issue = scope.validate_fault_incoming().expect_err("borrowed empty tail with unproved incoming edges");
     assert!(issue.contains("internal-incoming"), "{issue}");
+}
+
+fn verify_cleanup_boundary(
+    geometry: &FunctionVerificationGeometry<'_>,
+    rows: &[(BasicBlockId, MirInstruction)],
+    entry: BasicBlockId,
+    borrowed: Option<(BasicBlockId, &[(BasicBlockId, MirInstruction)])>,
+) -> Result<(), String> {
+    let nodes = rows.iter().map(|(block, _)| *block).collect();
+    super::super::super::super::root_cleanup_graph::boundary_incoming(
+        geometry, &nodes, entry, borrowed,
+    )
+    .map(drop)
 }

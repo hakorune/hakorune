@@ -165,7 +165,10 @@ impl<'a> FunctionVerificationGeometry<'a> {
         &self,
         target: BasicBlockId,
     ) -> impl Iterator<Item = (BasicBlockId, usize, &'a MirInstruction, crate::mir::basic_block::OutEdge)> + '_ {
-        self.actual_predecessors().get(&target).into_iter().flatten().flat_map(move |&source| {
+        self.actual_predecessors().get(&target).into_iter().flat_map(|sources| {
+            sources.chunk_by(|left, right| left == right)
+        }).flat_map(move |sources| {
+            let source = sources[0];
             let block = &self.function.blocks[&source];
             block.out_edges().into_iter().enumerate().filter_map(move |(slot, edge)| {
                 let terminal = block.terminator.as_ref()?;
