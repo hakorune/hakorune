@@ -143,6 +143,48 @@ fn operation(function: &mut MirFunction, id: u32) -> &mut PluginInvokeV1 {
     call
 }
 
+fn landing_pair(mut invoke: Inst, normal: u32, fault: u32) -> Inst {
+    let Inst::Invoke { normal_landing, fault_landing, .. } = &mut invoke else {
+        panic!("checked call")
+    };
+    *normal_landing = BasicBlockId(normal);
+    *fault_landing = BasicBlockId(fault);
+    invoke
+}
+
+fn two_homes(mut function: MirFunction) -> MirFunction {
+    let terminal = |id| function.blocks[&BasicBlockId(id)].terminator.clone().unwrap();
+    let birth = landing_pair(terminal(0), 8, 4);
+    let method = landing_pair(terminal(1), 2, 10);
+    let inner_end = landing_pair(terminal(2), 9, 4);
+    let normal_end = landing_pair(terminal(2), 3, 7);
+    let fault_inner_end = landing_pair(terminal(4), 11, 4);
+    let fault_end = landing_pair(terminal(4), 12, 7);
+    let fault_return = terminal(7);
+    for (id, term) in [(1, birth), (2, inner_end)] {
+        function.blocks.get_mut(&BasicBlockId(id)).unwrap().set_terminator(term);
+    }
+    let Inst::InvokeNormalResult { invoke_block, .. } =
+        &mut function.blocks.get_mut(&BasicBlockId(2)).unwrap().instructions[0]
+    else {
+        panic!("method result")
+    };
+    *invoke_block = BasicBlockId(8);
+    for (id, term) in [(8, method), (9, normal_end), (10, fault_inner_end), (11, fault_end), (12, fault_return)] {
+        let mut block = BasicBlock::new(BasicBlockId(id));
+        if id == 8 {
+            block.add_instruction(Inst::InvokeNormalResult { dst: ValueId(4), invoke_block: BasicBlockId(1) });
+        }
+        block.set_terminator(term);
+        function.add_block(block);
+    }
+    for id in [2, 8, 10] {
+        operation(&mut function, id).receiver = Some(ValueId(4));
+    }
+    function.metadata.value_types.insert(ValueId(4), MirType::Box("CounterBox".into()));
+    function
+}
+
 #[test]
 fn rejects_changed_method_id_result_type_receiver_and_fault_cleanup() {
     let good = graph();
@@ -170,13 +212,27 @@ fn rejects_changed_method_id_result_type_receiver_and_fault_cleanup() {
     operation(&mut wrong_receiver, 1).receiver = Some(ValueId(3));
     reject(wrong_receiver, "plugin/receiver-origin");
 
-    let mut skipped_end = good;
-    skipped_end
-        .blocks
-        .get_mut(&BasicBlockId(4))
-        .unwrap()
-        .set_terminator(Inst::ReturnFault {
-            fault_frame: ValueId(0),
-        });
-    reject(skipped_end, "plugin/home-at-exit");
+    let nested = two_homes(good);
+    assert!(verify(nested.clone()).is_ok(), "{:?}", verify(nested.clone()));
+    for (inner, outer, exit) in [(2, 9, 3), (10, 11, 12)] {
+        let mut skipped_end = nested.clone();
+        skipped_end.blocks.get_mut(&BasicBlockId(outer)).unwrap().set_terminator(
+            Inst::Jump { target: BasicBlockId(exit), edge_args: None },
+        );
+        reject(skipped_end, "plugin/home-at-exit");
+
+        let mut double_end = nested.clone();
+        let block = double_end.blocks.get_mut(&BasicBlockId(exit)).unwrap();
+        let mut next = BasicBlock::new(BasicBlockId(13));
+        next.set_terminator(block.terminator.clone().unwrap());
+        let end = nested.blocks[&BasicBlockId(outer)].terminator.clone().unwrap();
+        block.set_terminator(landing_pair(end, 13, 7));
+        double_end.add_block(next);
+        reject(double_end, "plugin/home-transition");
+
+        let mut wrong_order = nested.clone();
+        operation(&mut wrong_order, inner).receiver = Some(ValueId(1));
+        operation(&mut wrong_order, outer).receiver = Some(ValueId(4));
+        reject(wrong_order, "plugin/home-transition");
+    }
 }

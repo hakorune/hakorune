@@ -455,12 +455,17 @@ mod placement {
 
     fn is_primary_effect(row: &MirInstruction) -> bool {
         use crate::mir::instruction::{InvokeOperation, MapInvokeOperation, StringInvokeOperation};
+        use hakorune_runtime::box_callable::BoxCallableRole;
+
+        if let MirInstruction::Invoke { operation: InvokeOperation::PluginInvoke(call), .. } = row {
+            return call.declaration.role != BoxCallableRole::Fini;
+        }
         matches!(row,
             MirInstruction::Call(_) | MirInstruction::ArrayElementWrite { .. }
             | MirInstruction::MapLiteralEntryWrite { .. }
             | MirInstruction::Invoke { operation:
                 InvokeOperation::Call { .. } | InvokeOperation::Birth(_)
-                | InvokeOperation::PluginInvoke(_) | InvokeOperation::DynamicInvocation(_)
+                | InvokeOperation::DynamicInvocation(_)
                 | InvokeOperation::DynamicArrayGet { .. }
                 | InvokeOperation::String(StringInvokeOperation::Print { .. })
                 | InvokeOperation::Map(MapInvokeOperation::FieldInstallIndexed { .. }
