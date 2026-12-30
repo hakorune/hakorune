@@ -215,7 +215,7 @@ fn text_condition_keeps_short_circuit_and_final_source_operation() {
         let (completed, ledger) = crate::mir::builder::lexical_call_projection_document_completion_fixture(&text);
         let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(simplify).unwrap();
         let main_key = if in_method { "Pool.compare/0".to_owned() } else { key.clone() };
-        let handoff = ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new()).unwrap();
+        let handoff = ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false).unwrap();
         let source = handoff.root_source().unwrap();
         source.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(())).unwrap();
         let main = &module.functions[&main_key];

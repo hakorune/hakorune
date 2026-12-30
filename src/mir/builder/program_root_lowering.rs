@@ -226,12 +226,12 @@ impl MirBuilder {
         if let Some(owner) = static_result_publication_owner {
             collector.install_static_result_publication_owner(owner)?;
         }
-        let installed_app_main_root = matches!(
-            (&callable_mode, expansion),
-            (
-                NormalCallableSemanticPackageMode::Installed(_),
-                VerifiedRawRootExpansionV1::App(_)
-            )
+        let installed_without_statements = matches!(
+            &callable_mode,
+            NormalCallableSemanticPackageMode::Installed(_)
+        ) && !matches!(
+            work.terminal,
+            ProgramRootTerminalScheduleV1::ScriptRuntime(_)
         );
         let mut callable_mode = callable_mode;
         if let NormalCallableSemanticPackageMode::Installed(package_port) = &mut callable_mode {
@@ -310,11 +310,12 @@ impl MirBuilder {
                         },
                     )
                 }
-                NormalScriptRootLoweringMode::Unavailable if installed_app_main_root => {
+                NormalScriptRootLoweringMode::Unavailable if installed_without_statements => {
                     // Installed App Main owns its exact Cataloged root scope
-                    // in the body hook.  Do not wrap the whole lowering in a
-                    // ScriptRoot lineage and let that compatibility context
-                    // become the root witness.
+                    // in the body hook, and a declaration-only root has no
+                    // body.  Do not wrap the whole lowering in a ScriptRoot
+                    // lineage and let that compatibility context become the
+                    // root witness.
                     self.lower_prepared_program_root_with_callable_mode_v1(
                         work,
                         snapshot,
@@ -452,6 +453,9 @@ impl MirBuilder {
         }
 
         match (terminal, expansion, runtime) {
+            (ProgramRootTerminalScheduleV1::DeclarationOnly, VerifiedRawRootExpansionV1::Script, _) => {
+                self.finish_app_main_result(None)
+            }
             (
                 ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
                 VerifiedRawRootExpansionV1::Script,
@@ -553,6 +557,9 @@ impl MirBuilder {
         }
 
         match (work.terminal, expansion) {
+            (ProgramRootTerminalScheduleV1::DeclarationOnly, VerifiedRawRootExpansionV1::Script) => {
+                self.finish_app_main_result(None)
+            }
             (
                 ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
                 VerifiedRawRootExpansionV1::Script,
@@ -601,7 +608,8 @@ impl MirBuilder {
     }
 
     /// App Main is an ordinary method: a body which falls through returns
-    /// Unit, never the value its last statement evaluated.
+    /// Unit, never the value its last statement evaluated.  A declaration-only
+    /// root ends the same way, with no body.
     fn finish_app_main_result(
         &mut self,
         lowered_value: Option<ValueId>,

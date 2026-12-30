@@ -42,7 +42,8 @@ pub(super) fn issue_usize_returns<'module>(
         let owner = match physical.role().ordinary_target() {
             Some(key) => handoff.callables().and_then(|callables| callables.owner_for_canonical_key(key))
                 .ok_or_else(|| fault("usize-return-source-owner"))?,
-            None => source.owner(),
+            // A declaration-only entry has no source returns to check.
+            None => match source.owner() { Some(owner) => owner, None => continue },
         };
         let mut expected_sources = source.usize_return_sources_v1(owner, function)?;
         let mut exits = Vec::new();

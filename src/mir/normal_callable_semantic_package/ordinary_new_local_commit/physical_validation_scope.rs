@@ -258,6 +258,9 @@ pub(in super::super) enum RootNewValidation {
         symbol: String,
         projection: Rc<physical_boundary::FinishedBindings>,
     },
+    /// A declaration-only entry has no source function: the handoff was
+    /// finalized over the children only.
+    ArtifactFinalizedWithoutRoot,
 }
 
 /// Physical validation retained for one selected ordinary child.  This is

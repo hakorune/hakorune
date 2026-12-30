@@ -424,7 +424,7 @@ impl<'a> CallValidationContextV1<'a> {
                         let exit = site
                             .explicit_site()
                             .ok_or_else(|| freeze("call-validation/finalized-exit-site"))?;
-                        if source.owner != owner {
+                        if source.owner != Some(owner) {
                             return Err(freeze("call-validation/finalized-exit-owner"));
                         }
                         let (_, bindings) = source

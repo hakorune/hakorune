@@ -208,7 +208,7 @@ fn published_consumer_admits_lifecycle_only_after_final_artifact_preparation() {
                 assert!(matches!(
                     view.retained_root_result().unwrap(),
                     Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
-                        if root_source.owner() == owner
+                        if root_source.owner() == Some(owner)
                 ));
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::I64);
@@ -524,7 +524,7 @@ fn direct_i64_field_return_reaches_completed_entry_contract() {
             let source = view.retained_root_source().ok_or_else(|| "root source missing".to_owned())?;
             assert!(matches!(view.retained_root_result().unwrap(),
                 Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
-                    if source.owner() == owner));
+                    if source.owner() == Some(owner)));
             let input = view.issue_lifecycle_physical_abi_input()?;
             assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::I64);
             Ok(())
@@ -543,6 +543,23 @@ fn explicit_bare_return_publishes_a_unit_root() {
             assert!(matches!(view.retained_root_result().unwrap(),
                 Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::UnitReturn { owner })
                     if source.terminal_unit_return().is_some_and(|relation| relation.owner() == owner)));
+            let input = view.issue_lifecycle_physical_abi_input()?;
+            assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::Unit);
+            Ok(())
+        }).unwrap();
+    });
+}
+
+#[test]
+fn declaration_only_file_publishes_a_unit_root() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        // The uncalled method is admitted by the same source handoff as under a `main`.
+        let source = "box Q { v: i64 birth(x) { me.v = x } } box P { n: i64 = 0 read(q: Q) { return q.v } }";
+        let mut compiler = MirCompiler::with_options(false);
+        compiler.compile_normal_with_published(published_request(source), |view, _| -> Result<(), String> {
+            assert!(view.retained_root_source().is_some_and(|root| root.owner().is_none()));
+            assert_eq!(view.retained_root().map(|root| root.signature.name.as_str()), Some("main"));
             let input = view.issue_lifecycle_physical_abi_input()?;
             assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::Unit);
             Ok(())

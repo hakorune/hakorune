@@ -20,7 +20,7 @@ use super::normal_script_pre_effect_source_observation::{
 use super::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
 use super::program_root_lowering::NormalCallableSemanticPackageMode;
 use super::program_root_work_plan::{
-    PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
+    PreparedProgramRootWorkPlanV1, ProgramRootKindV1, ProgramRootWorkPlanAdmissionV1,
 };
 use super::raw_source_projection::OwnedRawRootProjectionV1;
 use super::{
@@ -268,6 +268,8 @@ impl ModuleBuilderInvocationSessionV1 {
             });
         }
 
+        let root_kind = ProgramRootKindV1::of(source_ast, preflight_is_app_mode);
+
         let mut resolver = match FunctionSemanticResolverSessionV1::new(0) {
             Ok(resolver) => resolver,
             Err(error) => {
@@ -361,10 +363,11 @@ impl ModuleBuilderInvocationSessionV1 {
                 }
             },
         };
-        let lookup_window = if preflight_is_app_mode {
-            None
-        } else {
+        let has_statements = root_kind == ProgramRootKindV1::Statements;
+        let lookup_window = if has_statements {
             neutral_window.as_ref()
+        } else {
+            None
         };
         let (mut script_lookup, mut preflight_static_result_publication_owner, main_relation) =
             match semantic_package.as_ref() {
@@ -446,7 +449,7 @@ impl ModuleBuilderInvocationSessionV1 {
             (Some(package), Some(window)) => {
                 let (source_window, post_install) = window.split_for_pre_effect();
                 let (_instance_transfers, constructor_source_cohort) = post_install.into_parts();
-                let observation = if preflight_is_app_mode {
+                let observation = if !has_statements {
                     None
                 } else {
                     let Some(lookup) = script_lookup.take() else {
@@ -632,7 +635,7 @@ impl ModuleBuilderInvocationSessionV1 {
                         let (script_root_admission, script_tail) = script_root.unzip();
                         let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
                             lowering_statements,
-                            preflight_is_app_mode,
+                            root_kind,
                             work_plan_admission,
                             selected_callable_sources,
                             constructor_sources,
@@ -643,7 +646,7 @@ impl ModuleBuilderInvocationSessionV1 {
                             NormalDefaultRootCatalogLifecycleErrorV1::RootLower(error.into())
                         })?
                         .into_parts();
-                        if has_installed_package != script_source.is_some() && !preflight_is_app_mode {
+                        if has_installed_package != script_source.is_some() && has_statements {
                             return Err(NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
                                 "[mir/script-pre-effect/rebind] source package/observation mismatch"
                                     .into(),

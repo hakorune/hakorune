@@ -1034,8 +1034,8 @@ fn root_ordered_paths_fc1_checks_the_source_wrappers_outer_release() {
                         _ => None,
                     }
                 }).expect("Array allocation after Main entry");
-                let exit = handoff.ledger.with_finished_projection(handoff.owner, |_, projection| {
-                    BodyFaultPath::projected(&handoff.ledger, function, handoff.owner, Some(projection))
+                let exit = handoff.ledger.with_finished_projection(handoff.owner.unwrap(), |_, projection| {
+                    BodyFaultPath::projected(&handoff.ledger, function, handoff.owner.unwrap(), Some(projection))
                         .map(|path| path.exit)
                 })?;
                 let exit = BodyFaultPath::from(exit);

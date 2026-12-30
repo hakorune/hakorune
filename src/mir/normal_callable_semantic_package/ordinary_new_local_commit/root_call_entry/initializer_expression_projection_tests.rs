@@ -13,7 +13,7 @@ fn scalar_initializer_inline_scope_keeps_complete_final_sequence() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new(), false)
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -95,14 +95,14 @@ fn initializer_core_i64_final_consumer_rechecks_jumps_reads_local_and_cleanup() 
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new(), false)
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
         .unwrap();
     let packets: Vec<_> = root
         .local_calls
-        .get(&root.owner())
+        .get(&root.owner().unwrap())
         .unwrap()
         .iter()
         .filter_map(|group| group.initializer())
@@ -111,7 +111,7 @@ fn initializer_core_i64_final_consumer_rechecks_jumps_reads_local_and_cleanup() 
     let packet = packets[0];
     let function = module.get_function(&key).unwrap();
     ledger
-        .with_finished_projection(root.owner(), |_, projection| {
+        .with_finished_projection(root.owner().unwrap(), |_, projection| {
             // All three original Jumps remain obligations even when finishing
             // contracts them into the same surviving block.
             for original in [&packet.entry, &packet.terminal, &packet.continuation].map(|row| {
@@ -221,7 +221,7 @@ fn empty_scalar_rebind_keeps_original_source_and_finished_sequence() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -297,7 +297,7 @@ fn initializer_record_rejects_shared_and_destination_mutations() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))

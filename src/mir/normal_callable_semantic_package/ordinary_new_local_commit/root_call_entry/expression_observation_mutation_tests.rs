@@ -156,7 +156,7 @@ static box Main {
         crate::mir::builder::lexical_call_projection_document_completion_fixture(text);
     let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
         .unwrap();
     let root = handoff.root_source().unwrap();
     let context = CallValidationContextV1::Finalized(root);

@@ -11,6 +11,7 @@ use super::normal_instance_constructor_admission::{
 use super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
 use super::normal_script_root_demand_window::PreparedScriptRootAdmissionV1;
 use super::normal_script_runtime_work::PreparedNormalScriptRuntimeInputV1;
+use super::raw_expression_dispatch::reject_sync_box_lowering_v1;
 use super::MirBuilder;
 use crate::ast::{ASTNode, DeclarationAttrs, FieldDecl, ParamDecl};
 
@@ -27,10 +28,37 @@ pub(super) struct PreparedProgramRootWorkPlanV1 {
 }
 #[derive(Debug)]
 struct PreparedProgramRootWorkPlanSealV1;
+/// What the root is, decided once by the root catalog from the source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ProgramRootKindV1 {
+    AppMain,
+    /// Declarations only and no `Main`: the entry runs nothing and returns Unit.
+    DeclarationOnly,
+    /// Top-level statements, which only `set_repl_mode` admits.
+    Statements,
+}
+
+impl ProgramRootKindV1 {
+    pub(super) fn of(source: &ASTNode, is_app_mode: bool) -> Self {
+        if is_app_mode {
+            return Self::AppMain;
+        }
+        match source {
+            ASTNode::Program { statements, .. }
+                if statements.iter().all(ASTNode::is_file_declaration) =>
+            {
+                Self::DeclarationOnly
+            }
+            _ => Self::Statements,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum ProgramRootTerminalScheduleV1 {
     ScriptRuntime(ScriptTailV1),
     VerifiedAppMain,
+    DeclarationOnly,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -325,9 +353,39 @@ impl PreparedProgramRootTopLevelFunctionPartsV1 {
         )
     }
 }
+/// A declaration-only root runs no declaration, so what running one refused is
+/// refused here: a `sync box` on either road, and any Box on the compatibility
+/// road.
+fn refuse_declaration_only_boxes(
+    statements: &[PreparedNormalScriptRuntimeInputV1],
+    admission: ProgramRootWorkPlanAdmissionV1,
+) -> Result<(), String> {
+    for row in statements {
+        let ASTNode::BoxDeclaration {
+            name,
+            is_static,
+            is_sync,
+            ..
+        } = &row.statement
+        else {
+            continue;
+        };
+        if *is_sync {
+            return Err(reject_sync_box_lowering_v1(name));
+        }
+        if admission == ProgramRootWorkPlanAdmissionV1::RawCompatibility {
+            let role = if *is_static { "static" } else { "instance" };
+            return Err(format!(
+                "[freeze:contract][raw-compat/runtime-box-fate-retired/{role}]"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn classify_statement(
     statement: ASTNode,
-    is_app_mode: bool,
+    root_kind: ProgramRootKindV1,
     statement_index: usize,
     work_plan_admission: ProgramRootWorkPlanAdmissionV1,
     constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
@@ -393,7 +451,7 @@ fn classify_statement(
             methods,
             is_static: true,
             ..
-        } if is_app_mode && name != "Main" => {
+        } if root_kind != ProgramRootKindV1::Statements && name != "Main" => {
             ProgramRootStatementDispositionV1::DeferredAndRuntime {
                 work: PreparedProgramDeferredStaticBoxWorkV1 {
                     admission: work_plan_admission,

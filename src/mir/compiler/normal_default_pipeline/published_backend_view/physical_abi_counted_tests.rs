@@ -431,7 +431,7 @@ pub(super) fn counted_map_rejects_invalid_slots_independently_of_source_emission
             assert!(verification.is_ok(), "{verification:?}");
             let module = view.module();
             let original = &module.functions["main"];
-            let owner = view.retained_handoff.unwrap().root_source().unwrap().owner();
+            let owner = view.retained_handoff.unwrap().root_source().unwrap().owner().unwrap();
             let verify = |module: &MirModule| verify_published_object_homes_v1(
                 &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
             );
@@ -532,7 +532,7 @@ fn counted_array_ownership_ssa_rejects_double_transfer_and_unacquired_release() 
 
     with_counted_array_program(FAULT_PENDING_SHARE, |view| {
         let module = view.module();
-        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner();
+        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner().unwrap();
         let verify = |module: &MirModule| verify_published_object_homes_v1(
             &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
         );
@@ -679,7 +679,7 @@ fn counted_map_residence_checks() {
     ));
     with_counted_array_program(REPLACE_KEY, |view| {
         let module = view.module();
-        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner();
+        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner().unwrap();
         let verify = |module: &MirModule| verify_published_object_homes_v1(
             &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
         );

@@ -1669,6 +1669,7 @@ mir::compiler::normal_default_pipeline::tests::callable_source_request_carries_p
 mir::compiler::normal_default_pipeline::tests::callable_source_requests_preserve_program_and_caller
 mir::compiler::normal_default_pipeline::tests::compatibility_origin_moves_through_request_and_prepared_root
 mir::compiler::normal_default_pipeline::tests::current_outbox_acceptance_reaches_verified_mir
+mir::compiler::normal_default_pipeline::tests::declaration_only_file_publishes_a_unit_root
 mir::compiler::normal_default_pipeline::tests::direct_i64_field_return_reaches_completed_entry_contract
 mir::compiler::normal_default_pipeline::tests::exact_i64_return_selects_verified_publication
 mir::compiler::normal_default_pipeline::tests::exact_parameter_profile_selects_verified_publication

@@ -14,6 +14,8 @@ pub(in crate::mir::builder) enum RootValidation {
     OrdinaryNew {
         key: String,
         ledger: Rc<OrdinaryNewClaimLedgerV1>,
+        /// The root has no source function: the ledger checks the children only.
+        declaration_only: bool,
     },
     Script {
         key: String,
@@ -91,7 +93,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         &self,
     ) -> Result<crate::mir::passes::dce::RequiredLivenessRoots, String> {
         match &self.root_validation {
-            RootValidation::OrdinaryNew { key, ledger } => {
+            RootValidation::OrdinaryNew { key, ledger, .. } => {
                 ledger.scalar_finishing_liveness_v1(&self.module, key)
             }
             RootValidation::Absent | RootValidation::Script { .. } => Ok(Default::default()),
@@ -103,7 +105,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         &self,
     ) -> (String, Rc<OrdinaryNewClaimLedgerV1>) {
         match &self.root_validation {
-            RootValidation::OrdinaryNew { key, ledger } => (key.clone(), Rc::clone(ledger)),
+            RootValidation::OrdinaryNew { key, ledger, .. } => (key.clone(), Rc::clone(ledger)),
             _ => panic!("ordinary root fixture"),
         }
     }
@@ -385,7 +387,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         }
         let keys =
             finish_document_inputs(&mut self.root_validation, &self.module, &self.construction)?;
-        let RootValidation::OrdinaryNew { key, ledger } = self.root_validation else {
+        let RootValidation::OrdinaryNew { key, ledger, .. } = self.root_validation else {
             panic!("ordinary document fixture");
         };
         Ok((key, self.module, ledger, keys, self.callables))
@@ -424,9 +426,11 @@ fn seal_root_handoff(
         validate_named_array_handoff_inputs, FinalizedRootHandoffV1,
     };
     let script = match root {
-        RootValidation::OrdinaryNew { key, ledger } => {
+        RootValidation::OrdinaryNew { key, ledger, declaration_only, .. } => {
             return ledger
-                .seal_finalized_root_birth_handoff(key, module, birth_keys, callables, construction)
+                .seal_finalized_root_birth_handoff(
+                    key, module, birth_keys, callables, construction, declaration_only,
+                )
                 .map(Some);
         }
         RootValidation::Script { source, finalized, .. } => {

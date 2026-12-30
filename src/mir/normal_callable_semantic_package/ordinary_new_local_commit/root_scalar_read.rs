@@ -146,8 +146,9 @@ impl FinalizedRootSourceHandoffV1 {
         if !self.has_plain_scalar_read_root_v1() {
             return Ok(false);
         }
+        let Some(owner) = self.owner else { return Ok(false) };
         self.ledger
-            .with_finished_projection(self.owner, |symbol, projection| {
+            .with_finished_projection(owner, |symbol, projection| {
                 let function = module
                     .functions
                     .get(symbol)

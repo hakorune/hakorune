@@ -411,7 +411,7 @@ impl<'module> PublishedMirBackendView<'module> {
             let physical = program.functions().iter().find(|row| std::ptr::eq(row.function(), function))
                 .ok_or_else(|| fault("counted-function-unpublished"))?;
             let owner = match physical.role() {
-                Role::Root { .. } => Some(source.owner()),
+                Role::Root { .. } => source.owner(),
                 role @ (Role::OrdinaryI64 { .. } | Role::OrdinaryBool { .. } | Role::OrdinaryUnit { .. }) =>
                     role.ordinary_target().and_then(|key| handoff.callables()?.owner_for_canonical_key(key)),
                 _ => None,

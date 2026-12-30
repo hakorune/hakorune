@@ -18,7 +18,9 @@ use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclara
 use crate::mir::builder::program_root_lowering::{
     NormalCallableSemanticPackageMode, NormalScriptRootLoweringMode, ProgramRootCompletionV1,
 };
-use crate::mir::builder::program_root_work_plan::PreparedProgramRootWorkPlanPartsV1;
+use crate::mir::builder::program_root_work_plan::{
+    PreparedProgramRootWorkPlanPartsV1, ProgramRootTerminalScheduleV1,
+};
 use crate::mir::builder::{
     MirBuilder, MirModule, NormalEntryMaterializationSourceReceiptV1, NormalRuntimeInputSnapshotV1,
     UnpublishedCallableLoopRootScopeV1,
@@ -64,6 +66,7 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
         None => None,
     };
 
+    let declaration_only = work.terminal == ProgramRootTerminalScheduleV1::DeclarationOnly;
     let root_new_ledger = match &callable_mode {
         NormalCallableSemanticPackageMode::Installed(port) => {
             Some(port.ordinary_new_claim_ledger())
@@ -167,6 +170,7 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
                     (None, Some(ledger)) => RootValidation::OrdinaryNew {
                         key: function.signature.name.clone(),
                         ledger,
+                        declaration_only,
                     },
                     (None, None) => RootValidation::Absent,
                 };

@@ -6,8 +6,9 @@ impl FinalizedRootSourceHandoffV1 {
         module: &crate::mir::MirModule,
         function: &MirFunction,
     ) -> Result<Vec<Binding>, String> {
+        let Some(owner) = self.owner else { return Ok(Vec::new()) };
         self.ledger
-            .with_finished_projection(self.owner, |symbol, projection| {
+            .with_finished_projection(owner, |symbol, projection| {
                 let root = module
                     .functions
                     .get(symbol)

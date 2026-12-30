@@ -254,7 +254,7 @@ fn lower_compatibility_root(
     use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
     use crate::mir::builder::program_root_lowering::ProgramRootCompletionV1;
     use crate::mir::builder::program_root_work_plan::{
-        PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
+        PreparedProgramRootWorkPlanV1, ProgramRootKindV1, ProgramRootWorkPlanAdmissionV1,
     };
     use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalEntryMaterializationSourceReceiptV1};
 
@@ -268,7 +268,12 @@ fn lower_compatibility_root(
         PreparedNormalProgramDeclarationFactsV1::collect(root).map_err(|err| err.to_string())?;
     let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         statements,
-        expansion.is_app_mode(),
+        // The capture seam drives each declaration through the runtime body.
+        if expansion.is_app_mode() {
+            ProgramRootKindV1::AppMain
+        } else {
+            ProgramRootKindV1::Statements
+        },
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None, None, None, None,
     )?;

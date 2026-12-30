@@ -32,7 +32,7 @@ fn final_handoff_retains_exact_source_for_alias_and_multiple_homes() {
         assert!(matches!(
             handoff.root_result(&module).unwrap(),
             Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
-                if source.owner() == owner
+                if source.owner() == Some(owner)
         ));
         let targets: Vec<_> =
             handoff.births().expect("callable births").iter().map(|birth| birth.target().clone()).collect();
@@ -100,7 +100,7 @@ fn artifact_validation_retains_issued_root_birth_handoff() {
     assert!(matches!(
         handoff.root_result(&module).unwrap(),
         Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
-            if root_source.owner() == owner
+            if root_source.owner() == Some(owner)
     ));
     let targets: Vec<_> =
         handoff.births().expect("callable births").iter().map(|birth| birth.target().clone()).collect();

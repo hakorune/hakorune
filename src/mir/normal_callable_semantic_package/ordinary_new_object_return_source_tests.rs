@@ -183,7 +183,7 @@ fn root_only_pending_object_return_survives_same_owner_empty_index_and_artifact_
             &module,
             &std::collections::BTreeSet::new(),
             None,
-            Vec::new(),
+            Vec::new(), false,
         )
         .err()
         .expect("unfinalized source cannot bypass whole-module handoff");

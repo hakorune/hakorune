@@ -235,7 +235,7 @@ impl FinalizedRootSourceHandoffV1 {
                     ..
                 } => (order, entry, bindings.as_slice(), true),
                 RootHomeExitProgress::Finalized(order) => {
-                    if *owner != self.owner {
+                    if Some(*owner) != self.owner {
                         return Err(freeze("conditional-end/foreign-finalized"));
                     }
                     let site = exit
@@ -546,20 +546,22 @@ impl FinalizedRootSourceHandoffV1 {
                     Ok(())
                 })?;
         }
-        self.ledger
-            .with_finished_projection(self.owner, |symbol, _| {
-                if symbol != function.signature.name {
-                    return Ok(());
-                }
-                for (_, bindings) in self.call_entries.values() {
-                    for binding in bindings.iter().filter(|(_, row)| is_array_operation(row)) {
-                        if !result.contains(binding) {
-                            result.push(binding.clone());
+        if let Some(owner) = self.owner {
+            self.ledger
+                .with_finished_projection(owner, |symbol, _| {
+                    if symbol != function.signature.name {
+                        return Ok(());
+                    }
+                    for (_, bindings) in self.call_entries.values() {
+                        for binding in bindings.iter().filter(|(_, row)| is_array_operation(row)) {
+                            if !result.contains(binding) {
+                                result.push(binding.clone());
+                            }
                         }
                     }
-                }
-                Ok(())
-            })?;
+                    Ok(())
+                })?;
+        }
         let mut exit_bindings = std::collections::BTreeMap::<_, Vec<_>>::new();
         for ((owner, _), progress) in self.ledger.root_exits.borrow().iter() {
             if let RootHomeExitProgress::Emitted { bindings, entry, .. } = progress {

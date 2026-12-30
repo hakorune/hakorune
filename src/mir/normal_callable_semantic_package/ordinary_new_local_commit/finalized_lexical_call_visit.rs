@@ -340,15 +340,16 @@ impl FinalizedRootSourceHandoffV1 {
             ) {
                 continue;
             }
-            self.with_terminal_call_packet_v1(self.owner(), exit, |packet| {
+            let root = self.owner().ok_or_else(|| freeze("final-cleanup/foreign-owner"))?;
+            self.with_terminal_call_packet_v1(root, exit, |packet| {
                 let arguments = self.ledger.validate_lexical_terminal_packet_in_context(
-                    self.owner(),
+                    root,
                     exit,
                     packet,
                     CallValidationContextV1::Finalized(self),
                 )?;
                 walk(
-                    self.owner(),
+                    root,
                     FinalizedLexicalCallContextV1::Return { exit },
                     packet,
                     &arguments,
@@ -359,7 +360,7 @@ impl FinalizedRootSourceHandoffV1 {
         // the root's old ledger views again, or plain exits' shared prefixes.
         let exits = self.ledger.root_exits.borrow();
         for ((owner, exit), progress) in exits.iter() {
-            if *owner == self.owner()
+            if Some(*owner) == self.owner()
                 || !matches!(
                     progress,
                     RootHomeExitProgress::Emitted {

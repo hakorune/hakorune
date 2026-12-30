@@ -63,7 +63,8 @@ fn source_owner(
             .and_then(|callables| callables.owner_for_canonical_key(key))
             .ok_or_else(|| fault("field-read-owner-missing"))?
     } else if matches!(role, super::PublishedLifecyclePhysicalFunctionRoleV1::Root { .. }) {
-        source.owner()
+        let Some(owner) = source.owner() else { return Ok(None) };
+        owner
     } else { return Ok(None) };
     Ok(Some(owner))
 }

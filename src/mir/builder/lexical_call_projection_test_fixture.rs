@@ -379,7 +379,7 @@ fn artifact_fixture_checked(
                 root_key,
                 &module,
                 &std::collections::BTreeSet::new(),
-                None, Vec::new())
+                None, Vec::new(), false)
             .unwrap_err();
         assert!(
             second.contains("artifact-root-already-finalized"),

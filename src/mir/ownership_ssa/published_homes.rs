@@ -78,7 +78,7 @@ pub(crate) fn counted_function_owner(
     root: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
 ) -> Result<crate::mir::resolved_semantics::FunctionOwnerIdV1, CountedProofIssueV1> {
     if root.root_key() == Some(&function.signature.name) {
-        return root.root_source().map(|source| source.owner()).ok_or(CountedProofIssueV1::SourceMissing);
+        return root.root_source().and_then(|source| source.owner()).ok_or(CountedProofIssueV1::SourceMissing);
     }
     let mut keys = module.canonical_callable_definitions.iter()
         .filter(|(_, symbol)| **symbol == function.signature.name)

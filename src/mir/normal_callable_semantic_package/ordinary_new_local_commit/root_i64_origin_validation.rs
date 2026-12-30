@@ -102,7 +102,7 @@ impl FinalizedRootSourceHandoffV1 {
         entry: &RootHomeExitEntry,
         lifecycle_owners: &std::collections::BTreeSet<FunctionOwnerIdV1>,
     ) -> bool {
-        owner == self.owner
+        Some(owner) == self.owner
             || matches!(entry, RootHomeExitEntry::Call { .. })
             || lifecycle_owners.contains(&owner)
     }
@@ -126,7 +126,7 @@ impl FinalizedRootSourceHandoffV1 {
                 key.explicit_site().is_some()
                     && match progress {
                         RootHomeExitProgress::Finalized(order) =>
-                            owner == self.owner || order.has_plain_i64_origin(),
+                            Some(owner) == self.owner || order.has_plain_i64_origin(),
                         RootHomeExitProgress::Emitted { entry, order, .. } => {
                             order.has_plain_i64_origin()
                                 || self.checks_explicit_exit_origin_v1(owner, entry, &lifecycle_owners)
@@ -185,7 +185,7 @@ impl FinalizedRootSourceHandoffV1 {
                 self.call_entries
                     .values()
                     .filter(|(entry, _)| entry_has_records(entry))
-                    .map(|_| self.owner),
+                    .filter_map(|_| self.owner),
             )
             .collect();
         for owner in owners {
@@ -221,7 +221,7 @@ impl FinalizedRootSourceHandoffV1 {
                         | RootHomeExitProgress::Prepared(_) | RootHomeExitProgress::Emitting(_) => {},
                     }
                 }
-                if owner == self.owner {
+                if Some(owner) == self.owner {
                     for (entry, _) in self.call_entries.values() { entry.visit_i64_origins_v1(&mut check)?; }
                 }
                 Ok(())

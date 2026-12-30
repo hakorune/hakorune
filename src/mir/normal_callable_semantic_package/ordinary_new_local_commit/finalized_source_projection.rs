@@ -118,7 +118,7 @@ impl FinalizedRootSourceHandoffV1 {
             } => Ok(Rc::clone(packet)),
             _ => Err(freeze("finished-terminal-call/packet-missing")),
         };
-        let packet = if owner == self.owner() {
+        let packet = if Some(owner) == self.owner() {
             extract(
                 &self
                     .call_entries
@@ -535,17 +535,15 @@ impl OrdinaryNewClaimLedgerV1 {
         read: impl FnOnce(&str, &physical_boundary::FinishedBindings) -> Result<T, String>,
     ) -> Result<T, String> {
         let root = self.root_validation.borrow();
-        if let RootNewValidation::ArtifactFinalized {
-            owner: root_owner,
-            symbol,
-            projection,
-        } = &*root
-        {
-            if *root_owner == owner {
-                return read(symbol, projection);
-            }
-        } else {
-            return Err(freeze("finished-local-call/root-not-finalized"));
+        match &*root {
+            RootNewValidation::ArtifactFinalized {
+                owner: root_owner,
+                symbol,
+                projection,
+            } if *root_owner == owner => return read(symbol, projection),
+            RootNewValidation::ArtifactFinalized { .. }
+            | RootNewValidation::ArtifactFinalizedWithoutRoot => {}
+            _ => return Err(freeze("finished-local-call/root-not-finalized")),
         }
         drop(root);
         self.with_finished_child_projection(owner, read)
