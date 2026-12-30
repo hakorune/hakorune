@@ -374,7 +374,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .map(|(site, _)| site.clone()).collect();
         let mut expected = Vec::new();
         for site in sites {
-            self.validate_checked_field_cleanup_v1(&site, function, context, &mut project)?;
+            self.validate_checked_field_cleanup_v1(&site, function, context, finishing, &mut project)?;
             let prefix = self.checked_field_normal_prefix_v1(&site)?;
             let borrow_origins: Vec<_> = prefix.iter().filter_map(|(block, instruction)| matches!(instruction,
                 MirInstruction::Invoke { operation: InvokeOperation::Shared(crate::mir::instruction::SharedInvokeOperation::Borrow { .. }), .. })

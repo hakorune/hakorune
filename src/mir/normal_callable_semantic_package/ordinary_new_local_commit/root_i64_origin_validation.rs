@@ -53,7 +53,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     .get(symbol)
                     .ok_or_else(|| freeze("child-definition-missing"))?;
                 let _physical_scope =
-                    self.physical_validation_scope_v1(function, Some(projection), false);
+                    self.physical_validation_scope.open(function, Some(projection), false);
                 self.with_function_geometry_v1(function, |geometry| {
                     let analysis =
                         crate::mir::verification::scalar_origin::FinishedI64OriginsV1::new(

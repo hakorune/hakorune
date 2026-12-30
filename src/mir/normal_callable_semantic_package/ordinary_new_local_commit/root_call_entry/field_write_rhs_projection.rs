@@ -268,6 +268,7 @@ impl EmittedFieldWriteRhsV1 {
         finishing: Option<&FinishedBindings>,
         post_rhs_prefix: &[Binding],
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         let source = self.recipe.source();
         if let FieldWriteRhsObservationsV1::Owned(owned) = &self.observations {
             if !self.recipe.is_consistent(source) {

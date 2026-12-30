@@ -192,7 +192,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // Finished paths live in the original tree, including Text and
         // Dynamic homes matched above. Loop packets visit their own children.
         if let Some(projection) = projection {
-            context.validate_local_call_group_tree_v2(owner, function, projection)?;
+            context.validate_local_call_group_tree_v2(owner, function, Some(projection))?;
         }
         Ok(())
     }

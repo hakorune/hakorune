@@ -1,5 +1,6 @@
 //! Independent validation of emitted root Home exits.
 use super::*;
+use crate::mir::normal_callable_semantic_package::RootCallDispositionV1;
 
 impl OrdinaryNewClaimLedgerV1 {
     /// Validate the emitted root Home exits and record, for the owner,
@@ -214,6 +215,14 @@ impl OrdinaryNewClaimLedgerV1 {
                     projection,
                     Some(function),
                 )?;
+                if let RootHomeExitEntry::Call { row: RootCallDispositionV1::Lexical(packet), .. } = entry {
+                    if packet.root_cleanup_suffixes_v1(projection)?.is_some() {
+                        super::super::finalized_root_cleanup::validate_root_argument_lifetimes(
+                            CallValidationContextV1::Lowering(self), function, projection, None,
+                            order, entry, bindings,
+                        )?;
+                    }
+                }
                 if let Some(projection) = projection {
                     self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::validate_projected_exit_v1(
                         geometry, bindings, entry, order, projection, projection,
@@ -221,11 +230,7 @@ impl OrdinaryNewClaimLedgerV1 {
                         &BodyFaultPath::projected(self, function, owner, Some(projection))?,
                     ))?;
                 } else {
-                    super::super::root_cleanup_graph::ordered_paths::validate(
-                        function, bindings, entry, order, None,
-                        &self.planned_text_array_releases(owner),
-                        &BodyFaultPath::projected(self, function, owner, None)?,
-                    )?;
+                    self.validate_original_exit_cleanup(owner, function, bindings, entry, order)?;
                 }
             }
         }
@@ -325,40 +330,26 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in super::super) fn validate_root_cleanup_shape(
+    pub(super) fn validate_original_exit_cleanup(
         &self,
         owner: FunctionOwnerIdV1,
         function: &MirFunction,
+        bindings: &[(BasicBlockId, MirInstruction)],
+        entry: &RootHomeExitEntry,
+        order: &RootHomeCleanupOrderV1,
     ) -> Result<(), String> {
-        let exits = self.root_exits.borrow();
-        for (key, progress) in exits.iter() {
-            if key.0 != owner {
-                continue;
-            }
-            let RootHomeExitProgress::Emitted {
-                bindings,
-                entry,
-                order,
-                ..
-            } = progress
-            else {
-                continue;
-            };
-            super::super::root_cleanup_graph::ordered_paths::validate(
-                function, bindings, entry, order, None,
-                &self.planned_text_array_releases(owner),
-                &BodyFaultPath::projected(self, function, owner, None)?,
-            )?;
-            self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
-                geometry,
-                bindings,
-                entry,
-                order.ingress_result_for_entry(entry),
-                &self.main_arguments_release_suffix_v1(owner, function)?,
-                order.borrowed_expression_fault_v1(),
-                &BodyFaultPath::projected(self, function, owner, None)?,
-            ))?;
-        }
-        Ok(())
+        let fault = BodyFaultPath::projected(self, function, owner, None)?;
+        super::super::root_cleanup_graph::ordered_paths::validate(
+            function, bindings, entry, order, None, &self.planned_text_array_releases(owner), &fault,
+        )?;
+        let acquisition = order.return_expression_v1()
+            .map(|expression| expression.acquisition_fault_inlets(None))
+            .transpose()?.unwrap_or_default();
+        self.with_function_geometry_v1(function, |geometry| {
+            super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
+                geometry, bindings, entry, order.ingress_result_for_entry(entry),
+                &self.main_arguments_release_suffix_v1(owner, function)?, &acquisition, &fault,
+            )
+        })
     }
 }

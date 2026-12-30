@@ -795,7 +795,7 @@ impl ExpressionReferenceReadV1 {
         let _physical_scope =
             context
                 .ledger()
-                .physical_validation_scope_v1(function, None, context.is_finalized());
+                .physical_validation_scope.open(function, None, context.is_finalized());
         context.ledger().require_branch_scalar_source_v1(&source)?;
         let [Some(then_exit), Some(else_exit)] = exits else {
             return Err(freeze("expression/scalar-producer-kind"));

@@ -185,20 +185,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 &BodyFaultPath::projected(self, function, owner, Some(projection))?,
             ))?;
         } else {
-            super::super::root_cleanup_graph::ordered_paths::validate(
-                function, bindings, entry, order, None,
-                &self.planned_text_array_releases(owner),
-                &BodyFaultPath::projected(self, function, owner, None)?,
-            )?;
-            self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::ordered_structure::validate_original_with_wrapper(
-                geometry,
-                bindings,
-                entry,
-                order.ingress_result_for_entry(entry),
-                &self.main_arguments_release_suffix_v1(owner, function)?,
-                order.borrowed_expression_fault_v1(),
-                &BodyFaultPath::projected(self, function, owner, None)?,
-            ))?;
+            self.validate_original_exit_cleanup(owner, function, bindings, entry, order)?;
         }
         Ok(())
     }

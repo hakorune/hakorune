@@ -286,6 +286,7 @@ impl EmittedBoolConditionProjectionV1 {
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &MirFunction,
     ) -> Result<(Rc<Self>, BoolConditionSealV1), String> {
+        let _scope = ledger.physical_validation_scope.open(function, None, false);
         let packet = Rc::new(Self {
             frame,
             nodes: nodes.into_boxed_slice(),
@@ -446,6 +447,7 @@ impl EmittedBoolConditionProjectionV1 {
         coordinates: Option<&Finished>,
         finishing: Option<&Finished>,
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         self.require_sealed()?;
         self.validate_source(context, function, finishing)?;
         for original in &self.prefix {

@@ -32,13 +32,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 &invoke,
                 &projection,
             )?;
-            self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::call::ingress(
-                geometry,
-                &bindings,
-                &invoke,
-                &projection,
-                kind, &Default::default(),
-            ))?;
+            super::super::root_cleanup_graph::call::ingress(function, &invoke, &projection, kind)?;
         }
         self.record_root_home_exit_with_entry(
             owner,
@@ -86,7 +80,6 @@ impl OrdinaryNewClaimLedgerV1 {
         invoke: &(BasicBlockId, MirInstruction),
         projection: &(BasicBlockId, MirInstruction),
         frame: &(BasicBlockId, MirInstruction),
-        cleanup: &[(BasicBlockId, MirInstruction)],
         stored: Option<&StoredMapGetReturnEmissionV1>,
         context: CallValidationContextV1<'_>,
     ) -> Result<(), String> {
@@ -117,6 +110,9 @@ impl OrdinaryNewClaimLedgerV1 {
             }
             crate::mir::instruction::InvokeCallResultKind::I64
         };
+        if super::super::root_cleanup_graph::call::check_invoke_result(&invoke.1, expected).is_none() {
+            return Err(freeze("map-get-shape"));
+        }
         let MirInstruction::Invoke { fault_frame, .. } = &invoke.1 else {
             return Err(freeze("map-get-shape"));
         };
@@ -148,20 +144,6 @@ impl OrdinaryNewClaimLedgerV1 {
             local_bindings,
             &[],
         )?;
-        let mapped = |binding: &(BasicBlockId, MirInstruction)| match finishing {
-            Some(p) => p
-                .binding(binding.0, &binding.1)?
-                .ok_or_else(|| freeze("map-get-binding-missing")),
-            None => Ok(binding.clone()),
-        };
-        let cleanup = super::physical_boundary::FinishedBindings::bindings_or_original(finishing, cleanup)?;
-        self.with_function_geometry_v1(function, |geometry| super::super::root_cleanup_graph::call::ingress(
-            geometry,
-            &cleanup,
-            &mapped(invoke)?,
-            &mapped(projection)?,
-            expected, &Default::default(),
-        ))?;
         Ok(())
     }
 }
@@ -422,7 +404,6 @@ impl OrdinaryNewClaimLedgerV1 {
                 invoke,
                 projection,
                 frame,
-                bindings,
                 Some(stored),
                 context,
             )?;
@@ -574,15 +555,9 @@ impl StoredMapGetLocalEmissionV1 {
                 &[map(&self.normal)?, copy],
             )?;
         }
-        let faults = match finishing {
-            Some(p) => p.bindings(&self.faults)?,
-            None => self.faults.clone(),
-        };
         ledger.validate_source_field_fault_v1(
-            self.frame.site().owner(),
             function,
             &map(&self.invoke)?,
-            &faults,
             self.frame.prior_homes(),
             &BodyFaultPath::projected(ledger, function, self.frame.site().owner(), finishing)?,
         )

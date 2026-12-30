@@ -37,7 +37,7 @@ pub(crate) use self::root_home::TerminalNullReturnSourceLoanV1;
 pub(crate) use self::root_home::{
     HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1,
 };
-pub(super) use physical_validation_scope::PhysicalValidationState;
+pub(super) use physical_validation_scope::{PhysicalValidationScopeV1, PhysicalValidationState};
 
 pub(super) use physical_validation_scope::{ChildPhysicalValidation, RootNewValidation};
 
@@ -707,7 +707,7 @@ mod mixed_call;
 mod reclaim;
 #[path = "ordinary_new_local_commit/root_cleanup_graph.rs"]
 mod root_cleanup_graph;
-use root_cleanup_graph::ordered_paths::BodyFaultPath;
+pub(super) use root_cleanup_graph::ordered_paths::BodyFaultPath;
 pub(in crate::mir) use call_validation_context::CallValidationContextV1;
 #[path = "ordinary_new_local_commit/root_home.rs"]
 mod root_home;

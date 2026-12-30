@@ -275,6 +275,7 @@ impl EmittedOwnedArrayAppendV1 {
         projection: Option<&FinishedBindings>,
         allow_unreachable_source_order: bool,
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, projection, context.is_finalized());
         let ledger = context.ledger();
         let source = &self.source;
         let owner = source.site().owner();
@@ -538,7 +539,7 @@ impl EmittedOwnedArrayAppendV1 {
                     operation: InvokeOperation::Call { result, .. },
                     fault_frame: call_frame,
                     normal_landing: call_normal,
-                    fault_landing: call_fault,
+                    ..
                 } = call.1
                 else {
                     return Err(freeze("array-append/candidate-call-missing"));
@@ -550,19 +551,6 @@ impl EmittedOwnedArrayAppendV1 {
                 {
                     return Err(freeze("array-append/candidate-normal-link"));
                 }
-                let fault_operations: Vec<_> = packet
-                    .deferred_argument_ends_v1(context)?
-                    .into_iter()
-                    .map(HomeCleanupActionV1::from)
-                    .chain(homes.iter().cloned())
-                    .collect();
-                super::super::root_cleanup_graph::ordered_paths::pending_operations(
-                    function,
-                    call_fault,
-                    &fault_operations,
-                    Some(call_frame),
-                    &fault_exit.from_invoke(call.0),
-                )?;
                 require_before(
                     function,
                     &map(packet.argument_completion_binding_v1()?)?,

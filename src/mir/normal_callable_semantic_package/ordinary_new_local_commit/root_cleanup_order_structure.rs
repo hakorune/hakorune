@@ -7,11 +7,11 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     geometry: &FunctionVerificationGeometry<'_>, bindings: &Bindings, entry: &RootHomeExitEntry,
     expected_kind: Option<crate::mir::instruction::InvokeCallResultKind>,
     wrapper_suffix: &[(BasicBlockId, MirInstruction)],
-    borrowed: Option<(BasicBlockId, &Bindings)>,
+    acquisition: &[FaultEdge],
     fault_path: &ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(), String> {
-    let nodes = collect_nodes(bindings, fault_path)?;
-    let (starts, plain_entry, projected_result) = match entry {
+    let nodes = collect_nodes(bindings)?;
+    let (start, call_edge, projected_result) = match entry {
         RootHomeExitEntry::Plain { .. } => {
             let (id, terminal) = bindings
                 .last()
@@ -32,7 +32,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             {
                 return Err(fault("ordered-structure/entry"));
             }
-            (vec![*id], Some(*id), None)
+            (*id, None, None)
         }
         RootHomeExitEntry::Call {
             invoke, projection, ..
@@ -40,19 +40,20 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
         | RootHomeExitEntry::MapGet {
             invoke, projection, ..
         } => {
-            let (clean, pending, _, _) =
-                call::ingress(geometry, bindings, invoke, projection,
-                    expected_kind.ok_or_else(|| fault("ordered-structure/ingress-result-missing"))?, fault_path)?;
-            (vec![clean, pending], None, Some(projection))
+            let (clean, fault) = call::ingress(geometry, invoke, projection,
+                expected_kind.ok_or_else(|| fault("ordered-structure/ingress-result-missing"))?)?;
+            (clean, Some(fault), Some(projection))
         }
     };
-    topology(geometry, &nodes, starts, plain_entry, borrowed, fault_path)?;
-    for (id, terminal) in &nodes {
+    let normal = topology_until(geometry, &nodes, start, None, call_edge, acquisition, fault_path)?;
+    let plain_entry = call_edge.is_none().then_some(start);
+    for id in &normal {
+        let terminal = nodes[id];
         let block = geometry
             .blocks
             .get(id)
             .ok_or_else(|| fault("ordered-structure/missing-node"))?;
-        if block.terminator.as_ref() != Some(*terminal)
+        if block.terminator.as_ref() != Some(terminal)
             // Plain ingress is the original source continuation: its prefix
             // belongs to the source/Loop owner, not this cleanup DAG. The shared
             // PhysicalBoundary independently verifies its exact source Phi role.
@@ -101,12 +102,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     entry: &RootHomeExitEntry,
     projection: &super::super::physical_boundary::FinishedBindings,
     expected_kind: Option<crate::mir::instruction::InvokeCallResultKind>,
-    borrowed: Option<(BasicBlockId, &Bindings)>,
+    acquisition: &[FaultEdge],
     fault_path: &ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(), String> {
     let bindings = projection.bindings(original)?;
-    let nodes = collect_nodes(&bindings, fault_path)?;
-    let (starts, plain_entry) = match entry {
+    let nodes = collect_nodes(&bindings)?;
+    let (start, call_edge) = match entry {
         RootHomeExitEntry::Plain { .. } => {
             let original_entry = original
                 .last()
@@ -115,7 +116,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             let entry = projection
                 .destination(original_entry)
                 .ok_or_else(|| fault("ordered-structure/missing-projection"))?;
-            (vec![entry], Some(entry))
+            (entry, None)
         }
         RootHomeExitEntry::Call {
             invoke,
@@ -133,20 +134,14 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             let result = projection
                 .binding(result.0, &result.1)?
                 .ok_or_else(|| fault("ordered-structure/missing-result"))?;
-            let (clean, pending, _, _) =
-                call::ingress(geometry, &bindings, &invoke, &result,
-                    expected_kind.ok_or_else(|| fault("ordered-structure/ingress-result-missing"))?, fault_path)?;
-            (vec![clean, pending], None)
+            let (clean, fault) = call::ingress(geometry, &invoke, &result,
+                expected_kind.ok_or_else(|| fault("ordered-structure/ingress-result-missing"))?)?;
+            (clean, Some(fault))
         }
     };
     // Existing PhysicalBoundary::validate_complete independently checks merged
     // instruction sequences before the owner can enter FinishingChecked.
-    let mapped_borrowed = borrowed.map(|(entry, original)| {
-        Ok::<_, String>((projection.destination(entry).ok_or_else(|| fault("ordered-structure/missing-projection"))?,
-            projection.bindings(original)?))
-    }).transpose()?;
-    topology(geometry, &nodes, starts, plain_entry,
-        mapped_borrowed.as_ref().map(|(entry, rows)| (*entry, rows.as_slice())), fault_path)
+    topology_until(geometry, &nodes, start, None, call_edge, acquisition, fault_path).map(drop)
 }
 /// Root Call payloads are already rebound before their affine final handoff.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_finished_call(
@@ -162,14 +157,13 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     else {
         return Err(fault("ordered-structure/final-entry"));
     };
-    let nodes = collect_nodes(bindings, fault_path)?;
-    let (clean, pending, _, _) =
-        call::ingress(geometry, bindings, invoke, projection,
-                    expected_kind.ok_or_else(|| fault("ordered-structure/ingress-result-missing"))?, fault_path)?;
-    topology(geometry, &nodes, vec![clean, pending], None, None, fault_path)
+    let nodes = collect_nodes(bindings)?;
+    let (clean, fault) = call::ingress(geometry, invoke, projection,
+        expected_kind.ok_or_else(|| fault("ordered-structure/ingress-result-missing"))?)?;
+    topology_until(geometry, &nodes, clean, None, Some(fault), &[], fault_path).map(drop)
 }
 
-fn collect_nodes<'a>(bindings: &'a Bindings, fault_path: &ordered_paths::BodyFaultPath<'_>) -> Result<BTreeMap<BasicBlockId, &'a MirInstruction>, String> {
+fn collect_nodes(bindings: &Bindings) -> Result<BTreeMap<BasicBlockId, &MirInstruction>, String> {
     let mut nodes = BTreeMap::new();
     for (id, terminal) in bindings {
         if matches!(terminal, MirInstruction::ArrayResidenceRelease { .. }) {
@@ -178,76 +172,65 @@ fn collect_nodes<'a>(bindings: &'a Bindings, fault_path: &ordered_paths::BodyFau
         if nodes.insert(*id, terminal).is_some() {
             return Err(fault("ordered-structure/duplicate-node"));
         }
-        edges(terminal)?;
     }
-    nodes.retain(|block, _| !fault_path.covers_fault_block(*block));
     Ok(nodes)
 }
-fn topology(
+
+fn topology_until(
     geometry: &FunctionVerificationGeometry<'_>,
     nodes: &BTreeMap<BasicBlockId, &MirInstruction>,
-    starts: Vec<BasicBlockId>,
-    plain_entry: Option<BasicBlockId>,
-    borrowed: Option<(BasicBlockId, &Bindings)>,
+    entry: BasicBlockId, stop: Option<BasicBlockId>,
+    call_edge: Option<FaultEdge>,
+    acquisition: &[FaultEdge],
     fault_path: &ordered_paths::BodyFaultPath<'_>,
-) -> Result<(), String> {
-    let mut starts = starts;
-    let borrowed = borrowed.filter(|(entry, _)| !fault_path.covers_fault_block(*entry));
-    if let Some((entry, _)) = borrowed { starts.push(entry); }
-    topology_until(geometry, nodes, starts, plain_entry, None, borrowed, fault_path)
-}
-fn topology_until(
-    geometry: &FunctionVerificationGeometry<'_>, nodes: &BTreeMap<BasicBlockId, &MirInstruction>,
-    starts: Vec<BasicBlockId>, plain_entry: Option<BasicBlockId>, stop: Option<BasicBlockId>,
-    borrowed: Option<(BasicBlockId, &Bindings)>,
-    fault_path: &ordered_paths::BodyFaultPath<'_>,
-) -> Result<(), String> {
-    require_acyclic_until(nodes, stop, fault_path)?;
-    let mut reached = BTreeSet::new();
-    let mut work = starts;
+) -> Result<BTreeSet<BasicBlockId>, String> {
+    let mut normal = BTreeMap::new();
+    let mut stopped: Vec<_> = call_edge.into_iter().chain(acquisition.iter().copied()).collect();
+    let mut work = vec![entry];
     while let Some(id) = work.pop() {
-        if Some(id) == stop || fault_path.covers_fault_block(id) { continue; }
-        if reached.insert(id) {
-            let terminal = nodes
-                .get(&id)
-                .ok_or_else(|| fault("ordered-structure/outward-edge"))?;
-            work.extend(edges(terminal)?.into_iter().filter_map(|(slot, target)|
-                (!fault_path.crosses_fault_edge(id, slot, target)).then_some(target)));
-        }
-    }
-    if reached.len() != nodes.len() {
-        return Err(fault("ordered-structure/unreachable-node"));
-    }
-    for (id, terminal) in nodes {
-        if geometry
-            .blocks
-            .get(id)
-            .and_then(|block| block.terminator.as_ref())
-            != Some(*terminal)
-        {
+        if Some(id) == stop || normal.contains_key(&id) { continue; }
+        let terminal = *nodes.get(&id).ok_or_else(|| fault("ordered-structure/outward-edge"))?;
+        if geometry.blocks.get(&id).and_then(|block| block.terminator.as_ref()) != Some(terminal) {
             return Err(fault("ordered-structure/original-node"));
         }
-    }
-    if let Some(entry) = plain_entry {
-        let incoming = boundary_incoming(geometry, &reached, entry, borrowed)?;
-        if entry != geometry.entry_block && incoming.is_empty() {
-            return Err(fault("ordered-structure/missing-incoming"));
+        normal.insert(id, terminal);
+        work.extend(edges(terminal)?.into_iter().map(|(_, target)| target));
+        if let MirInstruction::Invoke { fault_landing, .. } = terminal {
+            stopped.push((id, 1, *fault_landing));
         }
     }
-    Ok(())
+    require_acyclic_until(&normal, stop)?;
+    let faults = fault_path.stopped_blocks(geometry, &stopped)?;
+    for (&id, &terminal) in nodes {
+        if !normal.contains_key(&id) && !fault_path.check_fault_binding(geometry, &faults, &(id, terminal.clone())) {
+            return Err(fault("ordered-structure/unreachable-node"));
+        }
+    }
+    let reached = normal.into_keys().collect();
+    let incoming = boundary_incoming(geometry, &reached, entry)?;
+    if let Some((source, _, _)) = call_edge {
+        if !incoming.keys().copied().eq(std::iter::once((source, 0)))
+            || entry == geometry.entry_block
+        {
+            return Err(fault("call-foreign-incoming"));
+        }
+    } else if entry != geometry.entry_block && incoming.is_empty() {
+        return Err(fault("ordered-structure/missing-incoming"));
+    }
+    Ok(reached)
 }
 
 /// Exact owned terminals with one caller-owned continuation. Prefixes and
 /// source operation order are corroborated by their existing physical owners.
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_to_continuation_v2(
     geometry: &FunctionVerificationGeometry<'_>, terminals: &Bindings, entry: BasicBlockId, continuation: BasicBlockId,
+    fault_path: &ordered_paths::BodyFaultPath<'_>,
 ) -> Result<(), String> {
     if !geometry.blocks.contains_key(&continuation) { return Err(fault("ordered-structure/missing-stop")); }
     let mut nodes = BTreeMap::new();
     for (id, terminal) in terminals {
         if matches!(terminal, MirInstruction::Return { .. }) { return Err(fault("ordered-structure/loop-return")); }
         if nodes.insert(*id, terminal).is_some() { return Err(fault("ordered-structure/duplicate-node")); }
-        edges(terminal)?;
     }
-    topology_until(geometry, &nodes, vec![entry], Some(entry), Some(continuation), None, &Default::default())
+    topology_until(geometry, &nodes, entry, Some(continuation), None, &[], fault_path).map(drop)
 }

@@ -2,7 +2,6 @@
 //! Graph traversal checks coverage only after source/producer authority closes.
 use super::*;
 use crate::ast::BinaryOperator;
-use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use std::collections::BTreeSet;
 
 impl EmittedBoolConditionProjectionV1 {
@@ -14,6 +13,7 @@ impl EmittedBoolConditionProjectionV1 {
         conditions: &[Rc<LocalSsaPhysicalRelationV1>; 2],
         function: &MirFunction,
         finishing: Option<&Finished>,
+        ledger: &OrdinaryNewClaimLedgerV1,
     ) -> Result<(), String> {
         let is_and = match binary.operator() {
             ResolvedBinaryOperatorV1::And if completed.operator() == &BinaryOperator::And => true,
@@ -84,13 +84,15 @@ impl EmittedBoolConditionProjectionV1 {
             matches!(row, MirInstruction::Phi { dst, inputs, .. }
             if *dst == node.value && inputs.iter().copied().eq(completed.paths().iter().copied()))
         })?;
-        let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
-        for phi in completed.binding_phis() {
-            let original = phi.original()?;
-            let actual = mapped(original, finishing)?
-                .ok_or_else(|| freeze("bool-condition/control-removed"))?;
-            phi.verify(&geometry, &actual)?;
-        }
+        ledger.with_function_geometry_v1(function, |geometry| {
+            for phi in completed.binding_phis() {
+                let original = phi.original()?;
+                let actual = mapped(original, finishing)?
+                    .ok_or_else(|| freeze("bool-condition/control-removed"))?;
+                phi.verify(geometry, &actual)?;
+            }
+            Ok::<_, String>(())
+        })?;
         for row in completed.bindings() {
             if mapped(row, finishing)?.is_some() {
                 require_binding(function, row, finishing)?;
@@ -229,17 +231,7 @@ impl EmittedBoolConditionProjectionV1 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
     ) -> Result<(), String> {
-        context.with_physical_geometry_v1(function, None, |geometry, _| {
-            self.validate_scope_with_geometry(context, function, geometry)
-        })
-    }
-
-    fn validate_scope_with_geometry(
-        &self,
-        context: CallValidationContextV1<'_>,
-        function: &MirFunction,
-        geometry: &FunctionVerificationGeometry<'_>,
-    ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, None, context.is_finalized());
         let MirInstruction::Jump {
             target: entry,
             edge_args: None,
@@ -288,6 +280,7 @@ impl EmittedBoolConditionProjectionV1 {
             allowed.push(outer.clone());
         }
         let mut scope = BTreeSet::new();
+        let mut stopped = Vec::new();
         let mut pending = vec![entry];
         while let Some(id) = pending.pop() {
             if !scope.insert(id) {
@@ -300,14 +293,6 @@ impl EmittedBoolConditionProjectionV1 {
             for row in block.all_instructions() {
                 let binding = (id, row.clone());
                 if allowed.contains(&binding) {
-                    continue;
-                }
-                // Short-circuit condition receipts can still visit an argv-owned
-                // exit. Ask the wrapper for that exact previously checked row.
-                if fault_path.exit.outer.as_ref() == Some(row)
-                    && ledger.main_arguments_release_suffix_v1(self.frame.source().owner(), function)?
-                        .contains(&binding)
-                {
                     continue;
                 }
                 return Err(format!(
@@ -340,26 +325,22 @@ impl EmittedBoolConditionProjectionV1 {
                     ..
                 } => {
                     pending.push(*normal_landing);
-                    if !fault_path.crosses_fault_edge(id, 1, *fault_landing) {
-                        pending.push(*fault_landing);
-                    }
+                    stopped.push((id, 1, *fault_landing));
                 }
-                MirInstruction::ReturnFault { .. } => {}
                 _ => return Err(freeze("bool-condition/scope-escape")),
+            }
+        }
+        let fault_blocks = fault_path.stopped_blocks(function, &stopped)?;
+        for binding in &self.prefix {
+            if !allowed.contains(binding) && !fault_path.check_fault_binding(function, &fault_blocks, binding) {
+                return Err(freeze("bool-condition/unowned-prefix-binding"));
             }
         }
         if !scope.contains(&self.materialization.physical().block()) {
             return Err(freeze("bool-condition/scope-disconnected"));
         }
-        for &target in &scope {
-            for (source, _, terminal, _) in geometry.actual_incoming_edges(target) {
-                if !scope.contains(&source)
-                    && !(source == self.entry.0 && target == entry && terminal == &self.entry.1)
-                {
-                    return Err(freeze("bool-condition/foreign-entry"));
-                }
-            }
-        }
+        ledger.validate_private_incoming_v1(function, &scope, &self.entry, entry,
+            "bool-condition/foreign-entry")?;
         for node in &self.nodes {
             if !scope.contains(&node.entry.block) || !scope.contains(&node.exit.block) {
                 return Err(freeze("bool-condition/node-scope"));
@@ -439,11 +420,14 @@ impl EmittedBoolConditionProjectionV1 {
                     let ordered = if let Some(comparison) = crate::mir::function::integer_comparison_record::ComparisonBinding::for_result(function, node.value) {
                         let right_block = function.blocks.get(&rhs.exit.block);
                         let extraction = right_block.and_then(|block| block.terminator.as_ref());
-                        allowed.extend(comparison.support.iter().cloned());
-                        matches!(extraction, Some(MirInstruction::Invoke {
-                            operation: crate::mir::instruction::InvokeOperation::DynamicBorrowedInteger { tagged },
+                        let Some(MirInstruction::Invoke {
+                            operation: InvokeOperation::DynamicBorrowedInteger { tagged },
                             normal_landing, ..
-                        }) if *tagged == comparison.tagged && *normal_landing == node.exit.block)
+                        }) = extraction else {
+                            return Err(freeze("bool-condition/binary-evaluation-order"));
+                        };
+                        allowed.extend(comparison.support.iter().cloned());
+                        *tagged == comparison.tagged && *normal_landing == node.exit.block
                             && right_block.is_some_and(|block| rhs.exit.instruction == block.instructions.len())
                             && node.exit.instruction > 1
                     } else {
@@ -558,11 +542,8 @@ impl EmittedBoolConditionProjectionV1 {
                     for binding in packet.ordered_call_bindings_in_context_v1(
                         owner, observation.arguments(), context,
                     )? {
-                        if let MirInstruction::Invoke { fault_frame, fault_landing, .. } = &binding.1 {
+                        if let MirInstruction::Invoke { fault_frame, .. } = &binding.1 {
                             if verified.contains(&binding.0) {
-                                if !fault_path.crosses_fault_edge(binding.0, 1, *fault_landing) {
-                                    return Err(freeze("bool-condition/fault-source-escape"));
-                                }
                                 producers.push(ledger.with_function_geometry_v1(function, |geometry| {
                                     let (block, _, row) = geometry.definition(*fault_frame)
                                         .ok_or_else(|| freeze("bool-condition/fault-frame"))?;
@@ -594,6 +575,7 @@ impl EmittedBoolConditionProjectionV1 {
                     let mut current = node.entry.block;
                     let mut seen = BTreeSet::new();
                     let mut traversed = BTreeSet::new();
+                    let mut stopped = Vec::new();
                     while current != node.exit.block {
                         if !seen.insert(current) {
                             return Err(freeze("bool-condition/call-normal-cycle"));
@@ -611,10 +593,11 @@ impl EmittedBoolConditionProjectionV1 {
                                 producers.push((current, terminal.clone()));
                                 current = *target;
                             }
-                            MirInstruction::Invoke { normal_landing, .. }
+                            MirInstruction::Invoke { normal_landing, fault_landing, .. }
                                 if producers.contains(&(current, terminal.clone())) =>
                             {
                                 traversed.insert(current);
+                                stopped.push((current, 1, *fault_landing));
                                 current = *normal_landing;
                             }
                             _ => return Err(freeze("bool-condition/call-normal-escape")),
@@ -623,8 +606,9 @@ impl EmittedBoolConditionProjectionV1 {
                     if !traversed.contains(&packet.invoke_binding().0) {
                         return Err(freeze("bool-condition/call-not-evaluated"));
                     }
+                    let fault_blocks = fault_path.stopped_blocks(function, &stopped)?;
                     for binding in bindings.iter() {
-                        if !producers.contains(binding) && !fault_path.covers_fault_binding(function, binding) {
+                        if !producers.contains(binding) && !fault_path.check_fault_binding(function, &fault_blocks, binding) {
                             return Err(freeze("bool-condition/unowned-call-binding"));
                         }
                     }
@@ -642,13 +626,7 @@ impl EmittedBoolConditionProjectionV1 {
                 context, None)?;
         let allowed =
             BoolConditionNodeProjectionV1::without_borrowed_reference_phis_v2(&self.nodes, allowed)?;
-        let allowed = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_source_loop_phis_v2(
-            allowed, &borrowed_loop_phis)?;
-        for binding in &self.prefix {
-            if !allowed.contains(binding) && !fault_path.covers_fault_binding(function, binding) {
-                return Err(freeze("bool-condition/unowned-prefix-binding"));
-            }
-        }
-        Ok(allowed)
+        crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_source_loop_phis_v2(
+            allowed, &borrowed_loop_phis)
     }
 }

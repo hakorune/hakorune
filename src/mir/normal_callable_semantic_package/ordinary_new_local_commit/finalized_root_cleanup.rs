@@ -402,6 +402,7 @@ impl FinalizedRootSourceHandoffV1 {
                             &site,
                             function,
                             context,
+                            Some(projection),
                             &mut |original| projection.binding(original.0, &original.1),
                         )?;
                         let bindings = self.ledger.checked_field_cleanup_bindings_v1(&site)?;
@@ -582,6 +583,6 @@ impl FinalizedRootSourceHandoffV1 {
 
 #[path = "finalized_cleanup_validation.rs"]
 mod cleanup_validation;
-pub(super) use cleanup_validation::validate_finished_cleanup_entry;
+pub(super) use cleanup_validation::{validate_finished_cleanup_entry, validate_root_argument_lifetimes};
 
 use cleanup_validation::{lend_conditional_end_bindings, validate_finished_implicit_cleanup};

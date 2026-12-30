@@ -353,6 +353,7 @@ impl EmittedFieldArrayAppendV1 {
         function: &MirFunction,
         finishing: Option<&FinishedBindings>,
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         let ledger = context.ledger();
         self.source.validate_source(ledger)?;
         let receiver = match &self.argument {
@@ -500,22 +501,9 @@ impl EmittedFieldArrayAppendV1 {
             Some(*fault_frame),
             &BodyFaultPath::projected(ledger, function, self.source.site().owner(), finishing)?.from_invoke(invoke.0),
         )?;
-        // Every instruction on the Fault graph belongs to the actual writer
-        // packet, not just its terminators. No extra effect may hide in a block.
-        let mut expected: Vec<_> = self
-            .fault_bindings
-            .iter()
-            .map(map)
-            .collect::<Result<_, _>>()?;
-        expected
-            .extend(ledger.main_arguments_release_suffix_v1(self.source.site().owner(), function)?);
-        super::borrowed_field_write_projection::validate_fault_inventory_v1(
-            function,
-            *fault_landing,
-            *fault_frame,
-            &expected,
-            "field-array-append",
-        )?;
+        for original in &self.fault_bindings {
+            map(original)?;
+        }
         Ok(())
     }
     /// Marker linkage is separate from the mandatory source/finishing checks

@@ -88,7 +88,7 @@ impl FinalizedRootSourceHandoffV1 {
             self.ledger.with_finished_projection(owner, |symbol, projection| {
                 let function = finished_function(module, symbol)
                     .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
-                context.validate_local_call_group_tree_v2(owner, function, projection)
+                context.validate_local_call_group_tree_v2(owner, function, Some(projection))
             })?;
         }
         let mut source_sites = BTreeSet::new();

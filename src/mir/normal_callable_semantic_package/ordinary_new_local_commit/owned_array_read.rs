@@ -201,7 +201,7 @@ impl EmittedOwnedArrayReadV1 {
         self.check_physical_v1(function, None, ledger)
     }
 
-    fn check_physical_v1(
+    pub(super) fn check_physical_v1(
         &self,
         function: &MirFunction,
         projection: Option<&super::physical_boundary::FinishedBindings>,

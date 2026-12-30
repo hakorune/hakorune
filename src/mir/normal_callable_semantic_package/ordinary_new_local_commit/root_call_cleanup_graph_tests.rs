@@ -89,7 +89,7 @@ fn direct_source_kind_ingress_rejects_mir_kind_without_matching_source_permissio
                 function.add_block(block);
             }
             assert_eq!(
-                ingress(&FunctionVerificationGeometry::new(&function), &bindings, &invoke, &projection, expected, &Default::default(),).is_ok(),
+                ingress(&function, &invoke, &projection, expected).is_ok(),
                 kind == expected
             );
         }

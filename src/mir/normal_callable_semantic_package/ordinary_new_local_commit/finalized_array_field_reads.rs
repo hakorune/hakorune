@@ -311,7 +311,7 @@ impl FinalizedRootSourceHandoffV1 {
             if module.functions.get(symbol).is_none_or(|current| !std::ptr::eq(current, function)) {
                 return Err(freeze("finished-received-field/function-membership"));
             }
-            CallValidationContextV1::Finalized(self).validate_local_call_group_tree_v2(owner, function, projection)?;
+            CallValidationContextV1::Finalized(self).validate_local_call_group_tree_v2(owner, function, Some(projection))?;
             self.ledger.validate_checked_field_census_v1(owner, function, CallValidationContextV1::Finalized(self), Some(projection), |original| {
                 let mapped = projection.required_binding(&original, || freeze("finished-received-field/binding-removed"))?;
                 if !projection.recorded().contains(&mapped) { return Err(freeze("finished-received-field/binding-unrecorded")); }

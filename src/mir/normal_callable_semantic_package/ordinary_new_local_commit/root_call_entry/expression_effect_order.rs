@@ -304,6 +304,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
 
         let mut scope = BTreeSet::new();
         let mut scope_bindings = Vec::new();
+        let mut stopped = Vec::new();
         let framed = match (entry_binding, terminal, continuation) {
             (None, None, None) => {
                 if ledger.expression_requires_fault_frame_v1(self.frame)? {
@@ -423,9 +424,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 let mut pending = vec![entry];
                 while let Some(id) = pending.pop() {
-                    if self.root_fault == Some(id) {
-                        continue;
-                    }
                     if !scope.insert(id) {
                         continue;
                     }
@@ -450,23 +448,18 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         .terminator
                         .as_ref()
                         .ok_or_else(|| freeze("print-expression/scope-terminal"))?;
-                    let mut follow = |slot, target| {
-                        if !fault_path.crosses_fault_edge(id, slot, target) {
-                            pending.push(target);
-                        }
-                    };
                     match terminal {
                         MirInstruction::Jump {
                             target,
                             edge_args: None,
-                        } => follow(0, *target),
+                        } => pending.push(*target),
                         MirInstruction::Invoke {
                             normal_landing,
                             fault_landing,
                             ..
                         } => {
-                            follow(0, *normal_landing);
-                            follow(1, *fault_landing);
+                            pending.push(*normal_landing);
+                            stopped.push((id, 1, *fault_landing));
                         }
                         MirInstruction::Branch {
                             then_bb,
@@ -475,10 +468,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             else_edge_args: None,
                             ..
                         } if covered.contains(&id) => {
-                            follow(0, *then_bb);
-                            follow(1, *else_bb);
+                            pending.extend([*then_bb, *else_bb]);
                         }
-                        MirInstruction::ReturnFault { .. } => {}
                         _ => return Err(freeze("print-expression/scope-escape")),
                     }
                 }
@@ -496,7 +487,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     MirInstruction::Jump {
                         edge_args: None,
                         ..
-                    } | MirInstruction::ReturnFault { .. }
+                    }
                 );
             let approved = structural
                 || ordered.contains(binding)
@@ -532,10 +523,11 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
         }
         if let Some((entry_binding, terminal, continuation, entry)) = framed {
+            let fault_blocks = fault_path.stopped_blocks(function, &stopped)?;
             if !scope.contains(&terminal.0)
                 || !scope.contains(&continuation.0)
                 || ordered.iter().any(|(id, _)| !scope.contains(id))
-                || covered.iter().any(|id| !scope.contains(id) && !fault_path.covers_fault_block(*id))
+                || covered.iter().any(|id| !scope.contains(id) && !fault_blocks.contains(id))
             {
                 return Err(freeze("print-expression/scope-disconnected"));
             }
@@ -564,23 +556,13 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         }
                         None => original,
                     };
-                    if !scope.contains(&actual.0) && !fault_path.covers_fault_binding(function, actual) {
+                    if !scope.contains(&actual.0) && !fault_path.check_fault_binding(function, &fault_blocks, actual) {
                         return Err(freeze("print-expression/unowned-scope-instruction"));
                     }
                 }
             }
-            ledger.with_function_geometry_v1(function, |geometry| {
-                for &target in &scope {
-                    for (source, _, terminal, _) in geometry.actual_incoming_edges(target) {
-                        if !scope.contains(&source)
-                            && !(source == entry_binding.0 && target == entry && terminal == &entry_binding.1)
-                        {
-                            return Err(freeze("print-expression/scope-foreign-entry"));
-                        }
-                    }
-                }
-                Ok(())
-            })?;
+            ledger.validate_private_incoming_v1(function, &scope, entry_binding, entry,
+                "print-expression/scope-foreign-entry")?;
         }
         Ok(scope)
     }

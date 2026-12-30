@@ -265,21 +265,14 @@ impl CheckedFieldWriteGraphV1 {
             Some(*fault_frame),
             &fault_exit.from_invoke(invoke.0),
         )?;
-        let mut expected = Vec::new();
         for original in &self.fault_bindings {
-            let row = match finishing {
-                Some(boundary) if matches!(original.1, MirInstruction::Jump { edge_args: None, .. }) =>
-                    boundary.structural_jump_binding(function, original, finalized)?,
-                _ => Some(map(original)?),
-            };
-            if let Some(row) = row { expected.push(row); }
+            match finishing {
+                Some(boundary) if matches!(original.1, MirInstruction::Jump { edge_args: None, .. }) => {
+                    boundary.structural_jump_binding(function, original, finalized)?;
+                }
+                _ => { map(original)?; }
+            }
         }
-        super::validate_fault_inventory_v1(
-            function,
-            *fault_landing,
-            *fault_frame,
-            &expected,
-            "borrowed-field-write",
-        )
+        Ok(())
     }
 }

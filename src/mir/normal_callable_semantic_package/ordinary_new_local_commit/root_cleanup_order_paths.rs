@@ -4,79 +4,24 @@ use super::super::physical_boundary::FinishedBindings;
 use super::super::root_home::{HomeCleanupActionV1, RootHomeCleanupOrderV1, RootHomeExitEntry};
 use super::*;
 use crate::mir::builder::BodyFaultExit;
-use super::super::PhysicalValidationState;
 use std::rc::Rc;
 
-/// A body exit expectation and, when the caller owns an immutable
-/// validation scope, its already source-checked physical suffixes.
-#[derive(Default)]
-pub(in crate::mir) struct BodyFaultPath<'a> {
-    pub(in crate::mir) exit: BodyFaultExit,
-    scope: Option<(Rc<PhysicalValidationState>, &'a MirFunction, Option<&'a FinishedBindings>)>,
-    inlet: Option<(BasicBlockId, usize)>,
-    localized_prefix: Rc<BTreeSet<(BasicBlockId, usize)>>,
-}
-impl From<BodyFaultExit> for BodyFaultPath<'_> {
-    fn from(exit: BodyFaultExit) -> Self {
-        Self { exit, ..Self::default() }
-    }
-}
+pub(in crate::mir) use super::BodyFaultPath;
 
-impl BodyFaultPath<'_> {
-    pub(in super::super) fn crosses_fault_edge(&self, from: BasicBlockId, slot: usize, to: BasicBlockId) -> bool {
-        self.scope.as_ref().is_some_and(|(scope, _, _)| {
-            scope.fault_paths.borrow().trace.incoming.get(&to)
-                .is_some_and(|edges| edges.contains(&(from, slot)))
-        })
-    }
-
-    pub(in super::super) fn covers_fault_block(&self, block: BasicBlockId) -> bool {
-        self.scope.as_ref().is_some_and(|(scope, _, _)| {
-            scope.fault_paths.borrow().trace.incoming.contains_key(&block)
-        })
-    }
-
-    pub(in super::super) fn covers_fault_binding(&self, function: &MirFunction, binding: &(BasicBlockId, MirInstruction)) -> bool {
-        let Some((scope, original, _)) = &self.scope else { return false; };
-        if !std::ptr::eq(*original, function) {
-            return false;
-        }
-        let proofs = scope.fault_paths.borrow();
-        let (id, row) = binding;
-        let Some(block) = function.blocks.get(id) else { return false; };
-        if block.terminator.as_ref() == Some(row) {
-            return proofs.contains_effect(*id, block.instructions.len())
-                || proofs.trace.incoming.contains_key(id)
-                    && matches!(row, MirInstruction::Jump { .. } | MirInstruction::Branch { .. } | MirInstruction::ReturnFault { .. });
-        }
-        block.instructions.iter().enumerate().any(|(index, actual)| {
-            actual == row && proofs.contains_effect(*id, index)
-        })
-    }
-
-    pub(in super::super) fn with_localized_prefix(mut self, positions: BTreeSet<(BasicBlockId, usize)>) -> Self {
-        self.localized_prefix = Rc::new(positions);
-        self
-    }
-
-    pub(in super::super) fn from_invoke(&self, origin: BasicBlockId) -> Self {
-        self.from_outcome(origin, 1)
-    }
-
-    pub(in super::super) fn from_outcome(&self, origin: BasicBlockId, slot: usize) -> Self {
-        Self {
-            exit: self.exit.clone(), scope: self.scope.clone(), inlet: Some((origin, slot)),
-            localized_prefix: Rc::clone(&self.localized_prefix),
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 struct CheckedStep {
     start: CleanupCursor,
     operation: HomeCleanupActionV1,
     guarded_invoke: Option<BasicBlockId>,
     direct_array_form: bool,
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) struct CheckedEntrance {
+    steps: Rc<[CheckedStep]>,
+    frame: Option<ValueId>,
+    end: CleanupCursor,
+    exit: BodyFaultExit,
 }
 
 #[derive(Debug)]
@@ -85,24 +30,6 @@ pub(super) struct CheckedSuffix {
     from: usize,
     end: CleanupCursor,
     exit: Rc<BodyFaultExit>,
-}
-
-impl<'a> BodyFaultPath<'a> {
-    pub(in crate::mir::normal_callable_semantic_package) fn projected(
-        ledger: &super::super::OrdinaryNewClaimLedgerV1,
-        function: &'a MirFunction,
-        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-        projection: Option<&'a FinishedBindings>,
-    ) -> Result<BodyFaultPath<'a>, String> {
-        let exit = ledger.body_fault_exit(owner, |original| match projection {
-            Some(projection) => projection.destination(original.0)
-                .ok_or_else(|| fault("ordered-path/missing-projection")),
-            None => Ok(original.0),
-        })?;
-        let scope = PhysicalValidationState::current(ledger, function, projection)
-            .map(|state| (state, function, projection));
-        Ok(BodyFaultPath { exit, scope, ..Default::default() })
-    }
 }
 
 pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate(
@@ -138,7 +65,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             .ok_or_else(|| fault("ordered-path/missing-binding")),
         None => Ok(row.clone()),
     };
-    let (mut clean, acquisition, frame, result, acquisition_origin) = match entry {
+    let (mut clean, acquisition, frame, result) = match entry {
         RootHomeExitEntry::Call {
             invoke,
             projection: result_projection,
@@ -168,10 +95,9 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
             };
             (
                 normal_landing,
-                Some(fault_landing),
+                Some((origin, fault_landing)),
                 Some(fault_frame),
                 Some(dst),
-                Some(origin),
             )
         }
         RootHomeExitEntry::Plain { .. } => {
@@ -190,32 +116,21 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
                 MirInstruction::Invoke { fault_frame, .. } => Some(*fault_frame),
                 _ => None,
             });
-            (coordinate(start)?, order.borrowed_expression_fault_v1()
-                .map(|(entry, _)| coordinate(entry)).transpose()?, frame, result, None)
+            (coordinate(start)?, None, frame, result)
         }
     };
     // Root argument cleanup is owned by the same lexical packet, separately
     // checked against its source arguments. Home order begins at its suffixes.
-    let (acquisition, acquisition_origin) = if let RootHomeExitEntry::Call {
-        row: crate::mir::normal_callable_semantic_package::RootCallDispositionV1::Lexical(packet), ..
-    } = entry {
-        if let Some((normal, fault)) = packet.root_cleanup_suffixes_v1(packet_projection)? {
-            clean = normal;
-            (Some(fault), acquisition_origin.filter(|_| acquisition == Some(fault)))
-        } else { (acquisition, acquisition_origin) }
-    } else { (acquisition, acquisition_origin) };
-    if let Some(acquisition) = acquisition {
-        if crate::config::env::builder_debug_enabled() {
-            let kind = match entry {
-                RootHomeExitEntry::Call { invoke, .. } => format!("Call invoke={:?}", invoke),
-                RootHomeExitEntry::MapGet { invoke, .. } => format!("MapGet invoke={:?}", invoke),
-
-                RootHomeExitEntry::Plain { .. } => "Plain".to_owned(),
-            };
-            eprintln!("[ordered-path] function={} entry={kind} acquisition_fault={acquisition:?}", function.signature.name);
-        }
-        let inlet = acquisition_origin.map(|origin| fault_exit.from_invoke(origin));
-        pending(function, acquisition, &order.acquisition_fault(), frame, inlet.as_ref().unwrap_or(fault_exit))?;
+    let argument_suffixes = match entry {
+        RootHomeExitEntry::Call {
+            row: crate::mir::normal_callable_semantic_package::RootCallDispositionV1::Lexical(packet), ..
+        } => packet.root_cleanup_suffixes_v1(packet_projection)?,
+        _ => None,
+    };
+    if let Some((normal, _)) = argument_suffixes {
+        clean = normal;
+    } else if let Some((origin, landing)) = acquisition {
+        pending(function, landing, &order.acquisition_fault(), frame, &fault_exit.from_invoke(origin))?;
     }
     let normal: Vec<_> = order.normal().iter().map(|origin| origin.operation().clone()).collect();
     let residuals = (0..normal.len()).map(|step| order.fault_after_normal_step(step)
@@ -519,8 +434,15 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     frame: Option<ValueId>,
     fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
+    pending_operations_with_checkpoint(function, id, expected, frame, None, fault_exit)
+}
+
+pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn pending_operations_with_checkpoint(
+    function: &MirFunction, id: BasicBlockId, expected: &[HomeCleanupActionV1],
+    frame: Option<ValueId>, checkpoint: Option<(usize, BasicBlockId)>, fault_exit: &BodyFaultPath<'_>,
+) -> Result<BTreeSet<BasicBlockId>, String> {
     pending_operations_with_resolver_v2(
-        function, id, expected, frame, None, &mut |_, action| Ok(action.clone()),
+        function, id, expected, frame, None, checkpoint, &mut |_, action| Ok(action.clone()),
         false, fault_exit,
     )
 }
@@ -539,7 +461,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     let expected: Vec<_> = unclaimed.into_iter().map(HomeCleanupActionV1::ArrayRelease)
         .chain(expected.iter().cloned()).collect();
     pending_operations_with_resolver_v2(
-        function, start, &expected, Some(frame), None, &mut |_, action| Ok(action.clone()),
+        function, start, &expected, Some(frame), None, None, &mut |_, action| Ok(action.clone()),
         !projected, fault_exit,
     )
 }
@@ -571,28 +493,29 @@ fn pending_operations_with_resolver_v2(
     expected: &[HomeCleanupActionV1],
     frame: Option<ValueId>,
     stop: Option<BasicBlockId>,
+    checkpoint: Option<(usize, BasicBlockId)>,
     resolve: &mut impl FnMut(BasicBlockId, &HomeCleanupActionV1) -> Result<HomeCleanupActionV1, String>,
     direct_array_steps: bool,
     fault_exit: &BodyFaultPath<'_>,
 ) -> Result<BTreeSet<BasicBlockId>, String> {
     let mut consumed = BTreeSet::new();
-    let scope = fault_exit.scope.as_ref().filter(|(_, original, _)| std::ptr::eq(*original, function))
-        .map(|(state, _, _)| state);
+    if fault_exit.scope.is_some_and(|original| !std::ptr::eq(original, function)) {
+        return Err(fault("ordered-path/foreign-function"));
+    }
+    let proofs = fault_exit.proofs();
     let localized_prefix = &*fault_exit.localized_prefix;
-    let memo = scope.filter(|scope| {
-        localized_prefix.is_empty()
-            && stop.is_none_or(|block| !scope.fault_paths.borrow().trace.incoming.contains_key(&block))
-    });
+    let memo = fault_exit.scope.filter(|_| localized_prefix.is_empty() && stop.is_none() && checkpoint.is_none()
+        && !expected.iter().any(|action| matches!(action, HomeCleanupActionV1::Invoke(InvokeOperation::ReclaimUnpublished { .. }))));
     let mut trace = FaultTrace::default();
     trace.incoming.entry(id).or_default();
-    if let Some((source, slot)) = fault_exit.inlet {
+    if let Some(source) = fault_exit.inlet {
         let block = function.blocks.get(&source).ok_or_else(|| fault("ordered-path/ingress"))?;
-        if !matches!(block.terminator, Some(MirInstruction::Invoke { .. }))
-            || !block.out_edges().get(slot).is_some_and(|edge| edge.target == id && edge.args.is_none())
+        if !matches!(block.terminator, Some(MirInstruction::Invoke { fault_frame, fault_landing, .. })
+            if Some(fault_frame) == frame && fault_landing == id)
+            || !block.out_edges().get(1).is_some_and(|edge| edge.args.is_none())
         {
             return Err(fault("ordered-path/ingress"));
         }
-        trace.follow(source, slot, id);
     }
     let mut walk = CleanupWalk {
         function,
@@ -603,15 +526,24 @@ fn pending_operations_with_resolver_v2(
     if !direct_array_steps {
         cursor = walk.skip_forwarding(cursor, stop)?;
     }
+    let checkpoint = checkpoint.map(|(step, anchor)| {
+        let mut boundary = CleanupWalk { function, mode: CleanupMode::Fault {
+            prefix: localized_prefix, trace: FaultTrace::default(),
+        } };
+        Ok::<_, String>((step, boundary.skip_forwarding(CleanupCursor::at(anchor), stop)?))
+    }).transpose()?;
     let mut new_steps = 0;
     let mut checked_terminal = false;
     for (offset, operation) in expected.iter().map(Some).chain(std::iter::once(None)).enumerate() {
+        if checkpoint.is_some_and(|(step, anchor)| offset == step && cursor != anchor) {
+            return Err(fault("ordered-path/cleanup-delimiters"));
+        }
         if Some(cursor.block) == stop {
             return Err(fault("ordered-path/fault-continuation"));
         }
-        if let Some((scope, frame)) = memo.zip(frame).filter(|_| cursor.next == 0) {
-            let proofs = scope.fault_paths.borrow();
-            if let Some(suffix) = proofs.heads.get(&(cursor.block, frame)) {
+        if let Some((_, frame)) = memo.zip(frame).filter(|_| cursor.next == 0) {
+            let remembered = proofs.borrow();
+            if let Some(suffix) = remembered.heads.get(&(cursor.block, frame)) {
                 if *suffix.exit != fault_exit.exit {
                     return Err(fault("ordered-path/fault-terminal"));
                 }
@@ -639,6 +571,17 @@ fn pending_operations_with_resolver_v2(
         let start = cursor;
         consumed.insert(start.block);
         let expected = resolve(start.block, operation)?;
+        if matches!(expected, HomeCleanupActionV1::Invoke(InvokeOperation::ReclaimUnpublished { .. })) {
+            let CleanupMode::Fault { trace, .. } = &mut walk.mode else { unreachable!(); };
+            let incoming = trace.incoming.get(&start.block).into_iter().flatten().copied();
+            let direct = (start.block == id).then_some(fault_exit.inlet).flatten().map(|origin| (origin, 1));
+            let mut candidates = incoming.chain(direct);
+            let owner = candidates.next();
+            if candidates.next().is_some() {
+                return Err(fault("ordered-path/reclaim-entry"));
+            }
+            if owner.is_some() { trace.guard_edge(start.block, owner); }
+        }
         let (normal, fault_edge, invoked) = walk.step(start, &expected, frame)?;
         consumed.extend(invoked);
         let body = &function.blocks[&start.block].instructions[start.next..];
@@ -665,7 +608,7 @@ fn pending_operations_with_resolver_v2(
                 return Err(fault("ordered-path/fault-outcomes"));
             }
         }
-        if memo.is_some() {
+        if memo.is_some() || fault_exit.inlet.is_some() {
             checked.push(CheckedStep { start, operation: expected, guarded_invoke: invoked, direct_array_form });
             new_steps += 1;
         }
@@ -673,8 +616,14 @@ fn pending_operations_with_resolver_v2(
     if !checked_terminal {
         fault_terminal(function, cursor, frame, stop, &fault_exit.exit)?;
     }
-    if let (Some(scope), CleanupMode::Fault { trace, .. }) = (scope, walk.mode) {
-        let mut proofs = scope.fault_paths.borrow_mut();
+    let steps: Rc<[_]> = Rc::from(checked);
+    let mut proofs = proofs.borrow_mut();
+    if let Some(source) = fault_exit.inlet {
+        proofs.record_entry((source, 1, id), CheckedEntrance {
+            steps: Rc::clone(&steps), frame, end: cursor, exit: fault_exit.exit.clone(),
+        })?;
+    }
+    if let CleanupMode::Fault { trace, .. } = walk.mode {
         for (target, incoming) in trace.incoming {
             proofs.trace.incoming.entry(target).or_default().extend(incoming);
         }
@@ -683,9 +632,7 @@ fn pending_operations_with_resolver_v2(
             proofs.trace.guard_edge(target, edges);
         }
     }
-    if let Some((scope, frame)) = memo.zip(frame).filter(|_| new_steps > 0 || !checked_terminal) {
-        let mut proofs = scope.fault_paths.borrow_mut();
-        let steps: Rc<[_]> = Rc::from(checked);
+    if let Some((_, frame)) = memo.zip(frame).filter(|_| new_steps > 0 || !checked_terminal) {
         let exit = Rc::new(fault_exit.exit.clone());
         for (from, step) in steps.iter().take(new_steps).enumerate() {
             if step.start.next == 0 {
@@ -734,7 +681,7 @@ fn normal_steps_with_resolver_v2(
         }
         if let Some(fault_edge) = fault_edge {
             covered.extend(pending_operations_with_resolver_v2(
-                walk.function, fault_edge, residual, frame, stop, resolve, false,
+                walk.function, fault_edge, residual, frame, stop, None, resolve, false,
                 &fault_exit.from_invoke(invoked.unwrap_or(cursor.block)),
             )?);
         }

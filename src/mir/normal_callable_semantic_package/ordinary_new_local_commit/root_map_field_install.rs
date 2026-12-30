@@ -145,8 +145,6 @@ pub(crate) struct MapFieldInstallEmissionV1 {
     normal: Binding,
     end: Binding,
     continuation: Binding,
-    prior_faults: Vec<Binding>,
-    normal_faults: Vec<Binding>,
     original: Vec<Binding>,
 }
 impl MapFieldInstallEmissionV1 {
@@ -183,8 +181,6 @@ impl MapFieldInstallEmissionV1 {
             normal,
             end,
             continuation,
-            prior_faults,
-            normal_faults,
             original,
         };
         packet.validate_paths(CallValidationContextV1::Lowering(ledger), function, None)?;
@@ -315,26 +311,17 @@ impl MapFieldInstallEmissionV1 {
                 return Err(freeze("map-get-binding-drift"));
             }
         }
-        let faults = |rows: &[Binding]| {
-            finishing
-                .map(|p| p.bindings(rows))
-                .unwrap_or_else(|| Ok(rows.to_vec()))
-        };
         let ledger = context.ledger();
         let fault_exit = BodyFaultPath::projected(ledger, function, self.frame().site().owner(), finishing)?;
         ledger.validate_source_field_fault_v1(
-            self.frame().site().owner(),
             function,
             &invoke,
-            &faults(&self.prior_faults)?,
             self.frame().prior_homes(),
             &fault_exit,
         )?;
         ledger.validate_source_field_fault_v1(
-            self.frame().site().owner(),
             function,
             &end,
-            &faults(&self.normal_faults)?,
             self.frame().normal_homes(),
             &fault_exit,
         )

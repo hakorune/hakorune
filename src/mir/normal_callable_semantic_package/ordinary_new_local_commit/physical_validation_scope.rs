@@ -4,7 +4,7 @@ use super::physical_boundary::FinishedBindings;
 use super::*;
 use crate::mir::verification::geometry::{FunctionVerificationFacts, FunctionVerificationGeometry};
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 // The retained receipt keeps its address unique for the lifetime of the query.
@@ -18,7 +18,8 @@ pub(in crate::mir) struct PhysicalValidationState {
     finalized: bool,
     facts: Rc<FunctionVerificationFacts>,
     completed: BranchValidationCache,
-    pub(super) fault_paths: RefCell<super::root_cleanup_graph::FaultPaths>,
+    pub(super) fault_paths: Rc<RefCell<super::root_cleanup_graph::FaultPaths>>,
+    complete: Cell<bool>,
 }
 impl PhysicalValidationState {
     pub(super) fn current(
@@ -26,22 +27,32 @@ impl PhysicalValidationState {
         function: &MirFunction,
         projection: Option<&FinishedBindings>,
     ) -> Option<Rc<Self>> {
-        ledger.physical_validation_scope.borrow().as_ref().filter(|scope| {
+        ledger.physical_validation_scope.active.borrow().as_ref().filter(|scope| {
             std::ptr::eq(scope.function, function)
                 && scope.projection == projection.map(|row| row as *const _)
         }).cloned()
     }
 }
+/// Request-local working state for an immutable MIR and its current projection.
+#[derive(Debug, Default)]
+pub(in super::super) struct PhysicalValidationScopeV1 {
+    active: RefCell<Option<Rc<PhysicalValidationState>>>,
+}
+
 pub(in crate::mir) struct PhysicalValidationGuard<'a> {
-    ledger: &'a OrdinaryNewClaimLedgerV1,
+    owner: &'a PhysicalValidationScopeV1,
     // These borrows prevent mutation until the guard restores the old scope.
     _function: &'a MirFunction,
     _projection: Option<&'a FinishedBindings>,
     previous: Option<Option<Rc<PhysicalValidationState>>>,
 }
 impl PhysicalValidationGuard<'_> {
+    pub(super) fn begin_complete_function_checks(&self) {
+        self.owner.active.borrow().as_ref()
+            .expect("active physical validation").complete.set(true);
+    }
     pub(super) fn validate_fault_incoming(&self) -> Result<(), String> {
-        let active = self.ledger.physical_validation_scope.borrow();
+        let active = self.owner.active.borrow();
         let state = active.as_ref().expect("active physical validation");
         let geometry = FunctionVerificationGeometry::borrow(self._function, &state.facts);
         let verdict = state.fault_paths.borrow().check_incoming(&geometry);
@@ -51,19 +62,19 @@ impl PhysicalValidationGuard<'_> {
 impl Drop for PhysicalValidationGuard<'_> {
     fn drop(&mut self) {
         if let Some(previous) = self.previous.take() {
-            self.ledger.physical_validation_scope.replace(previous);
+            self.owner.active.replace(previous);
         }
     }
 }
-impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn physical_validation_scope_v1<'a>(
+impl PhysicalValidationScopeV1 {
+    pub(super) fn open<'a>(
         &'a self,
         function: &'a MirFunction,
         projection: Option<&'a FinishedBindings>,
         finalized: bool,
     ) -> PhysicalValidationGuard<'a> {
         let same = self
-            .physical_validation_scope
+            .active
             .borrow()
             .as_ref()
             .is_some_and(|scope| {
@@ -75,24 +86,32 @@ impl OrdinaryNewClaimLedgerV1 {
             None
         } else {
             Some(
-                self.physical_validation_scope
+                self.active
                     .replace(Some(Rc::new(PhysicalValidationState {
                         function,
                         projection: projection.map(|p| p as *const _),
                         finalized,
                         facts: Rc::default(),
                         completed: RefCell::new(BTreeMap::new()),
-                        fault_paths: RefCell::default(),
+                        fault_paths: Rc::default(),
+                        complete: Cell::new(false),
                     }))),
             )
         };
         PhysicalValidationGuard {
-            ledger: self,
+            owner: self,
             _function: function,
             _projection: projection,
             previous,
         }
     }
+    pub(super) fn checks_complete_function(&self, function: &MirFunction) -> bool {
+        self.active.borrow().as_ref().is_none_or(|scope|
+            !std::ptr::eq(scope.function, function) || scope.complete.get())
+    }
+}
+
+impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn with_function_geometry_v1<R>(
         &self,
         function: &MirFunction,
@@ -100,6 +119,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> R {
         let state = self
             .physical_validation_scope
+            .active
             .borrow()
             .as_ref()
             .filter(|scope| std::ptr::eq(scope.function, function))
@@ -138,8 +158,8 @@ impl CallValidationContextV1<'_> {
         ) -> Result<R, String>,
     ) -> Result<R, String> {
         let ledger = self.ledger();
-        let _scope = ledger.physical_validation_scope_v1(function, projection, self.is_finalized());
-        let scope = Rc::clone(ledger.physical_validation_scope.borrow().as_ref().unwrap());
+        let _scope = ledger.physical_validation_scope.open(function, projection, self.is_finalized());
+        let scope = Rc::clone(ledger.physical_validation_scope.active.borrow().as_ref().unwrap());
         check(
             &FunctionVerificationGeometry::borrow(function, &scope.facts),
             &scope.completed,
@@ -226,6 +246,7 @@ mod placement {
     struct Placement<'a> {
         mir: &'a MirFunction,
         physical: Option<Rc<PhysicalValidationState>>,
+        fault_blocks: BTreeSet<BasicBlockId>,
         geometry: &'a FunctionVerificationGeometry<'a>,
         normal: BTreeSet<BasicBlockId>,
         regions: BTreeMap<Vec<Step>, Vec<(Option<Step>, Interval)>>,
@@ -381,7 +402,8 @@ mod placement {
                 .position(|actual| actual == row)
                 .ok_or_else(|| freeze("control-placement/effect-position"))?;
             let point = (*block, index);
-            let proved_fault_effect = self.physical.as_ref().is_some_and(|scope| {
+            let proved_fault_effect = !self.normal.contains(block) && self.fault_blocks.contains(block)
+                && self.physical.as_ref().is_some_and(|scope| {
                 scope.fault_paths.borrow().contains_effect(*block, leading + index)
             });
             if !proved_fault_effect {
@@ -515,6 +537,7 @@ mod placement {
             mir,
             geometry: &geometry,
             physical: None,
+            fault_blocks: BTreeSet::new(),
             normal: normal_reachable(mir),
             regions: BTreeMap::new(),
         };
@@ -584,10 +607,14 @@ mod placement {
             return Ok(());
         }
         ledger.with_function_geometry_v1(mir, |geometry| {
+            let physical = PhysicalValidationState::current(ledger, mir, None);
+            let fault_blocks = physical.as_ref().map_or_else(BTreeSet::new, |scope|
+                scope.fault_paths.borrow().all_entry_blocks(mir));
             let mut placement = Placement {
                 mir,
                 geometry,
-                physical: PhysicalValidationState::current(ledger, mir, None),
+                physical,
+                fault_blocks,
                 normal: normal_reachable(mir),
                 regions: BTreeMap::new(),
             };

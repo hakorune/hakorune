@@ -431,7 +431,7 @@ impl EmittedLexicalCallProjectionV1 {
             }
         };
         let has_takes = entered_homes.len() != before_arguments.len();
-        if ends.is_empty() && inherited.is_none() && !checked_call && !has_takes {
+        if original.is_none() && ends.is_empty() && inherited.is_none() && !checked_call && !has_takes {
             if self.argument_cleanup.is_some() {
                 return Err(freeze("call-argument/unexpected-cleanup"));
             }
@@ -482,8 +482,10 @@ impl EmittedLexicalCallProjectionV1 {
         else {
             return Err(freeze("call-argument/invoke-shape"));
         };
-        let mut covered =
-            paths::pending_operations(function, fault_landing, &operations, Some(fault_frame), &fault_exit.from_invoke(invoke.0))?;
+        let checkpoint = self.root_cleanup_suffixes_v1(finishing)?.map(|(_, suffix)| (ends.len(), suffix));
+        let mut covered = paths::pending_operations_with_checkpoint(
+            function, fault_landing, &operations, Some(fault_frame), checkpoint, &fault_exit.from_invoke(invoke.0),
+        )?;
         covered.insert(invoke.0);
         covered.extend(receiver_covered);
         if let Some(StoredReceiverReadV1::Checked { invoke: read, owner: StoredReceiverFaultV1::Call, .. }) = checked_receiver {
@@ -493,20 +495,6 @@ impl EmittedLexicalCallProjectionV1 {
             if read_frame != fault_frame { return Err(freeze("call-argument/invoke-shape")); }
             covered.extend(paths::pending_operations(function, read_fault, &suffix, Some(fault_frame), &fault_exit.from_invoke(read.0))?);
             covered.insert(read.0);
-        }
-        if let Some((_, suffix)) = self.root_cleanup_suffixes_v1(finishing)? {
-            let mut next = fault_landing;
-            for operation in &ends {
-                next = paths::skip_until(function, next, None)?;
-                let (normal, fault) = paths::release(function, next, operation, Some(fault_frame))?;
-                if paths::skip_until(function, normal, None)? != paths::skip_until(function, fault, None)? {
-                    return Err(freeze("call-argument/cleanup-delimiters"));
-                }
-                next = normal;
-            }
-            if paths::skip_until(function, next, None)? != paths::skip_until(function, suffix, None)? {
-                return Err(freeze("call-argument/cleanup-delimiters"));
-            }
         }
         if ends.is_empty() {
             if self.argument_cleanup.is_some() {

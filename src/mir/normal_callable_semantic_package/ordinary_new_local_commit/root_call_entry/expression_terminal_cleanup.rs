@@ -310,7 +310,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             fault_frame,
             inherited,
         )?;
-        if let Some(root_fault) = self.root_fault {
+        if self.root_fault.is_some() {
             if !ledger.expression_root_cleanup_v1(self.frame)?.is_some()
                 || !live.is_empty()
                 || residence.is_some()
@@ -321,14 +321,6 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             {
                 return Err(freeze("expression/residence-original-pair"));
             }
-            let start = match finishing {
-                Some(boundary) => boundary
-                    .destination(root_fault)
-                    .ok_or_else(|| freeze("expression/residence-original-pair"))?,
-                None => root_fault,
-            };
-            let borrowed = paths::pending_operations(function, start, &homes, Some(fault_frame), &fault_exit)?;
-            covered.retain(|block| !borrowed.contains(block));
         }
         if let Some((carrier, _)) = forwarded_dynamic_carrier {
             if live.pop() != Some(ExpressionOwnedTemporaryV1::DynamicCarrier(carrier)) {

@@ -286,9 +286,6 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         }
         let start = coordinate(emitted.from)?;
         let stop = coordinate(emitted.continuation)?;
-        context.ledger().with_function_geometry_v1(function, |geometry| {
-            ordered_structure::validate_to_continuation_v2(geometry, &terminals, start, stop)
-        })?;
         let text_arrays = context.ledger().planned_text_array_releases(self.owner);
         let mut localized = BTreeSet::new();
         for original in &prefix_allowed {
@@ -328,6 +325,9 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
             }
             used.insert(*index);
             Ok(actual.clone())
+        })?;
+        context.ledger().with_function_geometry_v1(function, |geometry| {
+            ordered_structure::validate_to_continuation_v2(geometry, &terminals, start, stop, &fault_exit)
         })?;
         if used.len() != emitted.operations.len() {
             return Err(freeze("source-loop/cleanup-unconsumed-invoke"));

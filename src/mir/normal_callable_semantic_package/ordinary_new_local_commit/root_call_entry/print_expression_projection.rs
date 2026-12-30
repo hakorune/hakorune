@@ -32,6 +32,7 @@ impl ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>> {
         let mut packet = Self::from_body(frame, body, print, continuation);
         packet.root_fault = None; // Print has no borrowed Return-root boundary.
         let context = CallValidationContextV1::Lowering(ledger);
+        let _scope = ledger.physical_validation_scope.open(function, None, false);
         packet.validate_source(context)?;
         let covered = packet.validate_paths_after_source(context, function, None)?;
         packet.validate_original_scope(ledger, function, &covered)?;
@@ -129,8 +130,13 @@ impl ExpressionEmissionV1<Rc<CheckedPrintExpressionFrameV1>> {
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         self.validate_source(context)?;
-        self.validate_paths_after_source(context, function, finishing)
+        let covered = self.validate_paths_after_source(context, function, finishing)?;
+        if finishing.is_none() {
+            self.validate_original_scope(context.ledger(), function, &covered)?;
+        }
+        Ok(covered)
     }
 
     fn validate_paths_after_source(

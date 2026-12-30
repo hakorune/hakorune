@@ -198,6 +198,24 @@ impl EmittedReadArgumentV1 {
     pub(super) fn array_projection_v1(&self) -> Option<&Rc<EmittedOwnedArrayReadV1>> {
         match &self.kind { EmittedReadKindV1::Array(read) => Some(read), EmittedReadKindV1::Field(_) | EmittedReadKindV1::MapField { .. } | EmittedReadKindV1::Declared { .. } => None }
     }
+    pub(super) fn validate_fault_v1(
+        &self,
+        context: CallValidationContextV1<'_>,
+        function: &MirFunction,
+        projection: Option<&super::physical_boundary::FinishedBindings>,
+    ) -> Result<(), String> {
+        match &self.kind {
+            EmittedReadKindV1::Array(read) => read.check_physical_v1(function, projection, context.ledger()),
+            EmittedReadKindV1::MapField { source, .. } => context.ledger().validate_checked_field_cleanup_v1(
+                source.site(), function, context, projection, &mut |binding| match projection {
+                    Some(projection) => projection.binding(binding.0, &binding.1),
+                    None => Ok(Some(binding.clone())),
+                },
+            ),
+            EmittedReadKindV1::Declared { .. } | EmittedReadKindV1::Field(_) => Ok(()),
+        }
+    }
+
     pub(crate) fn producer_bindings(&self) -> Box<dyn Iterator<Item = &Binding> + '_> {
         match &self.kind { EmittedReadKindV1::Declared { .. } => Box::new(std::iter::empty()),
             EmittedReadKindV1::Array(read) => Box::new(read.producer_bindings()),

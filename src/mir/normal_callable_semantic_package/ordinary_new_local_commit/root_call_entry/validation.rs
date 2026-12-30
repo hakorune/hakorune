@@ -66,7 +66,6 @@ impl OrdinaryNewClaimLedgerV1 {
                     invoke,
                     projection,
                     frame,
-                    cleanup,
                     stored.as_deref(),
                     CallValidationContextV1::Lowering(self),
                 ),
@@ -304,23 +303,6 @@ impl OrdinaryNewClaimLedgerV1 {
             local_bindings,
             pending_routes,
         )?;
-        let mapped = |binding: &(BasicBlockId, MirInstruction)| match finishing {
-            Some(p) => p
-                .binding(binding.0, &binding.1)?
-                .ok_or_else(|| freeze("call-binding-missing")),
-            None => Ok(binding.clone()),
-        };
-        let cleanup = match finishing {
-            Some(p) => p.bindings(cleanup)?,
-            None => cleanup.to_vec(),
-        };
-        self.with_function_geometry_v1(function, |geometry| super::super::super::root_cleanup_graph::call::ingress(
-            geometry,
-            &cleanup,
-            &mapped(invoke)?,
-            &mapped(projection)?,
-            expected_kind, &Default::default(),
-        ))?;
         Ok(())
     }
 

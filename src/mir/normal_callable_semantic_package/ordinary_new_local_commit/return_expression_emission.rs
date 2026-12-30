@@ -25,11 +25,22 @@ pub(super) struct ReturnExpressionResidenceV1 {
     pub(super) install: (BasicBlockId, MirInstruction),
 }
 impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn borrowed_root_boundary_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn acquisition_fault_inlets(
         &self,
-    ) -> Option<(BasicBlockId, &[(BasicBlockId, MirInstruction)])> {
-        self.root_fault
-            .map(|entry| (entry, self.original.as_slice()))
+        projection: Option<&FinishedBindings>,
+    ) -> Result<Vec<super::root_cleanup_graph::FaultEdge>, String> {
+        let Some(acquisition) = self.root_fault else { return Ok(Vec::new()); };
+        self.original.iter().filter(|(_, row)| matches!(row,
+            MirInstruction::Invoke { fault_landing, .. } if *fault_landing == acquisition))
+            .map(|row| {
+                let (origin, invoke) = FinishedBindings::required_or_original(
+                    projection, row, || freeze("expression/acquisition-inlet-removed"),
+                )?;
+                let MirInstruction::Invoke { fault_landing, .. } = invoke else {
+                    return Err(freeze("expression/acquisition-inlet-changed"));
+                };
+                Ok((origin, 1, fault_landing))
+            }).collect()
     }
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn require_source_v1(
@@ -149,6 +160,7 @@ impl super::ExpressionEmissionV1<ReturnExpressionContractV1> {
         function: &MirFunction,
         projection: Option<&FinishedBindings>,
     ) -> Result<(), String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, projection, context.is_finalized());
         let expression = self.expression();
         expression.validate_source(context)?;
         expression.validate_effective_root_v1(

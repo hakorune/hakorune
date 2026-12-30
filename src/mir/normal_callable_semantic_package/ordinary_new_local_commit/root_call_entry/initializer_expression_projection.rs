@@ -354,16 +354,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
         };
         let mut packet = Self::from_body(contract, body, terminal, continuation);
         packet.root_fault = None; // Local has no borrowed Return-root boundary.
-        let _physical_scope = ledger.physical_validation_scope_v1(function, None, false);
-        let context = CallValidationContextV1::Lowering(ledger);
-        let covered = packet.validate_paths(context, function, None)?;
-        packet.validate_binding_write_scope_v1(
-            context,
-            function,
-            &covered,
-            packet.contract.purpose_acquisition.as_ref(),
-            packet.contract.install.as_ref(),
-        )?;
+        packet.validate_paths(CallValidationContextV1::Lowering(ledger), function, None)?;
         Ok(packet)
     }
     fn validate_source(&self, context: CallValidationContextV1<'_>) -> Result<(), String> {
@@ -536,6 +527,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
         function: &MirFunction,
         finishing: Option<&super::super::physical_boundary::FinishedBindings>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
+        let _scope = context.ledger().physical_validation_scope.open(function, finishing, context.is_finalized());
         self.validate_source(context)?;
         context.ledger().validate_initializer_local_copy_v1(
             context,
@@ -550,7 +542,7 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
             context, function, finishing,
         )?;
         let expression = self.expression();
-        if self.has_dynamic_carrier() {
+        let covered = if self.has_dynamic_carrier() {
             if self.dynamic_result_binding_v1()?.1.dst_value() != Some(self.value()) {
                 return Err(freeze("initializer-expression/dynamic-result-drift"));
             }
@@ -580,7 +572,11 @@ impl ExpressionEmissionV1<InitializerExpressionContractV1> {
                     ..Default::default()
                 },
             )
+        }?;
+        if finishing.is_none() {
+            self.validate_binding_write_scope_v1(context, function, &covered, self.contract.purpose_acquisition.as_ref(), self.contract.install.as_ref())?;
         }
+        Ok(covered)
     }
 }
 impl OrdinaryNewClaimLedgerV1 {

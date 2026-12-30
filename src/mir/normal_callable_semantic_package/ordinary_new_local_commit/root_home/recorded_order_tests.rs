@@ -9,7 +9,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &SourceStmtSiteV1,
         physical: &MirFunction,
     ) {
-        self.validate_root_cleanup_shape(owner, physical).unwrap();
+        self.validate_root_home_exit(owner, physical, None).unwrap();
         let exits = self.root_exits.borrow();
         let RootHomeExitProgress::Emitted {
             order, origins, entry, bindings,
@@ -24,8 +24,7 @@ impl OrdinaryNewClaimLedgerV1 {
         assert!(ordered_paths::validate(physical, &reordered, entry, order, None, &Default::default(), &Default::default()).is_err()
             || self.with_function_geometry_v1(physical, |geometry| ordered_structure::validate_original_with_wrapper(
                 geometry, &reordered, entry, order.ingress_result_for_entry(entry), &wrapper,
-                order.borrowed_expression_fault_v1(),
-                &Default::default(),
+                &[], &Default::default(),
             )).is_err());
 
         // Mutate the recorded row together with MIR so ordered-path validation
