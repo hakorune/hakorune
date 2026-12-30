@@ -648,8 +648,13 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             ControlFlow::Break(value) => Ok(Some(value)),
             ControlFlow::Continue(input) => {
                 if matches!(input, ASTNode::Program { .. }) {
-                    return crate::mir::builder::raw_expression_dispatch::statement_surface::
-                        lower_program_body_with_port_v1(builder, self, input);
+                    let outcome = crate::mir::builder::raw_expression_dispatch::statement_surface::
+                        lower_program_body_with_port_v1(builder, self, input)?;
+                    // A closed block has no value for the following statement.
+                    // The body driver sees the same terminated cursor.
+                    return Ok(match outcome {
+                        ControlFlow::Continue(value) | ControlFlow::Break(value) => value,
+                    });
                 }
                 crate::mir::builder::stmts::block_stmt::build_statement_with_port_v1(builder, self, input)
             }

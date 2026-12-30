@@ -223,9 +223,6 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         &mut self,
         builder: &mut crate::mir::MirBuilder,
         call: Option<(&str, usize)>,
-        nested_argument_frames: &[std::rc::Rc<
-            crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
-        >],
     ) -> Result<
         Option<
             std::rc::Rc<crate::mir::normal_callable_semantic_package::EmittedOwnedArrayAppendV1>,
@@ -283,6 +280,12 @@ impl super::RawInvocationChildPortV1<'_, '_> {
             self.consume_lexical_self_receiver_locator_v1(&row)?;
             Some(row)
         };
+        let frames = ledger.completion_for_owner(owner)
+            .and_then(|completion| completion.cleanup().root_flow())
+            .ok_or("[freeze:contract][argument-expression/observation-missing]")?
+            .argument_frames_at_v1(site.site().node())
+            .cloned()
+            .collect::<Vec<_>>();
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
         let state = std::rc::Rc::clone(self.source_ledger.callable().expect("checked source state"));
         let ledger = std::rc::Rc::clone(ledger);
@@ -303,7 +306,7 @@ impl super::RawInvocationChildPortV1<'_, '_> {
                 candidate,
                 &consume_receiver,
                 Some(&issue_static),
-                nested_argument_frames,
+                &frames,
             )?;
         Ok(Some(packet))
     }

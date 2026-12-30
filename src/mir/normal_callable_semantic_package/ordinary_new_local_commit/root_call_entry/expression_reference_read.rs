@@ -11,6 +11,32 @@ use crate::mir::resolved_semantics::home_new_prefix::{
 use crate::mir::{ConstValue, ValueId};
 
 type Finished = crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::FinishedBindings;
+fn validate_finished_i64_definition_v1(
+    analysis: &crate::mir::verification::scalar_origin::FinishedI64OriginsV1<'_, '_>,
+    projection: &Finished,
+    value: ValueId,
+    expected: &Binding,
+) -> Result<(), String> {
+    let geometry = analysis.geometry();
+    let original = projection.captured_definition(value)?;
+    let Some(current) = projection.relation_binding_with_geometry(geometry, original)? else {
+        return Ok(()); // existing checked no-definition/no-use omission
+    };
+    let current = current
+        .1
+        .dst_value()
+        .ok_or_else(|| freeze("expression/reference-dependency-dst"))?;
+    let expected = projection
+        .relation_binding_with_geometry(geometry, expected)?
+        .and_then(|row| row.1.dst_value())
+        .ok_or_else(|| freeze("expression/reference-dependency-missing"))?;
+    use crate::mir::verification::scalar_origin::SameI64Definition;
+    match analysis.same_definition(current, expected) {
+        Ok(SameI64Definition::Same) => Ok(()),
+        _ => Err("[freeze:contract][local-read/initializer-missing]".into()),
+    }
+}
+
 #[path = "expression_i64_origin.rs"]
 mod i64_origin;
 #[path = "expression_reference_nullable.rs"]

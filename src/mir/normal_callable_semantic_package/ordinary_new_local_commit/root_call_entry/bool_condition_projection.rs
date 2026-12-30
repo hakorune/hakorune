@@ -688,6 +688,13 @@ impl OrdinaryNewClaimLedgerV1 {
         bindings.extend(self.original_borrowed_field_write_guard_bindings_v1(owner)?);
         bindings.extend(self.original_borrowed_array_set_bindings_v1(owner)?);
         bindings.extend(self.original_borrowed_field_write_bindings_v1(owner, false)?);
+        let context = CallValidationContextV1::Lowering(self);
+        context.visit_exit_bindings_v1(owner, |rows| {
+            bindings.extend(rows.iter().filter(|row| matches!(row.1, MirInstruction::Phi { .. })).cloned());
+        })?;
+        context.with_local_call_group_tree_v2(owner, |groups| {
+            groups.iter().try_for_each(|group| group.append_result_dependencies_v1(&mut bindings))
+        })?;
         for role in self.recorded_source_loop_roles_v2(owner) {
             let proof = role.source_proof_v2();
             bindings.extend(proof.source_dependency_bindings_v2(self)?);

@@ -268,7 +268,10 @@ impl OrdinaryNewClaimLedgerV1 {
             let emitted = exits.iter().filter(|((exit_owner, _), progress)| {
                 *exit_owner == owner && matches!(progress, RootHomeExitProgress::Emitted { .. })
             }).count();
-            if emitted != returns.len() { return Err(refuse()); }
+            let written = function.blocks.values().filter(|block| {
+                matches!(block.terminator, Some(MirInstruction::Return { .. }))
+            }).count();
+            if emitted != returns.len() || written != returns.len() { return Err(refuse()); }
             for key in expected {
                 let Some(RootHomeExitProgress::Emitted { bindings, .. }) = exits.get(&(owner, key)) else {
                     return Err(refuse());
@@ -286,10 +289,8 @@ impl OrdinaryNewClaimLedgerV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    /// Every recorded lifecycle local-call binding group must be claimed by
-    /// at least one emitted exit entry, or sit on paths whose exits are all
-    /// retained `Unavailable`. A recorded-but-never-claimed site is physical
-    /// evidence nobody consumed — a violation, not a benign leftover.
+    /// Loop groups complete at the function's physical census. Other groups
+    /// still need a matching emitted exit or a retained unavailable exit.
     pub(in crate::mir::normal_callable_semantic_package) fn local_call_bindings_consumed(
         &self,
     ) -> bool {
@@ -297,6 +298,9 @@ impl OrdinaryNewClaimLedgerV1 {
         let exits = self.root_exits.borrow();
         pending.iter().all(|(owner, groups)| {
             groups.iter().all(|group| {
+                if group.source_loop_rc().is_some() {
+                    return group.require_sealed_condition_v1().is_ok();
+                }
                 let site = group.site();
                 let Some(completion) = self.completion_for_owner(*owner) else {
                     return false;

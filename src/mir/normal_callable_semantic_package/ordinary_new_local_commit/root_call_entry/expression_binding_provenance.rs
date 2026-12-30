@@ -236,6 +236,19 @@ impl ScalarBindingReadProofV1 {
             finishing,
         )
     }
+    pub(in crate::mir) fn validate_finished_i64_origin_v1(
+        &self,
+        read: &ExactLexicalReadV1,
+        analysis: &crate::mir::verification::scalar_origin::FinishedI64OriginsV1<'_, '_>,
+        projection: &Finished,
+    ) -> Result<(), String> {
+        let ReferenceProducerV1::Definition(expected) = &self.producer else {
+            return Err(freeze("expression/scalar-producer-kind"));
+        };
+        validate_finished_i64_definition_v1(
+            analysis, projection, self.value(read)?, expected,
+        )
+    }
     pub(in crate::mir) fn dependencies(
         &self,
         read: &ExactLexicalReadV1,

@@ -594,6 +594,16 @@ pub(crate) fn verify_incoming(
     Ok(checked.into_boxed_slice())
 }
 impl SourceLoopScanSummaryV1 {
+    /// The two independent sources of a continuation in the checked flow.
+    /// The legacy source-flow writer still records a false port for literal true.
+    pub(crate) fn normal_exit_ports_v1(&self) -> Result<(bool, bool), &'static str> {
+        let condition_false = self.incoming_rows()?.iter().any(|row| {
+            row.after_incoming().iter().any(|incoming| incoming.edge == Edge::ConditionFalse)
+        });
+        let reaches_break = self.ports.iter().any(|port| matches!(port.kind, SourceLoopPortKindV1::Break(_)));
+        Ok((condition_false, reaches_break))
+    }
+
     pub(crate) fn rebinds_dynamic_carrier_v2(&self, binding: BindingRefV1) -> bool {
         self.rebound_dynamic_carriers.contains(&binding)
     }

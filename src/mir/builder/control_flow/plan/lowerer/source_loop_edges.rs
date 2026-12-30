@@ -86,8 +86,12 @@ impl EmittedSourceLoopGraphV2 {
             return Err(reject("source-scope"));
         }
         let original = self.product.source.incoming_rows().map_err(reject)?;
+        let (condition_false, reaches_break) = self.product.source.normal_exit_ports_v1().map_err(reject)?;
+        if after.is_some() != (condition_false || reaches_break) {
+            return Err(reject("source-edge-census"));
+        }
         let census = std::iter::once(Edge::LoopEntry)
-            .chain(after.map(|_| Edge::ConditionFalse))
+            .chain(condition_false.then_some(Edge::ConditionFalse))
             .chain(self.product.source.ports.iter().map(|port| port.kind.edge_v1()))
             .collect::<Vec<_>>();
         if self.edges.len() != census.len()

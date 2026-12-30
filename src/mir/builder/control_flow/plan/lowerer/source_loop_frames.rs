@@ -96,26 +96,19 @@ pub(super) fn emit_array_append(
     let original = input.core().method_call(site.site()).ok_or_else(|| freeze("array-append-original-missing"))?;
     if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { .. } = observation {
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
-        let mut state = state.borrow_mut();
-        let (receiver, emission) = state.take_source_array_push(site.site(), original.selector(), original.arity())?
-            .ok_or_else(|| freeze("array-append-source-missing"))?;
-        let (source, receiver_read) = emission.field_append_source_v1(&claims)?;
-        if !source.matches_loop_observation_v1(observation) { return Err(freeze("array-append-source-drift")); }
         crate::mir::builder::ordinary_new_admission::selected::field_array_append::emit(
-            builder, &mut state, &claims, source, receiver_read, receiver, &emission)?;
+            builder, &mut state.borrow_mut(), &claims, original, observation)?;
         return claims.source_loop_effect_group_v2(product, &site);
     }
     let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append {
         source: holder, call, candidate, ..
     } = observation else { return Err(freeze("array-append-purpose")); };
     if call != &site { return Err(freeze("array-append-source-drift")); }
-    let nested_argument_frames = flow.argument_frames_at_v1(statement.node()).cloned().collect::<Vec<_>>();
     let source = context(port, statement.node())?;
     port.with_prepared_child_source_v1(source, |port| {
         let packet = port.emit_owned_array_append_v1(
             builder,
             Some((original.selector(), original.arity() as usize)),
-            &nested_argument_frames,
         )?
             .ok_or_else(|| freeze("array-append-source-missing"))?;
         if !packet.source().matches_original_v1(holder, candidate) {

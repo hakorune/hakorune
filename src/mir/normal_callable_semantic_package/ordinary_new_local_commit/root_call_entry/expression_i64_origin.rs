@@ -41,27 +41,6 @@ impl ExpressionReferenceReadV1 {
         }
         Ok(())
     }
-    pub(in crate::mir) fn visit_scalar_i64_origin_v1(
-        &self,
-        plan: &std::rc::Rc<
-            crate::mir::resolved_value_profile::expression_plan::ExpressionSourcePlanV1,
-        >,
-        source: &CurrentScalarReadV1,
-        visit: &mut dyn FnMut(&Self) -> Result<(), String>,
-    ) -> Result<(), String> {
-        if self.deferred_i64 != Self::requires_i64_origin_v1(source)
-            || !plan.nodes().iter().any(|node| node.site() == source.read())
-        {
-            return Err(freeze("expression/reference-read-census"));
-        }
-        self.read
-            .value_for(plan.owner(), source.read().node(), source.binding())
-            .map_err(|error| error.to_string())?;
-        if self.deferred_i64 {
-            visit(self)?;
-        }
-        Ok(())
-    }
     pub(in crate::mir) fn validate_finished_i64_origin_v1(
         &self,
         analysis: &crate::mir::verification::scalar_origin::FinishedI64OriginsV1<'_, '_>,
@@ -70,28 +49,8 @@ impl ExpressionReferenceReadV1 {
         if !self.deferred_i64 {
             return Ok(());
         }
-        let geometry = analysis.geometry();
-        let expected = self
-            .definition()
-            .ok_or_else(|| freeze("expression/scalar-producer-kind"))?;
-        let value = self.read.source_value().2;
-        let original = projection.captured_definition(value)?;
-        let Some(current) = projection.relation_binding_with_geometry(geometry, original)? else {
-            return Ok(()); // existing checked no-definition/no-use omission
-        };
-        let current = current
-            .1
-            .dst_value()
-            .ok_or_else(|| freeze("expression/reference-dependency-dst"))?;
-        let expected = projection
-            .relation_binding_with_geometry(geometry, expected)?
-            .and_then(|row| row.1.dst_value())
-            .ok_or_else(|| freeze("expression/reference-dependency-missing"))?;
-        use crate::mir::verification::scalar_origin::SameI64Definition;
-        match analysis.same_definition(current, expected) {
-            Ok(SameI64Definition::Same) => Ok(()),
-            _ => Err("[freeze:contract][local-read/initializer-missing]".into()),
-        }
+        let expected = self.definition().ok_or_else(|| freeze("expression/scalar-producer-kind"))?;
+        validate_finished_i64_definition_v1(analysis, projection, self.read.source_value().2, expected)
     }
 }
 

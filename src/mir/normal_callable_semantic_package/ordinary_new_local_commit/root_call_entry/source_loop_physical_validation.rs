@@ -259,11 +259,6 @@ impl SourceLoopPhysicalProofV2 {
         for phi in merges().flat_map(|merge| &merge.bindings) {
             output.push(phi.original()?.clone());
         }
-        for returned in &self.graph.returns {
-            if let Some(read) = &returned.read {
-                output.extend(read.dependencies()?);
-            }
-        }
         // These exact join producers are consumed again by validate_v2 below,
         // including an After value with no later source read. Lend the same
         // requirements to finishing liveness instead of allowing DCE to remove
@@ -291,25 +286,9 @@ impl SourceLoopPhysicalProofV2 {
                 }
             }
         }
-        for relation in self
-            .graph
-            .frames
-            .iter()
-            .map(|frame| &frame.canonical)
-            .chain(
-                self.graph
-                    .effects
-                    .iter()
-                    .filter_map(|effect| effect.result.as_ref()),
-            )
-            .chain(
-                self.graph
-                    .edges
-                    .iter()
-                    .filter_map(|edge| edge.cleanup.as_ref())
-                    .flat_map(|cleanup| cleanup.operations.iter())
-                    .flat_map(|operation| operation.operands.iter()),
-            )
+        for relation in self.graph.edges.iter().filter_map(|edge| edge.cleanup.as_ref())
+            .flat_map(|cleanup| cleanup.operations.iter())
+            .flat_map(|operation| operation.operands.iter())
         {
             let mut dependencies = Vec::new();
             relation.append_observed_bindings_v1(&mut dependencies);
@@ -608,23 +587,6 @@ impl SourceLoopPhysicalProofV2 {
     }
 }
 
-impl SourceLoopPhysicalProofV2 {
-    pub(in crate::mir) fn visit_i64_origins_v1(
-        &self,
-        visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
-    ) -> Result<(), String> {
-        for returned in &self.graph.returns {
-            match (&returned.source.read, &returned.read) {
-                (Some(source), Some(read)) => {
-                    read.visit_scalar_i64_origin_v1(&returned.source.source, source, visit)?
-                }
-                (None, None) => {} // literal return: the source owns no read
-                _ => return Err(freeze("source-loop/frame-source")),
-            }
-        }
-        Ok(())
-    }
-}
 impl EmittedSourceLoopProjectionV2 {
     pub(in crate::mir) fn visit_i64_origins_v1(
         &self,
@@ -633,12 +595,8 @@ impl EmittedSourceLoopProjectionV2 {
         for child in self.children.borrow().iter() {
             child.visit_i64_origins_v1(visit)?;
         }
-        let role = self
-            .completion
-            .get()
-            .ok_or_else(|| freeze("source-loop/physical-closure-pending"))?;
-        let proof = role.source_proof_v2();
-        proof.visit_i64_origins_v1(visit)
+        self.completion.get().ok_or_else(|| freeze("source-loop/physical-closure-pending"))?;
+        Ok(())
     }
 }
 

@@ -88,6 +88,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .cloned()
             .unwrap_or_default();
         for group in RootLifecyclePrefixBindingGroupV1::snapshot_tree_v2(&groups) {
+            group.append_result_dependencies_v1(&mut expressions)?;
             if group.initializer().is_some()
                 || group.rebind().is_some()
                 || group.retains_argument_frames_v1()

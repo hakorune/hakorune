@@ -702,6 +702,13 @@ fn completed_loop_draft_refuses_a_false_arm_that_bypasses_its_port() {
             changed.update_cfg();
             let error = ledger.capture_owner_physical_boundary_v1(owner, &changed).unwrap_err();
             assert!(error.contains("control-placement/branch-edge"), "{error}");
+            ledger.root_local_call_bindings.borrow_mut().remove(&owner);
+            ledger.loop_cond_after_roles.borrow_mut().retain(|(actual, _), _| *actual != owner);
+            ledger.branch_emissions.0.borrow_mut().retain(|(_, actual), _| *actual != owner);
+            let original = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
+            assert_eq!(original.expression_plans().iter().filter(|plan| plan.loop_recipe_v2().is_some()).count(), 1);
+            let error = validate_draft_placement(ledger, owner, draft).unwrap_err();
+            assert!(error.contains("loop-census/group-missing"), "{error}");
         },
     );
 }
@@ -763,6 +770,45 @@ fn completed_function_return_census_refuses_extra_missing_and_duplicate_exits() 
             },
         );
     }
+    with_draft("static box Main { main() {
+        local i = 0
+        loop(i < 2) {
+            if i < 1 { return i }
+            i = i + 1
+        }
+        return i
+    } }", |ledger, owner, draft| {
+        let boundary = ledger.capture_owner_physical_boundary_v1(owner, draft).unwrap();
+        let projection = boundary.project(draft).unwrap();
+        ledger.validate_root_home_exit(owner, draft, Some(&projection)).unwrap();
+        let roles = ledger.loop_cond_after_roles.borrow();
+        let returned = roles.values().next().unwrap().source_proof_v2().graph.returns.first().unwrap();
+        let body_exit = returned.terminal.0;
+        let entry_value = draft.blocks[&draft.entry_block].instructions.iter().find_map(|row| match row {
+            MirInstruction::Const { dst, value: crate::mir::ConstValue::Integer(0) } => Some(*dst),
+            _ => None,
+        }).unwrap();
+        let mut missing = draft.clone();
+        missing.blocks.get_mut(&body_exit).unwrap().set_terminator(
+            MirInstruction::Jump { target: body_exit, edge_args: None },
+        );
+        missing.update_cfg();
+        assert!(ledger.validate_root_home_exit(owner, &missing, Some(&projection)).is_err());
+
+        let mut changed = draft.clone();
+        changed.blocks.get_mut(&body_exit).unwrap()
+            .set_terminator(MirInstruction::Return { value: Some(entry_value) });
+        assert!(ledger.validate_root_home_exit(owner, &changed, Some(&projection)).is_err());
+
+        let mut extra = draft.clone();
+        let dead = BasicBlockId(draft.blocks.keys().map(|block| block.as_u32()).max().unwrap() + 1);
+        let mut block = crate::mir::BasicBlock::new(dead);
+        block.set_terminator(MirInstruction::Return { value: Some(entry_value) });
+        extra.blocks.insert(dead, block);
+        extra.update_cfg();
+        let error = ledger.validate_root_home_exit(owner, &extra, Some(&projection)).unwrap_err();
+        assert!(error.contains("root-exit-return-census"), "{error}");
+    });
 }
 
 #[test]

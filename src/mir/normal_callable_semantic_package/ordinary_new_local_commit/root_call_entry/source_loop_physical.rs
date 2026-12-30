@@ -146,6 +146,7 @@ impl SourceLoopPhysicalProofV2 {
 
 pub(in crate::mir) struct PreparedSourceLoopPhysicalCompletionV2<'phi, 'ledger> {
     parent: Rc<EmittedSourceLoopProjectionV2>,
+    children: Vec<RootLifecyclePrefixBindingGroupV1>,
     roles: RefMut<'ledger, Roles>,
     marker: PreparedSourceLoopPhiCompletionV2<'phi>,
     graph: EmittedSourceLoopGraphV2,
@@ -167,6 +168,7 @@ impl PreparedSourceLoopPhysicalCompletionV2<'_, '_> {
         });
         let role = Rc::new(VerifiedLoopCondAfterPhysicalRoleV1::from_source_v2(proof));
         let key = (role.owner(), role.site().clone());
+        self.parent.children.replace(self.children);
         let previous = self.roles.insert(key, Rc::clone(&role));
         assert!(previous.is_none(), "exclusive source Loop role preparation");
         self.parent
@@ -222,6 +224,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(PreparedSourceLoopPhysicalCompletionV2 {
             parent,
+            children,
             roles,
             marker,
             graph,
