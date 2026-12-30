@@ -195,7 +195,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
             None,
             None,
             CallableLoopSourceTargetProbeV1::empty(),
-        )
+        )?.ok_or_else(|| "[freeze:contract][program/expression-value-missing]".to_owned())
     }
 
     fn lower_with_callable_source_v2(
@@ -215,7 +215,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
             crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         >,
         source_target_probe: CallableLoopSourceTargetProbeV1,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let Self {
             parent_source,
             loop_node,

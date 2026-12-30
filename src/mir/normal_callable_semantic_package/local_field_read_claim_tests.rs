@@ -479,11 +479,12 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
     assert!(ledger.validate_preissued_loop_consumption_v1(site.owner()).is_err(), "Home success is not physical consumption");
     use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1;
     use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
-    let product = std::rc::Rc::clone(ledger.retained_source_loop_recipe_v2(site.owner(), &loop_site).unwrap().unwrap());
     let flow = ledger.completion_for_owner(site.owner()).unwrap().cleanup().root_flow().unwrap();
     let originals = package.source_core_method_calls.values().find(|rows|
         rows.values().any(|row| row.contract().owner() == site.owner())).unwrap();
-    let appends: Vec<_> = product.schedule().blocks_array_appends_v2().collect();
+    let appends: Vec<_> = flow.named_arrays().iter().filter(|row|
+        matches!(row, NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site: original, .. } if original == &loop_site)
+    ).collect();
     assert_eq!(appends.len(), 4, "every original Push, in source order");
     assert_eq!(originals.len(), 4);
     for observation in appends {
@@ -514,8 +515,9 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
     let roles = std::rc::Rc::clone(original.bindings());
     assert_eq!(roles.owner(), site.owner());
     assert_eq!(roles.loop_site(), loop_site.node());
+    let product = std::rc::Rc::clone(ledger.retained_source_loop_product_v2(site.owner(), &loop_site).unwrap().unwrap());
     assert!(std::rc::Rc::ptr_eq(&original, &product.source.source), "Home and affine plan share original source");
-    assert!(std::rc::Rc::ptr_eq(&product, ledger.retained_source_loop_recipe_v2(site.owner(), &loop_site).unwrap().unwrap()),
+    assert!(std::rc::Rc::ptr_eq(&product, ledger.retained_source_loop_product_v2(site.owner(), &loop_site).unwrap().unwrap()),
         "affine Recipe take retains the SAME source product");
     package.batch().with_lowering_input(declaration.batch_slot(), |input| {
         let condition = plan.condition_source_v1(input).unwrap();
@@ -566,7 +568,7 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
         ("local held = new Atom()", "1", "a.push(i) i = i + 1", true, 1),
         ("", "true", "a.push(i) i = i + 1", false, 0),
         ("", "1", "a.push(i) print(7) i = i + 1", true, 0),
-        ("", "1", "a.push(i) me.count = 0 i = i + 1", false, 0),
+        ("", "1", "a.push(i) me.count = 0 i = i + 1", true, 0),
     ] {
         let source = format!("box Atom {{ birth() {{}} }} box Pool {{ values: ArrayBox = new ArrayBox() count: i64 = 0 birth() {{}} seed() {{
             {prefix} local a = me.values local limit = {bound} local i = 0 loop(i < limit) {{ {body} }}
@@ -581,8 +583,10 @@ fn local_field_read_claims_object_alias_on_entry_receiver() {
             let declaration = package.batch().declarations().find(|row| row.owner() == alias.owner()).unwrap();
             package.batch().with_lowering_input(declaration.batch_slot(), |input| {
                 let loop_site = input.forest().callable_source_ledger(input.owner()).unwrap().loop_sites().next().unwrap().clone();
-                let product = package.ordinary_new_claim_ledger.retained_source_loop_recipe_v2(input.owner(), &loop_site).unwrap().unwrap();
-                let appends: Vec<_> = product.schedule().blocks_array_appends_v2().collect();
+                let flow = completion.cleanup().root_flow().unwrap();
+                let appends: Vec<_> = flow.named_arrays().iter().filter(|row|
+        matches!(row, NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site: original, .. } if original == &loop_site)
+    ).collect();
                 assert_eq!(appends.len(), body.matches(".push(").count());
                 for observation in appends {
                     let NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. } = observation

@@ -547,13 +547,13 @@ impl CallableSemanticLoweringState {
     }
 
     /// Borrow the binding slots in the source producer order.
-    pub(in crate::mir::builder) fn observe_loop_carrier_reads_v2(
+    pub(in crate::mir::builder) fn observe_prior_value_reads_v1(
         &self,
-        producers: Vec<(BindingRefV1, crate::mir::resolved_semantics::home_new_prefix::SourceLoopValueProducerV1)>,
+        homes: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1],
     ) -> Result<Vec<BindingValueObservationV2>, String> {
-        producers.into_iter().map(|(binding, _)| {
-            self.observe_binding_value_v2(binding).map_err(|error| error.to_string())
-        }).collect()
+        homes.iter().filter(|home| home.value_producer_v1().is_some())
+            .map(|home| self.observe_binding_value_v2(home.binding()).map_err(|error| error.to_string()))
+            .collect()
     }
 
     /// Borrow one existing arm snapshot without fabricating a source read.
@@ -709,7 +709,7 @@ impl BindingValueObservationV2 {
     pub(in crate::mir) fn assert_checked_loop_points_for_test(
         input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
         claims: std::rc::Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
-        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) {
         use crate::mir::builder::stmts::CompletedLocalBindingV1;
         use crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1 as Producer;

@@ -10,7 +10,7 @@ use std::{cell::RefCell, rc::Rc};
 pub(super) fn lower(builder: &mut MirBuilder, source: &SourceLoopCondPhysicalInputV1<'_, '_>,
     ledger: &Rc<RefCell<CallableSemanticLoweringState>>,
     mut invocation: Option<&mut RawInvocationChildPortV1<'_, '_>>,
-) -> Result<ValueId, String> {
+) -> Result<Option<ValueId>, String> {
     let result = (|| {
         if let Some(port) = invocation.as_deref_mut() {
             if port.callable_loop_root_scope.is_none()

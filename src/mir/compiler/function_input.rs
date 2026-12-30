@@ -217,6 +217,10 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
         self.body_shape
     }
 
+    pub(crate) fn reaches_source_site_v1(self, site: &crate::mir::resolved_semantics::SourceNodeSiteV1) -> bool {
+        self.body_shape().is_none_or(|shape| shape.reaches_source_site_v1(site))
+    }
+
     pub(in crate::mir) fn with_body_shape(
         mut self,
         body_shape: &'a VerifiedResolvedBodyShapeInventoryV1,

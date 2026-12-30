@@ -3,7 +3,7 @@
 use super::source_loop_driver::EmittedSourceLoopGraphV2;
 use crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState;
 use crate::mir::builder::{BindingValueObservationV2, MirBuilder};
-use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2 as Product;
 use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1 as Edge;
 use crate::mir::resolved_semantics::{home_new_prefix::SourceLoopPortKindV1 as Port, BindingRefV1};
 use crate::mir::{BasicBlockId, MirInstruction, ValueId};
@@ -70,7 +70,7 @@ impl EmittedSourceLoopGraphV2 {
         let context =
             crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
         let source = &self.product.source.source;
-        let checked_product = claims.retained_source_loop_recipe_v2(source.owner(), source.site())?
+        let checked_product = claims.retained_source_loop_product_v2(source.owner(), source.site())?
             .ok_or_else(|| reject("original-product"))?;
         if !Rc::ptr_eq(checked_product, &self.product) {
             return Err(reject("original-product"));
@@ -228,7 +228,7 @@ impl EmittedSourceLoopGraphV2 {
                         value.edge_value(),
                     )?;
                     let (dst, ownership) = phis.checked_phi_edge_v2(
-                        binding, block, edge.predecessor, &edge.source, &expected.producer,
+                        binding, block, edge.predecessor, &edge.source, &expected.producer, &value.observation,
                     )?;
                     inputs.entry((block, dst)).or_default().push((edge.predecessor, value.edge_value()));
                     if let Some((dst, flag)) = ownership {

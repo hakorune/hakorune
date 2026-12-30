@@ -117,6 +117,12 @@ pub(in super::super) fn validate_scalar_origin(
             }
             read.loan_forwarded_copies(formal, *entry)?;
         }
+        (Producer::Initializer(frame), ReferenceProducerV1::Phi(_) | ReferenceProducerV1::Branch(_)) => {
+            let original = initializer_value(source, read, context)?;
+            if initializer_forwarded_join_v1(frame, original, context)?.as_ref() != Some(producer) {
+                return Err(freeze("expression/initializer-forwarded-join"));
+            }
+        }
         (Producer::SignedEntry(formal), ReferenceProducerV1::Entry(entry)) => {
             signed_entry_layout(binding, *formal, context)?;
             read.loan_forwarded_copies(*formal, *entry)?;

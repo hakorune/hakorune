@@ -721,7 +721,7 @@ impl super::OrdinaryNewClaimLedgerV1 {
 
     fn dynamic_loop_after_home_v2(
         &self,
-        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         binding: crate::mir::resolved_semantics::BindingRefV1,
     ) -> Result<Option<(ValueId, ValueId)>, String> {
         let roles = self.loop_cond_after_roles.borrow();

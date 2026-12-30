@@ -18,9 +18,11 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
         statement: &crate::ast::ASTNode,
         site: SourceStmtSiteV1,
     ) {
+        let reachable = self.expression_source.value_flow.reaches_current_point();
         let shape = match statement {
             crate::ast::ASTNode::Return { value, .. } => ShadowStatementShapeV0::Return {
                 site: site.clone(),
+                reachable,
                 value: value.as_deref().map(|_| {
                     SourcePathV1::from_node(site.node())
                         .child(SourcePathSegmentV1::Value)
@@ -29,11 +31,12 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
             },
             crate::ast::ASTNode::Print { .. } => ShadowStatementShapeV0::Print {
                 site: site.clone(),
+                reachable,
                 value: SourcePathV1::from_node(site.node())
                     .child(SourcePathSegmentV1::Value)
                     .expr(),
             },
-            _ => ShadowStatementShapeV0::SequenceItem { site: site.clone() },
+            _ => ShadowStatementShapeV0::SequenceItem { site: site.clone(), reachable },
         };
         self.body_shape.statements.insert(site.clone(), shape);
         record_shadow_assignment_source(&mut self.body_shape, statement, site);

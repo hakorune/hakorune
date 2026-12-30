@@ -555,18 +555,15 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         context: CallValidationContextV1<'_>,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
-        use crate::mir::resolved_semantics::SourcePathSegmentV1;
         context.require_ledger(self)?;
         let mut result = self.main_arguments_original_bindings_v1(owner);
         context.with_local_call_group_tree_v2(owner, |groups| {
             for group in groups {
                 result.extend_from_slice(group.bindings());
-                if let Some(frame) = group.source_loop_rc().and_then(|packet| packet.completed_graph())
-                    .and_then(|graph| graph.observed_frame())
-                {
-                    if !result.contains(frame) {
-                        result.push(frame.clone());
-                    }
+                if let Some(graph) = group.source_loop_rc().and_then(|packet| packet.completed_graph()) {
+                    result.extend(graph.edges.iter().filter_map(|edge| edge.cleanup.as_ref())
+                        .flat_map(|cleanup| &cleanup.bindings)
+                        .filter(|(_, row)| matches!(row, MirInstruction::FaultFrameEnter { .. })).cloned());
                 }
             }
             Ok(())
@@ -692,27 +689,23 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         let branches = self.branch_emissions.0.borrow();
-        for ((site, branch_owner), row) in branches.iter() {
+        for ((_, branch_owner), row) in branches.iter() {
             if *branch_owner != owner {
                 continue;
             }
-            if SourcePathSegmentV1::nearest_enclosing_loop(site.segments()).is_some() {
-                if let Some(merge) = &row.if_merge {
-                    result.extend_from_slice(&merge.jumps);
-                    for binding in &merge.bindings {
-                        result.push(binding.original()?.clone());
-                    }
-                    for point in &merge.scalars {
-                        result.push(point.relation().identity_phi_binding_v1()?.clone());
-                    }
-                }
-                for point in row.text.values() {
+            if let Some(merge) = &row.if_merge {
+                // The merge census validates every draft predecessor. Only actual
+                // carrier definitions seed the finished lifecycle projection.
+                for point in merge.scalars.iter().filter(|point| point.relation().is_indexed_phi_v1()) {
                     result.push(point.relation().identity_phi_binding_v1()?.clone());
                 }
-                for point in row.dynamic.values() {
-                    result.push(point.relation().identity_phi_binding_v1()?.clone());
-                    result.extend(point.ownership_bindings_v1()?.into_iter().cloned());
-                }
+            }
+            for point in row.text.values().filter(|point| point.relation().is_indexed_phi_v1()) {
+                result.push(point.relation().identity_phi_binding_v1()?.clone());
+            }
+            for point in row.dynamic.values() {
+                result.push(point.relation().identity_phi_binding_v1()?.clone());
+                result.extend(point.ownership_bindings_v1()?.into_iter().cloned());
             }
             for binding in row.dynamic.values().flat_map(|point| point.acquisition_bindings()) {
                 if !result.contains(binding) {

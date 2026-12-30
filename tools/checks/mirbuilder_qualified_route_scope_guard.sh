@@ -275,13 +275,22 @@ rg -q 'index_of_condition_placement_stays_rejected' "$CORE_METHOD_PACKAGE_TESTS"
 # The retained source locator keeps its own consumed set for exact calls.
 DECLARED_INSTANCE_LOCATOR="$ROOT_DIR/src/mir/normal_callable_semantic_package/declared_instance_locator.rs"
 rg -q 'consumed: &.a RefCell<BTreeSet<u32>>' "$DECLARED_INSTANCE_LOCATOR"
-# Checked loops arm selected publications from the source items and reject
-# any taken handoff left unpublished after lowering.
+# A loop reads the source target evidence. An ordinary Call takes its exact
+# publication row, and the function and module finishers reject leftovers.
 RAW_LOOP_PORT="$ROOT_DIR/src/mir/builder/raw_loop_child_port.rs"
 RAW_LOOP_ENTRY="$ROOT_DIR/src/mir/builder/raw_loop_child_entry.rs"
+SOURCE_FINISH="$ROOT_DIR/src/mir/builder/normal_callable_semantic_lowering_state/named_array.rs"
+COLLECTOR="$ROOT_DIR/src/mir/builder/module_draft_collector/normal_collector_drain_lifecycle.rs"
 rg -q 'state\.source_loop_items\(site\)\.is_some\(\)' "$RAW_LOOP_PORT"
-rg -q 'has_pending_source_static_result_publications' "$RAW_LOOP_PORT"
-rg -q 'residual-after-lower' "$RAW_LOOP_PORT"
+if rg -n 'take_static_result_publication_handoff|install_source_static_result_publication' "$RAW_LOOP_PORT"; then
+  echo "[$TAG] loop target evidence consumed a static result before its Call" >&2
+  exit 1
+fi
+rg -Fq '.take_static_result_publication_handoff(declarations, &caller, &site)' "$STATIC_INGRESS"
+rg -Fq '!self.source_static_result_publications.is_empty()' "$SOURCE_FINISH"
+rg -Fq 'owner.finish_empty().err()' "$COLLECTOR"
+rg -Fq 'NormalCollectorDrainLifecycleErrorV1::StaticResultPublicationResidual(error)' "$COLLECTOR"
+rg -Fq 'fn normal_drain_rejects_unconsumed_static_publication_before_commit()' "${COLLECTOR%.rs}_tests.rs"
 # MIRBUILDER-EXE-ACCEPTANCE-REVIEW-LINE-BOUNDARY-R0: the S8 loop-carrier
 # ledger-publication slice pushed `normal_callable_semantic_lowering_state.rs`
 # past the hard 800-line stop, and the backend-view / lifecycle test files

@@ -60,7 +60,7 @@ pub(super) fn source_effect_kind_v1(
         return Ok(Some(BorrowedFormalUseDraftKindV1::FieldWriteValue { source, reach }));
     }
     let mut exits = shape.statements().iter().filter_map(|row| match row {
-        BodyStatementShapeV1::Return { site: exit, value: Some(value) } if value == site => Some(exit),
+        BodyStatementShapeV1::Return { site: exit, value: Some(value), .. } if value == site => Some(exit),
         _ => None,
     });
     let Some(exit) = exits.next() else { return Ok(None); };

@@ -1,11 +1,15 @@
 //! A lexical analysis/proof scope for one immutable MIR and projection.
 //! Source ownership is still independently checked by each consumer.
 use super::physical_boundary::FinishedBindings;
-use super::root_home::BranchScalarPhiObservationV1 as Branch;
 use super::*;
 use crate::mir::verification::geometry::{FunctionVerificationFacts, FunctionVerificationGeometry};
+use std::any::Any;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+
+// The retained receipt keeps its address unique for the lifetime of the query.
+// An empty entry marks a dynamic proof currently being checked.
+type BranchValidationCache = RefCell<BTreeMap<*const (), Option<Rc<dyn Any>>>>;
 
 #[derive(Debug)]
 pub(in crate::mir) struct PhysicalValidationState {
@@ -13,7 +17,7 @@ pub(in crate::mir) struct PhysicalValidationState {
     projection: Option<*const FinishedBindings>,
     finalized: bool,
     facts: Rc<FunctionVerificationFacts>,
-    completed: RefCell<BTreeMap<*const Branch, Rc<Branch>>>,
+    completed: BranchValidationCache,
 }
 pub(in crate::mir) struct PhysicalValidationGuard<'a> {
     ledger: &'a OrdinaryNewClaimLedgerV1,
@@ -105,7 +109,7 @@ impl OrdinaryNewClaimLedgerV1 {
         finalized: bool,
         check: impl FnOnce(
             &FunctionVerificationGeometry<'_>,
-            &RefCell<BTreeMap<*const Branch, Rc<Branch>>>,
+            &BranchValidationCache,
         ) -> Result<R, String>,
     ) -> Result<R, String> {
         let _scope = self.physical_validation_scope_v1(function, projection, finalized);
@@ -284,9 +288,47 @@ mod placement {
             }
             Ok(())
         }
+        fn required(&self, site: &SourceNodeSiteV1, point: Point) -> Result<(), String> {
+            let steps = site.segments();
+            // Use the innermost recorded region with a normal continuation.
+            // Conditional operands must run only on the source paths entering their arm.
+            let interval = (0..=steps.len()).rev().find_map(|index| {
+                self.regions.get(&steps[..index])?.iter().rev()
+                    .find_map(|(arm, (entry, exit))| {
+                        if arm.as_ref().is_some_and(|arm| !within_arm(arm, steps.get(index))) {
+                            return None;
+                        }
+                        exit.map(|exit| (*entry, exit))
+                    })
+            });
+            if let Some((entry, exit)) = interval {
+                let mut visited = BTreeSet::new();
+                let mut pending = vec![entry];
+                while let Some(cursor) = pending.pop() {
+                    if !visited.insert(cursor) {
+                        continue;
+                    }
+                    if cursor.0 == exit.0 && cursor.1 <= exit.1 {
+                        if cursor.0 != point.0 || point.1 < cursor.1 || exit.1 <= point.1 {
+                            return Err(format!("{} {site:?} {point:?} {entry:?} {exit:?}",
+                                freeze("control-placement/effect-bypass")));
+                        }
+                        continue;
+                    }
+                    if cursor.0 != point.0 || point.1 < cursor.1 {
+                        pending.extend(normal_successors(self.mir, cursor.0).into_iter()
+                            .filter(|next| *next != entry.0).map(|next| (next, 0)));
+                    }
+                }
+            }
+            Ok(())
+        }
+
         fn bindings(&self, site: &SourceNodeSiteV1, rows: &[Binding]) -> Result<(), String> {
             for binding in rows.iter().filter(|(_, row)| {
-                (row.requires_lifecycle_validation() || matches!(row, MirInstruction::Call(_)))
+                (row.requires_lifecycle_validation() || matches!(row,
+                    MirInstruction::Call(_) | MirInstruction::ArrayElementWrite { .. }
+                    | MirInstruction::MapLiteralEntryWrite { .. }))
                     && !matches!(
                         row,
                         MirInstruction::FaultFrameEnter { .. }
@@ -311,8 +353,13 @@ mod placement {
                 .skip(leading)
                 .position(|actual| actual == row)
                 .ok_or_else(|| freeze("control-placement/effect-position"))?;
-            self.effect(site, (*block, index))
-                .map_err(|error| format!("{error} {row:?}"))
+            let point = (*block, index);
+            self.effect(site, point)
+                .map_err(|error| format!("{error} {row:?}"))?;
+            if is_primary_effect(row) {
+                self.required(site, point)?;
+            }
+            Ok(())
         }
     }
 
@@ -326,19 +373,38 @@ mod placement {
             )
     }
 
+    fn normal_successors(mir: &MirFunction, id: BasicBlockId) -> Vec<BasicBlockId> {
+        let Some(block) = mir.blocks.get(&id) else {
+            return Vec::new();
+        };
+        match block.terminator.as_ref() {
+            Some(
+                MirInstruction::Invoke { normal_landing, .. }
+                | MirInstruction::CheckedCallOut { normal_landing, .. },
+            ) => vec![*normal_landing],
+            _ => block.successors_from_terminator().into_iter().collect(),
+        }
+    }
+
     fn normal_reachable(mir: &MirFunction) -> BTreeSet<BasicBlockId> {
-        reachable(mir.entry_block, |id| {
-            let Some(block) = mir.blocks.get(&id) else {
-                return Vec::new();
-            };
-            match block.terminator.as_ref() {
-                Some(
-                    MirInstruction::Invoke { normal_landing, .. }
-                    | MirInstruction::CheckedCallOut { normal_landing, .. },
-                ) => vec![*normal_landing],
-                _ => block.successors_from_terminator().into_iter().collect(),
-            }
-        })
+        reachable(mir.entry_block, |id| normal_successors(mir, id))
+    }
+
+    fn is_primary_effect(row: &MirInstruction) -> bool {
+        use crate::mir::instruction::{InvokeOperation, MapInvokeOperation, StringInvokeOperation};
+        matches!(row,
+            MirInstruction::Call(_) | MirInstruction::ArrayElementWrite { .. }
+            | MirInstruction::MapLiteralEntryWrite { .. }
+            | MirInstruction::Invoke { operation:
+                InvokeOperation::Call { .. } | InvokeOperation::Birth(_)
+                | InvokeOperation::PluginInvoke(_) | InvokeOperation::DynamicInvocation(_)
+                | InvokeOperation::DynamicArrayGet { .. }
+                | InvokeOperation::String(StringInvokeOperation::Print { .. })
+                | InvokeOperation::Map(MapInvokeOperation::FieldInstallIndexed { .. }
+                    | MapInvokeOperation::InstallIndexed { .. } | MapInvokeOperation::InstallCounted { .. }
+                    | MapInvokeOperation::InstallValue { .. } | MapInvokeOperation::InstallText { .. }
+                    | MapInvokeOperation::InstallEmptyArray { .. } | MapInvokeOperation::InstallBorrowedArray { .. }),
+                .. })
     }
 
     #[cfg(test)]
@@ -382,7 +448,7 @@ mod placement {
         let flow = ledger.completion_for_owner(owner)
             .and_then(|completion| completion.cleanup().root_flow());
         for product in flow.into_iter().flat_map(|flow| flow.expression_plans())
-            .filter_map(|plan| plan.loop_recipe_v2())
+            .filter_map(|plan| plan.loop_product_v2())
         {
             let condition = product.source.condition.source();
             let site = OwnedExprSiteV1::new(condition.owner(), condition.nodes()[0].site().clone());
@@ -483,18 +549,28 @@ mod placement {
                         (start, 0),
                         Some(placement.terminal(branch)?),
                     )?;
-                    placement.region(
-                        site.node(),
-                        Some(Step::LoopBodyRoot),
-                        (arms.0, 0),
-                        role.after().map(|block| (block, 0)),
-                    )?;
                 }
             }
-            for (_, role) in loops.iter().filter(|((function, _), _)| *function == owner) {
+            for ((_, site), role) in loops.iter().filter(|((function, _), _)| *function == owner) {
                 let graph = &role.source_proof_v2().graph;
-                for returned in &graph.returns {
-                    placement.binding(returned.source.site.node(), &returned.terminal)?;
+                graph.validate_boundary_v2(mir)?;
+                // Prove the original live producers before the finished
+                // projection can capture a changed definition as its input.
+                for (block, row) in role.source_proof_v2().source_dependency_bindings_v2(ledger)? {
+                    if !geometry.matches_exact_definition(block, &row, true) {
+                        return Err(freeze("source-loop/original-producer-drift"));
+                    }
+                }
+                placement.region(
+                    site.node(),
+                    Some(Step::LoopBodyRoot),
+                    (graph.body, 0),
+                    graph.after_block().map(|block| (block, 0)),
+                )?;
+                placement.effect(site.node(), (graph.header, 0))?;
+                placement.required(site.node(), (graph.header, 0))?;
+                if let Some(after) = graph.after_block() {
+                    placement.required(site.node(), (after, 0))?;
                 }
             }
             let mut expected = BTreeMap::new();

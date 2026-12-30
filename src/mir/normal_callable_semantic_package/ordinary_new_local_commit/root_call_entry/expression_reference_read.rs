@@ -467,6 +467,12 @@ impl ExpressionReferenceReadV1 {
                 Ok(own)
             })
     }
+    pub(super) fn forwarded_join_v1(&self, value: ValueId) -> Option<&ReferenceProducerV1> {
+        (!self.deferred_i64 && self.read.source_value().2 == value
+            && self.producer.join_relation().is_some_and(|point| point.values().0 == value))
+            .then_some(&self.producer)
+    }
+
     /// Reuse the RHS's already checked producer. An alias Copy is itself the
     /// result definition; self-assignment of an entry has no new instruction.
     pub(in crate::mir) fn result_producer_v1(
@@ -493,13 +499,7 @@ impl ExpressionReferenceReadV1 {
                 Ok(self.producer.clone())
             }
             ReferenceProducerV1::Entry(entry) if *entry == value => Ok(self.producer.clone()),
-            _ if self
-                .producer
-                .join_relation()
-                .is_some_and(|point| point.values().0 == value) =>
-            {
-                Ok(self.producer.clone())
-            }
+            _ if self.forwarded_join_v1(value).is_some() => Ok(self.producer.clone()),
             _ => Err(freeze("rebind-expression/rhs-producer")),
         }
     }

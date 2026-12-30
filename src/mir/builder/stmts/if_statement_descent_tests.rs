@@ -403,7 +403,7 @@ fn if_driver_demands_condition_then_and_else_in_exact_order() {
     let mut observer = Observer { pending: None, phase: phase.clone() };
     observed.lower_if_form_with_physical_observer_v1(condition, None, true,
         |builder, _| { assert_eq!(phase.get(), 1);
-            crate::mir::builder::emission::constant::emit_integer(builder, 1) }, Some(&mut observer)).unwrap();
+            crate::mir::builder::emission::constant::emit_integer(builder, 1).map(Some) }, Some(&mut observer)).unwrap();
     assert_eq!(phase.get(), 2);
 }
 

@@ -844,7 +844,7 @@ impl NamedArrayAppendOnlySourceV1 {
                 use crate::mir::resolved_semantics::BodyStatementShapeV1 as Statement;
                 let node = read.source.site().node();
                 if statements().any(|statement| matches!(statement,
-                    Statement::SequenceItem { site } if site.node() == node)) {
+                    Statement::SequenceItem { site, .. } if site.node() == node)) {
                     continue;
                 }
                 return Err(if statements().any(|statement| matches!(statement,

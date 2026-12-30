@@ -75,7 +75,7 @@ impl FunctionSourceInventory {
         let flow = ledger.completion_for_owner(owner).and_then(|row| row.cleanup().root_flow());
         // Read demand from each condition plan's original Resolve scan.
         let mut loops: Vec<_> = flow.into_iter().flat_map(|flow| flow.expression_plans())
-            .filter_map(|plan| plan.loop_recipe_v2()).collect();
+            .filter_map(|plan| plan.loop_product_v2()).collect();
         loops.sort_by(|a, b| a.source.source.site().cmp(b.source.source.site()));
         for product in &loops {
             match product.direct_text_branch_sources_v2() {
@@ -398,7 +398,7 @@ mod tests {
         brand_catalog_tests::lower_app_main_for_test(&mut crate::mir::MirBuilder::new(), &package, None)
             .unwrap();
         let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
-        let source = flow.expression_plans().iter().find_map(|plan| plan.loop_recipe_v2())
+        let source = flow.expression_plans().iter().find_map(|plan| plan.loop_product_v2())
             .unwrap().direct_scalar_branch_sources_v2(ledger.terminal_relations_for_owner(owner)).unwrap().pop().unwrap();
         let producer = Producer::BranchNormal(Rc::clone(&source));
         for expression_first in [true, false] {

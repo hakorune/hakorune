@@ -540,6 +540,13 @@ impl OrdinaryNewClaimLedgerV1 {
         effects.iter().filter(move |source| match source {
             LifecyclePrefixSourceV1::Call { site, requires_local_route: true, .. } =>
                 routes.is_local(site),
+            LifecyclePrefixSourceV1::BoolCondition { frame, .. } => {
+                use crate::mir::resolved_semantics::ResolvedLiteralSourceV1;
+                use crate::mir::resolved_value_profile::expression_plan::{ExpressionNodeSourceV1, ExpressionPlanRootV1};
+                !matches!(frame.source().root(), ExpressionPlanRootV1::LoopCondition { .. })
+                    || !matches!(frame.source().nodes().first().map(|node| node.source()),
+                        Some(ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Bool(true))))
+            }
             _ => true,
         })
     }

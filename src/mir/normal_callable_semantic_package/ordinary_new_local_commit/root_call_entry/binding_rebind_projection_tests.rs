@@ -221,9 +221,8 @@ fn rebind_record_rejects_shared_and_replacement_mutations() {
         assert!(group.matches_source(&expected));
         assert!(!absent.matches_source(&expected));
         eprintln!("EXPR_MUTATION\tRebind\trecord-absent\tsource-membership-rejected");
-        let error = group
-            .with_bindings(vec![])
-            .validate_recorded_in_context(context, module.get_function(&symbol).unwrap(), None)
+        let error = packet
+            .validate_recorded(&[], None)
             .unwrap_err();
         eprintln!("EXPR_MUTATION\tRebind\tincomplete-retention\t{error}");
         count += 1;

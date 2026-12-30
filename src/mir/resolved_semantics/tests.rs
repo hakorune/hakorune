@@ -153,6 +153,7 @@ pub(super) fn sample_data(owner: FunctionOwnerIdV1, binding: BindingId) -> Resol
                 ResolvedControlTransferV1::Return {
                     target_function: region,
                 },
+                true,
             ),
         )]),
     }
@@ -455,6 +456,7 @@ fn seal_rejects_sibling_loop_as_control_target() {
             ResolvedControlTransferV1::Break {
                 target_loop: sibling_loop,
             },
+            true,
         ),
     );
 
@@ -504,6 +506,7 @@ fn seal_rejects_falsified_outer_owner_for_inner_loop_exit() {
             ResolvedControlTransferV1::Break {
                 target_loop: outer_loop,
             },
+            true,
         ),
     );
 
@@ -635,6 +638,7 @@ fn seal_rejects_exit_origin_transfer_mismatch() {
             ResolvedControlTransferV1::Return {
                 target_function: data.function_region,
             },
+            true,
         ),
     );
 

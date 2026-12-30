@@ -1078,9 +1078,6 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
         };
         assert!(group.matches_source(&expected));
         assert!(group.clone().matches_source(&expected));
-        assert!(group
-            .with_bindings(bindings.clone())
-            .matches_source(&expected));
         assert!(group.lexical().is_none());
         assert_eq!(group.lexical_packets().count(), 0);
         let impostor =

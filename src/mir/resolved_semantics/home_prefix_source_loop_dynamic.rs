@@ -10,7 +10,7 @@ pub(crate) enum SourceLoopDynamicProducerV1 {
     BranchNormal(Rc<BranchNormalDynamicSourceV1>),
     Header(Rc<LoopHeaderValueBasisV1>),
     After {
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         binding: BindingRefV1,
     },
 }
@@ -57,7 +57,7 @@ impl SourceLoopDynamicProducerV1 {
                     && flow.loop_join(product.source.source.site(), binding, Join::LoopAfter)
                         .is_some_and(|(after, _)| after == value)
                     && product.source.incoming.as_ref().is_ok_and(|incoming| incoming.iter().filter(|row|
-                        row.after == value && row.basis.binding() == binding
+                        row.after == Some(value) && row.basis.binding() == binding
                             && Rc::ptr_eq(&row.basis, basis)).count() == 1)
             }
         }
@@ -274,7 +274,7 @@ impl PrefixLocalFlow<'_> {
         }
         let plans = self.expression_plans.borrow();
         let mut candidates = plans.iter().filter_map(|plan| {
-            if let Some(product) = plan.loop_recipe_v2() {
+            if let Some(product) = plan.loop_product_v2() {
                 let producer = SourceLoopDynamicProducerV1::After { product: Rc::clone(product), binding };
                 if producer.matches_value_v1(flow, binding, value) { return Some(producer); }
             }

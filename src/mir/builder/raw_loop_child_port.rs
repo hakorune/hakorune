@@ -25,7 +25,7 @@ pub(in crate::mir::builder) trait RawLoopChildEntryPortV1 {
         &mut self,
         builder: &mut MirBuilder,
         loop_node: ASTNode,
-    ) -> Result<ValueId, String>;
+    ) -> Result<Option<ValueId>, String>;
 }
 
 impl RawLoopChildEntryPortV1 for RawInvocationChildPortV1<'_, '_> {
@@ -33,7 +33,7 @@ impl RawLoopChildEntryPortV1 for RawInvocationChildPortV1<'_, '_> {
         &mut self,
         builder: &mut MirBuilder,
         loop_node: ASTNode,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let source = self.active_source.clone().ok_or_else(|| {
             "[freeze:contract][raw-loop-child-entry/missing-located-source]".to_owned()
         })?;
@@ -68,15 +68,10 @@ impl RawLoopChildEntryPortV1 for RawInvocationChildPortV1<'_, '_> {
             // Preserve the prior demand boundary: missing input refuses before
             // the target probe consumes any selected publication handoff.
             self.source_input.ok_or("[freeze:contract][raw-loop-child-entry/source-input-missing]")?;
-            let declarations = builder.comp_ctx.callable_declaration_catalog().ok();
-            let target = source_target_for_loop(self.module_port, declarations, &source, &callable_ledger, consume_publication)?;
-            let value = prepared.lower_with_invocation_port_v2(builder, &function_name, policy, self, target)?;
-            if callable_ledger.borrow().has_pending_source_static_result_publications() {
-                return Err("[freeze:contract][callable-loop/static-publication/residual-after-lower]".to_owned());
-            }
-            Ok(value)
+            let target = source_target_for_loop(self.module_port, &source, &callable_ledger, consume_publication)?;
+            prepared.lower_with_invocation_port_v2(builder, &function_name, policy, self, target)
         } else {
-            prepared.lower_v1(builder, &function_name, policy)
+            prepared.lower_v1(builder, &function_name, policy).map(Some)
         }
     }
 }
@@ -93,7 +88,6 @@ impl RawLoopChildEntryPortV1 for RawInvocationChildPortV1<'_, '_> {
 /// named terminals.
 fn source_target_for_loop(
     module_port: &mut ModuleLoweringPortV1<'_>,
-    declarations: Option<&crate::mir::builder::VerifiedSameModuleCallableDeclarationCatalogV1>,
     source: &super::raw_invocation_source_transport::RawInvocationSourceContextV1,
     callable_ledger: &std::rc::Rc<
         std::cell::RefCell<
@@ -118,7 +112,7 @@ fn source_target_for_loop(
     let owner = callable_ledger.borrow().owner();
     let claims = callable_ledger.borrow().ordinary_new_claim_ledger().cloned();
     let checked = match &claims {
-        Some(claims) => claims.retained_source_loop_recipe_v2(owner,
+        Some(claims) => claims.retained_source_loop_product_v2(owner,
             &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(parent_site.clone()))?.cloned(),
         None => None,
     };
@@ -191,49 +185,6 @@ fn source_target_for_loop(
         if selected_target != target || &selected_site != item.call_site() {
             requirement_mismatch = true;
             continue;
-        }
-        // A scheduled Call owns its argument tree and consumes publication in
-        // the existing Local/Call writer. Generic frames keep staged handoffs.
-        let delegated = checked_sources.as_ref().is_some_and(|sources| sources.delegates_call(
-            &crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, item.call_site().clone())));
-        if consume_publication && !delegated {
-            let declarations = declarations.ok_or_else(|| {
-                "[freeze:contract][callable-loop/static-publication/catalog-missing]".to_owned()
-            })?;
-            let handoff = module_port
-                .take_static_result_publication_handoff(declarations, caller, item.call_site())
-                .map_err(|error| {
-                    format!("[freeze:contract][callable-loop/static-publication/take/{error:?}]")
-                })?;
-            let handoff = match handoff {
-                crate::mir::callable_result_representation::StaticCallResultPublicationTakeV1::Selected(
-                    handoff,
-                ) => handoff,
-                crate::mir::callable_result_representation::StaticCallResultPublicationTakeV1::TargetOnly(
-                    target,
-                ) => {
-                    return Err(format!(
-                        "[freeze:contract][callable-loop/static-publication/target-only/{:?}] {}",
-                        target.reason(),
-                        target.target().mir_symbol_projection()
-                    ));
-                }
-                crate::mir::callable_result_representation::StaticCallResultPublicationTakeV1::NoExactStaticTarget => {
-                    return Err(
-                        "[freeze:contract][callable-loop/static-publication/no-exact-target]"
-                            .to_owned(),
-                    );
-                }
-            };
-            if handoff.target() != &target || handoff.site() != item.call_site() {
-                return Err(
-                    "[freeze:contract][callable-loop/static-publication/taken-relation-mismatch]"
-                        .to_owned(),
-                );
-            }
-            callable_ledger
-                .borrow_mut()
-                .install_source_static_result_publication(item.call_site(), handoff)?;
         }
         selected.push(CallableLoopSourceTargetRelationV1::new(
             item.call_site().clone(),

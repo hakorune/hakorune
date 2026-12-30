@@ -66,19 +66,19 @@ impl super::OrdinaryNewClaimLedgerV1 {
         }
     }
 
-    /// Borrow the same source-tree Recipe produced during the selected Home walk.
+    /// Borrow the same source product recorded during the selected Home walk.
     /// This remains logical evidence until Core/cleanup/physical closure lands.
-    pub(in crate::mir) fn retained_source_loop_recipe_v2(
+    pub(in crate::mir) fn retained_source_loop_product_v2(
         &self,
         owner: FunctionOwnerIdV1,
         site: &SourceStmtSiteV1,
     ) -> Result<
-        Option<&std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+        Option<&std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
         String,
     > {
         match self.selected_loop_products.get(&(owner, site.clone())) {
             Some(Ok(row)) => {
-                row.source_recipe().map_or(Ok(None), |product| {
+                row.source_product().map_or(Ok(None), |product| {
                     product.as_ref().map(Some).map_err(Clone::clone)
                 })
             }

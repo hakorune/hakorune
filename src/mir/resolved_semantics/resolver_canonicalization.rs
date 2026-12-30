@@ -297,7 +297,7 @@ pub(super) fn canonicalize_draft(
             };
             (
                 ResolvedExitSiteV1::Statement(site.clone()),
-                ResolvedExitRecordV1::new(region_ids[&record.source_region], origin, transfer),
+                ResolvedExitRecordV1::new(region_ids[&record.source_region], origin, transfer, record.reachable),
             )
         })
         .collect();

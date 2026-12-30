@@ -16,7 +16,7 @@ pub(crate) struct BindingRebindExpressionContractV1 {
     install: Option<Binding>,
     purpose_acquisition: Option<[Binding; 2]>,
     loop_residency: Option<(
-        Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         crate::mir::builder::BindingValueObservationV2,
     )>,
 }
@@ -83,7 +83,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         continuation: Option<Binding>,
         purpose_acquisition: Option<[Binding; 2]>,
         loop_residency: Option<(
-            Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+            Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
             crate::mir::builder::BindingValueObservationV2,
         )>,
         ledger: &OrdinaryNewClaimLedgerV1,

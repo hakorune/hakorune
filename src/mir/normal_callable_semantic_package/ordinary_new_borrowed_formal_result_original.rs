@@ -295,7 +295,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     body: original.site().clone(),
                     body_end: u32::try_from(original.statements().len()).map_err(|_| freeze("unit-source/body-length"))?,
                     bare_returns: shape.statements().iter().filter_map(|statement| match statement {
-                        crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site, value: None } => Some(site.clone()),
+                        crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site, value: None, .. } => Some(site.clone()),
                         _ => None,
                     }).collect(),
                 }

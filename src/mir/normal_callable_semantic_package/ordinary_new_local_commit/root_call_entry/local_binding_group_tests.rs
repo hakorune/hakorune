@@ -64,32 +64,13 @@ fn local_prefix_sibling_views_share_the_original_packet_without_rebinding_it() {
         group.lexical().unwrap(),
         sibling.lexical().unwrap()
     ));
-    let mapped = group.with_bindings(
-        original
-            .iter()
-            .map(|(block, instruction)| (BasicBlockId(block.0 + 100), instruction.clone()))
-            .collect(),
-    );
-    assert!(std::ptr::eq(
-        group.lexical().unwrap(),
-        mapped.lexical().unwrap()
-    ));
-    assert_eq!(
-        records(mapped.lexical().unwrap()),
-        original,
-        "shared proof is immutable"
-    );
     assert_eq!(group.bindings(), original.as_slice());
-    assert_ne!(mapped.bindings(), original.as_slice());
     group
         .corroborate_received_packet_v1(packet.call_site(), &packet, &original, None)
         .unwrap();
     sibling
         .corroborate_received_packet_v1(packet.call_site(), &packet, &original, None)
         .unwrap();
-    assert!(mapped
-        .corroborate_received_packet_v1(packet.call_site(), &packet, &original, None)
-        .is_err());
     assert!(group
         .corroborate_received_packet_v1(packet.call_site(), &packet, &original[1..], None)
         .is_err());

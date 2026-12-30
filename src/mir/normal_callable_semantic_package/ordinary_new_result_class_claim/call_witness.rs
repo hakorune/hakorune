@@ -424,7 +424,7 @@ pub(super) fn original_return_statement_v1(
 ) -> Option<crate::mir::resolved_semantics::SourceStmtSiteV1> {
     if input.owner() != call.owner() { return None; }
     let mut returns = input.body_shape()?.statements().iter().filter_map(|row| match row {
-        crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site, value: Some(value) }
+        crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site, value: Some(value), .. }
             if value == call.site() => Some(site), _ => None,
     });
     let statement = returns.next()?.clone();

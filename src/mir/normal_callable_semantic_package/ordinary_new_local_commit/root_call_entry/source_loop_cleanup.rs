@@ -2,7 +2,7 @@
 //! No root Return identity, execution permission or second Home registry.
 use super::*;
 
-use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2 as Product;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use std::rc::Rc;
 
@@ -145,7 +145,7 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<SourceLoopCleanupPlanV2, String> {
         CallValidationContextV1::Lowering(self).require_original_source_loop_v2(product)?;
         let original = self
-            .retained_source_loop_recipe_v2(
+            .retained_source_loop_product_v2(
                 product.source.source.owner(),
                 product.source.source.site(),
             )?

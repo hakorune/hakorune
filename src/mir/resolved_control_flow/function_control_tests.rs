@@ -626,6 +626,7 @@ fn malformed_origin_transfer_is_not_projected_as_loop_control() {
         ResolvedControlTransferV1::Return {
             target_function: region,
         },
+        true,
     );
 
     assert!(!super::function_control::is_loop_control_exit(&malformed));

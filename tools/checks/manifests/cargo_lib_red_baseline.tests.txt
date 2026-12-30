@@ -1138,6 +1138,7 @@ mir::builder::ssa::local::correspondence::tests::computed_result_read_through_an
 mir::builder::ssa::local::correspondence::tests::consumer_handoff_is_atomic_and_rejects_resend_without_replacing_loans
 mir::builder::ssa::local::correspondence::tests::copy_of_binary_retains_actual_append_and_ordered_children
 mir::builder::ssa::local::correspondence::tests::derived_coverage_rejects_missing_observation_without_losing_source_loan
+mir::builder::ssa::local::correspondence::tests::failed_recursive_loop_body_closes_every_ancestor_phi_loan
 mir::builder::ssa::local::correspondence::tests::nested_function_restores_caller_index_and_refuses_child_loans
 mir::builder::ssa::local::correspondence::tests::ordinary_arithmetic_propagates_selected_reentry_failure_before_consumer_append
 mir::builder::ssa::local::correspondence::tests::positive_divisor_preserves_copy_origin_and_rejects_reordered_source
@@ -2930,6 +2931,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physic
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::tests::loop_after_tests::verified_loop_after_phi_requires_exact_block_and_predecessor
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::tests::only_original_unrecorded_unused_constants_may_disappear
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_boundary::tests::required_effect_needs_captured_recorded_and_actual_membership
+mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::capture_rejects_a_changed_live_preheader_value
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::completed_function_return_census_refuses_extra_missing_and_duplicate_exits
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::completed_if_merge_census_allows_only_absent_unused_generic_phis
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::completed_if_merge_census_refuses_an_unobserved_source_join
@@ -2940,6 +2942,7 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physic
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::draft_placement_rejects_swapped_branch_and_fault_edges
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::draft_placement_rejects_swapped_break_and_continue_arms
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::draft_placement_uses_exclusive_exit_and_instruction_order
+mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::physical_validation_scope::draft_placement_tests::statement_boundary_rejects_a_normal_path_around_an_intact_effect
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::read_argument::field::interval::tests::field_argument_interval_rejects_early_end_mutation_and_transfer_but_allows_terminating_fault
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_cleanup_graph::call::tests::direct_source_kind_ingress_rejects_mir_kind_without_matching_source_permission
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::binding_rebind_projection::tests::rebind_record_rejects_shared_and_replacement_mutations
@@ -2991,7 +2994,6 @@ mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_h
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::print_expression_projection::tests::nested_print_paths_retain_original_fields_and_root_reads_in_final_consumer
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::print_expression_projection::tests::original_print_source_reaches_normal_compiler_and_finished_string_lifetimes
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::source_loop_projection::cleanup::lexical_cleanup::finalized_local_replacement_requires_the_displaced_end_after_placement
-mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::source_loop_projection::physical::validation::loop_scope_close_claims_distinguish_equal_instructions_after_frame_insertion
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::tests::local_binding_group_preflight_does_not_publish_before_commit
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::tests::local_binding_groups_reject_duplicate_foreign_and_swapped_sites
 mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit::root_home::call_entry::tests::local_binding_groups_reject_incomplete_sequence_before_transfer

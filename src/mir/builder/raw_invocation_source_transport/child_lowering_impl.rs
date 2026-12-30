@@ -656,6 +656,21 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
                         ControlFlow::Continue(value) | ControlFlow::Break(value) => value,
                     });
                 }
+                let input = match crate::mir::builder::raw_expression_dispatch::statement_surface::
+                    lower_loop_surface_v1(builder, self, input)? {
+                    ControlFlow::Break(result) => return Ok(result),
+                    ControlFlow::Continue(input) => input,
+                };
+                if matches!(input, ASTNode::Break { .. } | ASTNode::Continue { .. }) {
+                    use crate::mir::resolved_semantics::{SourceStmtSiteV1, source_value_flow::SourceValueEdgeV1 as Edge};
+                    let edges = self.recursive_source_loop_edges.clone()
+                        .ok_or("[freeze:contract][source-loop/driver/source-edge-port]")?;
+                    let site = self.current_source_site_v1().ok_or("[freeze:contract][source-loop/driver/edge-source]")?;
+                    let site = SourceStmtSiteV1::from_node(site);
+                    let edge = if matches!(input, ASTNode::Break { .. }) { Edge::Break(site) } else { Edge::Continue(site) };
+                    edges.borrow_mut().emit_edge(builder, self, edge)?;
+                    return Ok(None);
+                }
                 crate::mir::builder::stmts::block_stmt::build_statement_with_port_v1(builder, self, input)
             }
         }

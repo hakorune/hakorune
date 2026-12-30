@@ -117,7 +117,6 @@ impl SourceLoopPortSnapshotV1 {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum SourceLoopRefusalV1 {
     Path(HomePrefixUnavailableV1),
-    Bool(SourceStmtSiteV1, String),
     Check(&'static str),
 }
 
@@ -139,7 +138,6 @@ impl SourceLoopRefusalV1 {
     pub(crate) fn label(&self) -> &'static str {
         match self {
             Self::Path(_) => Self::UNAVAILABLE,
-            Self::Bool(..) => "source Loop Bool projection refused",
             Self::Check(reason) => reason,
         }
     }
@@ -147,7 +145,6 @@ impl SourceLoopRefusalV1 {
     pub(crate) fn append_cause(&self, refusal: String, loop_site: &SourceStmtSiteV1) -> String {
         let (site, reason) = match self {
             Self::Path(issue) => issue.reason_v1(),
-            Self::Bool(site, reason) => (Some(site.node()), reason.as_str()),
             Self::Check(reason) => (None, *reason),
         };
         let site = site.unwrap_or_else(|| loop_site.node());
@@ -194,9 +191,6 @@ pub(crate) struct SourceLoopScanSummaryV1 {
     // Own immutable frames, never the shared inventory or this Loop's slot.
     pub(crate) body_expressions: Box<[super::super::super::HomeExpressionPlanV1]>,
     pub(super) rebound_dynamic_carriers: BTreeSet<BindingRefV1>,
-    pub(crate) bool_expressions:
-        Result<Box<[crate::mir::loop_recipe_contract::CheckedLoopBoolExpressionV1]>, SourceLoopRefusalV1>,
-    pub(crate) control: Result<super::control::CheckedSourceLoopBodyV1, &'static str>,
 }
 
 /// Complete original predecessor relations and their checked source producers.
@@ -204,7 +198,7 @@ pub(crate) struct SourceLoopScanSummaryV1 {
 #[derive(Debug)]
 pub(crate) struct CheckedSourceLoopBindingIncomingV1 {
     pub(crate) basis: Rc<LoopHeaderValueBasisV1>,
-    pub(crate) after: SourceValueRefV1,
+    pub(crate) after: Option<SourceValueRefV1>,
     header_incoming: Box<[CheckedSourceLoopIncomingValueV1]>,
     after_incoming: Box<[CheckedSourceLoopIncomingValueV1]>,
 }
@@ -427,7 +421,7 @@ fn dynamic_producer_is_covered(
                     .is_some_and(|(after, _)| {
                         product.source.incoming.as_ref().ok().is_some_and(|rows| {
                             rows.iter().filter(|row| {
-                                row.after == after
+                                row.after == Some(after)
                                     && row.basis.binding() == *binding
                                     && Rc::ptr_eq(&row.basis, basis)
                             }).count() == 1
@@ -435,7 +429,9 @@ fn dynamic_producer_is_covered(
                     })
                 && port.covered.contains(product.source.source.site())
         }
-        SourceLoopDynamicProducerV1::BranchNormal(_) => false,
+        SourceLoopDynamicProducerV1::BranchNormal(join) =>
+            join.binding().owner() == source.owner()
+                && join.corroborates_original() && port.covered.contains(join.site()),
     }
 }
 
@@ -465,7 +461,12 @@ pub(crate) fn verify_incoming(
         .value_flow()
         .ok_or("source Loop value flow missing")?;
     let mut header_edges = vec![Edge::LoopEntry];
-    let mut after_edges = vec![Edge::ConditionFalse];
+    let condition = source.condition_source_v1(locals.input)
+        .and_then(|condition| condition.root().expression_site())
+        .ok_or("source Loop condition identity")?;
+    let mut after_edges: Vec<_> = locals.input.core().expression_source()
+        .loop_condition_has_false_edge_v1(condition).then_some(Edge::ConditionFalse)
+        .into_iter().collect();
     for port in ports {
         let edge = port.kind.edge_v1();
         let edges = if matches!(edge, Edge::Break(_)) {
@@ -489,9 +490,11 @@ pub(crate) fn verify_incoming(
         let (header, header_incoming) = flow
             .loop_join(source.site(), binding, Join::LoopHeader)
             .ok_or("source Loop Header missing")?;
-        let (after, after_incoming) = flow
-            .loop_join(source.site(), binding, Join::LoopAfter)
-            .ok_or("source Loop After missing")?;
+        let (after, after_incoming) = match flow.loop_join(source.site(), binding, Join::LoopAfter) {
+            Some((after, incoming)) if !after_edges.is_empty() => (Some(after), incoming),
+            None if after_edges.is_empty() => (None, &[][..]),
+            _ => return Err("source Loop After census mismatch".into()),
+        };
         if header != basis.header
             || !exact_edges(header_incoming, &header_edges)
             || !exact_edges(after_incoming, &after_edges)
@@ -595,7 +598,6 @@ pub(crate) fn verify_incoming(
 }
 impl SourceLoopScanSummaryV1 {
     /// The two independent sources of a continuation in the checked flow.
-    /// The legacy source-flow writer still records a false port for literal true.
     pub(crate) fn normal_exit_ports_v1(&self) -> Result<(bool, bool), &'static str> {
         let condition_false = self.incoming_rows()?.iter().any(|row| {
             row.after_incoming().iter().any(|incoming| incoming.edge == Edge::ConditionFalse)
@@ -675,13 +677,7 @@ impl PrefixLocalFlow<'_> {
         else {
             return Some(false);
         };
-        let port = context.ports.borrow().len();
-        let available =
-            self.record_source_loop_port(kind, start, homes, covered, calls, unavailable);
-        if available {
-            self.record_source_loop_control_exit_v1(site, *record, port);
-        }
-        Some(available)
+        Some(self.record_source_loop_port(kind, start, homes, covered, calls, unavailable))
     }
 
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_source_loop_backedge_v1(

@@ -236,7 +236,10 @@ impl RawInvocationChildPortV1<'_, '_> {
             let frame = claims.rebind_expression_frame_v1(state.borrow().owner(), &site)?;
             if let Some(frame) = frame {
                 let consume = self.lexical_self_receiver_locator_consumer_v1()?;
-                let source_loop = self.active_source_loop_product.clone();
+                let source_loop = frame.text_loop_carrier_v1()
+                    .or_else(|| frame.owned_dynamic_loop_carrier_v2())
+                    .map(|basis| claims.retained_source_loop_product_v2(frame.source().owner(), basis.source().site()))
+                    .transpose()?.flatten().cloned();
                 let argument_frames = self.retained_loop_argument_frames_v1(&site)?;
                 let port = std::cell::RefCell::new(&mut *self);
                 let issue_static = |builder: &mut MirBuilder,
@@ -293,7 +296,10 @@ impl RawInvocationChildPortV1<'_, '_> {
     fn retained_loop_argument_frames_v1(&self, site: &crate::mir::resolved_semantics::SourceNodeSiteV1)
         -> Result<Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>>, String>
     {
-        if self.active_source_loop_product.is_none() { return Ok(Vec::new()); }
+        use crate::mir::resolved_semantics::SourcePathSegmentV1;
+        if SourcePathSegmentV1::nearest_enclosing_loop(site.segments()).is_none() {
+            return Ok(Vec::new());
+        }
         let input = self.source_input.ok_or_else(|| freeze("argument-expression/observation-missing"))?;
         let flow = self.ordinary_new_claim_ledger.as_ref()
             .and_then(|claims| claims.completion_for_owner(input.owner()))
@@ -543,7 +549,6 @@ impl RawInvocationChildPortV1<'_, '_> {
         }
         let consume = self.lexical_self_receiver_locator_consumer_v1()?;
         let retained_argument_frames = self.retained_loop_argument_frames_v1(&site)?;
-        let source_loop = self.active_source_loop_product.clone();
         let port = std::cell::RefCell::new(self);
         let issue_static = |builder: &mut MirBuilder,
             original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
@@ -558,7 +563,6 @@ impl RawInvocationChildPortV1<'_, '_> {
             &claims,
             frame,
             ordinal,
-            source_loop,
             &consume,
             Some(&issue_static),
             &retained_argument_frames,

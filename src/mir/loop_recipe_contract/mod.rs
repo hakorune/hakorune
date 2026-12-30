@@ -8,15 +8,8 @@ mod schema_v2;
 pub(crate) use bool_region::{
     LoopBoolCompareDomainV1, LoopBoolCompareV1, LoopBoolNodeV1, LoopBoolRegionV1,
 };
-mod source_loop_execution;
-mod source_loop_schedule;
 mod source_loop_v2;
-pub(crate) use source_loop_schedule::{
-    SourceLoopBranchPhiV2, SourceLoopDynamicBranchPhiV2, SourceLoopScheduledStepV2, SourceLoopTextBranchPhiV2,
-};
-pub(crate) use source_loop_v2::{produce_source_loop_recipe_v2, VerifiedSourceLoopRecipeProductV2};
-mod source_loop_bool;
-pub(crate) use source_loop_bool::{project_source_loop_bool_v1, CheckedLoopBoolExpressionV1};
+pub(crate) use source_loop_v2::{produce_source_loop_product_v2, VerifiedSourceLoopProductV2};
 mod read_only_inputs;
 mod retained_source_loop;
 pub(crate) use retained_source_loop::RetainedSourceLoopProductV1;

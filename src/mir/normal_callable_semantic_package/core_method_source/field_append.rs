@@ -159,7 +159,7 @@ impl OrdinaryNewClaimLedgerV1 {
             || contract.arguments()[0].site() != requirement.argument()
             || contract.owner() != requirement.owner()
         { return Err(fault("original-call")); }
-        let product = self.retained_source_loop_recipe_v2(contract.owner(), contract.loop_site())?
+        let product = self.retained_source_loop_product_v2(contract.owner(), contract.loop_site())?
             .ok_or_else(|| fault("loop-source-missing"))?;
         let site = OwnedExprSiteV1::new(contract.owner(), contract.call_site().clone());
         let completion = self.completion_source_for_owner_v1(contract.owner())

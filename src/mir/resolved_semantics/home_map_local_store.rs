@@ -145,7 +145,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_local_store_v
         homes: live,
     };
     if store.entry().counted_share().is_some() {
-        locals.record_source_loop_map_store_v1(statement.site(), &store);
     }
     if let Some(flow) = flow {
         flow.stores.push(store);

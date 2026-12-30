@@ -345,13 +345,6 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                 assert!(Rc::ptr_eq(original.source(), &source));
                 assert_eq!(original.logical_nodes().len(), 1);
                 assert!(original.calls().is_empty());
-                let portable = crate::mir::loop_recipe_contract::project_source_loop_bool_v1(
-                    Rc::clone(&original),
-                )
-                .unwrap();
-                assert!(portable.matches_frame(&original));
-                assert!(portable.imports().is_empty());
-                assert_eq!(portable.region().may_fault(), expression.contains('"'));
                 installation.commit();
                 let installed = sibling.expression_plans();
                 assert_eq!(installed.len(), 1);

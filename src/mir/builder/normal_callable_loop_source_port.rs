@@ -60,11 +60,11 @@ impl<'ledger> CallableLoopSourceExpressionPortV1<'ledger> {
         &self,
         session: &super::normal_callable_loop_source_facts::SourceLoopPhiSessionV1,
         builder: &mut super::MirBuilder,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         header: crate::mir::BasicBlockId,
-        after: crate::mir::BasicBlockId,
+        after: Option<crate::mir::BasicBlockId>,
     ) -> Result<(), String> {
-        session.prepare_checked(builder, product, &self.ledger.borrow(), header, Some(after))
+        session.prepare_checked(builder, product, &self.ledger.borrow(), header, after)
     }
 
     pub(super) const fn new(ledger: &'ledger Rc<RefCell<CallableSemanticLoweringState>>) -> Self {

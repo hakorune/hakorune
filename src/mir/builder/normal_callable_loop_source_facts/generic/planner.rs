@@ -17,7 +17,7 @@ use crate::mir::builder::normal_callable_loop_handoff::{
 pub(in crate::mir) struct PreissuedCallableLoopSourcePlanV1 {
     source: Rc<RetainedCallableLoopSourceV1>,
     policy: LoopFactsPolicyFrameV1,
-    source_recipe: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    source_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
 }
 
 /// Original Loop source identity shared by Home and the affine checked loop consumer.
@@ -65,7 +65,7 @@ pub(in crate::mir) fn issue_preissued_callable_loop_source_plan_v1(
     Ok(PreissuedCallableLoopSourcePlanV1 {
         source: Rc::new(RetainedCallableLoopSourceV1 { owner: input.owner(), source, frame, condition: condition_source, bindings,
             binding_handoff: std::cell::RefCell::new(Some(handoff)), condition_reads }),
-        policy, source_recipe: None,
+        policy, source_product: None,
     })
 }
 
@@ -123,25 +123,22 @@ impl PreissuedCallableLoopSourcePlanV1 {
 
     /// Validate the SAME retained source and condition before the ledger takes
     /// this affine plan. Sharing logical evidence grants no physical execution.
-    pub(in crate::mir) fn validate_source_recipe_attachment_v2(&self,
-        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+    pub(in crate::mir) fn validate_source_product_attachment_v2(&self,
+        product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) -> Result<(), String> {
-        if self.source_recipe.is_some() || !Rc::ptr_eq(&self.source, &product.source.source)
+        if self.source_product.is_some() || !Rc::ptr_eq(&self.source, &product.source.source)
             || !Rc::ptr_eq(&self.source.condition, product.source.condition.source()) {
             return Err("[freeze:contract][source-loop/plan-product-identity]".into());
         }
         Ok(())
     }
-    pub(in crate::mir) fn attach_source_recipe_v2(&mut self,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+    pub(in crate::mir) fn attach_source_product_v2(&mut self,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) -> Result<(), String> {
-        self.validate_source_recipe_attachment_v2(&product)?;
-        self.source_recipe = Some(product);
+        self.validate_source_product_attachment_v2(&product)?;
+        self.source_product = Some(product);
         Ok(())
     }
-    #[cfg(test)]
-    pub(in crate::mir) fn source_recipe_for_test_v2(&self)
-        -> Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>> { self.source_recipe.as_ref() }
     pub(in crate::mir) fn original_source_v1(&self) -> &Rc<RetainedCallableLoopSourceV1> { &self.source }
     pub(in crate::mir) fn owner(&self) -> FunctionOwnerIdV1 { self.source.owner() }
     pub(in crate::mir) fn site(&self) -> &SourceStmtSiteV1 { self.source.site() }
@@ -152,12 +149,12 @@ impl PreissuedCallableLoopSourcePlanV1 {
     pub(super) fn into_issuance(self, owner: FunctionOwnerIdV1, site: &SourceNodeSiteV1,
         origin: Option<crate::mir::resolved_semantics::FunctionOriginV1>,
         kind: Option<crate::mir::resolved_semantics::SemanticOwnerSourceKindV1>, policy: LoopFactsPolicyFrameV1,
-    ) -> Result<Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>, String> {
+    ) -> Result<Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>, String> {
         if self.policy != policy || !origin.zip(kind).is_some_and(|(origin, kind)|
             self.source.matches_identity_v1(owner, site, origin, kind)) {
             return Err("[freeze:contract][preissued-loop/physical-source-drift]".into());
         }
-        Ok(self.source_recipe)
+        Ok(self.source_product)
     }
 
 }

@@ -24,15 +24,17 @@ impl MirBuilder {
     /// Publish the value of an if expression from its normal exits.
     pub(super) fn merge_if_result_v1(
         &mut self,
-        arms: [(Option<BasicBlockId>, ValueId); 2],
-    ) -> Result<ValueId, String> {
+        arms: [(Option<BasicBlockId>, Option<ValueId>); 2],
+    ) -> Result<Option<ValueId>, String> {
         let result = self.next_value_id();
         let inputs: Vec<_> = arms.into_iter()
-            .filter_map(|(exit, value)| exit.map(|block| (block, value)))
-            .collect();
+            .filter_map(|(exit, value)| exit.map(|block| {
+                value.map(|value| (block, value)).ok_or("[freeze:contract][if-form/expression-value-missing]")
+            }))
+            .collect::<Result<_, _>>()?;
         match inputs.as_slice() {
             [] => Err("[freeze:contract][if-form/no-normal-result]".into()),
-            [(_, value)] => Ok(*value),
+            [(_, value)] => Ok(Some(*value)),
             _ => {
                 if let Some(function) = self.function_state.current_function.as_mut() {
                     function.update_cfg();
@@ -43,7 +45,7 @@ impl MirBuilder {
                     crate::mir::phi_core::common::debug_verify_phi_inputs(function, block, &inputs);
                 }
                 self.insert_phi_with_dst(result, inputs)?;
-                Ok(result)
+                Ok(Some(result))
             }
         }
     }

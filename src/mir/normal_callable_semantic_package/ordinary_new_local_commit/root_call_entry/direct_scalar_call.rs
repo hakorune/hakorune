@@ -244,27 +244,6 @@ impl DirectScalarCallProjectionV1 {
             }
         }
     }
-    pub(super) fn corroborate_loop_continuation_v2(
-        &self,
-        entry: BasicBlockId,
-        end: BasicBlockId,
-        function: &MirFunction,
-        check_coordinates: bool,
-    ) -> Result<(), String> {
-        let (call, normal) = match &self.physical {
-            DirectScalarPhysicalV1::Plain(binding) => (binding.0, binding.0),
-            DirectScalarPhysicalV1::Invoke { invoke, normal } => (invoke.0, normal.0),
-        };
-        if end != normal
-            || (check_coordinates
-                && !crate::mir::function::cfg::compute_dominators(function)
-                    .dominates(entry, call))
-        {
-            return Err(freeze("source-loop/call-continuation"));
-        }
-        Ok(())
-    }
-
     pub(super) fn argument_calls_v1(
         &self,
     ) -> impl Iterator<Item = &EmittedLexicalCallProjectionV1> {
@@ -601,7 +580,6 @@ impl OrdinaryNewClaimLedgerV1 {
             bindings: bindings.into(),
             proof: PrefixPhysicalProofV1::DirectScalar(Rc::new(packet)),
             projected: false,
-            result_relation: None,
         };
         self.prepare_local_call_binding_group(owner, group)?
             .commit()

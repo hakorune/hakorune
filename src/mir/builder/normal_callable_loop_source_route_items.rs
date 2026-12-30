@@ -405,7 +405,7 @@ impl VerifiedCallableLoopCallFreeCoverageV1 {
 /// This proof ties each reachable call to the checked recipe.
 #[derive(Debug)]
 pub(in crate::mir::builder) enum CallableLoopSourceCallCoverageV1 {
-    CheckedRecipe(std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>),
+    CheckedRecipe(std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>),
 }
 
 
@@ -490,7 +490,7 @@ impl CallableLoopSourceTargetProbeV1 {
     pub(in crate::mir::builder) fn with_checked_recipe_call_dispositions_v2(
         mut self,
         items: &[CallableLoopSourceItemBindingV1],
-        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2,
         sources: &CheckedLoopCallSourcesV1<'_>,
     ) -> Result<Self, CallableLoopSourceRouteRejectV1> {
         let owner = product.source.source.owner();

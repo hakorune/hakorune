@@ -48,7 +48,7 @@ pub(crate) use argument_expression::{CheckedArgumentExpressionFrameV1, CheckedSt
 mod initializer_expression;
 pub(super) use initializer_expression::qualify_alias_null_initializer_v1;
 pub(super) use initializer_expression::{
-    declares_text_v1, qualify_branch_literal_initializer_v1, qualify_initializer_expression_v1,
+    declares_text_v1, deferred_literal_initializer_v1, qualify_initializer_expression_v1,
 };
 pub(crate) use initializer_expression::{
     CheckedInitializerExpressionFrameV1,
@@ -185,9 +185,10 @@ pub(crate) struct HomeExpressionPlanV1 {
     print_frame: Option<Rc<CheckedPrintExpressionFrameV1>>,
     argument_frame: Option<Rc<CheckedArgumentExpressionFrameV1>>,
     initializer_frame: Option<InitializerFrameV1>,
+    deferred_branch_initializer: bool,
     rebind_frame: Option<Rc<CheckedBindingRebindFrameV1>>,
     condition_frame: Option<Rc<CheckedBoolConditionFrameV1>>,
-    loop_recipe: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
+    loop_product: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
     field_write: Option<FieldWritePlanV1>,
     source_field_homes: Option<Rc<[LiveHomeV1]>>,
     binding_ownership: Option<ExpressionOwnershipV1>,
@@ -204,12 +205,32 @@ impl HomeExpressionPlanV1 {
             print_frame: None,
             argument_frame: None,
             initializer_frame: None,
+            deferred_branch_initializer: false,
             rebind_frame: None,
             condition_frame: None,
-            loop_recipe: None,
+            loop_product: None,
             field_write: None,
             source_field_homes: None,
             binding_ownership: None,
+        }
+    }
+
+    pub(super) fn defer_branch_initializer_v1(mut self) -> Self {
+        self.deferred_branch_initializer = true;
+        self
+    }
+
+    pub(super) fn is_deferred_branch_initializer_v1(&self) -> bool {
+        self.deferred_branch_initializer
+    }
+
+    pub(super) fn activate_branch_initializer_v1(&mut self, initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1) {
+        if self.deferred_branch_initializer && self.source.root().initializer().is_some_and(|original| {
+            original.binding() == initializer.binding()
+                && original.declaration_site() == initializer.declaration_site()
+                && original.initializer_site() == initializer.initializer_site()
+        }) {
+            self.deferred_branch_initializer = false;
         }
     }
 
@@ -361,26 +382,26 @@ impl HomeExpressionPlanV1 {
         self.condition_frame.as_ref()
     }
 
-    pub(crate) fn loop_recipe_v2(
+    pub(crate) fn loop_product_v2(
         &self,
-    ) -> Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>> {
-        self.loop_recipe.as_ref()
+    ) -> Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>> {
+        self.loop_product.as_ref()
     }
     /// Refine only the original installed Loop condition; no second slot or
     /// equal-frame reconstruction is allowed. This is no Home After grant.
-    pub(super) fn attach_loop_recipe_v2(
+    pub(super) fn attach_loop_product_v2(
         &mut self,
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) -> bool {
-        if self.loop_recipe.is_some() || !self.matches_loop_recipe_v2(&product) {
+        if self.loop_product.is_some() || !self.matches_loop_recipe_v2(&product) {
             return false;
         }
-        self.loop_recipe = Some(product);
+        self.loop_product = Some(product);
         true
     }
     fn matches_loop_recipe_v2(
         &self,
-        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2,
     ) -> bool {
         matches!(self.source.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LoopCondition { .. })
             && Rc::ptr_eq(&self.source, product.source.condition.source())
@@ -438,7 +459,7 @@ impl HomeExpressionPlanV1 {
                     }
             })
             && self
-                .loop_recipe
+                .loop_product
                 .as_ref()
                 .is_none_or(|product| self.matches_loop_recipe_v2(product))
             && self

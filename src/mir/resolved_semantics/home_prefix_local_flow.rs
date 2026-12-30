@@ -359,7 +359,14 @@ impl<'source> PrefixLocalFlow<'source> {
         true
     }
     pub(super) fn expression_plans(&self) -> Vec<super::HomeExpressionPlanV1> {
-        self.expression_plans.borrow().clone()
+        self.expression_plans.borrow().iter()
+            .filter(|plan| !plan.is_deferred_branch_initializer_v1()).cloned().collect()
+    }
+
+    pub(super) fn activate_branch_initializer_v1(&self, initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1) {
+        for plan in self.expression_plans.borrow_mut().iter_mut() {
+            plan.activate_branch_initializer_v1(initializer);
+        }
     }
 
     /// Every stored-class mutation discards the binding's narrowing — a

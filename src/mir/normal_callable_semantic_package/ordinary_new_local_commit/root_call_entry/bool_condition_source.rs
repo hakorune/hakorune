@@ -36,7 +36,7 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
     nodes: &[BoolConditionNodeProjectionV1],
     context: crate::mir::normal_callable_semantic_package::CallValidationContextV1<'_>,
     expected_product: Option<
-        &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     >,
 ) -> Result<Vec<Rc<LocalSsaPhysicalRelationV1>>, String> {
     use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
@@ -147,7 +147,7 @@ pub(in crate::mir) fn borrowed_source_loop_phi_relations_v2(
         let product = &expected.source.source;
         let root = source.root().statement().node();
         let nearest = crate::mir::resolved_semantics::SourcePathSegmentV1::nearest_enclosing_loop(root.segments());
-        let retained = context.ledger().retained_source_loop_recipe_v2(product.owner(), product.site())?;
+        let retained = context.ledger().retained_source_loop_product_v2(product.owner(), product.site())?;
         if !retained.is_some_and(|original| Rc::ptr_eq(original, expected))
             || source.owner() != product.owner()
             || (root != product.site().node() && nearest != Some(product.site().node().segments()))

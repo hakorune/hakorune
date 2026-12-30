@@ -190,7 +190,9 @@ impl VerifiedStaticCallResultPublicationOwnerV1 {
             let key = (caller.clone(), site.clone());
             let expected = source_target.target().clone();
             insert_exact_target(&mut exact_targets, key.clone(), expected.clone())?;
-            if source.is_some_and(|source| source.omitted_closed_app_static_key(caller)) {
+            if source.is_some_and(|source| source.omitted_closed_app_static_key(caller))
+                || package.is_some_and(|package| package.static_call_is_unreachable_v1(caller, site))
+            {
                 continue;
             }
             if package.and_then(|package| package.completed_static_result_v1(declarations.brand(), &expected))

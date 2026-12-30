@@ -581,6 +581,13 @@ pub(super) fn observe<'a, E>(
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }
         } else if let Some(class) = locals.observe(site) {
+            if unavailable.is_none() {
+                if let Some(plan) = super::expression_plan::deferred_literal_initializer_v1(input, relation, homes) {
+                    if !locals.retain_expression_plan(plan) {
+                        unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+                    }
+                }
+            }
             locals.install_observed(binding, class);
         } else if let Some(result_kind) = field_call::observe_local_field_call(
             input,

@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, BTreeMap};
 use std::rc::Rc;
 use crate::mir::builder::{BindingValueObservationV2, LocalSsaPhysicalRelationV1};
-use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2 as Product;
 use crate::mir::resolved_semantics::BindingRefV1;
 use crate::mir::resolved_semantics::home_new_prefix::{CurrentScalarProducerV1 as Producer,
     SourceLoopDynamicProducerV1 as DynamicProducer, SourceLoopTextProducerV1 as TextProducer,
@@ -269,7 +269,13 @@ impl SourceLoopPhiSessionV1 {
         let ownership_flags = if ownership_destinations.iter().any(Option::is_some) {
             let has_borrowed_entry = entries.iter().zip(&ownership_destinations)
                 .any(|((binding, _, _, _), flags)| flags.is_some()
-                    && product.source.headers[binding].owned_dynamic_entry_home_v2().is_none());
+                    && product.source.headers[binding].owned_dynamic_entry_home_v2().is_none())
+                || product.source.incoming_rows().map_err(freeze)?.iter().any(|row| {
+                    row.header_incoming().iter().chain(row.after_incoming()).any(|incoming| {
+                        matches!(&incoming.producer, ValueProducer::Dynamic(DynamicProducer::After { product, binding })
+                            if !product.source.rebinds_dynamic_carrier_v2(*binding))
+                    })
+                });
             let borrowed = has_borrowed_entry
                 .then(|| crate::mir::builder::emission::constant::emit_bool_recorded(builder, false))
                 .transpose()?;
@@ -384,6 +390,7 @@ impl SourceLoopPhiSessionV1 {
         &self, binding: BindingRefV1, block: BasicBlockId, predecessor: BasicBlockId,
         edge: &crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1,
         producer: &ValueProducer,
+        observation: &BindingValueObservationV2,
     ) -> Result<(ValueId, Option<(ValueId, ValueId)>), String> {
         let state = self.state.borrow();
         let checked = state.checked.as_ref().ok_or_else(|| freeze("checked-point-binding"))?;
@@ -400,17 +407,26 @@ impl SourceLoopPhiSessionV1 {
         let Some(destination) = ownership else { return Ok((payload, None)); };
         let head = row.header_ownership.ok_or_else(|| freeze("checked-point-association"))?;
         let flags = state.ownership_flags.as_ref().ok_or_else(|| freeze("checked-finish-entry"))?;
+        use crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry;
+        let current_basis = checked.product.source.headers.get(&binding)
+            .ok_or_else(|| freeze("checked-point-binding"))?;
+        let borrowed = || flags.borrowed.as_ref().map(|flag| flag.value())
+            .ok_or_else(|| freeze("checked-finish-entry"));
         let value = match (edge, producer) {
-            (crate::mir::resolved_semantics::source_value_flow::SourceValueEdgeV1::LoopEntry, _) => {
-                let basis = checked.product.source.headers.get(&binding)
-                    .ok_or_else(|| freeze("checked-point-binding"))?;
-                if basis.owned_dynamic_entry_home_v2().is_some() {
-                    flags.owned.value()
-                } else {
-                    flags.borrowed.as_ref().ok_or_else(|| freeze("checked-finish-entry"))?.value()
+            (_, ValueProducer::Dynamic(DynamicProducer::Header(basis)))
+                if Rc::ptr_eq(basis, current_basis) => head,
+            (_, ValueProducer::Dynamic(producer @ (DynamicProducer::Header(_)
+                | DynamicProducer::After { .. } | DynamicProducer::BranchNormal(_)))) => {
+                match observation.loan_dynamic_join_v1(producer)?.ownership() {
+                    Some(value) => value,
+                    None if matches!(edge, LoopEntry) && current_basis.owned_dynamic_entry_home_v2().is_some() =>
+                        flags.owned.value(),
+                    None => borrowed()?,
                 }
             }
-            (_, ValueProducer::Dynamic(DynamicProducer::Header(basis))) if basis.binding() == binding => head,
+            (LoopEntry, _) if current_basis.owned_dynamic_entry_home_v2().is_some() =>
+                flags.owned.value(),
+            (LoopEntry, _) => borrowed()?,
             (_, ValueProducer::Dynamic(DynamicProducer::BindingRebind(frame)))
                 if frame.target() == binding && frame.retains_dynamic_root_v2() => flags.owned.value(),
             _ => return Err(freeze("checked-point-association")),

@@ -663,7 +663,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     );
                 }
             }
-            if let Some(product) = plan.loop_recipe_v2() {
+            if let Some(product) = plan.loop_product_v2() {
                 for body in &product.source.body_expressions {
                     connected(body, entries);
                 }

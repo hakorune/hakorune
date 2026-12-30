@@ -300,8 +300,8 @@ mod local_flow;
 #[cfg(test)]
 pub(crate) use local_flow::assert_text_residence_identity_for_test;
 pub(crate) use local_flow::source_loop::{
-    BranchNormalDynamicSourceV1, BranchNormalTextSourceV1, DynamicBranchInputV1, CheckedSourceLoopBodyV1, CheckedSourceLoopStatementV1, LoopDynamicReadV1, SourceLoopPortKindV1,
-    PendingSourceLoopScanV1, SourceLoopDynamicProducerV1, SourceLoopRefusalV1, SourceLoopReturnV1, SourceLoopScanSummaryV1,
+    BranchNormalDynamicSourceV1, BranchNormalTextSourceV1, DynamicBranchInputV1, LoopDynamicReadV1, SourceLoopPortKindV1,
+    PendingSourceLoopScanV1, SourceLoopDynamicProducerV1, SourceLoopRefusalV1, SourceLoopScanSummaryV1,
     SourceLoopTextProducerV1, SourceLoopValueProducerV1, TextBranchJoinFailureV1,
 };
 pub(crate) use local_flow::{

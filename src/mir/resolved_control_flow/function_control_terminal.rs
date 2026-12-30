@@ -78,7 +78,9 @@ pub(super) fn verify_generalized_return_completion(
         {
             return Err(FunctionCompletionVerificationErrorV1::ReturnClassificationInvariant);
         }
-        sites.push(site.clone());
+        if exit.is_reachable() {
+            sites.push(site.clone());
+        }
     }
     let value =
         common_value.ok_or(FunctionCompletionVerificationErrorV1::ReturnClassificationInvariant)?;
@@ -86,7 +88,12 @@ pub(super) fn verify_generalized_return_completion(
         .map_err(|_| FunctionCompletionVerificationErrorV1::BodyLengthOverflow)?;
 
     if matches!(terminal.node(), ASTNode::Return { .. }) {
-        if !sites.contains(terminal.site()) {
+        // The source contract checks the written terminator. Only the
+        // separately collected reachable sites must produce MIR Returns.
+        let written_terminal = exits.iter().any(|(exit_site, _)| {
+            matches!(exit_site, ResolvedExitSiteV1::Statement(site) if site == terminal.site())
+        });
+        if !written_terminal {
             return Err(FunctionCompletionVerificationErrorV1::NonTerminalReturn {
                 actual: sites
                     .first()
@@ -212,6 +219,31 @@ fn completing_terminal(
     }
 }
 
+/// A closed control statement is the terminal even if its source body has a
+/// written suffix. Direct nonterminal returns keep their existing admission rule.
+pub(super) fn effective_terminal<'a>(
+    input: ResolvedOwnerLoweringInputV1<'a>,
+    product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
+    body: &LocatedBodyV1<'a>,
+    last: usize,
+) -> Result<LocatedStmtV1<'a>, FunctionCompletionVerificationErrorV1> {
+    let source_stmt = |index| input.source().body_stmt(body, index).map_err(|error| {
+        FunctionCompletionVerificationErrorV1::SourceNavigation(error.to_string())
+    });
+    for index in 0..last {
+        let statement = source_stmt(index)?;
+        if matches!(statement.node(), ASTNode::Return { .. }) {
+            break;
+        }
+        if matches!(statement.node(), ASTNode::Loop { .. })
+            && loop_never_falls_through(input, product, &statement)?
+        {
+            return Ok(statement);
+        }
+    }
+    source_stmt(last)
+}
+
 fn body_terminal_completes(
     input: ResolvedOwnerLoweringInputV1<'_>,
     product: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
@@ -220,9 +252,7 @@ fn body_terminal_completes(
     let Some(last) = body.statements().len().checked_sub(1) else {
         return Ok(false);
     };
-    let stmt = input.source().body_stmt(body, last).map_err(|error| {
-        FunctionCompletionVerificationErrorV1::SourceNavigation(error.to_string())
-    })?;
+    let stmt = effective_terminal(input, product, body, last)?;
     stmt_completes(input, product, &stmt)
 }
 
@@ -282,13 +312,7 @@ fn loop_never_falls_through(
         .map_err(|error| {
             FunctionCompletionVerificationErrorV1::SourceNavigation(error.to_string())
         })?;
-    if !matches!(
-        condition.node(),
-        ASTNode::Literal {
-            value: LiteralValue::Bool(true),
-            ..
-        }
-    ) {
+    if product.expression_source().loop_condition_has_false_edge_v1(condition.site()) {
         return Ok(false);
     }
     let bundle = product.loop_region_bundle(stmt.site()).map_err(|error| {
@@ -296,7 +320,7 @@ fn loop_never_falls_through(
     })?;
     let loop_region = bundle.loop_pair().region();
     Ok(!product.resolved_exits().any(|(_, exit)| {
-        matches!(
+        exit.is_reachable() && matches!(
             exit.transfer(),
             ResolvedControlTransferV1::Break { target_loop } if target_loop == loop_region
         )

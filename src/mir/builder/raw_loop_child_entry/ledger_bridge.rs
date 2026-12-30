@@ -13,7 +13,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
         policy: LoopFactsPolicyFrameV1,
         invocation: &mut crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1<'_, '_>,
         source_target_probe: CallableLoopSourceTargetProbeV1,
-    ) -> Result<ValueId, String> {
+    ) -> Result<Option<ValueId>, String> {
         let ledger = invocation.source_ledger.callable().cloned()
             .ok_or("[freeze:contract][raw-loop-child-entry/callable-ledger-missing]")?;
         let input = invocation.source_input.ok_or("[freeze:contract][raw-loop-child-entry/source-input-missing]")?;
@@ -48,7 +48,7 @@ pub(super) fn has_checked_source_selection_v2(
     let (Some(ledger), Some(site)) = (ledger, site) else { return Ok(false) };
     let state = ledger.borrow();
     let selected = match state.ordinary_new_claim_ledger() {
-        Some(claims) => claims.retained_source_loop_recipe_v2(owner,
+        Some(claims) => claims.retained_source_loop_product_v2(owner,
             &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(site.clone()))?.is_some(),
         None => false,
     };

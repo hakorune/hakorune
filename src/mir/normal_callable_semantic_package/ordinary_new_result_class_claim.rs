@@ -209,7 +209,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn verified_value_return_si
         .statements()
         .iter()
         .filter_map(|statement| {
-            let BodyStatementShapeV1::Return { site, value } = statement else {
+            let BodyStatementShapeV1::Return { site, value, .. } = statement else {
                 return None;
             };
             value.as_ref().map(|value| (site.clone(), value.clone()))

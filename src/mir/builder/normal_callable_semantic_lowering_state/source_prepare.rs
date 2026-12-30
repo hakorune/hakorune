@@ -26,7 +26,7 @@ impl CallableSemanticLoweringState {
         dynamic_source: Option<
             Rc<super::super::normal_callable_dynamic_source::VerifiedSourceBackedDynamicCallableV1>,
         >,
-        source_core_method_calls: BTreeMap<
+        mut source_core_method_calls: BTreeMap<
             crate::mir::resolved_semantics::SourceExprSiteV1,
             SelectedSourceCoreMethodCallV1,
         >,
@@ -52,10 +52,12 @@ impl CallableSemanticLoweringState {
         // Declared function and Script roots are read through the same core.
         let owner = input.core();
         let owner_id = input.owner();
+        let is_reachable = |site: &SourceNodeSiteV1| input.reaches_source_site_v1(site);
+        source_core_method_calls.retain(|site, _| is_reachable(site.node()));
         let brand_constructors = super::super::brand_constructor_lowering_projection::BrandConstructorLoweringProjectionV1::from_verified_owner(
             owner_id,
-            input.core().expression_sites(),
-            input.core().brand_call_relations(),
+            input.core().expression_sites().filter(|site| is_reachable(site.node())),
+            input.core().brand_call_relations().filter(|(site, _)| is_reachable(site.node())),
         )
         .map_err(|error| format!("[freeze:contract][callable-brand-projection] {error:?}"))?;
         if dynamic_origins.owner() != owner_id {
@@ -96,7 +98,7 @@ impl CallableSemanticLoweringState {
                         return Err(freeze("duplicate-parameter"));
                     }
                 }
-                SourceBindingSiteV1::Local { statement, ordinal } => {
+                SourceBindingSiteV1::Local { statement, ordinal } if is_reachable(statement.node()) => {
                     if locals
                         .entry(statement.node().clone())
                         .or_default()
@@ -118,7 +120,7 @@ impl CallableSemanticLoweringState {
             })
             .collect::<Result<_, _>>()?;
 
-        let indexes = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(
+        let mut indexes = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(
             forest,
             owner_id,
         )
@@ -126,13 +128,16 @@ impl CallableSemanticLoweringState {
         .local_use_indexes_v1()
         .map_err(freeze)?;
 
+        indexes.variables.retain(|site, _| is_reachable(site));
+        indexes.rebinds.retain(|site, _| is_reachable(site));
+
         // Not Script's rule: direct children only, capturing this owner's bindings.
         let mut direct_lambda_captures = BTreeMap::new();
         for (child, _) in forest.owners() {
             let Some(edge) = forest.parent(child) else {
                 continue;
             };
-            if edge.parent_owner() != owner_id {
+            if edge.parent_owner() != owner_id || !is_reachable(edge.definition_site().site().node()) {
                 continue;
             }
             let captures = forest

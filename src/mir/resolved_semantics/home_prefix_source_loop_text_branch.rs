@@ -20,7 +20,7 @@ pub(crate) enum SourceLoopTextProducerV1 {
     Residence(TextResidenceAcquisitionV1),
     Header(Rc<LoopHeaderValueBasisV1>),
     After {
-        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         binding: BindingRefV1,
     },
     BranchNormal(Rc<BranchNormalTextSourceV1>),
@@ -28,7 +28,7 @@ pub(crate) enum SourceLoopTextProducerV1 {
 
 impl SourceLoopTextProducerV1 {
     pub(super) fn matches_after_v1(
-        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2,
         binding: BindingRefV1,
         value: SourceValueRefV1,
         flow: &Arc<VerifiedSourceValueFlowV1>,
@@ -45,7 +45,7 @@ impl SourceLoopTextProducerV1 {
             return false;
         }
         source.incoming.as_ref().is_ok_and(|incoming| incoming.iter().filter(|row|
-            row.after == value && row.basis.binding() == binding && Rc::ptr_eq(&row.basis, basis)).count() == 1)
+            row.after == Some(value) && row.basis.binding() == binding && Rc::ptr_eq(&row.basis, basis)).count() == 1)
     }
 
     pub(crate) fn permits_rebind_end_v1(&self, basis: &Rc<LoopHeaderValueBasisV1>) -> bool {

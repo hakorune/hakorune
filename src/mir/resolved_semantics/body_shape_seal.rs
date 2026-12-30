@@ -28,14 +28,14 @@ pub(crate) fn seal_shadow_body_shape(
         .statements
         .into_values()
         .map(|row| match row {
-            ShadowStatementShapeV0::SequenceItem { site } => {
-                BodyStatementShapeV1::SequenceItem { site }
+            ShadowStatementShapeV0::SequenceItem { site, reachable } => {
+                BodyStatementShapeV1::SequenceItem { site, reachable }
             }
-            ShadowStatementShapeV0::Return { site, value } => {
-                BodyStatementShapeV1::Return { site, value }
+            ShadowStatementShapeV0::Return { site, value, reachable } => {
+                BodyStatementShapeV1::Return { site, value, reachable }
             }
-            ShadowStatementShapeV0::Print { site, value } => {
-                BodyStatementShapeV1::Print { site, value }
+            ShadowStatementShapeV0::Print { site, value, reachable } => {
+                BodyStatementShapeV1::Print { site, value, reachable }
             }
         })
         .collect::<Vec<_>>()

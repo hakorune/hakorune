@@ -159,6 +159,7 @@ pub(crate) struct ShadowExitRecordV0 {
     pub(crate) source_region: ShadowRegionIdV0,
     pub(crate) origin: ShadowExitOriginV0,
     pub(crate) transfer: ShadowControlExitV0,
+    pub(crate) reachable: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

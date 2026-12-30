@@ -205,19 +205,6 @@ impl BranchDynamicAcquisitionV1 {
 }
 
 impl OrdinaryNewClaimLedgerV1 {
-    pub(in crate::mir) fn branch_acquisition_loop_v1(
-        &self,
-        source: &crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1,
-    ) -> Result<Option<&Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>, String> {
-        use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1};
-        let Some(path) = SourcePathSegmentV1::nearest_enclosing_loop(source.site().node().segments()) else {
-            return Ok(None);
-        };
-        let site = SourceStmtSiteV1::from_node(SourceNodeSiteV1::from_segments(path.to_vec()));
-        self.retained_source_loop_recipe_v2(source.binding().owner(), &site)?
-            .map(Some).ok_or_else(|| freeze("source-loop/dynamic-branch-correlation"))
-    }
-
     pub(in crate::mir) fn branch_acquisition_pending(
         &self,
         source: &std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::BranchNormalDynamicSourceV1>,
@@ -235,14 +222,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         self.require_branch_dynamic_source_v1(source)?;
         let mut unwind = self.prior_home_unwind_for(prior)?;
-        if let Some(product) = self.branch_acquisition_loop_v1(source)? {
-            self.validate_loop_carrier_reads_v2(
-                product, product.source.carriers_in_prior_homes_v2(prior)?,
-                carrier_reads, context, function, finishing,
-            )?;
-        } else if !carrier_reads.is_empty() {
-            return Err(refuse());
-        }
+        self.validate_prior_value_reads_v1(prior, carrier_reads, context, function, finishing)?;
         unwind.splice(0..0, earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)));
         Ok(unwind)
     }
@@ -411,7 +391,7 @@ impl BranchEmissionTableV1 {
 
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn loop_merges<'a>(
         rows: &'a BTreeMap<BranchSiteV1, BranchEmissionV1>,
-        product: &'a crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        product: &'a crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2,
     ) -> impl Iterator<Item = (&'a SourceNodeSiteV1, &'a BranchMergeV1)> {
         let source = &product.source.source;
         let prefix = source.site().node();

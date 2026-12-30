@@ -355,10 +355,7 @@ pub(in crate::mir::builder) struct PendingEvaluatedInitializerV1 {
     expression: EmittedExpressionValueV1,
     terminal: Option<Binding>,
     continuation: Option<Binding>,
-    loop_residency: Option<(
-        Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        Vec<crate::mir::builder::BindingValueObservationV2>,
-    )>,
+    prior_value_reads: Vec<crate::mir::builder::BindingValueObservationV2>,
 }
 impl PendingEvaluatedInitializerV1 {
     pub(in crate::mir::builder) fn ordinal(&self) -> u32 {
@@ -423,7 +420,7 @@ impl PendingEvaluatedInitializerV1 {
             expression.body,
             self.terminal,
             self.continuation,
-            self.loop_residency,
+            self.prior_value_reads,
             expression.purpose_acquisition,
             ledger,
             function,
@@ -439,7 +436,6 @@ pub(in crate::mir::builder) fn emit(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: Rc<CheckedInitializerExpressionFrameV1>,
     ordinal: u32,
-    source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
     retained_argument_frames: &[Rc<
@@ -465,21 +461,15 @@ pub(in crate::mir::builder) fn emit(
         ));
     }
     ledger.validate_initializer_expression_source_v1(&frame)?;
-    let loop_residency = source_loop
-        .map(|product| {
-            let producers = product.source.evaluation_carriers_v2(frame.evaluation())?;
-            state.observe_loop_carrier_reads_v2(producers).map(|reads| (product, reads))
-        })
-        .transpose()?;
-    if let Some((product, reads)) = &loop_residency {
-        let function = builder.function_state.current_function.as_ref()
-            .ok_or_else(|| freeze("no-function"))?;
-        ledger.validate_loop_expression_carrier_reads_v2(
-            frame.evaluation(), product, reads,
-            crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger),
-            function, None,
-        )?;
-    }
+    let prior = frame.prior_homes();
+    let prior_value_reads = state.observe_prior_value_reads_v1(prior)?;
+    let function = builder.function_state.current_function.as_ref()
+        .ok_or_else(|| freeze("no-function"))?;
+    ledger.validate_prior_value_reads_v1(
+        prior, &prior_value_reads,
+        crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger),
+        function, None,
+    )?;
     use expression_value::TextMaterialization;
     let materialization = if frame.checks_text_destination_v1() {
         TextMaterialization::CheckDynamic
@@ -514,7 +504,7 @@ pub(in crate::mir::builder) fn emit(
             expression,
             terminal,
             continuation,
-            loop_residency,
+            prior_value_reads,
         },
     ))
 }

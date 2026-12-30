@@ -620,6 +620,16 @@ pub(super) type OriginalStaticCallResultRowsV1 = BTreeMap<
 >;
 
 impl super::VerifiedNormalCallableSemanticPackageV1 {
+    pub(crate) fn static_call_is_unreachable_v1(
+        &self,
+        caller: &CanonicalSameModuleCallableKeyV1,
+        site: &SourceExprSiteV1,
+    ) -> bool {
+        self.selected.batch_slot(&SelectedNormalCallableKeyV1::Cataloged(caller.clone()))
+            .is_some_and(|slot| self.batch.with_lowering_input(slot, |input|
+                !input.reaches_source_site_v1(site.node())).is_ok_and(|unreachable| unreachable))
+    }
+
     pub(crate) fn original_static_call_result_v1(
         &self,
         caller: &CanonicalSameModuleCallableKeyV1,

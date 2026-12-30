@@ -7,12 +7,12 @@ describes the portable wire.
 1. Resolve's `source_value_flow.rs` determines the reaching value on each
    branch and loop edge. `home_prefix_source_loop_ports.rs` seals the original
    producers, Header and After predecessor sets, and their source identities.
-2. `source_loop_v2.rs` projects those carriers and the checked source into a
-   typed Recipe. `typed_schema_v2.rs` verifies the wire; `source_loop_schedule.rs`
-   checks its correspondence with the original expressions, branch arms, exits,
-   and child loop products.
-3. The lowerer reads the sealed source rows to emit the physical control flow
-   and PHIs. Function verification checks actual predecessors and dominance.
+2. `source_loop_v2.rs` retains the checked source proof for the loop boundary.
+   `typed_schema_v2.rs` verifies the standalone portable wire described in the
+   V2 contract.
+3. The loop driver uses the sealed source rows for edges and PHIs. The ordinary
+   statement driver lowers the body. Function verification checks actual
+   predecessors and dominance.
    The physical publication check matches the emitted edge values and ownership
    obligations to the original source. The C backend independently validates
    the published MIR it consumes.

@@ -3,8 +3,8 @@
 mod loop_cond_after_role;
 mod loop_cond_phi_validation;
 mod source_loop_completion;
-mod source_loop_control;
 mod source_loop_driver;
+pub(in crate::mir::builder) use source_loop_driver::RecursiveSourceLoopEdgesV1;
 mod source_loop_edges;
 mod source_loop_frames;
 

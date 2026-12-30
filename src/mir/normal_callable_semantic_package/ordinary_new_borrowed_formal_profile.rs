@@ -233,7 +233,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn prepare_borrowed_profile
                     let discard = crate::mir::normal_callable_semantic_package::original_call_source::with_original_source_input_v1(
                         batch, constructors, reference.call_site.owner(), |_, input| {
                             input.body_shape().is_some_and(|shape| shape.statements().iter().any(|statement|
-                                matches!(statement, crate::mir::resolved_semantics::BodyStatementShapeV1::SequenceItem { site }
+                                matches!(statement, crate::mir::resolved_semantics::BodyStatementShapeV1::SequenceItem { site, .. }
                                     if site.node() == reference.call_site.site().node())))
                         }).map_err(|issue| OrdinaryNewCoSealIssueV1::borrowed_formal_ingress(reference.call_site.clone(), issue))?;
                     if discard {

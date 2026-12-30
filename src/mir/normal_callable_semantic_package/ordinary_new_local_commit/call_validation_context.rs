@@ -1,7 +1,7 @@
 //! Borrow the current sole owner of original Call packets after affine moves.
 //! This context owns no source facts, packet registry or completion seal.
 use super::*;
-use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2;
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2;
 use crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     CurrentScalarProducerV1, LoopHeaderValueBasisV1, SourceLoopDynamicProducerV1,
@@ -27,7 +27,7 @@ impl<'a> CallValidationContextV1<'a> {
     /// Source preflight only: no physical execution or completion permission.
     pub(in crate::mir) fn validate_source_loop_bool_frame_v2(
         self,
-        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
         statement: &SourceStmtSiteV1,
         frame: &std::rc::Rc<
             crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1,
@@ -56,7 +56,7 @@ impl<'a> CallValidationContextV1<'a> {
     /// retain the immutable product, never an Rc back to its physical parent.
     pub(super) fn require_original_source_loop_v2(
         self,
-        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
+        product: &std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>,
     ) -> Result<(), String> {
         self.require_source_loop_parent_v2(product, false)
     }
@@ -67,9 +67,9 @@ impl<'a> CallValidationContextV1<'a> {
         basis: &Rc<LoopHeaderValueBasisV1>,
         accepts: impl Fn(&SourceLoopValueProducerV1) -> bool,
         drift: &str,
-    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+    ) -> Result<Rc<VerifiedSourceLoopProductV2>, String> {
         let product = self.ledger()
-            .retained_source_loop_recipe_v2(basis.binding().owner(), basis.source().site())?
+            .retained_source_loop_product_v2(basis.binding().owner(), basis.source().site())?
             .ok_or_else(|| freeze("source-loop/header-product-missing"))?;
         if !Rc::ptr_eq(&product.source.source, basis.source())
             || product.source.headers.get(&basis.binding()).is_none_or(|original|
@@ -84,14 +84,14 @@ impl<'a> CallValidationContextV1<'a> {
 
     fn source_loop_after_product(
         self,
-        product: &Rc<VerifiedSourceLoopRecipeProductV2>,
+        product: &Rc<VerifiedSourceLoopProductV2>,
         binding: BindingRefV1,
         accepts: Option<fn(&SourceLoopValueProducerV1) -> bool>,
         drift: &str,
         late_kind_drift: Option<&str>,
-    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+    ) -> Result<Rc<VerifiedSourceLoopProductV2>, String> {
         let original = self.ledger()
-            .retained_source_loop_recipe_v2(binding.owner(), product.source.source.site())?
+            .retained_source_loop_product_v2(binding.owner(), product.source.source.site())?
             .ok_or_else(|| freeze("source-loop/after-product-missing"))?;
         let kind_drift = || accepts.is_some_and(|accepts| product.source.headers.get(&binding)
             .is_none_or(|basis| !accepts(basis.entry_producer())));
@@ -121,7 +121,7 @@ impl<'a> CallValidationContextV1<'a> {
     pub(in crate::mir) fn source_loop_point_product_v2(
         self,
         source: &CurrentScalarProducerV1,
-    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+    ) -> Result<Rc<VerifiedSourceLoopProductV2>, String> {
         match source {
             CurrentScalarProducerV1::LoopHeader(basis) =>
                 self.source_loop_header_product(basis, |_| true, "source-loop/header-basis-drift"),
@@ -134,7 +134,7 @@ impl<'a> CallValidationContextV1<'a> {
     pub(in crate::mir) fn source_loop_text_point_product_v2(
         self,
         source: &SourceLoopTextProducerV1,
-    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+    ) -> Result<Rc<VerifiedSourceLoopProductV2>, String> {
         let text = |producer: &SourceLoopValueProducerV1| matches!(producer, SourceLoopValueProducerV1::Text(_));
         match source {
             SourceLoopTextProducerV1::Header(basis) =>
@@ -149,7 +149,7 @@ impl<'a> CallValidationContextV1<'a> {
     pub(in crate::mir) fn source_loop_dynamic_point_product_v2(
         self,
         source: &SourceLoopDynamicProducerV1,
-    ) -> Result<Rc<VerifiedSourceLoopRecipeProductV2>, String> {
+    ) -> Result<Rc<VerifiedSourceLoopProductV2>, String> {
         let dynamic = |producer: &SourceLoopValueProducerV1| matches!(producer, SourceLoopValueProducerV1::Dynamic(_));
         match source {
             SourceLoopDynamicProducerV1::Header(basis) =>
