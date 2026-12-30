@@ -228,8 +228,14 @@ impl FaultPaths {
     }
 
     pub(super) fn check_incoming(&self, geometry: &FunctionVerificationGeometry<'_>) -> Result<(), String> {
+        if self.trace.incoming.is_empty() && self.entries.is_empty() {
+            return Ok(());
+        }
         let mut entries = BTreeMap::<_, BTreeSet<_>>::new();
         for (&edge, &(target, _)) in &self.entries {
+            if self.trace.incoming.contains_key(&edge.0) {
+                return Err(fault("ordered-path/internal-entry"));
+            }
             entries.entry(target).or_default().insert(edge);
         }
         let normal = normal_blocks(geometry);

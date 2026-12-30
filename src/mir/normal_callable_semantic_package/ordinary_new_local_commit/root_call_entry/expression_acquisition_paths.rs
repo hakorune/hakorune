@@ -119,9 +119,6 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     .any(|binding| binding == &(*id, instruction.clone()))
             }) {
                 if validated_calls.insert(call.invoke_binding().0) {
-                    covered.extend(
-                        call.validate_taken_argument_scopes_v1(context, function, finishing)?,
-                    );
                     let prefix = ExpressionCallTransientPrefixV1 {
                         origin: TransientPrefixOriginV1::Emitted {
                             frame: self.frame,
