@@ -296,8 +296,13 @@ impl FinalizedRootSourceHandoffV1 {
                 .any(|group| group.text_residence_v1().is_some() || group.dynamic_carrier_residence_v1().is_some()
                     || group.shared_initializer_v1().is_some())
                 .then_some(*owner)).collect();
+        // A body whose Home flow is not ready is lowered without exit rows
+        // (the issuer asks this same predicate), so a returned Text alone
+        // publishes nothing there; its published rows are counted above.
         owners.extend(self.ledger.terminal_relation_index.iter().filter_map(|(owner, terminals)|
             ((Some(*owner) == self.owner || self.ledger.child_physical_validation.borrow().contains_key(owner))
+                && !self.ledger.completion_for_owner(*owner).is_some_and(|completion|
+                    matches!(self.ledger.root_home_flow_ready_v1(completion), Ok(false)))
                 && terminals.values().any(|relation| matches!(relation, TerminalRelationV1::Value(value)
                     if matches!(value.returned(), TerminalReturnedSourceV1::TextExpression(_) | TerminalReturnedSourceV1::DynamicExpression { .. }))))
                 .then_some(*owner)));
