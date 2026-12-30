@@ -193,9 +193,10 @@ impl BranchDynamicAcquisitionV1 {
         {
             return Err(refuse());
         }
-        let pending = context.ledger().branch_acquisition_pending(
+        let (mut pending, homes) = context.ledger().branch_acquisition_pending(
             source, arm, &self.earlier, &self.carrier_reads, context, function, finishing,
         )?;
+        pending.extend(homes);
         let fault_exit = BodyFaultPath::projected(context.ledger(), function, incoming.0.owner(), finishing)?;
         super::super::super::root_cleanup_graph::ordered_paths::pending_operations(
             function, fault_landing, &pending, Some(fault_frame), &fault_exit.from_invoke(call_block),
@@ -214,17 +215,17 @@ impl OrdinaryNewClaimLedgerV1 {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&Finished>,
-    ) -> Result<Vec<HomeCleanupActionV1>, String> {
+    ) -> Result<(Vec<HomeCleanupActionV1>, Vec<HomeCleanupActionV1>), String> {
         use crate::mir::resolved_semantics::home_new_prefix::DynamicBranchInputV1;
         let refuse = || freeze("source-loop/dynamic-branch-correlation");
         let Some((_, _, DynamicBranchInputV1::Acquire { prior, .. })) = source.incoming().get(arm) else {
             return Err(refuse());
         };
         self.require_branch_dynamic_source_v1(source)?;
-        let mut unwind = self.prior_home_unwind_for(prior)?;
+        let homes = self.prior_home_unwind_for(prior)?;
         self.validate_prior_value_reads_v1(prior, carrier_reads, context, function, finishing)?;
-        unwind.splice(0..0, earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)));
-        Ok(unwind)
+        let private = earlier.iter().rev().map(|carrier| HomeCleanupActionV1::dynamic_end(*carrier, None)).collect();
+        Ok((private, homes))
     }
 }
 

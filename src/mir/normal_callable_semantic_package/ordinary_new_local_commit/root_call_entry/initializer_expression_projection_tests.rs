@@ -272,6 +272,7 @@ fn initializer_observation_copy(
             path_reads: packet.path_reads.to_vec(),
             reference_reads: Default::default(),
             temporaries: Vec::new(),
+            private_prefix: Vec::new(),
             homes: Vec::new(),
             fault_frame: None,
             entry: packet.entry.clone(),

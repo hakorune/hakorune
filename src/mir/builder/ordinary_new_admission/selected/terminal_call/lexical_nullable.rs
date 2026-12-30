@@ -199,7 +199,7 @@ fn emit_object(
     let (receiver, stored_read) = match receiver {
         Some(receiver) => (receiver, None),
         None => lexical_receiver::prepare(builder, state, owner, &row, ledger,
-            lexical_receiver::Fault::Call(&unwind), &mut bindings)?,
+            lexical_receiver::Fault::Call { private: &[], homes: &unwind }, &mut bindings)?,
     };
     let frame = state.borrow_fault_frame(builder)?;
     let normal_landing = builder.next_block_id();
@@ -242,6 +242,7 @@ fn emit_object(
         &prepared,
         frame,
         outward,
+        Vec::new(),
         unwind,
         &cancellation,
         &mut bindings,

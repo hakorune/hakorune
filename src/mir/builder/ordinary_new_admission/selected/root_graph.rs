@@ -203,7 +203,7 @@ pub(super) fn emit_cleanup_suffixes_with_parent_v1(
                 writer,
                 builder,
                 frame,
-                fault_operations,
+                plan,
                 &after_normal[index],
                 &mut fault_nodes,
                 bindings,
@@ -227,7 +227,7 @@ pub(super) fn emit_cleanup_suffixes_with_parent_v1(
         writer,
         builder,
         frame,
-        fault_operations,
+        plan,
         acquisition,
         &mut fault_nodes,
         bindings,
@@ -246,7 +246,7 @@ fn emit_pending_root_fault_sequence(
     writer: &mut impl RootGraphWriterPortV1,
     builder: &mut MirBuilder,
     frame: ValueId,
-    full: &[HomeCleanupActionV1],
+    plan: &FaultCleanupPlanV1,
     sequence: &[usize],
     nodes: &mut std::collections::BTreeMap<Vec<usize>, crate::mir::BasicBlockId>,
     bindings: &mut Vec<(crate::mir::BasicBlockId, MirInstruction)>,
@@ -260,8 +260,8 @@ fn emit_pending_root_fault_sequence(
             next = *existing;
             continue;
         }
-        let origin = full
-            .get(sequence[offset])
+        let (origin, _) = plan
+            .fault_step(sequence[offset])
             .ok_or_else(|| freeze("root-fault-origin-missing"))?;
         next =
             cleanup_action_step_with_writer(writer, builder, frame, origin.clone(), next, next, bindings)?.0;
@@ -376,7 +376,7 @@ pub(in crate::mir::builder) fn emit_root_graph_with_arguments_v1(
             let mut prefix_receipt = None;
             if !argument_ends.is_empty() {
                 let cancellation = fault_sequences.result_cancellation_v1()?;
-                let argument_plan = FaultCleanupPlanV1::operation(argument_ends.to_vec(), &cancellation, Vec::new())?;
+                let argument_plan = FaultCleanupPlanV1::operation(argument_ends.to_vec(), &cancellation, Vec::new(), Vec::new())?;
                 let continuation_block = writer.reserve_block(builder)?;
                 let continuation = (continuation_block, MirInstruction::Jump { target: clean, edge_args: None });
                 writer.append_terminated(builder, continuation.0, continuation.1.clone(), &mut bindings)?;
@@ -436,15 +436,16 @@ pub(in crate::mir::builder) fn prepare_operation_cleanup_v1(
     frame: ValueId,
     outward: BasicBlockId,
     normal_ends: Vec<InvokeOperation>,
-    unwind: Vec<HomeCleanupActionV1>,
+    private_prefix: Vec<HomeCleanupActionV1>,
+    homes: Vec<HomeCleanupActionV1>,
     normal_fault_cancellation: &[HomeCleanupActionV1],
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<(BasicBlockId, Option<OperationCleanupV1>), String> {
     let result = if normal_ends.is_empty() {
         append_block(builder, outward, MirInstruction::ReturnFault { fault_frame: frame }, bindings)?;
-        (cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(unwind), outward, bindings)?, None)
+        (cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(private_prefix, homes), outward, bindings)?, None)
     } else {
-        let plan = FaultCleanupPlanV1::operation(normal_ends, normal_fault_cancellation, unwind)?;
+        let plan = FaultCleanupPlanV1::operation(normal_ends, normal_fault_cancellation, private_prefix, homes)?;
         plan.reject_duplicate_acquisition()?;
         let clean = builder.next_block_id();
         let next = builder.next_block_id();
@@ -487,11 +488,16 @@ pub(super) fn prepare_root_cleanup_graph_v1(
     };
     if !operations.is_empty() || needs_acquisition {
         let frame = frame_port.materialize(builder)?;
+        let prefix_len = faults.full.iter().rposition(|origin| origin.binding().is_none())
+            .map_or(0, |index| index + 1);
+        let (private, homes) = faults.full.split_at(prefix_len);
         let plan = FaultCleanupPlanV1::from_residuals(
             operations.iter().map(|origin| origin.operation().clone()).collect(),
-            faults.full.iter().map(|origin| origin.operation().clone()).collect(),
+            private.iter().map(|origin| origin.operation().clone()).collect(),
+            homes.iter().map(|origin| origin.operation().clone()).collect(),
             faults.after_normal.clone(),
             if needs_acquisition { faults.acquisition.clone() } else { Vec::new() },
+            faults.return_hold.as_slice(),
         );
         let graph = emit_cleanup_suffixes_with_parent_v1(writer, builder, frame, return_block,
             &plan, None, &mut result.bindings)?;

@@ -19,6 +19,7 @@ pub(in crate::mir) struct SourceCleanupPlanV2<Exit> {
     full: Vec<SourceCleanupRowV2>,
     normal: Vec<usize>,
     residuals: Vec<Vec<usize>>,
+    unsettled: Vec<ValueId>,
 }
 impl<Exit> SourceCleanupPlanV2<Exit> {
     fn new(
@@ -26,6 +27,7 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         owner: FunctionOwnerIdV1,
         full: Vec<SourceCleanupRowV2>,
         normal: Vec<usize>,
+        moving: &[LiveHomeV1],
     ) -> Result<Self, String> {
         // The Normal continuation can retain an outer Home, while Fault
         // still owes it an End. The published Text checker has no evidence
@@ -60,7 +62,10 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
         let residuals = (0..normal.len())
             .map(|step| super::super::fault_indices_after_normal_step_v2(full.len(), &normal, step))
             .collect::<Result<_, _>>()?;
-        Ok(Self { exit, owner, full, normal, residuals })
+        let unsettled = full.iter()
+            .filter(|(source, _, _)| source.as_ref().is_some_and(|home| moving.contains(home)))
+            .flat_map(|(_, _, operation)| operation.used_values()).collect();
+        Ok(Self { exit, owner, full, normal, residuals, unsettled })
     }
     pub(in crate::mir) fn normal_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.normal
@@ -70,6 +75,9 @@ impl<Exit> SourceCleanupPlanV2<Exit> {
     }
     pub(in crate::mir) fn fault_operations(&self) -> Vec<HomeCleanupActionV1> {
         self.full.iter().map(|row| row.2.clone()).collect()
+    }
+    pub(in crate::mir) fn unsettled(&self) -> &[ValueId] {
+        &self.unsettled
     }
     pub(in crate::mir) fn residuals(&self) -> &[Vec<usize>] {
         &self.residuals
@@ -158,7 +166,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let exit = SourceLoopExitV2 { product: Rc::clone(product), port, carrier_reads };
         let context = CallValidationContextV1::Lowering(self);
         let (full, normal) = exit.cleanup_order_v2(context, function)?;
-        SourceCleanupPlanV2::new(exit, product.source.source.owner(), full, normal)
+        SourceCleanupPlanV2::new(exit, product.source.source.owner(), full, normal, &[])
     }
 }
 

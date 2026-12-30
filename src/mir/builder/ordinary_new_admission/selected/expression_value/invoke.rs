@@ -8,6 +8,7 @@ pub(super) fn emit_string_value(
     node: usize,
     fault_frame: ValueId,
     temporaries: &mut Vec<(usize, ExpressionOwnedTemporaryV1)>,
+    private_prefix: &[HomeCleanupActionV1],
     homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
 ) -> Result<Operand, String> {
@@ -18,6 +19,7 @@ pub(super) fn emit_string_value(
         node,
         fault_frame,
         temporaries,
+        private_prefix,
         homes,
         bindings,
     )?;
@@ -39,10 +41,11 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_string_ope
     node: usize,
     fault_frame: ValueId,
     temporaries: &mut Vec<(usize, ExpressionOwnedTemporaryV1)>,
+    private_prefix: &[HomeCleanupActionV1],
     homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
 ) -> Result<(ValueId, crate::mir::instruction::InvokeNormalResultKind), String> {
-    let pending = FaultCleanupPlanV1::pending(temporaries, homes)?;
+    let pending = FaultCleanupPlanV1::pending(temporaries, private_prefix, homes)?;
     let (value, result, _) = emit_scalar_operation_with_pending_v1(
         builder,
         writer,
@@ -312,14 +315,15 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_dynamic_wi
     operation: InvokeOperation,
     fault_frame: ValueId,
     ends: Vec<InvokeOperation>,
-    unwind: Vec<HomeCleanupActionV1>,
+    private_prefix: Vec<HomeCleanupActionV1>,
+    homes: Vec<HomeCleanupActionV1>,
     bindings: &mut Vec<Binding>,
 ) -> Result<(ValueId, [Binding; 2], Option<(BasicBlockId, Vec<Binding>)>), String> {
     use crate::mir::instruction::InvokeNormalResultKind as Kind;
     let mut writer = RawRootGraphWriterV1;
     if ends.is_empty() {
         let (value, kind, pair) = emit_scalar_operation_with_pending_v1(
-            builder, &mut writer, operation, fault_frame, &FaultCleanupPlanV1::unwind(unwind), bindings,
+            builder, &mut writer, operation, fault_frame, &FaultCleanupPlanV1::unwind(private_prefix, homes), bindings,
         )?;
         if kind != Kind::DynamicCarrier {
             return Err(freeze("dynamic-expression/result-kind"));
@@ -335,7 +339,8 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_dynamic_wi
     let plan = FaultCleanupPlanV1::operation(
         ends,
         &[InvokeOperation::DynamicCarrierEnd { carrier: value }.into()],
-        unwind,
+        private_prefix,
+        homes,
     )?;
     plan.reject_duplicate_acquisition()?;
     let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(

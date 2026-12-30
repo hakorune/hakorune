@@ -213,7 +213,7 @@ fn emit_lexical_i64_call(
         }
     }
     row.validate_static(ledger)?;
-    let mut unwind = match expression {
+    let private = match expression {
         Some(prefix) => prefix.unwind(row.call_site(), prior_homes)?,
         None => Vec::new(),
     };
@@ -229,9 +229,8 @@ fn emit_lexical_i64_call(
             &standalone_homes
         }
     };
-    let mut entered_unwind = unwind.clone();
-    entered_unwind.extend(ledger.prior_home_unwind_for(entered_homes)?);
-    unwind.extend(ledger.prior_home_unwind_for(before_arguments)?);
+    let entered_unwind = ledger.prior_home_unwind_for(entered_homes)?;
+    let before_unwind = ledger.prior_home_unwind_for(before_arguments)?;
     if sealed_arguments.len() != row.argument_sites().len()
         || row.argument_sites().len() != row.target().arity() as usize
     {
@@ -239,7 +238,7 @@ fn emit_lexical_i64_call(
     }
     let (receiver, stored_read) = match row {
         SourceLoan::Instance(instance) => {
-            let (receiver, read) = lexical_receiver::prepare(builder, state, owner, instance, ledger, lexical_receiver::Fault::Call(&unwind), bindings)?;
+            let (receiver, read) = lexical_receiver::prepare(builder, state, owner, instance, ledger, lexical_receiver::Fault::Call { private: &private, homes: &before_unwind }, bindings)?;
             (Some(receiver), read)
         }
         SourceLoan::Static { .. } => (None, None),
@@ -279,6 +278,7 @@ fn emit_lexical_i64_call(
         &prepared,
         frame,
         outward,
+        private,
         entered_unwind,
         &cancellation
             .iter()
@@ -316,13 +316,14 @@ pub(super) fn prepare_argument_cleanup_v1(
     prepared: &PreparedCall,
     frame: ValueId,
     outward: BasicBlockId,
-    unwind: Vec<HomeCleanupActionV1>,
+    private_prefix: Vec<HomeCleanupActionV1>,
+    homes: Vec<HomeCleanupActionV1>,
     normal_fault_cancellation: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
 ) -> Result<(BasicBlockId, Option<ArgumentCleanupV1>), String> {
     let normal_ends = prepared.deferred_argument_ends_v1(CallValidationContextV1::Lowering(ledger))?;
     super::super::root_graph::prepare_operation_cleanup_v1(
-        builder, frame, outward, normal_ends, unwind, normal_fault_cancellation, bindings,
+        builder, frame, outward, normal_ends, private_prefix, homes, normal_fault_cancellation, bindings,
     )
 }
 

@@ -375,7 +375,7 @@ pub(in crate::mir::builder) fn emit_local(
         MirInstruction::ReturnFault { fault_frame: frame },
         &mut bindings,
     )?;
-    let fault_landing = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(unwind), outward, &mut bindings)?;
+    let fault_landing = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), unwind), outward, &mut bindings)?;
     let (invoke, projection) = emit_call_normal(
         builder, call, result_kind, frame, normal_landing, fault_landing, result, || {
             let result_class = match result_kind {
@@ -465,7 +465,7 @@ pub(in crate::mir::builder) fn emit_local_lexical(
     )?;
     // The call's fault path unwinds the prior Homes exactly like a `new`
     // emission does — the receiver Home can never leak past a fault.
-    let fault_landing = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(unwind), outward, &mut bindings)?;
+    let fault_landing = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), unwind), outward, &mut bindings)?;
     let arguments = relation
         .arguments()
         .iter()

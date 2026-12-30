@@ -66,7 +66,7 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let full = full.into_iter()
             .map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
-        SourceCleanupPlanV2::new(site.clone(), owner, full, normal).map(Some)
+        SourceCleanupPlanV2::new(site.clone(), owner, full, normal, &[]).map(Some)
     }
 
     pub(crate) fn complete_binding_replacement_v1(
@@ -129,14 +129,14 @@ impl OrdinaryNewClaimLedgerV1 {
         let new = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired {
             binding, site: site.clone(),
         };
-        let live = std::iter::once(new)
+        let live = std::iter::once(new.clone())
             .chain(prior.into_iter().filter(|home| home != previous))
             .collect::<Vec<_>>();
         let (full, normal) = super::super::super::root_home::source_replacement_end_selection_v2(
             self, &rows, previous, &live,
         )?.ok_or_else(|| freeze("replacement-end/home-not-installed"))?;
         let full = full.into_iter().map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
-        SourceCleanupPlanV2::new(site.site().node().clone(), site.owner(), full, normal).map(Some)
+        SourceCleanupPlanV2::new(site.site().node().clone(), site.owner(), full, normal, &[previous.clone(), new]).map(Some)
     }
 
     pub(in crate::mir) fn record_lexical_body_cleanup(

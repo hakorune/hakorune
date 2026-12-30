@@ -123,6 +123,7 @@ impl super::super::MirBuilder {
             frame,
             outward,
             Vec::new(),
+            Vec::new(),
             unwind.clone(),
             &[],
             &mut bindings,

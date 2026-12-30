@@ -68,7 +68,7 @@ fn emit_flow(
     let allocation_fault = cleanup_chain(
         builder,
         frame,
-        &FaultCleanupPlanV1::unwind(ledger.map_outer_operations(site, 0)?),
+        &FaultCleanupPlanV1::unwind(Vec::new(), ledger.map_outer_operations(site, 0)?),
         outward,
         &mut bindings,
     )?;
@@ -313,9 +313,9 @@ fn map_fault(
     tail: BasicBlockId,
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
 ) -> Result<BasicBlockId, String> {
-    let mut operations = vec![ledger.map_construction_cleanup(site, map)?];
-    operations.extend(ledger.map_outer_operations(site, installed)?);
-    cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(operations), tail, bindings)
+    let operations = vec![ledger.map_construction_cleanup(site, map)?];
+    let homes = ledger.map_outer_operations(site, installed)?;
+    cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(operations, homes), tail, bindings)
 }
 
 pub(super) fn invoke(

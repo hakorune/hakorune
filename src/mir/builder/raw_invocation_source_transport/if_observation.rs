@@ -108,9 +108,10 @@ impl IfStateObserverV1 {
             let carrier_reads = state.observe_prior_value_reads_v1(prior)?;
             let function = builder.function_state.current_function.as_ref().ok_or("Dynamic If function missing")?;
             let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
-            let pending = FaultCleanupPlanV1::unwind(claims.branch_acquisition_pending(
+            let (private, homes) = claims.branch_acquisition_pending(
                 &join.source, index, &earlier, &carrier_reads, context, function, None,
-            )?);
+            )?;
+            let pending = FaultCleanupPlanV1::unwind(private, homes);
             let frame = state.borrow_fault_frame(builder)?;
             let mut bindings = vec![fault_frame_binding(builder, &state, frame)?];
             let (value, pair) = emit_dynamic_acquisition_v1(builder, operand, frame, &pending, &mut bindings)?;

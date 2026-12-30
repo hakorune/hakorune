@@ -542,6 +542,7 @@ use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
                     path_reads: Vec::new(),
                     reference_reads: Default::default(),
                     temporaries: Vec::new(),
+                    private_prefix: Vec::new(),
                     homes: Vec::new(),
                     fault_frame: Some(crate::mir::ValueId(0)),
                     inline_range: None,

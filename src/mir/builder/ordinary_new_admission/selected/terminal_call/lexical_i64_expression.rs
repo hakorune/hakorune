@@ -237,9 +237,9 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
         frame, call, &argument_projections, context,
         crate::mir::instruction::DynamicCallOperandV1::for_receiver(target, receiver_value),
     )?;
-    let mut unwind = prefix.unwind(&owned_site, call.prior_homes())?;
+    let private = prefix.unwind(&owned_site, call.prior_homes())?;
     let prior = prefix.homes_before_entry_v1(&owned_site, call.prior_homes())?;
-    unwind.extend(ledger.prior_home_unwind_for(prior)?);
+    let homes = ledger.prior_home_unwind_for(prior)?;
     let fault_frame = state.borrow_fault_frame(builder)?;
     let shared_frame = fault_frame_binding(builder, state, fault_frame)?;
     if !bindings.contains(&shared_frame) { bindings.push(shared_frame); }
@@ -249,7 +249,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     let (value, pair, cleanup_continuation) =
         super::super::super::expression_value::emit_dynamic_with_argument_cleanup_v1(
             builder, InvokeOperation::DynamicInvocation(operation.clone()), fault_frame,
-            ends, unwind, bindings,
+            ends, private, homes, bindings,
         )?;
     let packet = EmittedDynamicInvocationCallProjectionV1::from_source_v1(
         frame, call, receiver_read, operation, argument_projections, context,

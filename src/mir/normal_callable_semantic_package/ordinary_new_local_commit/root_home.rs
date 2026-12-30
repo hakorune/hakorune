@@ -222,6 +222,18 @@ impl HomeCleanupActionV1 {
         }
     }
 
+    pub(crate) fn used_values(&self) -> Vec<ValueId> {
+        match self {
+            Self::Invoke(operation) => operation.used_values(),
+            Self::GuardedInvoke { condition, operation } => {
+                let mut values = operation.used_values();
+                values.push(*condition);
+                values
+            }
+            Self::ArrayRelease(value) => vec![*value],
+        }
+    }
+
     pub(crate) fn rewrite_values(&mut self, mut rewrite: impl FnMut(&mut ValueId)) {
         match self {
             Self::Invoke(operation) => operation.rewrite_values(rewrite),
@@ -312,12 +324,17 @@ pub(crate) struct RootHomeFaultSequencesV1 {
     pub(crate) full: Vec<RootHomeReleaseOriginV1>,
     pub(crate) acquisition: Vec<usize>,
     pub(crate) after_normal: Vec<Vec<usize>>,
+    pub(crate) return_hold: Option<ValueId>,
 }
 
 impl RootHomeCleanupOrderV1 {
     fn fault_sequences(&self) -> Result<RootHomeFaultSequencesV1, String> {
         Ok(RootHomeFaultSequencesV1 {
             full: self.full().to_vec(),
+            return_hold: self.text_return_hold_binding().and_then(|(_, row)| match row {
+                MirInstruction::StringResidenceInstall { value, returning: true, .. } => Some(*value),
+                _ => None,
+            }),
             acquisition: self.acquisition_fault_indices().to_vec(),
             after_normal: (0..self.normal().len())
                 .map(|index| self.fault_indices_after_normal_step(index))

@@ -107,15 +107,9 @@ pub(in crate::mir::builder) fn emit(
     let arguments = arguments::materialize_arguments(builder, state, ledger, &site, arity,
         argument_rows, consume_receiver, static_source, inherited, &mut bindings)?;
     let constructor = core.constructor();
-    let (mut prior, reclaim_origin) = ledger.begin_new_emission(&site)?;
-    let argument_ends = arguments::temporary_ends_v1(&arguments)?;
-    prior.splice(
-        0..0,
-        argument_ends
-            .into_iter()
-            .map(HomeCleanupActionV1::from)
-            .chain(inherited.iter().cloned()),
-    );
+    let (prior, reclaim_origin) = ledger.begin_new_emission(&site)?;
+    let private = arguments::temporary_ends_v1(&arguments)?.into_iter()
+        .map(HomeCleanupActionV1::from).chain(inherited.iter().cloned()).collect();
     let frame = state.borrow_fault_frame(builder)?;
     let result = builder.next_value_id();
     let frame_binding = fault_frame_binding(builder, state, frame)?;
@@ -127,7 +121,7 @@ pub(in crate::mir::builder) fn emit(
         MirInstruction::ReturnFault { fault_frame: frame },
         &mut bindings,
     )?;
-    let allocation_fault = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(prior), outward, &mut bindings)?;
+    let allocation_fault = cleanup_chain(builder, frame, &FaultCleanupPlanV1::unwind(private, prior), outward, &mut bindings)?;
     let mut reclaim = None;
     let birth_fault = if matches!(constructor, OrdinaryNewConstructorDispositionV1::Birth(_)) {
         let origin = reclaim_origin.ok_or_else(|| freeze("reclaim-origin-missing"))?;

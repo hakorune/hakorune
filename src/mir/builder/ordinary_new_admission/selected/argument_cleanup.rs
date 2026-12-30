@@ -40,11 +40,8 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_new_argu
     let plan = super::super::FaultCleanupPlanV1::new_arguments(
         object_cleanup,
         normal,
-        inherited
-            .iter()
-            .cloned()
-            .chain(ledger.new_argument_home_unwind_v1(site, true)?)
-            .collect(),
+        inherited,
+        ledger.new_argument_home_unwind_v1(site, true)?,
     )?;
     let mut writer = RawRootGraphWriterV1;
     let clean = writer.reserve_block(builder)?;

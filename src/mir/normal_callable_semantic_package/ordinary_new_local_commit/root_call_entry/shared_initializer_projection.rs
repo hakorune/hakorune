@@ -102,6 +102,7 @@ impl OrdinaryNewClaimLedgerV1 {
             crate::mir::instruction::SharedDescriptorV1,
             ValueId,
             Vec<HomeCleanupActionV1>,
+            Vec<HomeCleanupActionV1>,
         ),
         String,
     > {
@@ -126,9 +127,8 @@ impl OrdinaryNewClaimLedgerV1 {
             (crate::mir::instruction::SharedDescriptorV1 { payload: row.original.object,
                 end: vec![crate::mir::instruction::ObjectEndStepV1::ReleaseOuter].into_boxed_slice() }, *result, end)
         };
-        let mut unwind: Vec<_> = end.into_iter().map(HomeCleanupActionV1::from).collect();
-        unwind.extend(self.prior_home_unwind_for(prior)?);
-        Ok((descriptor, payload, unwind))
+        let private = end.into_iter().map(HomeCleanupActionV1::from).collect();
+        Ok((descriptor, payload, private, self.prior_home_unwind_for(prior)?))
     }
 
     /// Retain the exact Shared expression and its pre-New Fault Homes; this
@@ -173,8 +173,9 @@ impl SharedLocalCommitV1 {
             }
             SharedPayloadSourceV1::Fresh { site } => {
                 let shared_site = OwnedExprSiteV1::new(self.binding.owner(), source.nodes().first().ok_or_else(|| freeze("shared-initializer/source-missing"))?.site().clone());
-                let (descriptor, payload, unwind) = ledger.prepare_shared_fresh_payload_v1(site, &shared_site, self.binding, &prior)?;
-                (descriptor, payload, unwind, false)
+                let (descriptor, payload, mut private, homes) = ledger.prepare_shared_fresh_payload_v1(site, &shared_site, self.binding, &prior)?;
+                private.extend(homes);
+                (descriptor, payload, private, false)
             }
         };
         if self.source.root().initializer().is_none_or(|row| row.binding() != self.binding || row.declaration_site() != &self.declaration) {
