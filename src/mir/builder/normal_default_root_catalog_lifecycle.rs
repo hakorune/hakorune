@@ -107,6 +107,8 @@ pub(in crate::mir) struct CompletedNormalDefaultRootCatalogLifecycleV1 {
     session: ModuleBuilderInvocationSessionV1,
     module: MirModule,
     root_validation: final_validation::RootValidation,
+    /// The file declares only: it has no `main` and the module no entry.
+    component: bool,
     construction: RetainedConstructionDrafts,
     callables: Option<
         crate::mir::normal_callable_semantic_package::VerifiedCallableResultContractCohortV1,
@@ -757,6 +759,7 @@ impl ModuleBuilderInvocationSessionV1 {
                     session: self,
                     module,
                     root_validation,
+                    component: root_kind == ProgramRootKindV1::DeclarationOnly,
                     construction,
                     callables,
                 })

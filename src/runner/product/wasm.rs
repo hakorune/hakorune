@@ -116,7 +116,7 @@ impl NyashRunner {
         // Compile to MIR
         let request =
             match NormalCompileRequestV1::for_wasm_source(ast, Some(filename), prepared.imports) {
-                Ok(request) => request,
+                Ok(request) => request.for_executable_output(),
                 Err(rejected) => {
                     eprintln!("❌ MIR compilation error: {}", rejected);
                     process::exit(1);

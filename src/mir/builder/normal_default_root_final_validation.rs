@@ -88,6 +88,10 @@ impl RootValidation {
 }
 
 impl CompletedNormalDefaultRootCatalogLifecycleV1 {
+    pub(in crate::mir) fn is_component(&self) -> bool {
+        self.component
+    }
+
     /// Borrow liveness from this completed draft before its source is consumed.
     pub(in crate::mir) fn scalar_finishing_liveness_v1(
         &self,
