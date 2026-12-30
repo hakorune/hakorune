@@ -207,7 +207,7 @@ pub(super) fn validate_integer_comparison_fault(
     let (origin, MirInstruction::Invoke { fault_frame, fault_landing, .. }) =
         FinishedBindings::required_or_original(projection, original, refuse)?
     else { return Err(refuse()); };
-    let expected = ledger.prior_home_order_v1(&prefix.homes)?;
+    let expected = FaultOrderV1::locals(ledger.prior_home_unwind_for(&prefix.homes)?);
     let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
     BodyFaultPath::validate_inlet_v1(function, origin, fault_landing, fault_frame, &expected, &path)
 }
@@ -246,7 +246,7 @@ pub(super) fn validate_local_call_fault(
         fault("ordered-path/ingress"))?;
     let MirInstruction::Invoke { operation: InvokeOperation::Call { .. }, fault_frame, fault_landing, .. } = row
     else { return Err(fault("ordered-path/ingress")); };
-    let unwind = ledger.prior_home_order_v1(source.prior_homes())?;
+    let unwind = FaultOrderV1::locals(ledger.prior_home_unwind_for(source.prior_homes())?);
     let path = BodyFaultPath::projected(ledger, function, source.owner(), projection)?;
     ordered_paths::check_array_fault(
         function, fault_landing, fault_frame, None, &unwind, projection.is_some(),

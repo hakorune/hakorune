@@ -214,7 +214,7 @@ impl CheckedFieldWriteGraphV1 {
         {
             return Err(freeze("borrowed-field-write/invoke-operands"));
         }
-        let prior = ledger.prior_home_order_v1(prior_homes)?;
+        let prior = FaultOrderV1::locals(ledger.prior_home_unwind_for(prior_homes)?);
         if deferred.is_empty() != self.normal_cleanup.is_none()
             || !deferred.is_empty() && !expected_mode.consumes_text_candidate_on_fault_v1() {
             return Err(freeze("borrowed-field-write/invoke-operands"));

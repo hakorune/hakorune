@@ -449,9 +449,9 @@ impl EmittedLexicalCallProjectionV1 {
             .transpose()?
             .unwrap_or_default();
         let entered_suffix = FaultOrderV1::owned(
-            inherited_ends.clone(), &context.ledger().prior_home_order_v1(entered_homes)?, &[]);
+            inherited_ends.clone(), &FaultOrderV1::locals(context.ledger().prior_home_unwind_for(entered_homes)?), &[]);
         let suffix = FaultOrderV1::owned(
-            inherited_ends, &context.ledger().prior_home_order_v1(before_arguments)?, &[]);
+            inherited_ends, &FaultOrderV1::locals(context.ledger().prior_home_unwind_for(before_arguments)?), &[]);
         let operations = FaultOrderV1::owned(
             ends.iter().cloned().map(HomeCleanupActionV1::from), &entered_suffix, &[]);
         let mut seen = std::collections::BTreeSet::new();

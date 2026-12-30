@@ -218,7 +218,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("map-store-map-not-emitted"))?;
         self.validate_map_installations_v1(std::iter::once((store.entry(), receiver)), group)?;
         let MapEntryFaults { key: key_fault, install: install_fault, end: end_fault } = map_entry_faults(group, 1)?[0];
-        let homes = self.prior_home_order_v1(store.homes())?;
+        let homes = FaultOrderV1::locals(self.prior_home_unwind_for(store.homes())?);
         let fault_exit = BodyFaultPath::projected(self, function, store.call().owner(), projection)?;
         let check = |aperture, expected: &FaultOrderV1, group| {
             check_map_fault(function, projection, aperture, expected, group, &fault_exit)

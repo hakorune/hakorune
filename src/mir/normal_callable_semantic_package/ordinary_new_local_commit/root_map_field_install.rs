@@ -316,13 +316,13 @@ impl MapFieldInstallEmissionV1 {
         ledger.validate_source_field_fault_v1(
             function,
             &invoke,
-            &ledger.prior_home_order_v1(self.frame().prior_homes())?,
+            &FaultOrderV1::locals(ledger.prior_home_unwind_for(self.frame().prior_homes())?),
             &fault_exit,
         )?;
         ledger.validate_source_field_fault_v1(
             function,
             &end,
-            &ledger.prior_home_order_v1(self.frame().normal_homes())?,
+            &FaultOrderV1::locals(ledger.prior_home_unwind_for(self.frame().normal_homes())?),
             &fault_exit,
         )
     }

@@ -36,7 +36,7 @@ pub(super) fn validate_external_call_fault_paths(
         if rows.next().is_some() {
             return Err("[freeze:contract][plugin/duplicate-emission]".into());
         }
-        let mut expected = ledger.prior_home_order_v1(homes)?;
+        let mut expected = FaultOrderV1::locals(ledger.prior_home_unwind_for(homes)?);
         if source.owns_fault_cleanup() {
             expected = FaultOrderV1::owned(expected.actions().to_vec(), &FaultOrderV1::locals(Vec::new()), &[]);
         }
