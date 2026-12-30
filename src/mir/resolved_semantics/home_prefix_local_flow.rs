@@ -423,6 +423,17 @@ impl<'source> PrefixLocalFlow<'source> {
         }
     }
 
+    /// Narrow after a null guard only while this surviving path still holds
+    /// the value the guard tested. A re-store on the path installs another
+    /// stored value, which the guard never saw.
+    pub(super) fn mark_nonnull_if_unchanged_v1(&mut self, at_guard: &Self, binding: BindingRefV1) {
+        let unchanged = matches!((at_guard.locals.get(&binding), self.locals.get(&binding)),
+            (Some(before), Some(after)) if stored_local_same(before, after));
+        if unchanged {
+            self.mark_nonnull(binding);
+        }
+    }
+
     /// The receiver root for a `receiver.field` read: an ordinary Handle
     /// observation first, then a non-null-narrowed received nullable —
     /// the binding itself is the live base on this path. A self-rooted

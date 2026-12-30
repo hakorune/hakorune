@@ -3582,6 +3582,7 @@ mir::resolved_semantics::home_new_prefix::local_call_flow::nullable_tests::nulla
 mir::resolved_semantics::home_new_prefix::local_call_flow::nullable_tests::nullable_outer_preserves_exact_nested_i64_result_membership
 mir::resolved_semantics::home_new_prefix::local_call_flow::receiver::tests::non_receiver_local_and_unsupported_result_issue_nothing
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::home_transfer_rejects_foreign_owner_and_duplicate_source_without_consuming
+mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::null_guard_narrows_only_the_value_the_surviving_path_still_holds
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::received_call_branch_join_requires_same_exact_acquisition
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::received_call_identity_is_invalidated_by_consumption_and_rebinding
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::received_call_identity_preserves_both_classes_without_direct_new_home
