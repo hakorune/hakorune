@@ -632,7 +632,7 @@ impl FinalizedRootSourceHandoffV1 {
                     use super::root_cleanup_graph::ordered_paths::{is_recorded_text_end_v1, lend_recorded_text_ends_v1};
                     match row {
                         LocalCommitV1::OwnedArray(array) if array.emitted_bindings().iter().any(is_recorded_text_end_v1) => {
-                            let checked = self.ledger.validate_owned_array_construction(site, function, Some(projection))?;
+                            let checked = self.ledger.validate_owned_array_construction(context, site, function, Some(projection))?;
                             lend_recorded_text_ends_v1(projection, array.emitted_bindings(), &checked, &mut originals)?;
                             continue;
                         }

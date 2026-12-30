@@ -191,7 +191,7 @@ impl EmittedOwnedArrayHolderV1 {
             }
         };
         let site = OwnedExprSiteV1::new(self.owner(), self.construction().clone());
-        ledger.validate_owned_array_construction(&site, function, Some(projection))?;
+        ledger.validate_owned_array_construction(CallValidationContextV1::Lowering(ledger), &site, function, Some(projection))?;
         for group in &self.groups {
             group.validate_recorded(ledger, function, Some(projection))?;
         }

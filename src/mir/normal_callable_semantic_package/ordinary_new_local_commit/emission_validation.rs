@@ -162,7 +162,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     continue;
                 }
                 LocalCommitV1::OwnedArray(_) => {
-                    self.validate_owned_array_construction(site, function, projection)?;
+                    self.validate_owned_array_construction(context, site, function, projection)?;
                     continue;
                 }
                 LocalCommitV1::Map(_) => {

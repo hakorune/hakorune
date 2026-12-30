@@ -479,6 +479,7 @@ impl FinalizedRootSourceHandoffV1 {
                         return Ok(());
                     }
                     self.ledger.validate_owned_array_construction(
+                        context,
                         &site,
                         function,
                         Some(projection),

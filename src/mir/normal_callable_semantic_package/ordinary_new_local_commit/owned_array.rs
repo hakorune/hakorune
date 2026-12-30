@@ -328,10 +328,12 @@ impl OrdinaryNewClaimLedgerV1 {
     }
     pub(super) fn validate_owned_array_construction(
         &self,
+        context: CallValidationContextV1<'_>,
         site: &OwnedExprSiteV1,
         function: &MirFunction,
         projection: Option<&super::physical_boundary::FinishedBindings>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
+        context.require_ledger(self)?;
         let rows = self.local_commits.borrow();
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get(site) else {
             return Err(freeze("owned-array-progress-missing"));
@@ -461,7 +463,6 @@ impl OrdinaryNewClaimLedgerV1 {
         match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
                 let prefix = fresh_array::release_array_first_v1(*array, &[]);
-                let context = CallValidationContextV1::Lowering(self);
                 if appends.len() != elements.len() {
                     return Err(freeze("owned-array-literal-append-drift"));
                 }
@@ -781,7 +782,7 @@ mod tests {
         let site = ledger.local_commits.borrow().iter().find_map(|(site, commit)| {
             matches!(commit, LocalCommitV1::OwnedArray(_)).then(|| site.clone())
         }).expect("owned Array construction");
-        ledger.validate_owned_array_construction(&site, &draft, None).unwrap();
+        ledger.validate_owned_array_construction(CallValidationContextV1::Lowering(ledger), &site, &draft, None).unwrap();
 
         let mut commits = ledger.local_commits.borrow_mut();
         let Some(LocalCommitV1::OwnedArray(array)) = commits.get_mut(&site) else {
@@ -834,7 +835,7 @@ mod tests {
             }
         }
         drop(commits);
-        let issue = ledger.validate_owned_array_construction(&site, &draft, None)
+        let issue = ledger.validate_owned_array_construction(CallValidationContextV1::Lowering(ledger), &site, &draft, None)
             .expect_err("source Text order");
         assert!(issue.contains("ordered-path/operation"), "{issue}");
     }
