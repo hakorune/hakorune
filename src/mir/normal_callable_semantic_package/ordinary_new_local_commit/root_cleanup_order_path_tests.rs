@@ -1139,9 +1139,9 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
     let issue = ordered_paths::pending_operations(&base, head, &[], Some(ValueId(9)), &path.from_invoke(origin))
         .expect_err("a proven inlet cannot substitute a different source expectation");
     assert!(issue.contains("ordered-path/fault-terminal"), "{issue}");
-    let issue = ordered_paths::pending_operations(&base, head, &[], Some(ValueId(9)), &path.from_invoke(origin))
-        .expect_err("a proven inlet cannot substitute a different source expectation");
-    assert!(issue.contains("ordered-path/fault-terminal"), "{issue}");
+    ordered_paths::pending_operations(&base, head, &expected, Some(ValueId(9)), &path.from_invoke(origin))
+        .expect("an invalid obligation must leave the proven entrance intact");
+    path.stopped_blocks(&base, &[(origin, 1, head)]).unwrap();
     ordered_paths::pending_operations(&base, end, &[], Some(ValueId(9)), &path.from_invoke(head)).unwrap();
     assert!(path.check_incoming(&FunctionVerificationGeometry::new(&base)).unwrap_err()
         .contains("ordered-path/internal-entry"));
