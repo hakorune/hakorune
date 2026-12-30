@@ -1,5 +1,5 @@
 //! Real source through both completed-root finishing consumers.
-use super::super::normal_default_root_catalog_lifecycle_tests::{callable_source, session};
+use super::super::normal_default_root_catalog_lifecycle_tests::{callable_source, session, session_for_mode};
 use super::*;
 use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalRuntimeInputSnapshotV1};
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
@@ -7,8 +7,15 @@ use crate::mir::{BasicBlockId, MirInstruction, ValueId};
 use crate::parser::ParserBuildConfig;
 
 fn completed(source: &str) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
+    completed_in(session(), source)
+}
+
+fn completed_in(
+    session: crate::mir::builder::ModuleBuilderInvocationSessionV1,
+    source: &str,
+) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    session()
+    session
         .complete_normal_default_program_root_catalog_lifecycle(
             callable_source(source, ParserBuildConfig::default()),
             CallableMainMaterializationPolicyV1::Omitted,
@@ -45,8 +52,8 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             ("double-frame", "definition-count-drift"),
             ("fault", "normal-value-drift"),
         ] {
-            // A declaration-only file keeps an empty Script root.
-            let completed = completed("enum Choice { A }");
+            // Only a top-level statement still makes a Script root.
+            let completed = completed_in(session_for_mode(true), "enum Choice { A } local value = 0");
             let key = completed.root_validation.key().unwrap().to_owned();
             let error = check(completed, artifact, |module| {
                 if mutation == "missing" {
