@@ -155,7 +155,7 @@ impl NewArgumentCleanupV1 {
         let mut covered =
             paths::pending_operations(function, fault_landing, &pending, Some(fault_frame), &fault_exit.from_invoke(allocation_block))?;
         let normal = if let Some(birth) = &self.birth {
-            let (_, birth) = map(birth)?;
+            let (birth_block, birth) = map(birth)?;
             let MirInstruction::Invoke {
                 operation: InvokeOperation::Birth(call),
                 fault_frame: same,
@@ -175,26 +175,20 @@ impl NewArgumentCleanupV1 {
             {
                 return Err(freeze("argument-call-drift"));
             }
-            let object = ledger.new_argument_object_cleanup_v1(site, result)?.0;
             let reclaim = InvokeOperation::ReclaimUnpublished {
                 object,
                 value: result,
             };
-            let head = paths::skip_until(function, fault_landing, None)?;
-            let (normal, fault) = paths::release(function, head, &reclaim, Some(fault_frame))?;
+            // Both reclaim outcomes continue the allocation's source cleanup.
+            let mut birth_pending = Vec::with_capacity(pending.len() + 1);
+            birth_pending.push(reclaim.into());
+            birth_pending.extend(pending);
             covered.extend(paths::pending_operations(
                 function,
-                normal,
-                &pending,
+                fault_landing,
+                &birth_pending,
                 Some(fault_frame),
-                &fault_exit.from_outcome(head, 0),
-            )?);
-            covered.extend(paths::pending_operations(
-                function,
-                fault,
-                &pending,
-                Some(fault_frame),
-                &fault_exit.from_outcome(head, 1),
+                &fault_exit.from_invoke(birth_block),
             )?);
             after
         } else {

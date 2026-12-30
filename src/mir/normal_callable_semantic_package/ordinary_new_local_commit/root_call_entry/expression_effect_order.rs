@@ -450,20 +450,23 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                         .terminator
                         .as_ref()
                         .ok_or_else(|| freeze("print-expression/scope-terminal"))?;
+                    let mut follow = |slot, target| {
+                        if !fault_path.crosses_fault_edge(id, slot, target) {
+                            pending.push(target);
+                        }
+                    };
                     match terminal {
                         MirInstruction::Jump {
                             target,
                             edge_args: None,
-                        } => pending.push(*target),
+                        } => follow(0, *target),
                         MirInstruction::Invoke {
                             normal_landing,
                             fault_landing,
                             ..
                         } => {
-                            pending.push(*normal_landing);
-                            if !fault_path.crosses_fault_edge(id, 1, *fault_landing) {
-                                pending.push(*fault_landing);
-                            }
+                            follow(0, *normal_landing);
+                            follow(1, *fault_landing);
                         }
                         MirInstruction::Branch {
                             then_bb,
@@ -471,7 +474,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             then_edge_args: None,
                             else_edge_args: None,
                             ..
-                        } if covered.contains(&id) => pending.extend([*then_bb, *else_bb]),
+                        } if covered.contains(&id) => {
+                            follow(0, *then_bb);
+                            follow(1, *else_bb);
+                        }
                         MirInstruction::ReturnFault { .. } => {}
                         _ => return Err(freeze("print-expression/scope-escape")),
                     }

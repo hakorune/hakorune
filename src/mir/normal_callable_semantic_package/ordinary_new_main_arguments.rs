@@ -11,6 +11,10 @@ impl OrdinaryNewClaimLedgerV1 {
         let Some(emission) = slot.as_mut() else {
             return Ok(());
         };
+        let owner = self.root_owner().ok_or_else(|| fault("root-completion"))?;
+        if emission.owner() != owner {
+            return Err(fault("source-mismatch"));
+        }
         let emission = Rc::get_mut(emission).ok_or_else(|| fault("emission-shared-before-finish"))?;
         emission.finish(function)
     }
@@ -107,15 +111,13 @@ impl OrdinaryNewClaimLedgerV1 {
     }
 }
 
-/// The emission matches the root completion's owner and R's one source.
+/// Lowering can read the wrapper's original declaration before the body is complete.
 fn corroborate_main_arguments_v1(
     ledger: &OrdinaryNewClaimLedgerV1,
     emission: &crate::mir::builder::MainArgumentsEmissionV1,
 ) -> Result<(), String> {
-    let owner = ledger.root_completion.get().and_then(|row| row.as_ref().ok())
-        .map(|row| row.owner()).ok_or_else(|| fault("root-completion"))?;
     let source = ledger.main_arguments_source.as_ref().ok_or_else(|| fault("source-missing"))?;
-    if !emission.corroborates_source(owner, source) {
+    if !emission.corroborates_source(source.owner(), source) {
         return Err(fault("source-mismatch"));
     }
     Ok(())
