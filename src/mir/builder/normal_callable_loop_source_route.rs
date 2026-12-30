@@ -3,10 +3,18 @@
 //! The V2 token binds the checked recipe to the resolver's loop projection
 //! and exact source items before the writer consumes it.
 
+use crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2 as Product;
+use crate::mir::resolved_semantics::home_new_prefix::{
+    CheckedArgumentExpressionFrameV1, CheckedExpressionEvaluationV1, LocalCallObservationV1,
+    MapHomeObservation, MapLocalStoreV1, NamedArrayHomeObservationV1, RootHomeFlow,
+};
+use crate::mir::resolved_value_profile::expression_plan::{
+    ExpressionNodeSourceV1, ExpressionPlanRootV1, ExpressionSourcePlanV1,
+};
 use crate::mir::loop_structural_facts::VerifiedLoopCondBreakContinueSourceForestProjectionV1;
 use crate::mir::resolved_semantics::{
-    CallableSemanticSourceLedgerView, FunctionOriginV1, FunctionOwnerIdV1,
-    SemanticOwnerSourceKindV1, SourceExprSiteV1, SourceNodeSiteV1, SourceStmtSiteV1,
+    CallableSemanticSourceLedgerView, FunctionOriginV1, FunctionOwnerIdV1, OwnedExprSiteV1,
+    SemanticOwnerSourceKindV1, SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1,
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -68,6 +76,88 @@ mod items;
 
 pub(in crate::mir::builder) use items::*;
 
+/// Borrow original Call sites and effects from the function walk for this exact Loop.
+pub(in crate::mir::builder) struct CheckedLoopCallSourcesV1<'a> {
+    product: &'a Product,
+    flow: &'a RootHomeFlow,
+}
+
+impl<'a> CheckedLoopCallSourcesV1<'a> {
+    pub(in crate::mir::builder) fn new(product: &'a Product, flow: &'a RootHomeFlow) -> Self {
+        Self { product, flow }
+    }
+
+    fn owns_body_site(&self, site: &OwnedExprSiteV1) -> bool {
+        let source = &self.product.source.source;
+        let path = source.site().node().segments();
+        let node = site.site().node().segments();
+        site.owner() == source.owner() && SourcePathSegmentV1::nearest_enclosing_loop(node) == Some(path)
+            && matches!(node.get(path.len()), Some(SourcePathSegmentV1::LoopBody(_)))
+    }
+
+    fn frame_sources(&self) -> impl Iterator<Item = &'a ExpressionSourcePlanV1> + '_ {
+        let source = &self.product.source;
+        std::iter::once(source.condition.source().as_ref()).chain(
+            // An argument frame qualifies part of its enclosing Call. It
+            // does not introduce another statement frame for the site census.
+            source.body_expressions.iter()
+                .filter(|plan| plan.argument_frame().is_none())
+                .filter_map(|plan| plan.evaluation().map(|evaluation| evaluation.source().as_ref())),
+        )
+    }
+
+    fn calls(&self) -> impl Iterator<Item = &'a LocalCallObservationV1> + '_ {
+        self.flow.local_calls().iter().filter(|call| {
+            !call.is_expression_value() && self.owns_body_site(call.site())
+                && self.flow.exit_row(call.statement()).is_none()
+                && (call.statement().node() == call.site().site().node() || call.local_binding().is_some())
+        })
+    }
+
+    fn appends(&self) -> impl Iterator<Item = &'a NamedArrayHomeObservationV1> + '_ {
+        self.flow.named_arrays().iter().filter(|row| row.append_call_v1().is_some_and(|site| self.owns_body_site(site)))
+    }
+
+    fn map_stores(&self) -> impl Iterator<Item = &'a MapLocalStoreV1> + '_ {
+        self.flow.maps().iter().flat_map(|observation| match observation {
+            MapHomeObservation::Complete(flow) => flow.stores(),
+            MapHomeObservation::SlotMapStore(store) => std::slice::from_ref(store),
+            _ => &[],
+        }).filter(|store| store.entry().counted_share().is_some() && self.owns_body_site(store.call()))
+    }
+
+    fn call_arguments(&self) -> impl Iterator<Item = &'a CheckedArgumentExpressionFrameV1> + '_ {
+        self.product.source.body_expressions.iter().filter_map(|plan| plan.argument_frame().map(|frame| frame.as_ref()))
+            .filter(|frame| match frame.source().root() {
+                ExpressionPlanRootV1::CallArgument { call, ordinal, statement } => {
+                    self.calls().any(|observation| observation.statement() == statement
+                        && observation.site().owner() == call.owner() && observation.site().site() == call.site())
+                        && call.arguments().get(*ordinal as usize).is_some_and(|argument|
+                            argument.ordinal() == *ordinal && frame.source().nodes().first()
+                                .is_some_and(|root| root.site() == argument.site()))
+                }
+                _ => false,
+            })
+    }
+
+    fn evaluations(&self) -> impl Iterator<Item = &'a CheckedExpressionEvaluationV1> + '_ {
+        self.appends().filter_map(|observation| match observation {
+            NamedArrayHomeObservationV1::FieldIntegerAppend { evaluation, .. }
+            | NamedArrayHomeObservationV1::Append { value_evaluation: Some(evaluation), .. } => Some(evaluation.as_ref()),
+            _ => None,
+        }).chain(std::iter::once(self.product.source.condition.evaluation()))
+            .chain(self.product.source.body_expressions.iter().filter_map(|plan| plan.evaluation()))
+    }
+
+    pub(in crate::mir::builder) fn delegates_call(&self, site: &OwnedExprSiteV1) -> bool {
+        site.owner() == self.product.source.source.owner()
+            && (self.calls().any(|call| call.site() == site)
+                || self.evaluations().any(|evaluation| evaluation.calls().iter().any(|call| call.site() == site))
+                || self.call_arguments().any(|frame| frame.source().nodes().iter().any(|node|
+                    node.site() == site.site() && matches!(node.source(), ExpressionNodeSourceV1::MethodCall))))
+    }
+}
+
 /// One move-only source route token for the checked product and resolver forest.
 #[derive(Debug)]
 pub(in crate::mir::builder) struct CallableLoopSourceRouteTokenV1 {
@@ -86,6 +176,7 @@ impl CallableLoopSourceRouteTokenV1 {
         product: std::rc::Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
         items: Box<[CallableLoopSourceItemBindingV1]>, probe: CallableLoopSourceTargetProbeV1,
         call_free: Option<VerifiedCallableLoopCallFreeCoverageV1>,
+        flow: &crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow,
     ) -> Result<Self, CallableLoopSourceRouteRejectV1> {
         if !product.source.source.matches_identity_v1(owner, &parent_site, function_origin, source_kind) {
             return Err(CallableLoopSourceRouteRejectV1::ProjectionIdentityMismatch);
@@ -96,8 +187,9 @@ impl CallableLoopSourceRouteTokenV1 {
         {
             return Err(CallableLoopSourceRouteRejectV1::SourceCallResidualEvidence);
         }
-        CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(&product, owner, &token.parent_site, &items)?;
-        probe.consume_for_checked_recipe_v2(&items, &product)?;
+        let sources = CheckedLoopCallSourcesV1::new(&product, flow);
+        CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(&sources, owner, &token.parent_site, &items)?;
+        probe.consume_for_checked_recipe_v2(&items, &sources)?;
         token.source_items = items;
         token.source_coverage = Some(CallableLoopSourceCallCoverageV1::CheckedRecipe(product));
         Ok(token)
@@ -149,6 +241,7 @@ impl CallableLoopSourceRouteTokenV1 {
     /// consumer. The retained recipe supplies the original call reach.
     pub(in crate::mir::builder) fn into_physical_parts(
         self,
+        flow: &crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow,
     ) -> Result<
         (
             FunctionOwnerIdV1,
@@ -169,7 +262,8 @@ impl CallableLoopSourceRouteTokenV1 {
             source_coverage.ok_or(CallableLoopSourceRouteRejectV1::SourceTargetMissing)?;
         match &source_coverage {
             CallableLoopSourceCallCoverageV1::CheckedRecipe(product) => {
-                CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(product, owner, &parent_site, &source_items)?;
+                let sources = CheckedLoopCallSourcesV1::new(product, flow);
+                CallableLoopSourceCallCoverageV1::validate_checked_recipe_v2(&sources, owner, &parent_site, &source_items)?;
             }
         }
         Ok((

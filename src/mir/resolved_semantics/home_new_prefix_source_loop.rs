@@ -13,7 +13,7 @@ pub(super) fn observe<'a, E>(
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-) -> Result<(Option<super::local_flow::source_loop::SourceLoopScanSummaryV1>, Option<&'static str>), E> {
+) -> Result<(Option<super::local_flow::source_loop::PendingSourceLoopScanV1>, Option<&'static str>), E> {
     let input = walk.input;
     if unavailable.is_some() || source.owner() != input.owner() || source.site() != statement.site() {
         return Ok((None, None));
@@ -98,7 +98,7 @@ pub(super) fn observe<'a, E>(
         child_locals.note_source_loop_refusal_v1(issue.clone());
     }
     let prefix_reason = child_issue.as_ref().and_then(HomePrefixUnavailableV1::prefix_reason_v1);
-    let Some(mut summary) =
+    let Some(mut pending) =
         child_locals.finish_source_loop_headers_v1(checkpoint, &header, condition, walk.local_calls)
     else {
         if crate::config::env::builder_debug_enabled() {
@@ -106,6 +106,7 @@ pub(super) fn observe<'a, E>(
         }
         return Ok((None, prefix_reason));
     };
+    let summary = &mut pending.summary;
     if let Err(reason) = summary.validate_for_recipe_v1(input) {
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[source-loop] owner={:?} function={:?} site={:?} reason={} path={child_issue:?} incoming={:?} control={:?} bool={:?}",
@@ -117,5 +118,5 @@ pub(super) fn observe<'a, E>(
     }
     // Retain failed ports as well: the whole-loop verifier needs the complete
     // source census and must never turn an omitted failed path into success.
-    Ok((Some(summary), prefix_reason))
+    Ok((Some(pending), prefix_reason))
 }

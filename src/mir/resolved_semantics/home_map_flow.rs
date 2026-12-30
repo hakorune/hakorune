@@ -167,6 +167,16 @@ impl RootHomeFlow {
     pub(crate) fn named_arrays(&self) -> &[super::NamedArrayHomeObservationV1] {
         &self.named_arrays
     }
+    pub(crate) fn original_array_append_at_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Result<Option<&super::NamedArrayHomeObservationV1>, String> {
+        let mut rows = self.named_arrays().iter().filter(|row| row.append_call_v1() == Some(site));
+        let original = rows.next();
+        if rows.next().is_some() {
+            return Err("[freeze:contract][field-array-append/append-source-duplicate]".into());
+        }
+        Ok(original)
+    }
     pub(crate) fn statement_prefix_issue(&self, site: &SourceStmtSiteV1) -> Option<&HomePrefixUnavailableV1> {
         self.exits.values().find_map(|row| match row {
             Err(issue @ HomePrefixUnavailableV1::PrefixNotCovered(first, _)) if first == site => Some(issue),

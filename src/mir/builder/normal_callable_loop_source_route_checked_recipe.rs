@@ -1,13 +1,14 @@
 //! Checked Recipe coverage borrows source Calls and their existing publication relations.
 use super::*;
+use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
 
 impl CallableLoopSourceCallCoverageV1 {
     pub(in crate::mir::builder) fn validate_checked_recipe_v2(
-        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        sources: &CheckedLoopCallSourcesV1<'_>,
         owner: FunctionOwnerIdV1, parent: &crate::mir::resolved_semantics::SourceNodeSiteV1,
         items: &[CallableLoopSourceItemBindingV1],
     ) -> Result<(), CallableLoopSourceRouteRejectV1> {
-        use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1;
+        let product = sources.product;
         if product.source.source.owner() != owner {
             return Err(CallableLoopSourceRouteRejectV1::SourceCoverageForeign);
         }
@@ -16,7 +17,7 @@ impl CallableLoopSourceCallCoverageV1 {
         }
         let mut expected = std::collections::BTreeSet::new();
         let mut frame_calls = std::collections::BTreeSet::new();
-        for node in product.schedule().frames().iter().flat_map(|frame| frame.source().nodes()) {
+        for node in sources.frame_sources().flat_map(|frame| frame.nodes()) {
             if matches!(node.source(), ExpressionNodeSourceV1::MethodCall) {
                 if !frame_calls.insert(node.site()) {
                     return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate { call_site: node.site().clone() });
@@ -28,23 +29,21 @@ impl CallableLoopSourceCallCoverageV1 {
         // Nested source calls therefore overlap their enclosing expression
         // frame by site; union those views while retaining duplicate checks
         // for the final resolver-owned item inventory below.
-        for frame in product.scheduled_call_arguments_v2() {
+        for frame in sources.call_arguments() {
             for node in frame.source().nodes() {
                 if matches!(node.source(), ExpressionNodeSourceV1::MethodCall) {
                     expected.insert(node.site());
                 }
             }
         }
-        let mut scheduled_calls = std::collections::BTreeSet::new();
-        for step in product.schedule().calls_v2() {
-            if let crate::mir::loop_recipe_contract::SourceLoopScheduledStepV2::Call { observation, .. } = step {
-                if !scheduled_calls.insert(observation.site().site()) {
-                    return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate { call_site: observation.site().site().clone() });
-                }
-                expected.insert(observation.site().site());
+        let mut statement_calls = std::collections::BTreeSet::new();
+        for observation in sources.calls() {
+            if !statement_calls.insert(observation.site().site()) {
+                return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate { call_site: observation.site().site().clone() });
             }
+            expected.insert(observation.site().site());
         }
-        for observation in product.schedule().blocks_array_appends_v2() {
+        for observation in sources.appends() {
             let call = observation.append_call_v1().ok_or(CallableLoopSourceRouteRejectV1::SourceItemForeign)?;
             if !expected.insert(call.site()) {
                 return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate { call_site: call.site().clone() });
@@ -70,7 +69,7 @@ impl CallableLoopSourceCallCoverageV1 {
                 }
             }
         }
-        for store in product.schedule().map_stores_v2() {
+        for store in sources.map_stores() {
             if !expected.insert(store.call().site()) {
                 return Err(CallableLoopSourceRouteRejectV1::SourceItemDuplicate {
                     call_site: store.call().site().clone(),
@@ -91,8 +90,9 @@ impl CallableLoopSourceCallCoverageV1 {
 impl CallableLoopSourceTargetProbeV1 {
     pub(in crate::mir::builder) fn consume_for_checked_recipe_v2(
         self, items: &[CallableLoopSourceItemBindingV1],
-        product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+        sources: &CheckedLoopCallSourcesV1<'_>,
     ) -> Result<(), CallableLoopSourceRouteRejectV1> {
+        let product = sources.product;
         if self.requirement_mismatch { return Err(CallableLoopSourceRouteRejectV1::SourceTargetRequirementMismatch); }
         if !self.uncovered.is_empty() { return Err(CallableLoopSourceRouteRejectV1::SourceTargetUnselected { call_sites: self.uncovered }); }
         let mut seen = std::collections::BTreeSet::new();
@@ -101,8 +101,8 @@ impl CallableLoopSourceTargetProbeV1 {
             let owned = crate::mir::resolved_semantics::OwnedExprSiteV1::new(product.source.source.owner(), site.clone());
             let item = items.iter().find(|item| item.call_site() == site)
                 .ok_or(CallableLoopSourceRouteRejectV1::SourceItemForeign)?;
-            let expected = delegated_result(product, &owned, relation.target());
-            if !product.delegates_call_v2(&owned) || !seen.insert(site.clone())
+            let expected = delegated_result(sources, &owned, relation.target());
+            if !sources.delegates_call(&owned) || !seen.insert(site.clone())
                 || relation.target().is_none_or(|target|
                     target.namespace() != hakorune_mir_defs::SameModuleCallableNamespaceV1::StaticBoxMethod
                         || target.arity() != item.arity())
@@ -111,9 +111,9 @@ impl CallableLoopSourceTargetProbeV1 {
             }
         }
         if self.instance_methods.iter().any(|item|
-            !items.contains(item) || !seen.insert(item.call_site().clone()) || !(product.delegates_call_v2(
+            !items.contains(item) || !seen.insert(item.call_site().clone()) || !(sources.delegates_call(
                 &crate::mir::resolved_semantics::OwnedExprSiteV1::new(product.source.source.owner(), item.call_site().clone()))
-                || product.schedule().blocks_array_appends_v2().any(|observation|
+                || sources.appends().any(|observation|
                 matches!(observation,
                     crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { candidate, source, call, .. }
                         if candidate.site() == item.call_site() && source.append_candidate_is_null_v1(call) == Some(false))))) {
@@ -127,13 +127,13 @@ impl CallableLoopSourceTargetProbeV1 {
         // The original Append packet owns its outer call; its allocation
         // candidate is covered above by the ordinary instance bucket. Do not
         // demand a second generic Call owner for this already checked effect.
-        for observation in product.schedule().blocks_array_appends_v2() {
+        for observation in sources.appends() {
             let call = observation.append_call_v1().ok_or(CallableLoopSourceRouteRejectV1::SourceItemForeign)?;
             if !items.iter().any(|item| item.call_site() == call.site()) || !seen.insert(call.site().clone()) {
                 return Err(CallableLoopSourceRouteRejectV1::SourceCallResidualEvidence);
             }
         }
-        for store in product.schedule().map_stores_v2() {
+        for store in sources.map_stores() {
             let item = CallableLoopSourceItemBindingV1::from_resolved(
                 product.source.source.owner(), store.source(),
             )?;
@@ -146,7 +146,7 @@ impl CallableLoopSourceTargetProbeV1 {
         // here; a source-site match alone never grants call coverage.
         let mut expression_cores = std::collections::BTreeMap::new();
         let mut expression_dynamic = std::collections::BTreeMap::new();
-        for evaluation in product.checked_expression_evaluations_v2() {
+        for evaluation in sources.evaluations() {
             for (node, core) in evaluation.cores() {
                 if !core.matches_plan(evaluation.source(), *node) {
                     return Err(CallableLoopSourceRouteRejectV1::SourceItemForeign);
@@ -253,7 +253,7 @@ fn observe_dynamic_call_v2(
 }
 
 fn delegated_result(
-    product: &crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2,
+    sources: &CheckedLoopCallSourcesV1<'_>,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     target: Option<&CanonicalSameModuleCallableKeyV1>,
 ) -> Option<VerifiedCallableResultRepresentationV1> {
@@ -262,18 +262,16 @@ fn delegated_result(
     };
     use crate::mir::resolved_value_profile::{expression_class::ExpressionValueClassV1 as Class,
         expression_projection::ExpressionLeafClassV1 as Leaf};
-    for step in product.schedule().calls_v2() {
-        if let crate::mir::loop_recipe_contract::SourceLoopScheduledStepV2::Call { observation, .. } = step {
-            if observation.site() == site { return match observation.result() {
-                Result::I64 => Some(VerifiedCallableResultRepresentationV1::ExactI64),
-                Result::Bool => Some(VerifiedCallableResultRepresentationV1::ExactBool),
-                _ => None,
-            }; }
-        }
+    if let Some(observation) = sources.calls().find(|observation| observation.site() == site) {
+        return match observation.result() {
+            Result::I64 => Some(VerifiedCallableResultRepresentationV1::ExactI64),
+            Result::Bool => Some(VerifiedCallableResultRepresentationV1::ExactBool),
+            _ => None,
+        };
     }
     // A call evaluated by a checked expression already carries its original
     // static result loan. Use that same proof for publication correspondence.
-    let mut expression_calls = product.checked_expression_evaluations_v2()
+    let mut expression_calls = sources.evaluations()
         .flat_map(|evaluation| evaluation.calls())
         .filter(|observation| observation.site() == site);
     if let Some(call) = expression_calls.next() {
@@ -297,7 +295,7 @@ fn delegated_result(
             _ => None,
         };
     }
-    product.scheduled_call_arguments_v2().find_map(|frame| frame.source().nodes().iter().enumerate()
+    sources.call_arguments().find_map(|frame| frame.source().nodes().iter().enumerate()
         .find(|(_, node)| node.site() == site.site()).and_then(|(node, _)| match frame.evaluation().class(node) {
             Some(Leaf::Value(Class::I64)) => Some(VerifiedCallableResultRepresentationV1::ExactI64),
             Some(Leaf::Value(Class::Bool)) => Some(VerifiedCallableResultRepresentationV1::ExactBool),

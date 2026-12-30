@@ -521,7 +521,8 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
                 }
             }
             let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(ledger);
-            assert!(context.validate_source_loop_bool_frame_v2(product, 0, &product.source.condition).is_err(),
+            let loop_site = product.source.source.site();
+            assert!(context.validate_source_loop_bool_frame_v2(product, loop_site, &product.source.condition).is_err(),
                 "the original pending Loop group is required before condition execution");
             for basis in product.source.headers.values() {
                 let point = crate::mir::resolved_semantics::home_new_prefix::CurrentScalarProducerV1::LoopHeader(Rc::clone(basis));
@@ -538,14 +539,16 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
                 assert!(context.source_loop_point_product_v2(&after).unwrap_err().contains("physical-closure-pending"),
                     "logical After cannot borrow a pending physical Loop");
             }
-            context.validate_source_loop_bool_frame_v2(product, 0, &product.source.condition).unwrap();
-            assert!(context.validate_source_loop_bool_frame_v2(product, 1, &product.source.condition).is_err(),
-                "a header frame cannot borrow a body frame's schedule position");
-            assert!(context.validate_source_loop_bool_frame_v2(product, usize::MAX, &product.source.condition).is_err());
-            for (index, step) in product.schedule().frames().iter().enumerate().skip(1) {
+            context.validate_source_loop_bool_frame_v2(product, loop_site, &product.source.condition).unwrap();
+            let foreign = crate::mir::resolved_semantics::SourcePathV1::root_body(usize::MAX).stmt();
+            assert!(context.validate_source_loop_bool_frame_v2(product, &foreign, &product.source.condition).is_err());
+            for step in product.schedule().frames().iter().skip(1) {
                 if let crate::mir::resolved_semantics::home_new_prefix::LifecyclePrefixSourceV1::BoolCondition { frame, .. } = step.prefix() {
-                    context.validate_source_loop_bool_frame_v2(product, index, frame).unwrap();
-                    assert!(context.validate_source_loop_bool_frame_v2(product, 0, frame).is_err(),
+                    let statement = step.prefix().statement();
+                    context.validate_source_loop_bool_frame_v2(product, statement, frame).unwrap();
+                    assert!(context.validate_source_loop_bool_frame_v2(product, statement, &product.source.condition).is_err(),
+                        "a Header frame cannot borrow a body If's source site");
+                    assert!(context.validate_source_loop_bool_frame_v2(product, loop_site, frame).is_err(),
                         "body If retains its own source purpose, never Header");
                 }
             }

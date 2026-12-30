@@ -467,7 +467,7 @@ pub(in crate::mir::builder) fn emit(
     ledger.validate_initializer_expression_source_v1(&frame)?;
     let loop_residency = source_loop
         .map(|product| {
-            let producers = product.expression_carrier_fault_producers_v2(frame.source())?;
+            let producers = product.source.evaluation_carriers_v2(frame.evaluation())?;
             state.observe_loop_carrier_reads_v2(producers).map(|reads| (product, reads))
         })
         .transpose()?;

@@ -512,7 +512,7 @@ impl Driver<'_, '_, '_, '_, '_> {
             let mut observers = IfObserversV1 {
                 binding_joins: Some(&mut binding_joins),
                 state,
-                condition: Some(lowered.observe_source_loop_v2(Rc::clone(&self.product), condition)),
+                condition: Some(lowered.observe_source_loop_v2(Rc::clone(&self.product))),
             };
             builder.lower_if_form_for_effects_v1(condition_value, None, no.is_some(),
                 |builder, branch| {
@@ -658,7 +658,7 @@ impl Driver<'_, '_, '_, '_, '_> {
             Edge::ConditionFalse | Edge::Break(_) => self.after, _ => return Err(reject("source-edge-role")) };
         let cleanup = if let Some(index) = port {
             let claims = self.port.ordinary_new_claim_ledger.as_ref().ok_or_else(|| reject("claims-missing"))?;
-            let reads = self.product.port_dynamic_carrier_fault_producers_v2(index)?.iter()
+            let reads = self.product.source.port_dynamic_carrier_fault_producers_v2(index)?.iter()
                 .map(|(binding, _)| self.ledger.borrow().observe_binding_value_v2(*binding)
                     .map_err(|error| error.to_string()))
                 .collect::<Result<Vec<_>, String>>()?;

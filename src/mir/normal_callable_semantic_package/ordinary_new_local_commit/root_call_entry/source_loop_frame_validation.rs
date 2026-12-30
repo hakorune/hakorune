@@ -123,7 +123,7 @@ impl EmittedSourceLoopProjectionV2 {
                         context.ledger(), observed.entry, observed.end, packet.value(), observed.value,
                     )?;
                 }
-                LifecyclePrefixSourceV1::BoolCondition { .. } => {
+                LifecyclePrefixSourceV1::BoolCondition { frame, .. } => {
                     let materialization = observed
                         .condition
                         .as_ref()
@@ -136,7 +136,7 @@ impl EmittedSourceLoopProjectionV2 {
                         .ok_or_else(|| freeze("source-loop/condition-packet"))?
                         .corroborate_loop_frame_v2(
                             &graph.product,
-                            index,
+                            frame,
                             observed.entry,
                             observed.end,
                             observed.value,

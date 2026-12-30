@@ -113,7 +113,6 @@ enum BoolConditionOuterV2 {
     If(Rc<IfConditionMaterializationV1>),
     SourceLoop {
         product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        frame: usize,
         materialization: Rc<ConditionMaterializationV1>,
         targets: (BasicBlockId, BasicBlockId),
     },
@@ -143,14 +142,13 @@ impl BoolConditionOuterV2 {
             Self::If(_) if matches!(frame.source().root(), Root::IfCondition { .. }) => Ok(()),
             Self::SourceLoop {
                 product,
-                frame: index,
                 targets,
                 ..
             } => {
                 if targets.0 == targets.1 {
                     return Err(freeze("bool-condition/loop-branch-targets"));
                 }
-                context.validate_source_loop_bool_frame_v2(product, *index, frame)
+                context.validate_source_loop_bool_frame_v2(product, frame.source().root().statement(), frame)
             }
             _ => Err(freeze("bool-condition/if-source-purpose")),
         }
@@ -261,7 +259,6 @@ impl EmittedBoolConditionProjectionV1 {
         prefix: Vec<Binding>,
         materialization: Rc<ConditionMaterializationV1>,
         product: Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        index: usize,
         targets: (BasicBlockId, BasicBlockId),
         ledger: &OrdinaryNewClaimLedgerV1,
         function: &MirFunction,
@@ -273,7 +270,6 @@ impl EmittedBoolConditionProjectionV1 {
             prefix,
             BoolConditionOuterV2::SourceLoop {
                 product,
-                frame: index,
                 materialization,
                 targets,
             },
@@ -309,7 +305,7 @@ impl EmittedBoolConditionProjectionV1 {
     pub(super) fn corroborate_loop_frame_v2(
         &self,
         product: &Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopRecipeProductV2>,
-        index: usize,
+        expected_frame: &Rc<CheckedBoolConditionFrameV1>,
         entry: BasicBlockId,
         end: BasicBlockId,
         value: ValueId,
@@ -319,8 +315,9 @@ impl EmittedBoolConditionProjectionV1 {
         if self.entry.0 != entry
             || materialization.block() != end
             || materialization.values().0 != value
-            || !matches!(&self.materialization, BoolConditionOuterV2::SourceLoop { product: original, frame, materialization: actual, targets: arms }
-                if Rc::ptr_eq(original, product) && *frame == index && Rc::ptr_eq(actual, materialization) && *arms == targets)
+            || !Rc::ptr_eq(&self.frame, expected_frame)
+            || !matches!(&self.materialization, BoolConditionOuterV2::SourceLoop { product: original, materialization: actual, targets: arms }
+                if Rc::ptr_eq(original, product) && Rc::ptr_eq(actual, materialization) && *arms == targets)
         {
             return Err(freeze("source-loop/bool-frame-correspondence"));
         }

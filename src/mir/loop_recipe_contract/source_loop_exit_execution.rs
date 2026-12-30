@@ -76,7 +76,6 @@ pub(super) fn normal_port(
     if ends.as_slice() != port.normal_ends() {
         return Err(reject("execution-normal-home-closure"));
     }
-    port.next_iteration().map_err(reject)?;
     // A Break targets After. Header obligations were already sealed on
     // the original Backedge and Continue ports during the source walk.
     if matches!(port.kind, crate::mir::resolved_semantics::home_new_prefix::SourceLoopPortKindV1::Break(_)) {

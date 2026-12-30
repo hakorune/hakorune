@@ -8,6 +8,7 @@ impl CallableGenericLoopSourceFactsIssuerV1 {
     pub(in crate::mir::builder) fn issue_once<'source>(
         payload: PreparedCallableGenericLoopSourceFactsPayloadV1<'source>,
         retained: Option<PreissuedCallableLoopSourcePlanV1>,
+        claims: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
     ) -> CallableGenericLoopSourceFactsDispositionV1<'source> {
         let PreparedCallableGenericLoopSourceFactsPayloadV1 {
             parent_source,
@@ -41,9 +42,15 @@ impl CallableGenericLoopSourceFactsIssuerV1 {
         }).transpose();
         match retained {
             Ok(Some(Some(product))) => {
+                let Some(flow) = claims.and_then(|claims| claims.completion_for_owner(owner))
+                    .and_then(|completion| completion.cleanup().root_flow()) else {
+                        return CallableGenericLoopSourceFactsDispositionV1::RouteNotFrontSelected(
+                            CallableGenericLoopSourceFactsRouteErrorV1::LoopCondRouteRejected(
+                                CallableLoopSourceRouteRejectV1::SourceCoverageForeign));
+                    };
                 return match loop_cond::issue(owner, parent_source, condition_source, body_source,
                     condition, body, binding_product, function_origin, source_kind,
-                    source_projection, source_items, source_target_probe, call_free, product) {
+                    source_projection, source_items, source_target_probe, call_free, product, flow) {
                     Ok(source_facts) => CallableGenericLoopSourceFactsDispositionV1::LoopCondReady(source_facts),
                     Err(error) => CallableGenericLoopSourceFactsDispositionV1::RouteNotFrontSelected(error),
                 };

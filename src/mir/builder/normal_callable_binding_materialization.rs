@@ -293,9 +293,10 @@ impl RawInvocationChildPortV1<'_, '_> {
     fn retained_loop_argument_frames_v1(&self, site: &crate::mir::resolved_semantics::SourceNodeSiteV1)
         -> Result<Vec<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>>, String>
     {
-        let Some(product) = &self.active_source_loop_product else { return Ok(Vec::new()) };
+        if self.active_source_loop_product.is_none() { return Ok(Vec::new()); }
+        let input = self.source_input.ok_or_else(|| freeze("argument-expression/observation-missing"))?;
         let flow = self.ordinary_new_claim_ledger.as_ref()
-            .and_then(|claims| claims.completion_for_owner(product.source.source.owner()))
+            .and_then(|claims| claims.completion_for_owner(input.owner()))
             .and_then(|completion| completion.cleanup().root_flow())
             .ok_or_else(|| freeze("argument-expression/observation-missing"))?;
         Ok(flow.argument_frames_at_v1(site).cloned().collect())

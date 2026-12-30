@@ -606,6 +606,29 @@ impl PrefixLocalFlow<'_> {
             .borrow_mut()
             .action(site, Action::Expression(frame));
     }
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn pending_initializer_homes_v1(
+        &self, statement: &SourceStmtSiteV1,
+    ) -> Option<HomesV1> {
+        let draft = self.source_loop.as_ref()?.control.borrow();
+        match draft.actions.get(statement)? {
+            Action::PendingLocal(homes) => Some(homes.clone()),
+            _ => None,
+        }
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_completed_loop_initializer_v1(
+        &self, statement: &SourceStmtSiteV1, plan: super::super::super::HomeExpressionPlanV1,
+    ) {
+        if let Some(context) = &self.source_loop {
+            let mut draft = context.control.borrow_mut();
+            if matches!(draft.actions.get(statement), Some(Action::PendingLocal(_))) {
+                draft.actions.insert(statement.clone(), Action::Expression(plan));
+            } else {
+                draft.fail("duplicate source expression execution root");
+            }
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(in crate::mir::resolved_semantics::home_new_prefix) fn record_source_loop_if_v1(
         &self,
@@ -641,29 +664,6 @@ impl PrefixLocalFlow<'_> {
         if frames.next().is_some() {
             draft.fail("source control If duplicate condition");
             return;
-        }
-        for proof in &dynamic_joins {
-            let Some(initializer) = self.input.core().expression_source().sole_initializer(proof.binding()) else {
-                continue;
-            };
-            let crate::mir::resolved_semantics::SourceBindingSiteV1::Local { statement, .. } = initializer.declaration_site() else {
-                continue;
-            };
-            let Some(Action::PendingLocal(homes)) = draft.actions.get(statement) else {
-                continue;
-            };
-            let Some(plan) = super::super::super::expression_plan::qualify_branch_literal_initializer_v1(
-                self.input, initializer, proof, homes,
-            ) else {
-                continue;
-            };
-            let mut installation = self.expression_installation();
-            if !installation.approve(&plan) {
-                draft.fail("duplicate source expression execution root");
-                return;
-            }
-            installation.commit();
-            draft.actions.insert(statement.clone(), Action::Expression(plan));
         }
         draft.action(
             site,

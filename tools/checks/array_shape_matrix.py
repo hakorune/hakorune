@@ -11,7 +11,7 @@ listed, never counted as right.
   array_shape_matrix.py --base-bin B --base-runtime DIR --bin C --runtime DIR
                         --out rows.tsv [--jobs N] [--filter TEXT]
 
-Exit status 1 when a success became a refusal or an output changed.
+Exit status 1 for a regression or a nested-call case that fails to run successfully.
 """
 import argparse
 import os
@@ -160,12 +160,25 @@ OPERATORS = {
     'concat-null-local': ['local z = null', 'print("v=" + z)'], 'add-null-local': ['local z = null', 'print(z + 1)'], 'then-print': ['1 + 2', 'print("z")'],
 }
 
+NESTED_CALL_METHODS = (
+    'f(a: i64): i64 { return a + 1 }',
+    'g(a: i64, b: i64): i64 { return a * 10 + b }',
+)
+NESTED_CALL_BODIES = {
+    'print': ([], ['print(Main.f(Main.f(i)))'], []),
+    'assign': (['local x = 0'], ['x = Main.f(Main.f(i))'], ['print(x)']),
+    'condition': ([], ['if Main.f(Main.f(i)) > 2 { print(1) } else { print(0) }'], []),
+    'deep': ([], ['print(Main.f(Main.f(Main.f(i))))'], []),
+    'two-arguments': ([], ['print(Main.g(Main.f(i), Main.f(2)))'], []),
+}
+
 REFUSAL = re.compile(r'\[([a-z][A-Za-z0-9_.:/ -]*/[^\]\n]*|freeze:contract)\](?:\[[^\]\n]*\])*')
 
 
-def program(lines, before=''):
+def program(lines, before='', methods=()):
     text = ''.join(f'    {line}\n' for line in lines)
-    return before + 'static box Main {\n  main() {\n' + text + '  }\n}\n'
+    members = ''.join(f'  {method}\n' for method in methods)
+    return before + 'static box Main {\n' + members + '  main() {\n' + text + '  }\n}\n'
 
 
 def programs(wanted):
@@ -181,6 +194,16 @@ def programs(wanted):
                 name = f'holds-{holding}.{operator}.{end}'
                 if wanted in name:
                     yield name, program(made + lines + ENDS[end], 'box B { }\n' if holding == 'box' else '')
+    for name, (setup, statement, tail) in NESTED_CALL_BODIES.items():
+        for scope in ('body', 'loop'):
+            case = f'nested-call.{scope}.{name}'
+            if wanted not in case:
+                continue
+            body = statement
+            if scope == 'loop':
+                body = ['loop(i < 2) {', *[f'  {line}' for line in statement], '  i = i + 1', '}']
+            yield case, program(['local i = 0', *setup, *body, *tail, 'return 0'],
+                                methods=NESTED_CALL_METHODS)
 
 
 def refusal(stderr):
@@ -244,7 +267,12 @@ def main():
         def one(item):
             index, (name, source) = item
             results = [observe(side, source, Path(work) / f'{index}-{n}') for n, side in enumerate(sides)]
-            return (kind(*results), name, *results)
+            result = kind(*results)
+            if name.startswith('nested-call.') and any(
+                side[0] != 'ran' or not side[1].startswith('exit=0 ') for side in results
+            ):
+                result = 'nested-call-failed'
+            return (result, name, *results)
         with ThreadPoolExecutor(args.jobs) as pool:
             rows = list(pool.map(one, enumerate(selected)))
     args.out.write_text(''.join(
@@ -255,11 +283,12 @@ def main():
     ran = [sum(row[side][0] == 'ran' for row in rows) for side in (2, 3)]
     print(f'programs={len(rows)} base_ran={ran[0]} new_ran={ran[1]} ' + ' '.join(
         f'{k}={v}' for k, v in sorted(counts.items())))
-    for label in ('success-to-refusal', 'value-changed'):
+    failures = ('success-to-refusal', 'value-changed', 'nested-call-failed')
+    for label in failures:
         for k, name, base, new in rows:
             if k == label:
                 print(f'{label}\t{name}\t{base[1]}\t=>\t{new[1]}')
-    return 1 if counts.get('success-to-refusal') or counts.get('value-changed') else 0
+    return int(any(counts.get(label) for label in failures))
 
 
 if __name__ == '__main__':

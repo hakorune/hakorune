@@ -45,6 +45,17 @@ pub(super) struct CallableLoopSourceExpressionPortV1<'ledger> {
 }
 
 impl<'ledger> CallableLoopSourceExpressionPortV1<'ledger> {
+    pub(super) fn with_root_flow_v1<T>(
+        &self,
+        read: impl FnOnce(&crate::mir::resolved_semantics::home_new_prefix::RootHomeFlow) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let state = self.ledger.borrow();
+        let flow = state.ordinary_new_claim_ledger().and_then(|claims| claims.completion_for_owner(state.owner()))
+            .and_then(|completion| completion.cleanup().root_flow())
+            .ok_or_else(|| "[freeze:contract][source-loop/call-coverage] SourceCoverageForeign".to_owned())?;
+        read(flow)
+    }
+
     pub(super) fn prepare_checked_phis_v2(
         &self,
         session: &super::normal_callable_loop_source_facts::SourceLoopPhiSessionV1,

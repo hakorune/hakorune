@@ -86,12 +86,15 @@ pub(super) fn emit_array_append(
     let input = input(port, product)?;
     let site = OwnedExprSiteV1::new(input.owner(),
         crate::mir::resolved_semantics::SourceExprSiteV1::from_node(statement.node().clone()));
-    if product.array_append_v2(&site) != Some(observation) {
+    let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
+    let flow = claims.completion_for_owner(input.owner())
+        .and_then(|completion| completion.cleanup().root_flow())
+        .ok_or_else(|| freeze("argument-expression/observation-missing"))?;
+    if flow.original_array_append_at_v1(&site)? != Some(observation) {
         return Err(freeze("array-append-source-drift"));
     }
     let original = input.core().method_call(site.site()).ok_or_else(|| freeze("array-append-original-missing"))?;
     if let crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::FieldIntegerAppend { .. } = observation {
-        let claims = port.ordinary_new_claim_ledger.clone().ok_or_else(|| freeze("claim-ledger-missing"))?;
         let state = port.source_ledger.callable().cloned().ok_or_else(|| freeze("state-missing"))?;
         let mut state = state.borrow_mut();
         let (receiver, emission) = state.take_source_array_push(site.site(), original.selector(), original.arity())?
@@ -106,10 +109,6 @@ pub(super) fn emit_array_append(
         source: holder, call, candidate, ..
     } = observation else { return Err(freeze("array-append-purpose")); };
     if call != &site { return Err(freeze("array-append-source-drift")); }
-    let flow = port.ordinary_new_claim_ledger.as_ref()
-        .and_then(|claims| claims.completion_for_owner(input.owner()))
-        .and_then(|completion| completion.cleanup().root_flow())
-        .ok_or_else(|| freeze("argument-expression/observation-missing"))?;
     let nested_argument_frames = flow.argument_frames_at_v1(statement.node()).cloned().collect::<Vec<_>>();
     let source = context(port, statement.node())?;
     port.with_prepared_child_source_v1(source, |port| {
@@ -428,12 +427,16 @@ pub(super) fn lower_condition(
     let Prefix::BoolCondition { frame, .. } = scheduled.prefix() else {
         return Err(freeze("condition-frame-purpose"));
     };
+    let statement = scheduled.prefix().statement();
+    if (index == 0) != (statement == product.source.source.site()) {
+        return Err(freeze("condition-frame-purpose"));
+    }
     let claims = port
         .ordinary_new_claim_ledger
         .clone()
         .ok_or_else(|| freeze("claim-ledger-missing"))?;
     crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(&claims)
-        .validate_source_loop_bool_frame_v2(product, index, frame)?;
+        .validate_source_loop_bool_frame_v2(product, statement, frame)?;
     let site = OwnedExprSiteV1::new(input.owner(), frame.source().nodes()[0].site().clone());
     let original = input
         .source()
@@ -474,7 +477,6 @@ pub(super) fn emit_condition(
     lowered.prepare_source_loop_branch_v2(
         function,
         Rc::clone(product),
-        index,
         Rc::clone(&materialization),
         targets,
     )?;

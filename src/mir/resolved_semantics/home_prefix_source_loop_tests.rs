@@ -74,7 +74,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         loop_prestate: &mut |_| Ok(None),
         object_return: &mut |_| Ok(None),
     };
-    let mut summary = crate::mir::resolved_semantics::home_new_prefix::source_loop::observe(
+    let mut pending = crate::mir::resolved_semantics::home_new_prefix::source_loop::observe(
         &mut walk,
         &statement,
         &source,
@@ -88,6 +88,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     .unwrap()
     .0
     .expect("complete original source walk; Recipe/After still owed");
+    let summary = &mut pending.summary;
     assert!(Rc::ptr_eq(&summary.source, &source));
     let conditions = summary
         .bool_expressions
@@ -287,11 +288,21 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let backedge = summary.ports.iter().find(|port| port.kind == SourceLoopPortKindV1::Backedge).unwrap();
         assert_eq!(backedge.verify_next_iteration(&header, header_homes), Ok(()));
         for kind in [SourceLoopPortKindV1::Backedge, SourceLoopPortKindV1::Continue(loop_site.clone())] {
+            let mut header = locals.clone();
+            let checkpoint = header.stage_source_loop_headers_v1(Rc::clone(&source), &homes, &calls)
+                .expect("original Header");
             let mut port = backedge.clone();
             port.kind = kind;
             port.locals.insert(binding, StoredLocal::MovedOut);
-            assert_eq!(port.verify_next_iteration(&header, header_homes),
-                Err("source Loop Header binding unavailable"));
+            checkpoint.active.ports.borrow_mut().push(port);
+            let mut child = header.clone();
+            let refused = child.finish_source_loop_headers_v1(
+                checkpoint, &header, Rc::clone(&summary.condition), &calls,
+            ).expect("retains the source refusal");
+            assert!(matches!(
+                refused.seal(),
+                Err(Refusal::Check("source Loop Header binding unavailable"))
+            ));
         }
         let nullable = StoredLocal::ReceivedNullable {
             acquisition: OwnedExprSiteV1::new(input.owner(), summary.condition.source().nodes()[0].site().clone()),
@@ -481,7 +492,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     );
     summary.incoming = incoming;
     summary.validate_for_recipe_v1(input).unwrap();
-    let product = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(input, summary)
+    let product = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(input, pending)
         .expect("same complete source tree reaches the typed source Loop");
     assert!(Rc::ptr_eq(&product.source.source, &source));
     let recipe = product.recipe.as_recipe();
@@ -637,9 +648,8 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
     let row = &mut candidate.incoming.as_mut().unwrap()[0];
     let entry = row.header_incoming().iter().find(|row| row.edge == Edge::LoopEntry).unwrap().value;
     row.after = entry;
-    let error = crate::mir::loop_recipe_contract::produce_source_loop_recipe_v2(input, candidate)
-        .unwrap_err();
-    assert!(error.contains("source Loop predecessor census mismatch"), "{error}");
+    assert_eq!(candidate.validate_for_recipe_v1(input),
+        Err(Refusal::Check("source Loop predecessor census mismatch")));
 }
 
 fn assert_text_join_home_is_decided_at_the_join_even_during_a_loop_read() {
