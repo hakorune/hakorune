@@ -32,9 +32,6 @@ fn two_plugin_rows_may_not_claim_one_invoke() {
         .unwrap();
     let text = String::from_utf8_lossy(&output.stdout).into_owned()
         + &String::from_utf8_lossy(&output.stderr);
-    for line in text.lines().filter(|line| line.contains("PLUGIN_MUTATION")) {
-        eprintln!("{line}");
-    }
     assert!(
         output.status.success() && text.contains("1 passed"),
         "{text}"
@@ -62,5 +59,5 @@ fn check() {
         second.bindings = first;
     }
     let error = validate_external_call_fault_paths(&ledger, owner, function, None).unwrap_err();
-    println!("PLUGIN_MUTATION\tshared-invoke\t{error}");
+    assert!(error.contains("plugin/duplicate-emission"), "{error}");
 }

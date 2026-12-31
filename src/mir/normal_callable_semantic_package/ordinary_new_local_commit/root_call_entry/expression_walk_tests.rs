@@ -122,9 +122,35 @@ fn result_of(rows: &[Row], at: Block) -> ValueId {
 /// Two spellings of one read are two nodes; each owns its own result.
 #[test]
 fn walk_accepts_a_repeated_index_read() {
-    let source =
-        "static box Main { main() { local a = [1, 2] local i = 0 print(a[i] + a[i]) return 0 } }";
-    check(source, |_, _| {}).unwrap();
+    check(
+        "static box Main { main() { local a = [1, 2] local i = 0 print(a[i] + a[i]) return 0 } }",
+        |_, _| {},
+    )
+    .unwrap();
+}
+
+#[test]
+fn walk_accepts_a_repeated_string_read() {
+    check(
+        "static box Main { main() { local a = [\"x\", \"y\"] local i = 1
+            print(\"v=\" + a[i] + a[i]) return 0 } }",
+        |_, _| {},
+    )
+    .unwrap();
+}
+
+/// The loop body's packet is checked as the document completes.
+#[test]
+fn walk_accepts_a_repeated_read_in_a_loop() {
+    let source = "static box Main { main() { local a = [\"x\", \"y\"] local i = 0
+        loop(i < 2) { print(a[i] + a[i]) i = i + 1 } return 0 } }";
+    let (completed, ledger) =
+        crate::mir::builder::lexical_call_projection_document_completion_fixture(source);
+    let (key, module, _, keys, cohort) =
+        completed.document_preflight_parts_for_test(false).unwrap();
+    ledger
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
+        .unwrap();
 }
 
 #[test]
@@ -165,7 +191,10 @@ fn walk_refuses_a_missing_index_conversion() {
             });
     })
     .unwrap_err();
-    eprintln!("WALK_MUTATION\tindex-conversion-missing\t{error}");
+    assert!(
+        error.contains("print-expression/producer-missing"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -190,7 +219,10 @@ fn walk_refuses_an_index_that_is_not_the_conversion_result() {
         put(function, rows, at, new);
     })
     .unwrap_err();
-    eprintln!("WALK_MUTATION\tindex-not-converted\t{error}");
+    assert!(
+        error.contains("print-expression/producer-missing"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -214,7 +246,10 @@ fn walk_refuses_a_dropped_string_result_cleanup() {
         }
     })
     .unwrap_err();
-    eprintln!("WALK_MUTATION\tstring-result-not-ended\t{error}");
+    assert!(
+        error.contains("root-cleanup-graph/ordered-path/operation"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -247,7 +282,7 @@ fn walk_refuses_a_string_node_that_stops_owning_its_result() {
         put(function, rows, at, new);
     })
     .unwrap_err();
-    eprintln!("WALK_MUTATION\tstring-node-not-owning\t{error}");
+    assert!(error.contains("print-expression/add-producer"), "{error}");
 }
 
 #[test]
@@ -315,7 +350,10 @@ fn walk_refuses_an_end_before_the_use() {
         rows.push((at, end));
     })
     .unwrap_err();
-    eprintln!("WALK_MUTATION\tend-before-use\t{error}");
+    assert!(
+        error.contains("root-cleanup-graph/ordered-path/operation"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -334,5 +372,8 @@ fn walk_refuses_the_cleanup_of_another_node() {
         }
     })
     .unwrap_err();
-    eprintln!("WALK_MUTATION\tswapped-nodes\t{error}");
+    assert!(
+        error.contains("root-cleanup-graph/ordered-path/operation"),
+        "{error}"
+    );
 }
