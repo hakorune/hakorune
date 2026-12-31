@@ -1308,7 +1308,7 @@ Deferred classes:
 
 ```text
 ABI / plugin ABI compatibility:
-  docs/reference/plugin-abi/box-method-abi.md
+  docs/reference/plugin-abi/plugin-abi.md
 
 historical Box/plugin/parser material:
   docs/reference/boxes-system/**

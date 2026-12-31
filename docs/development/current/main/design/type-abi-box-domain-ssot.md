@@ -10,7 +10,7 @@ Related:
   - docs/development/current/main/design/type-abi-catalog-planning-spine-ssot.md
   - docs/development/current/main/design/type-abi-view-and-plan-stamp-ssot.md
   - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
-  - docs/reference/plugin-abi/box-method-abi.md
+  - docs/reference/plugin-abi/plugin-abi.md
   - src/runtime/type_box_abi.rs
   - src/runtime/type_registry.rs
   - src/runtime/plugin_loader_v2/enabled/route_resolver.rs

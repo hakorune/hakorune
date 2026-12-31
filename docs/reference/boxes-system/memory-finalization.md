@@ -211,4 +211,4 @@ box PluginResource {
 **関連ドキュメント**: 
 - [Box型リファレンス](box-reference.md)
 - [プラグインシステム](../plugin-system/)
-- [プラグインの箱の ABI](../plugin-abi/box-method-abi.md)
+- [プラグイン ABI](../plugin-abi/plugin-abi.md)

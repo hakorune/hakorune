@@ -181,7 +181,7 @@ graph LR
 ## 🔗 関連ドキュメント
 
 ### **技術仕様**
-- [プラグインの箱の ABI](../../reference/plugin-abi/box-method-abi.md)
+- [プラグイン ABI](../../reference/plugin-abi/plugin-abi.md)
 
 ### **実装計画**
 - [Phase 9.77詳細](../../archive/phases/phase-9/phase_9_77_wasm_emergency.md)

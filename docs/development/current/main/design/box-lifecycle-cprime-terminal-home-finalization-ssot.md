@@ -344,7 +344,7 @@ docs/reference/boxes-system/memory-finalization.md
 docs/reference/boxes-system/README.md
 docs/reference/architecture/rust-to-hako-lifecycle-projection.md
 delegate/interface callable reference
-docs/reference/plugin-abi/box-method-abi.md
+docs/reference/plugin-abi/plugin-abi.md
 plugin/FFI lifecycle ABI reference
 examples and migration guide
 ```

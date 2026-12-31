@@ -20,6 +20,6 @@ Status: 方向は採用済み。どこまで動くかは、下の「今」を見
 
 - 決めた理由: [ADR-001](../../development/adr/adr-001-no-corebox-everything-is-plugin.md)
 - 寿命: [ADR-007](../../development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md)
-- C の形: [box-method-abi.md](../plugin-abi/box-method-abi.md)
+- C の形: [プラグイン ABI](../plugin-abi/plugin-abi.md)
 - どのプラグインを読むか: [plugin-loadsets.md](plugin-loadsets.md)
 - 設定の file: [hako-toml.md](../config/hako-toml.md)

@@ -84,7 +84,7 @@ These must remain in `.hako` side logic owner.
 3. `bash tools/checks/phase29cc_runtime_execution_path_zero_guard.sh`
 4. `tools/checks/dev_gate.sh runtime-exec-zero`
 
-Expected: all green while maintaining only two canonical ABI surfaces (Core C ABI, TypeBox ABI v2).
+Expected: all green while maintaining only two canonical ABI surfaces (Core C ABI, Plugin ABI).
 
 ## 6. Promotion Gate (Step-2 -> Step-3)
 

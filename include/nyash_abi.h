@@ -1,9 +1,9 @@
-// Nyash Plugin ABI v2 — TypeBox header (minimal)
+// Old TypeBox form of the Plugin ABI (what runs today) — minimal header
 // Notes:
 //  - This is the minimal, production-friendly subset used in Phase‑15.
 //  - Forward compatibility: hosts validate struct_size and version; fields may
 //    be extended in future minor revisions without breaking existing plugins.
-//  - See docs/reference/plugin-abi/box-method-abi.md for the spec and roadmap.
+//  - See docs/reference/plugin-abi/plugin-abi.md for the spec and roadmap.
 #ifndef NYASH_ABI_V2_H
 #define NYASH_ABI_V2_H
 

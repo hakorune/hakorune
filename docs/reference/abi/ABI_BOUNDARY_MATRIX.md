@@ -1,6 +1,6 @@
 # ABI Boundary Matrix (SSOT)
 
-Updated: 2026-02-28
+Updated: 2026-12-31
 
 This document fixes ABI ownership boundaries for the current runtime/plugin line.
 
@@ -9,7 +9,7 @@ This document fixes ABI ownership boundaries for the current runtime/plugin line
 Only two ABIs are canonical:
 
 1. Core C ABI (NyRT line)
-2. The plugin Box method ABI (`docs/reference/plugin-abi/box-method-abi.md`; today its running form is TypeBox ABI v2)
+2. Plugin ABI (`docs/reference/plugin-abi/plugin-abi.md`; what runs today is its old TypeBox form, called "TypeBox ABI v2" in older papers)
 
 There is no third canonical ABI. The old `hako_abi_v1` draft is withdrawn.
 
@@ -26,14 +26,14 @@ Host-facing Core C ABI surface lock:
 | Handle lifecycle (retain/release) | Core C ABI | `docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md`, `docs/development/current/main/phases/phase-29x/29x-86-abi-borrowed-owned-conformance-extension-ssot.md`, `crates/nyash_kernel/src/ffi/lifecycle.rs` | `borrowed/owned` contract, strong lifecycle ops + matrix conformance cases | Active |
 | Runtime V0 helper slice (`string_len`, `array_get_i64`, `array_set_i64`, `map_size_i64`) | Core C ABI | `docs/development/current/main/phases/phase-29cc/29cc-216-runtime-v0-abi-slice-lock-ssot.md`, `docs/development/current/main/design/hako-runtime-c-abi-cutover-order-ssot.md`, `lang/src/runtime/collections/array_core_box.hako`, `lang/src/runtime/collections/map_core_box.hako`, `lang/src/runtime/collections/string_core_box.hako` | source-zero 向けの最小語彙固定（Step-1） | Active |
 | Runtime substrate native leaf slice (`hako_mem_*`, `hako_osvm_*`, `hako_tls_*`, narrow `hako_atomic_*`) | Core C ABI | `docs/reference/runtime/substrate-capabilities.md`, `docs/reference/language/low-level-capabilities.md`, `lang/src/runtime/substrate/**` | narrow capability leaves for `.hako` allocator/runtime substrate; route facts own acceptance; `hako_mem_*` leaves are thread-safe for distinct allocations | Active/narrow |
-| Plugin Box method dispatch | TypeBox ABI v2 | `docs/reference/plugin-abi/box-method-abi.md`, `include/nyash_abi.h` | per-Box `resolve + invoke_id(TLV)` | Active |
+| Plugin method calls | Plugin ABI (old TypeBox form today) | `docs/reference/plugin-abi/plugin-abi.md`, `include/nyash_abi.h` | per-Box `resolve + invoke_id(TLV)` | Active |
 
 ## 3. Rules
 
 1. Runtime lifecycle/host route changes go to Core C ABI.
-2. Plugin method call surface changes go to `box-method-abi.md` first. Do not add features to TypeBox ABI v2.
+2. Plugin method call surface changes go to `plugin-abi.md` first. Do not add features to the old TypeBox form.
 3. Do not bring back `hako_abi_v1` symbols.
-4. If a facade is needed for migration, generate it from Core C ABI and TypeBox ABI; do not create a new semantic ABI.
+4. If a facade is needed for migration, generate it from Core C ABI and Plugin ABI; do not create a new semantic ABI.
 5. Runtime/plugin source-zero cutover でも canonical ABI surface は 2 面固定のまま維持する。
 6. Substrate native leaves are a narrow Core C ABI helper slice, not a third ABI
    and not a host allocator replacement surface.

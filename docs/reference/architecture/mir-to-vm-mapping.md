@@ -102,7 +102,7 @@
   - VMは `Result<T, ErrorBox>` をネイティブ表現し、`match` 等で分岐可能。
   - `Ok(Void)` は `match Ok(_)` と等価に扱える（Voidは値を持たない）。
 
-参考: TLV/Loader仕様は `docs/reference/plugin-abi/box-method-abi.md` と `plugin-tester.md` を参照。
+参考: TLV/Loader仕様は `docs/reference/plugin-abi/plugin-abi.md` と `plugin-tester.md` を参照。
 
 ---
 

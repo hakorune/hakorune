@@ -38,7 +38,7 @@ Scope: `.hako` からプラグインの box を使う時の、寿命・値の受
 4. **型と受け渡しの正本は、プラグインの型付きの宣言 1 つ。** 合わない物は、呼ぶ前に断る。C の名前と header をそこから作る仕事は、文字列の形を決めた後。
 5. **1 度の評価で、本体を 2 度呼ばない。** 起きた副作用は戻らないため。長さの変わる結果の受け取り方は、文字列の形と一緒に決める。
 
-C の形と照合の決まりは [box-method-abi.md](../../reference/plugin-abi/box-method-abi.md)、どの箱を組み込みにするかは [ADR-001](adr-001-no-corebox-everything-is-plugin.md)。
+C の形と照合の決まりは [プラグイン ABI](../../reference/plugin-abi/plugin-abi.md)、どの箱を組み込みにするかは [ADR-001](adr-001-no-corebox-everything-is-plugin.md)。
 
 ## まだ決めない事
 

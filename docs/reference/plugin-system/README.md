@@ -4,7 +4,7 @@
 
 | 知りたい事 | 読む物 |
 |---|---|
-| C の形(目標と、今動いている形) | [box-method-abi.md](../plugin-abi/box-method-abi.md)(正本) |
+| プラグイン ABI: C の形(目標と、今動いている形) | [プラグイン ABI](../plugin-abi/plugin-abi.md)(正本) |
 | 寿命、作り手が守る事 | [ADR-007](../../development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md) |
 | どのプラグインを読むかの選び方 | [plugin-loadsets.md](../runtime/plugin-loadsets.md) |
 | 診断の道具 | [plugin-tester.md](plugin-tester.md) |

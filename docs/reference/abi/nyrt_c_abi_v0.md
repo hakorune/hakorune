@@ -6,7 +6,7 @@ This document defines the runtime-side C ABI lane.
 
 Important boundary:
 - Plugin method dispatch is not defined here.
-- Plugin dispatch uses the plugin Box method ABI (`docs/reference/plugin-abi/box-method-abi.md`).
+- Plugin dispatch uses Plugin ABI (`docs/reference/plugin-abi/plugin-abi.md`).
 
 See also:
 - `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
@@ -660,7 +660,7 @@ Rule:
 
 ## 6. Non-goals
 
-- Defining TypeBox plugin dispatch wire protocol (belongs to TypeBox ABI v2).
+- Defining TypeBox plugin dispatch wire protocol (belongs to Plugin ABI).
 - Defining GC algorithm details (only lifecycle boundary contracts are fixed here).
 
 ### Selected static compiler V2 retained invocation

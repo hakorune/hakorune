@@ -15,7 +15,7 @@ Related:
   - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
   - docs/development/current/main/design/mirbuilder-inplace-replacement-policy-ssot.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
-  - docs/reference/plugin-abi/box-method-abi.md
+  - docs/reference/plugin-abi/plugin-abi.md
   - docs/development/current/main/investigations/llvm-native-library-llvmlite-graduation-task-2026-07-22.md
   - docs/reference/mir/loop-recipe-contract.md
 ---

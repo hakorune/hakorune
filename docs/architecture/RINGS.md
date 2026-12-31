@@ -3,7 +3,7 @@
 Purpose: clarify responsibilities and naming for core runtime layers, and make provider selection and diagnostics consistent without large code moves.
 
 Detailed SSOT:
-- `docs/reference/plugin-abi/box-method-abi.md`
+- `docs/reference/plugin-abi/plugin-abi.md`
 - `docs/development/current/main/design/ring1-core-provider-scope-ssot.md`
 
 Overview

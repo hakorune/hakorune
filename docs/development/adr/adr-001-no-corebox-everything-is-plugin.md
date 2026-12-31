@@ -17,7 +17,7 @@ file 名は、最初の決定の名残り。
 ## 変えた理由
 
 - 最初の決定は、特別な道を増やさないためだった。その目的は 4 で守る。
-- 全部をプラグインにすると、文字列や配列の小さい操作の度に境目を越える。2026-12-31 の実測で、数を 1 増やす method の 1 回は、プラグインが約 4,490 命令、普通の `.hako` の箱が約 670 命令。遅さの多くは、呼ぶ度に名前や番号を調べ直す運び方から来る。運び方は [box-method-abi.md](../../reference/plugin-abi/box-method-abi.md) で直す。
+- 全部をプラグインにすると、文字列や配列の小さい操作の度に境目を越える。2026-12-31 の実測で、数を 1 増やす method の 1 回は、プラグインが約 4,490 命令、普通の `.hako` の箱が約 670 命令。遅さの多くは、呼ぶ度に名前や番号を調べ直す運び方から来る。運び方は [プラグイン ABI](../../reference/plugin-abi/plugin-abi.md) で直す。
 - 今の kernel は、もう文字列・配列・Map・ファイルを組み込みで持っている。文の方を合わせた。
 
 ## 引き継がない物
@@ -27,4 +27,4 @@ file 名は、最初の決定の名残り。
 ## 関連
 
 - 寿命と失敗: [ADR-007](adr-007-plugin-calls-follow-the-ordinary-lifecycle.md)
-- C の形と照合: [box-method-abi.md](../../reference/plugin-abi/box-method-abi.md)
+- C の形と照合: [プラグイン ABI](../../reference/plugin-abi/plugin-abi.md)

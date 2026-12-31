@@ -14,7 +14,7 @@ Related:
   - docs/development/current/main/phases/phase-29ck/P2-NATIVE-EMITTER-ACCEPTANCE-AND-REOPEN-RULE.md
   - docs/development/current/main/design/de-rust-lane-map-ssot.md
   - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
-  - docs/reference/plugin-abi/box-method-abi.md
+  - docs/reference/plugin-abi/plugin-abi.md
   - docs/development/current/main/phases/phase-29cc/29cc-253-source-zero-static-link-boundary-lock-ssot.md
   - docs/private/roadmap/phases/phase-21.10/PLAN.md
 ---

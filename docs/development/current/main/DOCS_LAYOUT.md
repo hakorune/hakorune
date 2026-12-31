@@ -124,8 +124,8 @@ work-modeの旧規則を持たない一方、family-local scheduler、worker con
   - naming boundary for TypeBox ABI v2, the runtime ABI skeleton TypeBox,
     runtime type metadata TypeBox, MirBuilder TypeRegistry, historical
     TypeAbi* projections, and future BoxDescriptor naming
-- `docs/reference/plugin-abi/box-method-abi.md`
-  - the only source for the C shape of plugin Box methods (target and today's)
+- `docs/reference/plugin-abi/plugin-abi.md`
+  - Plugin ABI: the only source for the C shape of plugin methods (target and today's)
 - `design/typed-object-exact-slot-abi-ssot.md`
   - typed-object exact slot ABI split owner; keeps compat `field_get_hii`
     separate from selected `typed_object.slot_load/store_*` exact routes
