@@ -187,8 +187,7 @@ fn cache_and_identity_keep_exact_index_membership_and_detect_mutation() {
             if change_op { *op = crate::mir::CompareOp::Ne; } else { std::mem::swap(lhs, rhs); }
             assert!(relation.verify(&changed).is_err(), "changed Compare must reject");
         }
-        // A direct condition clone may lose its finisher-certified dead
-        // original. A Copy/identity relation cannot supply this permission.
+        // A cross-block condition reads the original Compare through a Copy.
         let (mut builder, lhs) = fixture();
         let rhs = crate::mir::builder::emission::constant::emit_integer(&mut builder, 9).unwrap();
         let original = builder.next_value_id();
@@ -196,18 +195,87 @@ fn cache_and_identity_keep_exact_index_membership_and_detect_mutation() {
         let next = builder.core_ctx.next_block();
         crate::mir::builder::emission::branch::emit_jump(&mut builder, next).unwrap();
         builder.start_new_block(next).unwrap();
-        let cloned = super::super::try_cond(&mut builder, original).unwrap();
+        let copied = super::super::try_cond(&mut builder, original).unwrap();
         let function = builder.function_state.current_function.as_ref().unwrap();
-        let clone = builder.function_state.local_ssa_correspondence.loan(function, original, cloned).unwrap();
+        assert!(matches!(function.blocks[&next].instructions.as_slice(),
+            [MirInstruction::Copy { dst, src }] if *dst == copied && *src == original));
+        let copy = builder.function_state.local_ssa_correspondence.loan(function, original, copied).unwrap();
+        copy.verify(function).unwrap();
         let identity = builder.function_state.local_ssa_correspondence.loan(function, original, original).unwrap();
         let mut finished = function.clone();
         for body in finished.blocks.values_mut() { body.instructions.retain(|row| row.dst_value() != Some(original)); }
         let project = |row: &PhysicalBinding| Ok(if row.1.dst_value() == Some(original) { None } else { Some(row.clone()) });
-        clone.verify_projected(&finished, &mut project.clone()).unwrap();
-        assert!(identity.verify_projected(&finished, &mut project.clone()).is_err());
-        for body in finished.blocks.values_mut() { body.instructions.retain(|row| row.dst_value() != Some(cloned)); }
-        assert!(clone.verify_projected(&finished, &mut project.clone()).is_err());
+        for relation in [copy, identity] {
+            let error = relation.verify_projected(&finished, &mut project.clone()).unwrap_err();
+            assert!(error.contains("local-ssa-correspondence/mandatory-producer-removed"), "{error}");
+        }
     }
+}
+
+/// One evaluated `7 < 9` in the entry block.
+fn comparison_fixture() -> (MirBuilder, ValueId, MirInstruction) {
+    let (mut builder, lhs) = fixture();
+    let rhs = crate::mir::builder::emission::constant::emit_integer(&mut builder, 9).unwrap();
+    let dst = builder.next_value_id();
+    let row = MirInstruction::Compare { dst, op: crate::mir::CompareOp::Lt, lhs, rhs };
+    builder.emit_instruction(row.clone()).unwrap();
+    (builder, dst, row)
+}
+
+#[test]
+fn condition_refuses_a_comparison_from_a_non_dominating_block() {
+    let (mut builder, _, row) = comparison_fixture();
+    let entry = builder.function_state.current_block.unwrap();
+    let side = builder.core_ctx.next_block();
+    let join = builder.core_ctx.next_block();
+    let condition = crate::mir::builder::emission::constant::emit_bool(&mut builder, true).unwrap();
+    crate::mir::builder::emission::branch::emit_conditional(&mut builder, entry, condition, (side, join), (None, None))
+        .unwrap();
+    builder.start_new_block(side).unwrap();
+    let late = builder.next_value_id();
+    let MirInstruction::Compare { op, lhs, rhs, .. } = row else { unreachable!() };
+    builder.emit_instruction(MirInstruction::Compare { dst: late, op, lhs, rhs }).unwrap();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, join).unwrap();
+    builder.start_new_block(join).unwrap();
+    let error = super::super::try_cond(&mut builder, late).unwrap_err();
+    assert!(error.contains("local_ssa/scalar-non-dominating-producer"), "{error}");
+    let function = builder.function_state.current_function.as_ref().unwrap();
+    assert_ne!(entry, join);
+    assert!(function.blocks[&join].instructions.is_empty(), "nothing is rebuilt");
+}
+
+#[test]
+fn condition_refuses_a_comparison_with_two_definitions() {
+    let (mut builder, original, row) = comparison_fixture();
+    let next = builder.core_ctx.next_block();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, next).unwrap();
+    builder.start_new_block(next).unwrap();
+    builder.emit_instruction(row).unwrap();
+    let error = super::super::try_cond(&mut builder, original).unwrap_err();
+    assert!(error.contains("local_ssa/scalar-original-producer"), "{error}");
+}
+
+#[test]
+fn condition_copy_of_another_comparison_is_refused() {
+    let (mut builder, original, row) = comparison_fixture();
+    let MirInstruction::Compare { lhs, rhs, .. } = row else { unreachable!() };
+    let other = builder.next_value_id();
+    builder
+        .emit_instruction(MirInstruction::Compare { dst: other, op: crate::mir::CompareOp::Gt, lhs, rhs })
+        .unwrap();
+    let next = builder.core_ctx.next_block();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, next).unwrap();
+    builder.start_new_block(next).unwrap();
+    let copied = super::super::try_cond(&mut builder, original).unwrap();
+    let function = builder.function_state.current_function.as_ref().unwrap();
+    let relation = builder.function_state.local_ssa_correspondence.loan(function, original, copied).unwrap();
+    relation.verify(function).unwrap();
+    let mut changed = function.clone();
+    let MirInstruction::Copy { src, .. } = &mut changed.blocks.get_mut(&next).unwrap().instructions[0]
+    else { panic!("condition Copy required") };
+    *src = other;
+    let error = relation.verify(&changed).unwrap_err();
+    assert!(error.contains("local-ssa-correspondence/materialized-producer"), "{error}");
 }
 
 #[test]

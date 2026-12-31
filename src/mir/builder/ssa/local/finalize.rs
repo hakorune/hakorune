@@ -117,7 +117,7 @@ pub fn finalize_args(builder: &mut MirBuilder, args: &mut Vec<ValueId>) -> Resul
 }
 
 /// Finalize a single branch condition just before emitting a Branch.
-/// Ensures the condition has a definition in the current block.
+/// Reuses the evaluated Bool through the local SSA materializer.
 pub fn finalize_branch_cond(
     builder: &mut MirBuilder,
     condition_v: &mut ValueId,
@@ -136,16 +136,7 @@ pub fn finalize_branch_cond(
     Ok(())
 }
 
-/// Finalize compare operands just before emitting a Compare.
-/// Applies in-block materialization to both lhs and rhs.
-pub fn finalize_compare(
-    builder: &mut MirBuilder,
-    lhs: &mut ValueId,
-    rhs: &mut ValueId,
-) -> Result<(), String> {
-    finalize_compare_with_carriers(builder, lhs, rhs, [None, None])
-}
-
+/// Finalize ordered compare operands before the comparison is emitted.
 pub(in crate::mir::builder) fn finalize_compare_with_carriers(
     builder: &mut MirBuilder,
     lhs: &mut ValueId,

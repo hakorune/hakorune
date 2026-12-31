@@ -39,7 +39,6 @@ impl LocalSsaSourceTypeEntryV1 {
 pub(crate) enum LocalSsaMaterializationKindV1 {
     RematerializedConst,
     RematerializedBinOp,
-    RematerializedCompare,
     RematerializedSelect,
     PhysicalCopy(LocalSsaPhysicalCopyReasonV1),
 }
@@ -126,9 +125,6 @@ impl PreparedLocalSsaPostSuccessV1 {
             }
             Some(MirInstruction::BinOp { .. }) => {
                 LocalSsaMaterializationKindV1::RematerializedBinOp
-            }
-            Some(MirInstruction::Compare { op, .. }) if !op.reads_dynamic() => {
-                LocalSsaMaterializationKindV1::RematerializedCompare
             }
             Some(MirInstruction::Select { .. }) => {
                 LocalSsaMaterializationKindV1::RematerializedSelect
@@ -597,7 +593,6 @@ mod tests {
         let kinds = [
             LocalSsaMaterializationKindV1::RematerializedConst,
             LocalSsaMaterializationKindV1::RematerializedBinOp,
-            LocalSsaMaterializationKindV1::RematerializedCompare,
             LocalSsaMaterializationKindV1::RematerializedSelect,
             LocalSsaMaterializationKindV1::PhysicalCopy(
                 LocalSsaPhysicalCopyReasonV1::RematerializedCopy,

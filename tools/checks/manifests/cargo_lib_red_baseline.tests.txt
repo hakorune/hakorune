@@ -1020,6 +1020,9 @@ mir::builder::ssa::local::correspondence::tests::cache_and_identity_keep_exact_i
 mir::builder::ssa::local::correspondence::tests::computed_result_is_retained_only_with_its_exact_root_and_local_copy
 mir::builder::ssa::local::correspondence::tests::computed_result_outer_copy_emission_failure_returns_err_without_cache
 mir::builder::ssa::local::correspondence::tests::computed_result_read_through_an_outer_copy_returns_every_refusal
+mir::builder::ssa::local::correspondence::tests::condition_copy_of_another_comparison_is_refused
+mir::builder::ssa::local::correspondence::tests::condition_refuses_a_comparison_from_a_non_dominating_block
+mir::builder::ssa::local::correspondence::tests::condition_refuses_a_comparison_with_two_definitions
 mir::builder::ssa::local::correspondence::tests::consumer_handoff_is_atomic_and_rejects_resend_without_replacing_loans
 mir::builder::ssa::local::correspondence::tests::copy_of_binary_retains_actual_append_and_ordered_children
 mir::builder::ssa::local::correspondence::tests::derived_coverage_rejects_missing_observation_without_losing_source_loan

@@ -9,7 +9,7 @@
 /// **Integration**:
 /// - Called from `build_binary_op_from_values()` in parent module
 /// - Uses `emission::compare::emit_to_recorded()` for final MIR emission
-/// - Uses `ssa::local::finalize_compare()` for SSA correctness
+/// - Uses `ssa::local::finalize_compare_with_carriers()` for SSA correctness
 ///
 /// **Related Phases**:
 /// - Phase 196: TypeFacts SSOT - comparison result is always Bool

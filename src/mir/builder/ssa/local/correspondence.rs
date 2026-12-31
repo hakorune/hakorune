@@ -235,9 +235,7 @@ impl LocalSsaPhysicalRelationV1 {
         project: &mut impl FnMut(&PhysicalBinding) -> Result<Option<PhysicalBinding>, String>,
     ) -> Result<(), String> {
         self.verify_shape()?;
-        let mut verify_binding = |original: &PhysicalBinding,
-                                  cloned_compare: bool|
-         -> Result<(), String> {
+        let mut verify_binding = |original: &PhysicalBinding| -> Result<(), String> {
             match project(original)? {
                 Some(mapped) => {
                     let value = mapped
@@ -258,22 +256,12 @@ impl LocalSsaPhysicalRelationV1 {
                     original.1,
                     MirInstruction::Const { .. } | MirInstruction::Copy { .. }
                 ) => {}
-                // A checked Append re-materializes this exact Compare using
-                // its ordered child relations. Only the finishing projection
-                // can certify omission of its dead original; target stays mandatory.
-                None if cloned_compare && matches!(original.1, MirInstruction::Compare { .. }) => {}
                 None => return Err(reject("mandatory-producer-removed")),
             }
             Ok(())
         };
         match &self.source.resolved()? {
-            Definition::Instruction(original) => verify_binding(
-                original,
-                matches!(
-                    (&self.step, &self.target),
-                    (Step::Append(_), Some((_, MirInstruction::Compare { .. })))
-                ),
-            )?,
+            Definition::Instruction(original) => verify_binding(original)?,
             Definition::Phi(_) => return Err(reject("unresolved-phi")),
             Definition::Parameter { value, index } => {
                 if function.params.get(*index) != Some(value)
@@ -284,7 +272,7 @@ impl LocalSsaPhysicalRelationV1 {
             }
         }
         if let Some(target) = &self.target {
-            verify_binding(target, false)?;
+            verify_binding(target)?;
         }
         if let Step::Append(children) = &self.step {
             for child in children {
@@ -331,25 +319,6 @@ impl LocalSsaPhysicalRelationV1 {
                             || children[1].values() != (*original_rhs, *rhs)
                         {
                             return Err(reject("ordered-operands"));
-                        }
-                        Ok(())
-                    }
-                    (
-                        Definition::Instruction((
-                            _,
-                            MirInstruction::Compare {
-                                op: original_op,
-                                lhs: original_lhs,
-                                rhs: original_rhs,
-                                ..
-                            },
-                        )),
-                        MirInstruction::Compare { op, lhs, rhs, .. },
-                    ) if original_op == op && children.len() == 2 => {
-                        if children[0].values() != (*original_lhs, *lhs)
-                            || children[1].values() != (*original_rhs, *rhs)
-                        {
-                            return Err(reject("ordered-compare-operands"));
                         }
                         Ok(())
                     }
