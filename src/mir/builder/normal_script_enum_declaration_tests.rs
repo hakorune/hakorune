@@ -35,7 +35,7 @@ fn enum_declaration_is_a_complete_script_transfer_boundary() {
 }
 
 #[test]
-fn enum_declaration_completes_the_selected_script_with_void() {
+fn enum_declaration_only_file_publishes_no_entry() {
     // A declaration-only file runs no statement on either root road.
     let compiled = MirCompiler::with_options(false)
         .compile_normal(
@@ -47,6 +47,6 @@ fn enum_declaration_completes_the_selected_script_with_void() {
             )
             .expect("normal request"),
         )
-        .expect("a declaration-only enum file has a Unit entry");
-    assert!(compiled.module.functions.contains_key("main"));
+        .expect("a declaration-only enum file is a component");
+    assert!(compiled.module.functions.is_empty());
 }

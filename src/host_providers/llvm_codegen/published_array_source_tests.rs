@@ -151,7 +151,7 @@ fn intrinsic_and_named_source_construction_stay_distinct() {
 }
 
 #[test]
-fn instance_declaration_only_retains_unit_completion() {
+fn instance_declaration_only_file_publishes_no_entry() {
     use crate::runner::modes::common_util::normal_callable::{
         materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
     };
@@ -170,19 +170,5 @@ fn instance_declaration_only_retains_unit_completion() {
         .compile_normal(request)
         .unwrap();
     assert!(result.verification_result.is_ok());
-    let root = result.module.functions.get("main").expect("Script root");
-    let unit_values: Vec<_> = root
-        .blocks
-        .values()
-        .flat_map(|b| &b.instructions)
-        .filter_map(|i| match i {
-            MirInstruction::Const {
-                dst,
-                value: crate::mir::ConstValue::Void,
-            } => Some(*dst),
-            _ => None,
-        })
-        .collect();
-    assert!(root.blocks.values().flat_map(|b| b.terminator.iter()).any(|i|
-        matches!(i, MirInstruction::Return { value: Some(value) } if unit_values.contains(value))));
+    assert!(!result.module.functions.contains_key("main"));
 }

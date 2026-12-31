@@ -12,6 +12,6 @@ expected_ignored = 42
 expected_measured = 0
 expected_filtered = 0
 inventory_file = "tools/checks/manifests/cargo_lib_red_baseline.tests.txt"
-inventory_sha256 = "ef6b23a6118e75f3995728a6f1c5ae8866681e32e4e2dda2d131370f30e4e527"
+inventory_sha256 = "9416b59420aafffee076273b01c66af5bf176aa4e095af7396f8a054f3e1f284"
 failures_file = "tools/checks/manifests/cargo_lib_red_baseline.failures.txt"
 failures_sha256 = "900fdc2cbfaff1d48b72ce44c20a277ec229ddf65f9a922dccbdd0109a77ec00"
