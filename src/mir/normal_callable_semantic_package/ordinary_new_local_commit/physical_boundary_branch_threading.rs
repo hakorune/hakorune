@@ -110,7 +110,8 @@ impl ThreadedBranches {
             if !chain.insert(cursor) { return Err(fault("threading-cycle")); }
             if cursor == function.entry_block || function.blocks.contains_key(&cursor) { return Ok(None); }
             let Some(node) = graph.get(&cursor) else { return Ok(None) };
-            let MirInstruction::Jump { target, edge_args: None } = &node.terminal else { return Ok(None) };
+            let MirInstruction::Jump { target, edge_args } = &node.terminal else { return Ok(None) };
+            if !Self::carries_nothing(edge_args) { return Ok(None); }
             if !node.instructions.is_empty() || graph.get(target).is_none_or(|next|
                 next.instructions.iter().any(|row| matches!(row, MirInstruction::Phi { .. }))) {
                 return Ok(None);
@@ -125,6 +126,12 @@ impl ThreadedBranches {
             }
             cursor = *target;
         }
+    }
+
+    /// A jump that hands its target no value, spelled with or without args.
+    fn carries_nothing(edge_args: &Option<EdgeArgs>) -> bool {
+        edge_args.as_ref().is_none_or(|args| args.values.is_empty()
+            && args.layout == crate::mir::edge_args::JumpArgsLayout::CarriersOnly)
     }
 
     fn empty_endpoint(
@@ -143,8 +150,7 @@ impl ThreadedBranches {
             return Some(node.terminal.clone());
         }
         let MirInstruction::Jump { target, edge_args } = &node.terminal else { return None; };
-        if edge_args.as_ref().is_some_and(|args| args.layout != crate::mir::edge_args::JumpArgsLayout::CarriersOnly
-            || !args.values.is_empty()) { return None; }
+        if !Self::carries_nothing(edge_args) { return None; }
         let mapped = *destinations.get(target)?;
         if !function.blocks.contains_key(&mapped)
             || !actual.terminator.as_ref().is_some_and(|terminal| same_finished_instruction(terminal,
