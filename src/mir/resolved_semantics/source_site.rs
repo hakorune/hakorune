@@ -210,6 +210,13 @@ impl SourceStmtSiteV1 {
     }
 }
 
+/// A statement set can be asked by path prefix without building a site.
+impl std::borrow::Borrow<[SourcePathSegmentV1]> for SourceStmtSiteV1 {
+    fn borrow(&self) -> &[SourcePathSegmentV1] {
+        self.0.segments()
+    }
+}
+
 /// Structural expression provenance.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SourceExprSiteV1(SourceNodeSiteV1);
