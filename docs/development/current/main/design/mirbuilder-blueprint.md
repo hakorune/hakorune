@@ -313,7 +313,7 @@ v1 の大きさの「5〜9 万行」は、**設計の予算としての仮説**�
 
 **今ある MirBuilder を、責務ごとにまとめて、古い処理を消す。** 別の builder を、横に作らない。
 
-- 2026-11-17 に、別の入口で新しい builder を作って比べる事を試した。数と Bool の範囲は小さく書けたが、builder が 2 つ並び、古い code は 1 行も減らなかった。メンテナの決定で、撤去した(code は git の履歴にある。分かった事は `docs/development/current/main/investigations/mirbuilder-blueprint-work-2026-11-17.md`)。
+- 2026-11-17 に、別の入口で新しい builder を作って比べる事を試した。数と Bool の範囲は小さく書けたが、builder が 2 つ並び、古い code は 1 行も減らなかった。メンテナの決定で、撤去した(code は git の履歴にある。分かった事は `docs/development/current/main/investigations/mirbuilder-blueprint-record.md`)。
 - この設計図の段と決まり(断るのは Resolve だけ、式の入口は 1 つ、呼び出しは 1 つの形、所有の規則は 1 か所、再帰で書く)は、**今の MirBuilder を寄せて行く先の形**である。
 
 作業の単位:
