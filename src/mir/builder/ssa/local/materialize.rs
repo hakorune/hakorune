@@ -206,25 +206,26 @@ fn materialize_local_inner_v1(
         let non_rematerializable = match &def_inst {
             Some(MirInstruction::Const { .. }) => false,
             Some(MirInstruction::BinOp { .. }) => false,
+            Some(MirInstruction::Compare { op, .. }) => op.reads_dynamic(),
             Some(MirInstruction::Copy { .. }) => false,
             Some(MirInstruction::Select { .. }) => false,
             _ => true,
         };
 
+        // A comparison on known values is read, never emitted again: here, or by
+        // a Copy from its one dominating definition.  A comparison that reads
+        // Dynamic values was never emitted again and keeps its read road.
+        let static_comparison = matches!(def_inst,
+            Some(MirInstruction::Compare { op, .. }) if !op.reads_dynamic());
+
         if def_block == Some(bb)
             && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
                 && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
-                || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::NullCompare { .. }))))
+                || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
+                || static_comparison)
         {
-            // The same rule keeps issued scalar arithmetic producers affine.
-            builder.function_state.local_ssa_map.insert(key, v);
-            return Ok(v);
-        }
-
-        // An evaluated comparison is read, never emitted again: here, or by a
-        // Copy from its one dominating definition.
-        let direct_comparison = matches!(def_inst, Some(MirInstruction::Compare { .. }));
-        if direct_comparison && def_block == Some(bb) {
+            // A same-block Compare already supplies its SSA condition, and
+            // issued scalar arithmetic producers stay affine.
             builder.function_state.local_ssa_map.insert(key, v);
             return Ok(v);
         }
@@ -241,7 +242,7 @@ fn materialize_local_inner_v1(
             })
             .is_some();
         let selected_scalar_copy = def_block != Some(bb)
-            && (direct_comparison || checked_comparison
+            && (static_comparison || checked_comparison
                 || builder.function_state.local_ssa_correspondence.reuses_producer_v1(v));
         if selected_scalar_copy {
             let function = builder
