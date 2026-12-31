@@ -12,7 +12,7 @@ use crate::mir::callable_semantic_batch::{
     VerifiedResolvedCallableSemanticBatchV1,
 };
 use crate::mir::resolved_semantics::{
-    forest_has_unissued_direct_call_observation_v1, ReceiverPolicyV1,
+    ReceiverPolicyV1,
 };
 
 #[derive(Debug)]
@@ -27,7 +27,6 @@ pub(crate) enum AppMainRootRelationIssueV1 {
     IdentityMismatch,
     OwnerMismatch,
     InputOwnerMismatch,
-    UnissuedDirectCallObservation,
     RootCountMismatch,
     RootMissing,
     RootOwnerMismatch,
@@ -127,9 +126,6 @@ pub(super) fn validate_app_main_root_owner_relation_v1(
             }
 
             let forest = input.forest();
-            if forest_has_unissued_direct_call_observation_v1(forest) {
-                return Err(AppMainRootRelationIssueV1::UnissuedDirectCallObservation);
-            }
             if forest.root() != owner {
                 return Err(AppMainRootRelationIssueV1::RootCountMismatch);
             }

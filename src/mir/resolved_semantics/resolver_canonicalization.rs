@@ -1,7 +1,7 @@
 //! Draft-to-resolved conversion owned by the resolver session.
 //!
 //! This child keeps canonical draft conversion separate from session lifecycle
-//! so source-bound direct-call co-issuers can remain local.
+//! so source-bound co-issuers can remain local.
 
 use super::super::{FunctionOwnerIdV1, ResolvedExplicitExternCallV1, UpvarRefV1};
 use super::*;
@@ -11,31 +11,13 @@ pub(super) fn canonicalize_draft(
     function_origin: FunctionOriginV1,
     mut draft: ShadowResolvedFunctionV0,
     ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
-    direct_call_policy: DirectCallCanonicalizationPolicyV1,
 ) -> Result<CanonicalizedDraftV1, ResolveFunctionErrorV1> {
-    let direct_call_observations: BTreeMap<_, _> = match direct_call_policy {
-        DirectCallCanonicalizationPolicyV1::ObserveOnly => std::mem::take(&mut draft.direct_calls)
-            .into_iter()
-            .map(|(site, call)| {
-                (
-                    site,
-                    ResolvedDirectCallObservationV1::from_parts(
-                        call.name,
-                        call.arity,
-                        call.argument_sites,
-                    ),
-                )
-            })
-            .collect(),
-        DirectCallCanonicalizationPolicyV1::RejectUnindexed => {
-            if !draft.direct_calls.is_empty() {
-                return Err(ResolveFunctionErrorV1::DraftInvariant(
-                    "direct calls require a callable index",
-                ));
-            }
-            BTreeMap::new()
-        }
-    };
+    // The file net leaves no call here; only a scratch resolution can.
+    if !draft.direct_calls.is_empty() {
+        return Err(ResolveFunctionErrorV1::DraftInvariant(
+            "direct calls require a callable index",
+        ));
+    }
     let binding_ids = draft
         .bindings
         .keys()
@@ -284,7 +266,6 @@ pub(super) fn canonicalize_draft(
         declarations,
         variable_uses: variable_uses.into(),
         assignment_targets: assignment_targets.into(),
-        direct_call_observations,
         brand_call_relations,
         explicit_extern_calls,
         method_calls,

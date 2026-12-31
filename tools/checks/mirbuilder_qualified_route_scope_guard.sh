@@ -153,7 +153,7 @@ rg -q 'Kind::Handle' "$PHYS_ABI"
 rg -q 'SelectedNewArgumentKindV1::Handle' "$EMIT_VALID"
 rg -q 'ordinary_new_claim_records_parameter_handle_argument' "$BRAND_TESTS"
 # MIRBUILDER-GATE1-ORDINARY-NEW-ARGUMENT-SOURCE-S0: a local bound to an
-# inventoried call (method_calls()/direct_call_observations() site
+# inventoried call (method_calls() site
 # membership) installs StoredLocal::BoundValue, which observes as
 # OrdinaryObservation::BoundValue and flows through the same
 # SelectedNewArgument -> OrdinaryNewTrivialArgument -> exact-binding

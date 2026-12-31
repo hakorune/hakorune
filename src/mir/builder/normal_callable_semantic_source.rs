@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::{
 };
 #[cfg(test)]
 use crate::mir::resolved_semantics::{
-    forest_has_unissued_direct_call_observation_v1, FunctionSemanticResolverSessionV1,
+    FunctionSemanticResolverSessionV1,
     ResolveSelectedCallableForestsOutcomeV1,
 };
 
@@ -70,18 +70,11 @@ impl<'source> VerifiedNormalCallableSourceIngressReceiptV1<'source> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg(test)]
-pub(in crate::mir) enum NormalCallableSemanticAdmissionRejectV1 {
-    UnissuedDirectCallObservation,
-}
-
 #[derive(Debug)]
 #[cfg(test)]
 pub(in crate::mir) enum NormalCallableSemanticAdmissionV1<'source> {
     Complete(VerifiedNormalCallableSemanticSourceV1<'source>),
     Deferred,
-    Rejected(NormalCallableSemanticAdmissionRejectV1),
 }
 
 impl<'source> VerifiedNormalCallableSemanticSourceV1<'source> {
@@ -115,14 +108,6 @@ impl<'source> VerifiedNormalCallableSemanticSourceV1<'source> {
         };
         if forests.len() != candidates.len() {
             return Err("[freeze:contract][mir/callable-semantic/cardinality]".to_owned());
-        }
-        if forests
-            .iter()
-            .any(forest_has_unissued_direct_call_observation_v1)
-        {
-            return Ok(NormalCallableSemanticAdmissionV1::Rejected(
-                NormalCallableSemanticAdmissionRejectV1::UnissuedDirectCallObservation,
-            ));
         }
         let mut rows = Vec::with_capacity(candidates.len());
         for ((key, site, function, view), forest) in candidates.into_iter().zip(forests) {

@@ -56,14 +56,6 @@ fn conditional(condition: ASTNode, then_value: ASTNode, else_value: ASTNode) -> 
     }
 }
 
-fn function_call(name: &str, arguments: Vec<ASTNode>) -> ASTNode {
-    ASTNode::FunctionCall {
-        name: name.into(),
-        arguments,
-        span: Span::unknown(),
-    }
-}
-
 use crate::mir::test_support::ast::unary;
 
 use crate::mir::test_support::ast::method_call;
@@ -225,7 +217,7 @@ fn ledger_seals_expression_if_paths_consumers_and_nested_call_observations() {
             value: Some(Box::new(conditional(
                 literal(1),
                 method_call(variable("text"), "length", Vec::new()),
-                function_call("helper", Vec::new()),
+                literal(2),
             ))),
             span: Span::unknown(),
         },
@@ -272,9 +264,6 @@ fn ledger_seals_expression_if_paths_consumers_and_nested_call_observations() {
         Some(&SourcePathSegmentV1::BlockExprTail)
     );
     assert_eq!(view.method_calls().count(), 1);
-    let observations = view.direct_call_observations().collect::<Vec<_>>();
-    assert_eq!(observations.len(), 1);
-    assert_eq!(observations[0].1.name(), "helper");
     assert!(view
         .source_site_inventory()
         .contains_expression(row.then_tail()));

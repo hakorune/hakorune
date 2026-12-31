@@ -175,7 +175,6 @@ impl PreparedExpressionCallsV1 {
                         if !matches!(
                             candidate.source(),
                             ExpressionNodeSourceV1::MethodCall
-                                | ExpressionNodeSourceV1::DirectCall
                         ) {
                             return false;
                         }

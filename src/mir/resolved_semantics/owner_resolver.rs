@@ -14,7 +14,7 @@ use super::owner_forest::{
     VerifiedSemanticOwnerForestV1,
 };
 use super::resolver::{
-    AncestorBindingV1, AppMainFreeStaticResolverIssueV1, DirectCallCanonicalizationPolicyV1,
+    AncestorBindingV1, AppMainFreeStaticResolverIssueV1,
     FunctionSemanticResolverSessionV1, ResolveFunctionErrorV1, SealedOwnerConstructionV1,
 };
 use super::selected_callable_deferred::{
@@ -188,11 +188,7 @@ impl FunctionSemanticResolverSessionV1 {
             .map(|view| SelectedCallableResolverKernelInputV1 { identity: (), view })
             .collect::<Vec<_>>();
         match self
-            .resolve_selected_callable_kernel(
-                &inputs,
-                brand_catalog,
-                DirectCallCanonicalizationPolicyV1::ObserveOnly,
-            )
+            .resolve_selected_callable_kernel(&inputs, brand_catalog)
             .map_err(|rejected| rejected.error)?
         {
             SelectedCallableResolverKernelOutcomeV1::Complete {
@@ -228,11 +224,7 @@ impl FunctionSemanticResolverSessionV1 {
             })
             .collect::<Vec<_>>();
         match self
-            .resolve_selected_callable_kernel(
-                &kernel_inputs,
-                brand_catalog,
-                DirectCallCanonicalizationPolicyV1::ObserveOnly,
-            )
+            .resolve_selected_callable_kernel(&kernel_inputs, brand_catalog)
             .map_err(|rejected| {
                 SourceBoundSelectedCallableResolverRejectV1::from_parts(
                     rejected.identity,
@@ -278,7 +270,6 @@ impl FunctionSemanticResolverSessionV1 {
         &mut self,
         inputs: &[SelectedCallableResolverKernelInputV1<'source, Identity>],
         brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-        direct_call_policy: DirectCallCanonicalizationPolicyV1,
     ) -> Result<
         SelectedCallableResolverKernelOutcomeV1<Identity>,
         SelectedCallableResolverKernelRejectV1<Identity>,
@@ -288,10 +279,21 @@ impl FunctionSemanticResolverSessionV1 {
         let mut deferred_rest = Vec::new();
         for input in inputs {
             match construct_selected_callable_owner_tree_v1(input.view, brand_catalog) {
-                Ok(tree) => trees.push(SelectedCallableResolverKernelTreeV1 {
-                    identity: input.identity.clone(),
-                    tree,
-                }),
+                Ok(mut tree) => {
+                    // These inputs carry no owner name, so no `me.` hint.
+                    validate_file_call_observations(&mut tree, &|_: &str| false).map_err(
+                        |error| SelectedCallableResolverKernelRejectV1 {
+                            identity: input.identity.clone(),
+                            error: ResolveOwnerForestErrorV1::Function(
+                                ResolveFunctionErrorV1::Syntax(error),
+                            ),
+                        },
+                    )?;
+                    trees.push(SelectedCallableResolverKernelTreeV1 {
+                        identity: input.identity.clone(),
+                        tree,
+                    })
+                }
                 Err(error) => {
                     let observation = match selected_callable_source_deferral(error) {
                         Ok(observation) => observation,
@@ -331,7 +333,6 @@ impl FunctionSemanticResolverSessionV1 {
                 &BTreeMap::new(),
                 None,
                 None,
-                direct_call_policy,
                 &mut draft,
                 Some(&mut body_shapes),
             ) {
@@ -388,7 +389,6 @@ impl FunctionSemanticResolverSessionV1 {
             &BTreeMap::new(),
             None,
             None,
-            DirectCallCanonicalizationPolicyV1::RejectUnindexed,
             &mut draft,
             Some(&mut body_shapes),
         )?;
@@ -405,7 +405,6 @@ impl FunctionSemanticResolverSessionV1 {
         ancestor_bindings: &BTreeMap<Box<str>, AncestorBindingV1>,
         parent: Option<PendingParentV1>,
         reserved: Option<(FunctionOriginV1, FunctionOwnerIdV1)>,
-        direct_call_policy: DirectCallCanonicalizationPolicyV1,
         draft: &mut SemanticOwnerForestDraftV1,
         mut body_shapes: Option<
             &mut BTreeMap<FunctionOwnerIdV1, VerifiedResolvedBodyShapeInventoryV1>,
@@ -425,13 +424,7 @@ impl FunctionSemanticResolverSessionV1 {
             ordered_capture_demands,
             body_shape,
         } = self
-            .seal_owner_with_ancestors_and_direct_call_policy(
-                owner,
-                origin,
-                function,
-                ancestor_bindings,
-                direct_call_policy,
-            )
+            .seal_owner_with_ancestors(owner, origin, function, ancestor_bindings)
         .map_err(ResolveOwnerForestErrorV1::Function)?;
         if let Some(shapes) = body_shapes.as_deref_mut() {
             shapes.insert(owner, body_shape);
@@ -479,7 +472,6 @@ impl FunctionSemanticResolverSessionV1 {
                 &child_bindings,
                 Some(child_parent),
                 None,
-                direct_call_policy,
                 draft,
                 body_shapes.as_deref_mut(),
             )?;
@@ -531,4 +523,35 @@ fn visible_bindings_for_child(
         visible.insert(name.clone(), AncestorBindingV1 { reference });
     }
     visible
+}
+
+/// The selected-owner traversal can see calls beyond the method inventory's
+/// observation profile. Keep its remaining file observations out of FreeStatic
+/// unless they belong to an existing reserved form.
+fn validate_file_call_observations(
+    tree: &mut ShadowOwnerConstructionTreeV1<'_>,
+    same_owner_has_method: &impl Fn(&str) -> bool,
+) -> Result<(), crate::mir::resolved_semantics::ShadowResolveErrorV0> {
+    use crate::mir::policies::call_name_classification::is_reserved_source_function_call_v1;
+    use crate::mir::resolved_semantics::ShadowResolveErrorV0;
+
+    tree.function.direct_calls.retain(|_, call| {
+        !call.has_lexical_binding || is_reserved_source_function_call_v1(&call.name)
+    });
+    if let Some((site, call)) = tree.function.direct_calls.first_key_value() {
+        return Err(ShadowResolveErrorV0::reserved_file_call_refusal(
+            &call.name,
+            site.clone(),
+            call.arity as usize,
+        )
+        .unwrap_or_else(|| ShadowResolveErrorV0::BareCallTargetMissing {
+            name: call.name.clone(),
+            site: site.clone(),
+            suggest_me: same_owner_has_method(&call.name),
+        }));
+    }
+    for child in &mut tree.children {
+        validate_file_call_observations(&mut child.tree, same_owner_has_method)?;
+    }
+    Ok(())
 }

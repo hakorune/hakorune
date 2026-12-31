@@ -61,12 +61,7 @@ impl PrefixLocalFlow<'_> {
             .input
             .core()
             .method_calls()
-            .any(|(site, _)| site == acquisition.site())
-            || self
-                .input
-                .core()
-                .direct_call_observations()
-                .any(|(site, _)| site == acquisition.site());
+            .any(|(site, _)| site == acquisition.site());
         is_call.then_some((acquisition, nullable))
     }
 

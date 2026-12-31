@@ -141,7 +141,6 @@ pub(super) fn sample_data(owner: FunctionOwnerIdV1, binding: BindingId) -> Resol
             assignment_site,
             ResolvedAssignmentTargetV1::BindingRebind(binding_ref),
         )]).into(),
-        direct_call_observations: BTreeMap::new(),
         method_calls: BTreeMap::new(),
         expression_source: ResolvedExpressionSourceInventoryV1::default(),
         resolved_exits: BTreeMap::from([(
@@ -156,23 +155,6 @@ pub(super) fn sample_data(owner: FunctionOwnerIdV1, binding: BindingId) -> Resol
             ),
         )]),
     }
-}
-
-#[test]
-fn direct_call_verifier_accepts_observation_without_target() {
-    let owner = owner();
-    let mut data = sample_data(owner, BindingId::new(0));
-    let site = expr(4, SourcePathSegmentV1::Value);
-    data.direct_call_observations.insert(
-        site,
-        super::ResolvedDirectCallObservationV1::from_parts(
-            "helper".into(),
-            0,
-            Vec::new().into_boxed_slice(),
-        ),
-    );
-
-    assert!(super::direct_call_verifier::verify_direct_call_observations(&data).is_ok());
 }
 
 pub(super) fn sample_verified_for_owner_forest(

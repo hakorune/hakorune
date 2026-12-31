@@ -164,7 +164,6 @@ impl ArgumentExpressionSourceLoanV1 {
                                 matches!(
                                     node.source(),
                                     crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::MethodCall
-                                        | crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::DirectCall
                                 ) && node.site() != call_site
                                     && node
                                         .site()

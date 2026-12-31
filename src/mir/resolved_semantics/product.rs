@@ -5,7 +5,6 @@ use hakorune_mir_core::BindingId;
 
 use super::body_shape::{ResolvedMethodCallArgumentSourceV1, VerifiedResolvedMethodCallSourceV1};
 use super::brand_source_relation::VerifiedBrandCallSourceRelationV1;
-use super::direct_call::ResolvedDirectCallObservationV1;
 use super::explicit_extern_call::ResolvedExplicitExternCallV1;
 use super::expression_source::ResolvedExpressionSourceInventoryV1;
 use super::function_root::ResolvedFunctionLoweringRootsV1;
@@ -42,8 +41,6 @@ pub(crate) struct ResolvedFunctionDataV1 {
     pub(crate) declarations: BTreeMap<SourceBindingSiteV1, BindingRefV1>,
     pub(crate) variable_uses: std::rc::Rc<BTreeMap<SourceExprSiteV1, ResolvedLexicalRefV1>>,
     pub(crate) assignment_targets: std::rc::Rc<BTreeMap<SourceExprSiteV1, ResolvedAssignmentTargetV1>>,
-    pub(crate) direct_call_observations:
-        BTreeMap<SourceExprSiteV1, ResolvedDirectCallObservationV1>,
     pub(crate) brand_call_relations: BTreeMap<SourceExprSiteV1, VerifiedBrandCallSourceRelationV1>,
     pub(crate) explicit_extern_calls: BTreeMap<SourceExprSiteV1, ResolvedExplicitExternCallV1>,
     pub(crate) method_calls: BTreeMap<SourceExprSiteV1, std::sync::Arc<VerifiedResolvedMethodCallSourceV1>>,
@@ -278,12 +275,6 @@ impl VerifiedResolvedOwnerCoreV1 {
         self.data.assignment_targets.iter()
     }
 
-    pub(crate) fn direct_call_observations(
-        &self,
-    ) -> impl Iterator<Item = (&SourceExprSiteV1, &ResolvedDirectCallObservationV1)> {
-        self.data.direct_call_observations.iter()
-    }
-
     pub(crate) fn brand_call_relations(
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &VerifiedBrandCallSourceRelationV1)> {
@@ -367,13 +358,6 @@ impl VerifiedResolvedOwnerCoreV1 {
         &self,
     ) -> impl Iterator<Item = (&SourceExprSiteV1, &VerifiedResolvedMethodCallSourceV1)> {
         self.data.method_calls.iter().map(|(site, source)| (site, source.as_ref()))
-    }
-
-    pub(crate) fn direct_call_observation(
-        &self,
-        site: &SourceExprSiteV1,
-    ) -> Option<&ResolvedDirectCallObservationV1> {
-        self.data.direct_call_observations.get(site)
     }
 
     pub(crate) const fn expression_source(&self) -> &ResolvedExpressionSourceInventoryV1 {

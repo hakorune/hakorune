@@ -25,16 +25,13 @@ resolver_text = resolver.read_text()
 tests_text = tests.read_text()
 manifest_text = manifest.read_text()
 
-unindexed = """DirectCallCanonicalizationPolicyV1::RejectUnindexed => {
-            if !draft.direct_calls.is_empty() {
-                return Err(ResolveFunctionErrorV1::DraftInvariant(
-                    "direct calls require a callable index",
-                ));
-            }
-            BTreeMap::new()
-        }"""
+unindexed = """if !draft.direct_calls.is_empty() {
+        return Err(ResolveFunctionErrorV1::DraftInvariant(
+            "direct calls require a callable index",
+        ));
+    }"""
 if unindexed not in resolver_text:
-    raise SystemExit("index-none must reject direct calls and keep empty maps on the no-call path")
+    raise SystemExit("canonicalization must reject a direct call the file net did not refuse")
 if "canonical_resolver_rejects_unindexed_direct_call_draft" not in tests_text:
     raise SystemExit("focused negative witness is missing")
 if 'id = "mir-call-d1b-index-none-direct-calls"' not in manifest_text:

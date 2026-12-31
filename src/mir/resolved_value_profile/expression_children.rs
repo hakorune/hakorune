@@ -183,17 +183,6 @@ pub(crate) fn expression_children_v1(
                 add(Role::Argument(argument.ordinal()), argument.site(), Always)?;
             }
         }
-        ResolvedExpressionSourceV1::DirectCall => {
-            let row = ledger
-                .direct_call_observation(root)
-                .ok_or(Issue::MissingSource)?;
-            if row.argument_sites().len() != row.arity() as usize {
-                return Err(Issue::ChildIdentity);
-            }
-            for (ordinal, site) in row.argument_sites().iter().enumerate() {
-                add(Role::Argument(ordinal as u32), site, Always)?;
-            }
-        }
         ResolvedExpressionSourceV1::Literal(_)
         | ResolvedExpressionSourceV1::Reference(_)
         | ResolvedExpressionSourceV1::ReceiverQualification(_) => {}

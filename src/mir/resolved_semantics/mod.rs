@@ -25,9 +25,6 @@ mod core_method_instance_target;
 mod declared_instance_call_effect;
 mod declared_instance_call_relation;
 mod declared_instance_contract;
-mod direct_call;
-mod direct_call_inventory_gate;
-mod direct_call_verifier;
 mod explicit_extern_call;
 mod expression_source;
 mod named_array_append_only_source;
@@ -117,11 +114,6 @@ pub(crate) use declared_instance_call_relation::{
     VerifiedDeclaredInstanceCallRelationCatalogV1, VerifiedDeclaredInstanceCallRelationV1,
 };
 pub(crate) use declared_instance_contract::DeclaredInstanceMethodIdentityV1;
-pub(crate) use direct_call::{
-    ResolvedDirectCallObservationV1,
-    ResolvedDirectCallVerificationErrorV1,
-};
-pub(crate) use direct_call_inventory_gate::forest_has_unissued_direct_call_observation_v1;
 pub(crate) use explicit_extern_call::ResolvedExplicitExternCallV1;
 pub(crate) use expression_source::{
     ResolvedBinaryExpressionSourceV1, ResolvedBinaryOperatorV1,

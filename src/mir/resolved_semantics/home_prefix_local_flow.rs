@@ -544,10 +544,7 @@ impl<'source> PrefixLocalFlow<'source> {
         let function = self.input.core();
         let inventoried = function
             .method_calls()
-            .any(|(call_site, _)| call_site == site)
-            || function
-                .direct_call_observations()
-                .any(|(call_site, _)| call_site == site);
+            .any(|(call_site, _)| call_site == site);
         if inventoried {
             self.install_bound_value(binding);
         }

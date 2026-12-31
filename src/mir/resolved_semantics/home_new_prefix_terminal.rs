@@ -427,30 +427,17 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                 };
                             let arguments = input
                                 .core()
-                                .direct_call_observations()
+                                .method_calls()
                                 .find(|(site, _)| *site == value.site())
                                 .and_then(|(_, row)| {
-                                    row.argument_sites()
+                                    row.arguments()
                                         .iter()
                                         .enumerate()
-                                        .map(|(ordinal, site)| argument_class(ordinal as u32, site))
+                                        .map(|(ordinal, argument)| {
+                                            argument_class(ordinal as u32, argument.site())
+                                        })
                                         .collect::<Option<Vec<_>>>()
                                 });
-                            let arguments = arguments.or_else(|| {
-                                input
-                                    .core()
-                                    .method_calls()
-                                    .find(|(site, _)| *site == value.site())
-                                    .and_then(|(_, row)| {
-                                        row.arguments()
-                                            .iter()
-                                            .enumerate()
-                                            .map(|(ordinal, argument)| {
-                                                argument_class(ordinal as u32, argument.site())
-                                            })
-                                            .collect::<Option<Vec<_>>>()
-                                    })
-                            });
                             if let Some(arguments) = arguments {
                                 relation =
                                     Some(TerminalRelationV1::Call(TerminalI64CallReturnV1::issue(

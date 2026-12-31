@@ -13,7 +13,6 @@ use super::body_shape::{
 use super::brand_source_relation::{
     seal_brand_call_source_relations_v1, BrandCallSourceRelationSealErrorV1,
 };
-use super::direct_call::ResolvedDirectCallObservationV1;
 use super::expression_source::seal_shadow_expression_source_v1;
 #[cfg(test)]
 use super::function_view::FunctionSyntaxViewV1;
@@ -87,14 +86,6 @@ pub(super) struct AncestorBindingV1 {
 }
 
 /// Explicitly selects how the one shared shadow direct-call row is sealed.
-/// Selected observation retains source facts without issuing a target; every
-/// other path keeps its typed rejection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum DirectCallCanonicalizationPolicyV1 {
-    ObserveOnly,
-    RejectUnindexed,
-}
-
 struct CanonicalizedDraftV1 {
     data: ResolvedFunctionDataV1,
     source_sites: ResolvedSourceSiteInventoryDraftV1,
@@ -162,7 +153,6 @@ impl FunctionSemanticResolverSessionV1 {
         self.seal_owner_with_ancestors(owner, origin, draft, &BTreeMap::new())
     }
 
-    #[cfg(test)]
     pub(super) fn seal_owner_with_ancestors(
         &mut self,
         owner: super::FunctionOwnerIdV1,
@@ -170,25 +160,7 @@ impl FunctionSemanticResolverSessionV1 {
         draft: ShadowResolvedFunctionV0,
         ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
     ) -> Result<SealedOwnerConstructionV1, ResolveFunctionErrorV1> {
-        self.seal_owner_with_ancestors_and_direct_call_policy(
-            owner,
-            origin,
-            draft,
-            ancestors,
-            DirectCallCanonicalizationPolicyV1::RejectUnindexed,
-        )
-    }
-
-    pub(super) fn seal_owner_with_ancestors_and_direct_call_policy(
-        &mut self,
-        owner: super::FunctionOwnerIdV1,
-        origin: FunctionOriginV1,
-        draft: ShadowResolvedFunctionV0,
-        ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
-        direct_call_policy: DirectCallCanonicalizationPolicyV1,
-    ) -> Result<SealedOwnerConstructionV1, ResolveFunctionErrorV1> {
-        let canonical =
-            canonicalize_draft(owner, origin, draft, ancestors, direct_call_policy)?;
+        let canonical = canonicalize_draft(owner, origin, draft, ancestors)?;
         self.seal_canonical_owner(canonical)
     }
 

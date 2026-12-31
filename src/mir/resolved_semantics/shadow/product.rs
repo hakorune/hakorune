@@ -167,7 +167,6 @@ pub(crate) struct ShadowDirectCallUseV0 {
     pub(crate) name: Box<str>,
     pub(crate) has_lexical_binding: bool,
     pub(crate) arity: u32,
-    pub(crate) argument_sites: Box<[SourceExprSiteV1]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -431,6 +431,7 @@ fn app_main_source_rejects_top_level_function_before_package() {
 
 #[test]
 fn bare_file_calls_reject_before_publication_in_every_owner_shape() {
+    use super::instance_constructor_semantic::InstanceConstructorSemanticBatchIssueV1;
     for (compilation_id, source_text) in [
         "static box Fixture { caller() { return helper() } }",
         "static box Fixture { caller() { local f = fn() { return helper() } return 0 } }",
@@ -442,6 +443,8 @@ fn bare_file_calls_reject_before_publication_in_every_owner_shape() {
         "static box Main { main() { return helper() } helper() { return 1 } }",
         "static box Main { main() { local f = fn() { return helper(2) } return 0 } helper(value: i64): i64 { return value } }",
         "static box Main { main() { local f = fn() { return helper(2) } return helper(2) } helper(value: i64): i64 { return value } }",
+        "box B { birth() { helper(1) } } static box Main { main() { local b = new B() return 0 } }",
+        "box B { birth() { print(1) helper() } } static box Main { main() { return 0 } }",
     ]
     .into_iter()
     .enumerate()
@@ -452,6 +455,9 @@ fn bare_file_calls_reject_before_publication_in_every_owner_shape() {
         let reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
             Err(NormalCallableSemanticPackageIssueV1::Batch {
                 _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject),
+            }) => reject,
+            Err(NormalCallableSemanticPackageIssueV1::InstanceConstructors {
+                _error: InstanceConstructorSemanticBatchIssueV1::Resolver(reject),
             }) => reject,
             other => panic!("{source_text}: expected a bare-call refusal, got {other:?}"),
         };

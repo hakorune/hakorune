@@ -195,23 +195,20 @@ fn function_call_defers_before_unresolved_argument_child() {
 }
 
 #[test]
-fn selected_direct_call_observation_is_a_typed_package_terminal() {
+fn selected_file_call_is_refused_before_admission() {
     let program =
         NyashParser::parse_from_string("static box Fixture { caller() { return helper() } }")
             .unwrap();
     let catalog = VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(&program).unwrap();
     let mut resolver = FunctionSemanticResolverSessionV1::new(813).unwrap();
-    assert!(matches!(
-        VerifiedNormalCallableSemanticSourceV1::seal(
-            &program,
-            catalog.selected_source_inventory(),
-            &mut resolver,
-        )
-        .unwrap(),
-        NormalCallableSemanticAdmissionV1::Rejected(
-            super::NormalCallableSemanticAdmissionRejectV1::UnissuedDirectCallObservation
-        )
-    ));
+    let error = VerifiedNormalCallableSemanticSourceV1::seal(
+        &program,
+        catalog.selected_source_inventory(),
+        &mut resolver,
+    )
+    .err()
+    .expect("a file-level call never reaches admission");
+    assert!(error.contains("BareCallTargetMissing"), "{error}");
 }
 
 #[test]

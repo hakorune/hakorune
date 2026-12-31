@@ -16,7 +16,6 @@ pub(crate) enum ResolvedExpressionSourceV1<'a> {
     Literal(&'a ResolvedLiteralSourceV1),
     Reference(ResolvedLexicalRefV1),
     MethodCall(&'a VerifiedResolvedMethodCallSourceV1),
-    DirectCall,
     ReceiverQualification(&'a VerifiedResolvedMethodCallSourceV1),
     Shape(&'a BodyExpressionShapeV1),
 }
@@ -33,7 +32,7 @@ impl<'a> ResolvedExpressionSourceV1<'a> {
 /// Borrow the resolver's original row. Shape-only expressions retain their
 /// unresolved form: a field name, receiver or construction shape is not a
 /// proof of its result or its execution. Call consumers still need the original
-/// target/result/input issuers, including a direct-call observation.
+/// target/result/input issuers.
 pub(crate) fn expression_source_v1<'a>(
     ledger: &'a OwnerSourceReadsV1<'_>,
     shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
@@ -54,8 +53,6 @@ pub(crate) fn expression_source_v1<'a>(
         ResolvedExpressionSourceV1::Reference(row)
     } else if let Some(row) = ledger.method_call(site) {
         ResolvedExpressionSourceV1::MethodCall(row)
-    } else if ledger.direct_call_observation(site).is_some() {
-        ResolvedExpressionSourceV1::DirectCall
     } else if let Some(row) = original_receiver_qualification(ledger, site) {
         ResolvedExpressionSourceV1::ReceiverQualification(row)
     } else {

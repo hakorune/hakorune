@@ -1,7 +1,7 @@
 //! Private source/target co-seal validation for the normal semantic package.
 //!
 //! This module owns only the existing validation helper. It issues no semantic
-//! product and does not create a second direct-call authority.
+//! product and does not create a second call authority.
 
 use std::collections::BTreeMap;
 
@@ -17,10 +17,9 @@ use crate::mir::resolved_semantics::FunctionOwnerIdV1;
 
 use super::super::selected_mapping::VerifiedSelectedCallableBatchMapV1;
 
-/// Validate the expected Cataloged owner/site/provenance relation against the
-/// resolver-issued source-unit index. Actual raw lineage remains a later
-/// Builder boundary; an observation without an exact target/header still
-/// fails closed at this package gate.
+/// Validate the expected Cataloged owner/site/provenance relation between the
+/// selected catalog and the resolved batch. Actual raw lineage remains a later
+/// Builder boundary.
 pub(super) fn validate_cataloged_source_co_seal_v1(
     catalog: &VerifiedSourceBackedSameModuleCallableCatalogV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
@@ -32,7 +31,7 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
         .is_same(declaration_catalog.selected_source_inventory().brand())
         || !declaration_catalog.brand().is_same(selected.catalog_brand())
     {
-        return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+        return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
     }
 
     let mut omitted_callers = BTreeMap::new();
@@ -56,33 +55,33 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
                 || declaration.parameter_count() != omitted.arity()
                 || omitted_callers.insert(declaration.owner(), omitted.clone()).is_some()
             {
-                return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+                return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
             }
             continue;
         }
         let Some(key) = selected.key_for_batch_slot(slot) else {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         };
         let Some(identity) = selected.identity_for_batch_slot(slot) else {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         };
         let Some((catalog_key, catalog_identity, _role)) = catalog
             .selected_identities()
             .find(|(candidate, _, _)| **candidate == *key)
         else {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         };
         if !identity.same_as(catalog_identity)
             || !declaration.same_declaration_identity(catalog_identity)
         {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         }
 
         let Some(_source_site) = declaration_catalog
             .selected_source_inventory()
             .site(catalog_key)
         else {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         };
         let Some(catalog_key) = (match key {
             SelectedNormalCallableKeyV1::Cataloged(key)
@@ -95,14 +94,14 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
             continue;
         };
         let Some(declaration_row) = declaration_catalog.declaration(catalog_key) else {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         };
         let expected_parameter_count =
             u32::try_from(declaration_row.params().len()).unwrap_or(u32::MAX);
         if catalog_key.arity() != expected_parameter_count
             || declaration.parameter_count() != expected_parameter_count
         {
-            return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
+            return Err(ResolvedCallableSemanticBatchIssueV1::CatalogedSourceCoSealMismatch);
         }
 
     }

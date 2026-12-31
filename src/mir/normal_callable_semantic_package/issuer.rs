@@ -152,6 +152,19 @@ impl NormalCallableSemanticPackageIssueV1 {
                     _ => None,
                 }
             }
+            // A constructor meets the file-call net too. Only that refusal
+            // uses the table text; other constructor texts are unchanged.
+            Self::InstanceConstructors {
+                _error: super::instance_constructor_semantic::InstanceConstructorSemanticBatchIssueV1::Resolver(reject),
+            } => {
+                use crate::mir::resolved_semantics::{ResolveFunctionErrorV1, ResolveOwnerForestErrorV1, ShadowResolveErrorV0};
+                match reject.error() {
+                    ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::Syntax(
+                        error @ ShadowResolveErrorV0::BareCallTargetMissing { .. },
+                    )) => error.table_diagnostic(),
+                    _ => None,
+                }
+            }
             _ => None,
         }
     }

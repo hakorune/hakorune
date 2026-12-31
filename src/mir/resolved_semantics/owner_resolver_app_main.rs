@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::callable_header_profile::is_app_main_free_st
 
 impl FunctionSemanticResolverSessionV1 {
     /// Resolve every selected callable in one session. The App Main identity
-    /// refuses any recorded direct call; every other owner only records it.
+    /// scopes the FreeStatic header check.
     pub(crate) fn resolve_source_bound_selected_callable_forests_with_main_freestatic_targets(
         &mut self,
         inputs: &[SelectedCallableResolverInputV1<'_>],
@@ -141,24 +141,12 @@ impl FunctionSemanticResolverSessionV1 {
         let mut forests = Vec::with_capacity(reserved.len());
         let mut body_shapes = BTreeMap::new();
         for (input, tree, origin, owner) in reserved {
-            let is_app_main = app_main_identity.is_some_and(|identity| {
-                input
-                    .source()
-                    .callable_identity()
-                    .is_some_and(|candidate| candidate.same_as(identity))
-            });
-            let policy = if is_app_main {
-                DirectCallCanonicalizationPolicyV1::RejectUnindexed
-            } else {
-                DirectCallCanonicalizationPolicyV1::ObserveOnly
-            };
             let mut draft = SemanticOwnerForestDraftV1::new();
             if let Err(error) = self.seal_owner_tree(
                 tree,
                 &BTreeMap::new(),
                 None,
                 Some((origin, owner)),
-                policy,
                 &mut draft,
                 Some(&mut body_shapes),
             ) {
@@ -205,35 +193,4 @@ fn static_owner<'a>(input: &'a SelectedCallableResolverInputV1<'_>) -> Option<&'
         }
         _ => None,
     }
-}
-
-/// The selected-owner traversal can see calls beyond the method inventory's
-/// observation profile. Keep its remaining file observations out of FreeStatic
-/// unless they belong to an existing reserved form.
-fn validate_file_call_observations(
-    tree: &mut ShadowOwnerConstructionTreeV1<'_>,
-    same_owner_has_method: &impl Fn(&str) -> bool,
-) -> Result<(), crate::mir::resolved_semantics::ShadowResolveErrorV0> {
-    use crate::mir::policies::call_name_classification::is_reserved_source_function_call_v1;
-    use crate::mir::resolved_semantics::ShadowResolveErrorV0;
-
-    tree.function.direct_calls.retain(|_, call| {
-        !call.has_lexical_binding || is_reserved_source_function_call_v1(&call.name)
-    });
-    if let Some((site, call)) = tree.function.direct_calls.first_key_value() {
-        return Err(ShadowResolveErrorV0::reserved_file_call_refusal(
-            &call.name,
-            site.clone(),
-            call.arity as usize,
-        )
-        .unwrap_or_else(|| ShadowResolveErrorV0::BareCallTargetMissing {
-            name: call.name.clone(),
-            site: site.clone(),
-            suggest_me: same_owner_has_method(&call.name),
-        }));
-    }
-    for child in &mut tree.children {
-        validate_file_call_observations(&mut child.tree, same_owner_has_method)?;
-    }
-    Ok(())
 }

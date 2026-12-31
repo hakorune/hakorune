@@ -158,7 +158,6 @@ fn loop_data(owner: FunctionOwnerIdV1) -> ResolvedFunctionDataV1 {
         declarations: BTreeMap::new(),
         variable_uses: BTreeMap::new().into(),
         assignment_targets: BTreeMap::new().into(),
-        direct_call_observations: BTreeMap::new(),
         method_calls: BTreeMap::new(),
         expression_source: ResolvedExpressionSourceInventoryV1::default(),
         resolved_exits: BTreeMap::new(),
