@@ -157,7 +157,7 @@ impl std::ops::Deref for VerifiedResolvedFunctionV1 {
     }
 }
 
-/// Reads of any resolved owner, declared function or Script alike.
+/// Reads of any resolved owner.
 impl VerifiedResolvedOwnerCoreV1 {
     pub(crate) const fn data(&self) -> &ResolvedFunctionDataV1 {
         &self.data

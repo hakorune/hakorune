@@ -1,7 +1,7 @@
 use super::super::MirBuilder;
 use super::MirType;
 use crate::ast::{ASTNode, LiteralValue, Span};
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::mir::function::StaticDataPlan;
 use crate::mir::{MirInstruction, MirModule, ValueId};
@@ -79,7 +79,7 @@ fn lower_index_read(
     target: ASTNode,
     index: ASTNode,
 ) -> Result<ValueId, String> {
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         lower_index_read_with_port(builder, port, target, index)
     })
 }

@@ -94,7 +94,7 @@ where
 mod tests {
     use super::*;
     use crate::ast::{LiteralValue, Span};
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
     use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
 
     #[test]
@@ -102,7 +102,7 @@ mod tests {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("nowait_owner_receipt/0".to_owned());
         builder.comp_ctx.current_slot_registry = Some(FunctionSlotRegistry::new());
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let future = build_nowait_statement_with_port_v1(
                 &mut builder,
                 port,

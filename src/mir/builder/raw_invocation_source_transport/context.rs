@@ -125,7 +125,7 @@ impl RawInvocationSourceContextV1 {
     }
 
     /// True only for the exact function-body root issued by a Cataloged
-    /// callable scope.  A ScriptRoot, child site, or compatibility context is
+    /// callable scope.  A ProgramRoot, child site, or compatibility context is
     /// never accepted as the installed App Main body witness.
     pub(in crate::mir::builder) fn is_exact_function_root(
         &self,

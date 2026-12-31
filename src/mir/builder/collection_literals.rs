@@ -270,7 +270,7 @@ mod tests {
                 invocation.with_module_port(|builder, module_port| {
                     let mut port = RawInvocationChildPortV1::new(module_port);
                     port.with_source_transport_v1(
-                        RawInvocationSourceTransportV1::script_root(ASTNode::Program {
+                        RawInvocationSourceTransportV1::program_root(ASTNode::Program {
                             statements: vec![root],
                             span: Span::unknown(),
                         }),
@@ -309,7 +309,7 @@ mod tests {
             invocation.with_module_port(|builder, module_port| {
                 let mut port = RawInvocationChildPortV1::new(module_port);
                 port.with_source_transport_v1(
-                    RawInvocationSourceTransportV1::script_root(ASTNode::Program {
+                    RawInvocationSourceTransportV1::program_root(ASTNode::Program {
                         statements: vec![nested_map()],
                         span: Span::unknown(),
                     }),
@@ -384,7 +384,7 @@ mod tests {
             invocation.with_module_port(|builder, module_port| {
                 let mut port = RawInvocationChildPortV1::new(module_port);
                 port.with_source_transport_v1(
-                    RawInvocationSourceTransportV1::script_root(ASTNode::Program {
+                    RawInvocationSourceTransportV1::program_root(ASTNode::Program {
                         statements: vec![root],
                         span: Span::unknown(),
                     }),

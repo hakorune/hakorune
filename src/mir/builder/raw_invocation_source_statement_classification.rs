@@ -269,7 +269,7 @@ mod tests {
     }
 
     #[test]
-    fn raw_and_script_roots_keep_bare_calls_unlocated() {
+    fn raw_and_program_roots_keep_bare_calls_unlocated() {
         let function = ASTNode::FunctionCall {
             name: "BlockId".to_owned(),
             arguments: vec![integer(1)],
@@ -292,7 +292,7 @@ mod tests {
                 "Main.main/0",
                 0,
             )),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ];
         for root in roots {
             let (_, context) = RawInvocationSourceContextV1::from_transport(
@@ -318,7 +318,7 @@ mod tests {
                 expected_lineage: Some(method_root),
             } = method_child
             else {
-                panic!("raw/script method source loss must retain its root lineage");
+                panic!("raw method source loss must retain its root lineage");
             };
             assert_eq!(method_root, root);
         }

@@ -416,7 +416,7 @@ pub(in crate::mir::builder) fn build_me_expression(
 mod local_contract_tests {
     use super::*;
     use crate::ast::{Span};
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
     use crate::mir::builder::stmts::{drive_local_statement_v1, RawLegacyLocalInputV1};
     use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
     use crate::mir::function::LocalContractWriteKind;
@@ -429,7 +429,7 @@ mod local_contract_tests {
             return Err("local contract fixture requires Local".to_string());
         }
         let input = RawLegacyLocalInputV1::new(node);
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             drive_local_statement_v1(builder, port, input)
         })
     }
@@ -530,7 +530,7 @@ mod local_contract_tests {
         let slot =
             crate::mir::LocalSlotId::from(builder.function_state.binding_ctx.lookup("xs").unwrap());
 
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let replacement = builder
                 .build_array_literal_with_port_v1(port, vec![integer(3)])
                 .unwrap();

@@ -23,10 +23,10 @@ pub(in crate::mir::builder) enum RawBrandCallAuthorityV1 {
     /// The source/port has no named compatibility or exact callable owner.
     /// This is never a resolver authority; ordinary calls must fail closed.
     UnclassifiedSource,
-    /// A ledger-less raw ScriptRoot is an explicit compatibility source for
+    /// A ledger-less raw ProgramRoot is an explicit compatibility source for
     /// ordinary Program/AppMain calls.  It carries no target authority.
-    RawScriptRootParkedCompatibility,
-    /// A ledger-less raw-root Main(locator) is kept distinct from ScriptRoot
+    RawProgramRootParkedCompatibility,
+    /// A ledger-less raw-root Main(locator) is kept distinct from ProgramRoot
     /// so its compatibility provenance cannot be inferred from absence.
     RawRootMainParkedCompatibility,
     /// The direct legacy facade is an explicit compatibility owner.  It has
@@ -75,8 +75,8 @@ impl BrandConstructorSourcePortV1 for RawInvocationChildPortV1<'_, '_> {
         let context = self.current_source_context_v1();
         let lineage = context.as_ref().and_then(compatibility_root_lineage);
         let ledger = match (&self.source_ledger, lineage) {
-            (SourceLedgerV1::None, Some(RawInvocationRootLineageV1::ScriptRoot)) => {
-                return Ok(RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility);
+            (SourceLedgerV1::None, Some(RawInvocationRootLineageV1::ProgramRoot)) => {
+                return Ok(RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility);
             }
             (SourceLedgerV1::None, Some(RawInvocationRootLineageV1::Main(_))) => {
                 return Ok(RawBrandCallAuthorityV1::RawRootMainParkedCompatibility);
@@ -152,7 +152,7 @@ fn validate_constructor_call(
 }
 
 #[cfg(test)]
-mod script_root_context_tests {
+mod program_root_context_tests {
     use super::*;
     use crate::mir::builder::raw_invocation_source_transport::RawUnlocatedPortalV1;
     use crate::mir::resolved_semantics::{SourceBodyKindV1, SourcePathSegmentV1};
@@ -166,17 +166,17 @@ mod script_root_context_tests {
     }
 
     #[test]
-    fn only_script_root_lineage_is_named_script_compatibility() {
-        use RawInvocationRootLineageV1::{Main, ScriptRoot};
-        let script = located(ScriptRoot);
-        assert_eq!(compatibility_root_lineage(&script), Some(&ScriptRoot));
-        let expected_script = RawInvocationSourceContextV1::UnlocatedCompatibility {
+    fn only_program_root_lineage_is_named_root_compatibility() {
+        use RawInvocationRootLineageV1::{Main, ProgramRoot};
+        let program_root = located(ProgramRoot);
+        assert_eq!(compatibility_root_lineage(&program_root), Some(&ProgramRoot));
+        let expected_program_root = RawInvocationSourceContextV1::UnlocatedCompatibility {
             reason: RawUnlocatedPortalV1::CallObject,
-            expected_lineage: Some(ScriptRoot),
+            expected_lineage: Some(ProgramRoot),
         };
         assert_eq!(
-            compatibility_root_lineage(&expected_script),
-            Some(&ScriptRoot)
+            compatibility_root_lineage(&expected_program_root),
+            Some(&ProgramRoot)
         );
         let no_lineage = RawInvocationSourceContextV1::UnlocatedCompatibility {
             reason: RawUnlocatedPortalV1::CallObject,

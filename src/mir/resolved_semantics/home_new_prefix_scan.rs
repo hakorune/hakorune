@@ -285,8 +285,7 @@ pub(super) fn scan_statement_flow<'a, E>(
             continue;
         }
         let expression_site = SourceExprSiteV1::from_node(statement.site().node().clone());
-        // A bare Local read neither acquires nor consumes; a Script's tail
-        // value may be one.
+        // A bare Local read neither acquires nor consumes.
         if matches!(statement.node(), ASTNode::Variable { .. })
             && !locals.in_source_loop_v1()
             && matches!(function.variable_ref(&expression_site), Some(ResolvedLexicalRefV1::Local(_)))

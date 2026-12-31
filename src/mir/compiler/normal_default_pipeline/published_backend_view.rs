@@ -503,7 +503,7 @@ impl<'module> PublishedMirBackendView<'module> {
 
     /// Select the EXE consumer once, from the facts the view holds: the
     /// observed rows, the finalized handoff, the local-write fit, the
-    /// lifecycle admission and a retained Script Array.
+    /// lifecycle admission.
     pub(crate) fn selected_consumer_v1(&self) -> PublishedConsumerV1 {
         if let Some(selected) = self.selected_consumer {
             return selected;

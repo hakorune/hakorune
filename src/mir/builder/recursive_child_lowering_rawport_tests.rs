@@ -7,15 +7,15 @@ use super::module_draft_collector::{
 };
 use super::module_lowering_invocation::{ModuleLoweringInvocationV1, ModuleLoweringPortV1};
 
-/// Run the ordinary raw Script port for tests that only need its syntax
-/// input. The Script root has no callable ledger or selected call loan.
-pub(super) fn with_raw_script_port<R>(
+/// Run the ordinary raw root port for tests that only need its syntax
+/// input. That root has no callable ledger or selected call loan.
+pub(super) fn with_raw_root_port<R>(
     lower: impl FnOnce(&mut RawInvocationChildPortV1<'_, '_>) -> R,
 ) -> R {
     let mut collector = ModuleDraftCollectorV1::default();
     let mut module_port = ModuleLoweringPortV1::from_collector(&mut collector);
     RawInvocationChildPortV1::new(&mut module_port).with_source_transport_v1(
-        RawInvocationSourceTransportV1::script_root(()),
+        RawInvocationSourceTransportV1::program_root(()),
         |port, ()| lower(port),
     )
 }
@@ -171,14 +171,14 @@ fn parsed_box(source: &str) -> ASTNode {
 }
 
 /// Raw child lowering needs a source receipt for every expression; the roots
-/// these tests drive carry the script-root lineage and no payload.
+/// these tests drive carry the program-root lineage and no payload.
 fn drive_rooted(
     builder: &mut MirBuilder,
     port: &mut RawInvocationChildPortV1<'_, '_>,
     node: ASTNode,
 ) -> Result<crate::mir::ValueId, String> {
     port.with_source_transport_v1(
-        RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ScriptRoot),
+        RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ProgramRoot),
         |port, ()| drive_legacy_expression_v1(builder, port, node),
     )
 }
@@ -195,7 +195,7 @@ fn raw_invocation_nested_main_keeps_existing_root_only_terminal() {
         let mut port = RawInvocationChildPortV1::new(module_port);
         let error = port
             .with_source_transport_v1(
-                RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ScriptRoot),
+                RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ProgramRoot),
                 |port, ()| {
                     drive_legacy_expression_v1(
                         builder,
@@ -297,7 +297,7 @@ fn raw_invocation_port_preserves_assignment_and_compound_children() {
             span: Span::unknown(),
         };
         port.with_source_transport_v1(
-            RawInvocationSourceTransportV1::root(ordinary, RawInvocationRootLineageV1::ScriptRoot),
+            RawInvocationSourceTransportV1::root(ordinary, RawInvocationRootLineageV1::ProgramRoot),
             |port, ordinary| drive_legacy_expression_v1(builder, port, ordinary),
         )
         .unwrap();
@@ -307,7 +307,7 @@ fn raw_invocation_port_preserves_assignment_and_compound_children() {
             span: Span::unknown(),
         };
         port.with_source_transport_v1(
-            RawInvocationSourceTransportV1::root(grouped, RawInvocationRootLineageV1::ScriptRoot),
+            RawInvocationSourceTransportV1::root(grouped, RawInvocationRootLineageV1::ProgramRoot),
             |port, grouped| drive_legacy_expression_v1(builder, port, grouped),
         )
         .unwrap();
@@ -318,7 +318,7 @@ fn raw_invocation_port_preserves_assignment_and_compound_children() {
             span: Span::unknown(),
         };
         port.with_source_transport_v1(
-            RawInvocationSourceTransportV1::root(compound, RawInvocationRootLineageV1::ScriptRoot),
+            RawInvocationSourceTransportV1::root(compound, RawInvocationRootLineageV1::ProgramRoot),
             |port, compound| drive_legacy_expression_v1(builder, port, compound),
         )
         .unwrap();
@@ -330,7 +330,7 @@ fn raw_invocation_port_preserves_assignment_and_compound_children() {
         port.with_source_transport_v1(
             RawInvocationSourceTransportV1::root(
                 field_assignment,
-                RawInvocationRootLineageV1::ScriptRoot,
+                RawInvocationRootLineageV1::ProgramRoot,
             ),
             |port, assignment| drive_legacy_expression_v1(builder, port, assignment),
         )
@@ -438,7 +438,7 @@ fn raw_invocation_port_descends_nested_program_body_once() {
     builder.enter_function_for_test("raw_port_program/0".to_owned());
     with_port!(builder, port, {
         port.with_source_transport_v1(
-            RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ScriptRoot),
+            RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ProgramRoot),
             |port, ()| {
                 drive_legacy_body_v1(
                     builder,

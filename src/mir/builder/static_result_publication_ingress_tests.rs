@@ -63,7 +63,7 @@ fn source_classification_enumerates_all_ingress_boundaries() {
         StaticResultPublicationSourceClassV1::Cataloged { .. }
     ));
     let foreign = RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: site(),
         body_kind: None,
     };

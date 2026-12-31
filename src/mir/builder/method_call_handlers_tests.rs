@@ -2,7 +2,7 @@ use super::*;
 use crate::ast::{Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::builder::calls::{AssociatedMethodCallArgumentsV1, RawLegacyMethodCallInputV1};
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::parser::NyashParser;
 
 use crate::mir::test_support::ast::integer;
@@ -46,7 +46,7 @@ fn prepared_me_standard_unified_is_effect_free_until_execute() {
         .variable_map
         .insert("me".to_string(), me);
     let before = instruction_count(&builder);
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let prepared =
             prepare_me_call_execution_v1(&builder, "routeMethod", &arguments, port).unwrap();
         assert!(matches!(

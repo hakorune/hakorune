@@ -2,7 +2,7 @@
 //!
 //! The parser-preserved source relation is projected exactly once before any
 //! Builder effect. Later lowering only borrows this owned syntax package; it
-//! never reopens the final parser source or reclassifies App versus Script.
+//! never reopens the final parser source or reclassifies App versus component.
 
 use crate::ast::{ASTNode, BoxMethodInventoryOrdinalV1};
 use crate::parser::{
@@ -55,7 +55,7 @@ impl PreparedAdmittedNormalRootExpansionV1 {
         _permit: NormalRootExecutionProjectionPermitV1,
     ) -> Result<Self, MainExpansionErrorV1> {
         with_admitted_normal_root_expansion_v1(source, |expansion| match expansion {
-            VerifiedRawRootExpansionV1::Script => Ok(Self::ProgramRuntime),
+            VerifiedRawRootExpansionV1::Component => Ok(Self::ProgramRuntime),
             VerifiedRawRootExpansionV1::App(main) => {
                 PreparedAdmittedMainExpansionV1::from_verified(&main).map(Self::App)
             }
@@ -76,7 +76,7 @@ impl PreparedAdmittedNormalRootExpansionV1 {
         callback: impl for<'source> FnOnce(VerifiedRawRootExpansionV1<'source>) -> R,
     ) -> R {
         match self {
-            Self::ProgramRuntime => callback(VerifiedRawRootExpansionV1::Script),
+            Self::ProgramRuntime => callback(VerifiedRawRootExpansionV1::Component),
             Self::App(main) => main.consume_lowering_view_once(callback),
         }
     }
@@ -107,7 +107,7 @@ fn with_admitted_normal_root_expansion_v1<R>(
             if root.app_relation().is_some() {
                 return Err(MainExpansionErrorV1::RootRelationMismatch);
             }
-            Ok(callback(VerifiedRawRootExpansionV1::Script))
+            Ok(callback(VerifiedRawRootExpansionV1::Component))
         }
         ParserNormalRootExecutionRoleV1::App => {
             let relation = root

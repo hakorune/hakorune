@@ -31,8 +31,8 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(())
     }
     /// Called on the exact physical root after all module finalization passes.
-    /// Script-only packages never register a callable root; an empty New set
-    /// does not erase a registered root's validation obligation.
+    /// A component never registers a callable root; an empty New set does not
+    /// erase a registered root's validation obligation.
     pub(crate) fn validate_finalized_new_root(
         &self,
         function: &MirFunction,

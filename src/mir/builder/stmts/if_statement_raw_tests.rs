@@ -1,4 +1,4 @@
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use std::collections::BTreeSet;
 
@@ -143,13 +143,13 @@ fn assert_simple_statement_if_shape(
 fn production_statement_if_explicit_else_publishes_binding_phi_without_void() {
     let mut builder = builder("production_statement_if_explicit_else/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
-    with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, local("x", 0))).unwrap();
-    with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, local("stable", 7))).unwrap();
+    with_raw_root_port(|raw_port| raw_port.lower_statement(&mut builder, local("x", 0))).unwrap();
+    with_raw_root_port(|raw_port| raw_port.lower_statement(&mut builder, local("stable", 7))).unwrap();
     let stable = builder.function_state.variable_ctx.variable_map["stable"];
     let pinned = builder.pin_to_slot(stable, "unchanged-if-argument").unwrap();
     let pin_name = builder.function_state.pin_slot_names[&pinned].clone();
 
-    let output = with_raw_script_port(|raw_port| raw_port.lower_statement(
+    let output = with_raw_root_port(|raw_port| raw_port.lower_statement(
         &mut builder,
         statement_if(
             bool_lit(true),
@@ -242,7 +242,7 @@ fn production_statement_if_preserves_branch_instruction_spans() {
     for else_body in [vec![int_lit_at(2, else_span)], Vec::new()] {
         let has_else_value = !else_body.is_empty();
         let mut builder = builder("production_statement_if_span/0");
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             port.lower_statement(
                 &mut builder,
                 statement_if_at(
@@ -299,7 +299,7 @@ fn production_statement_if_fastmem_preserves_positive_and_negative_admission() {
     }
 
     let (mut negative, _) = fastmem_builder("production_statement_if_fastmem_negative/0");
-    let negative_error = with_raw_script_port(|raw_port| raw_port.lower_statement(
+    let negative_error = with_raw_root_port(|raw_port| raw_port.lower_statement(
         &mut negative,
         statement_if(bool_lit(true), vec![int_lit(1)], Some(vec![int_lit(2)])),
     ))
@@ -308,7 +308,7 @@ fn production_statement_if_fastmem_preserves_positive_and_negative_admission() {
     assert_eq!(branch_count(&negative), 0);
 
     let (mut positive, _) = fastmem_builder("production_statement_if_fastmem_positive/0");
-    with_raw_script_port(|raw_port| raw_port.lower_statement(
+    with_raw_root_port(|raw_port| raw_port.lower_statement(
         &mut positive,
         statement_if(
             owner_eq_condition(),

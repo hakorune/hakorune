@@ -355,14 +355,14 @@ fn llvm_request_transports_one_invocation_target_capability_without_reissuing_it
 }
 
 #[test]
-fn normal_ingress_materializes_required_callable_main_without_changing_script() {
+fn normal_ingress_materializes_required_callable_main_without_changing_the_component() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_BUILD_STATIC_MAIN_ENTRY", "1", || {
         let app = NyashParser::parse_from_string(
             "static box Main { helper() { return 1 } main(p0) { return p0 } }",
         )
         .expect("App source");
-        let script = program();
+        let component = program();
         let mut compiler = MirCompiler::with_options(false);
 
         let app_result = compiler
@@ -375,14 +375,14 @@ fn normal_ingress_materializes_required_callable_main_without_changing_script() 
         assert!(app_result.module.functions.contains_key("Main.main/1"));
         assert!(app_result.module.functions.contains_key("main"));
 
-        let script_result = compiler
+        let component_result = compiler
             .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(script, None, HashMap::new())
-                    .expect("Script request"),
+                NormalCompileRequestV1::for_mir_mode(component, None, HashMap::new())
+                    .expect("component request"),
             )
-            .expect("Script compile");
+            .expect("component compile");
         // Without a `Main` box the file is a component: no entry is made.
-        assert!(script_result.module.functions.is_empty());
+        assert!(component_result.module.functions.is_empty());
     });
 }
 

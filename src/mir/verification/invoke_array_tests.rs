@@ -1,4 +1,4 @@
-//! Physical consumer tests; these do not issue Script source capability.
+//! Physical consumer tests; these do not issue source capability.
 use crate::mir::verification::geometry::FunctionVerificationGeometry;
 use crate::mir::verification::invoke::check_function_with_geometry;
 use crate::mir::instruction::InvokeOperation;

@@ -27,7 +27,7 @@ fn is_rootless_item_site(kind: SourceBodyKindV1, site: &SourceNodeSiteV1) -> boo
     }
     // A nested program body keeps a parent statement site; its items use the
     // same rootless spelling the declaration walk registers. Only the
-    // absolute `[ProgramBodyRoot]` script root stays explicitly rootful.
+    // absolute `[ProgramBodyRoot]` program root stays explicitly rootful.
     is_rootless_item_site_kind(kind)
         || (kind == SourceBodyKindV1::Program && site.segments().len() > 1)
 }

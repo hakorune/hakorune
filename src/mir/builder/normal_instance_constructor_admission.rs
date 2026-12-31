@@ -1,9 +1,9 @@
 //! Selected-normal source/physical admission for instance constructors.
 //!
 //! Constructor source identity belongs to the original Program Box occurrence
-//! and the parser-owned constructor-map key.  A Script plain-Box runtime prefix
-//! may demand the same source row a second time, but that is not a second
-//! source occurrence: each physical demand receives a fresh linear admission.
+//! and the parser-owned constructor-map key.  A second demand for the same
+//! source row is not a second source occurrence: each physical demand receives
+//! a fresh linear admission.
 
 use super::calls::LegacyFunctionPayloadPendingSessionV1;
 use super::instance_box_constructor_batch::constructors_in_key_order;
@@ -216,7 +216,7 @@ impl NormalInstanceConstructorSourceKeyV1 {
 
 /// One immutable source occurrence for every constructor row that survived the
 /// parser's constructor-map normalization.  Cloning this receipt transports
-/// the same source identity to Script runtime work; it does not issue another
+/// the same source identity; it does not issue another
 /// source occurrence. Physical demand tickets are move-only and are consumed
 /// by the selected-normal adapter.
 #[derive(Debug)]

@@ -17,7 +17,7 @@ fn a_program_root_and_a_main_root_keep_their_own_receipts() {
     use crate::mir::builder::RawSourceLocatorV1;
 
     let (_, program) = RawInvocationSourceContextV1::from_transport(
-        RawInvocationSourceTransportV1::script_root(Vec::<ASTNode>::new()),
+        RawInvocationSourceTransportV1::program_root(Vec::<ASTNode>::new()),
     );
     let RawInvocationSourceContextV1::Located {
         site, body_kind, ..

@@ -1,7 +1,7 @@
 //! Whole-batch placement rejection before local registration.
 use super::*;
 use crate::ast::{LiteralValue, Span};
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::stmts::{drive_local_statement_with_placement_v1, RawLegacyLocalInputV1};
 
 #[test]
@@ -21,7 +21,7 @@ fn placement_callback_rejection_registers_no_earlier_local() {
         span: Span::unknown(),
     });
     let mut visited = Vec::new();
-    let error = with_raw_script_port(|raw_port| drive_local_statement_with_placement_v1(
+    let error = with_raw_root_port(|raw_port| drive_local_statement_with_placement_v1(
         &mut builder,
         raw_port,
         input,

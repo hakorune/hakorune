@@ -8,14 +8,14 @@ use crate::mir::builder::calls::RawBrandCallAuthorityV1;
 fn retired_raw_ordinary_call_routes_reject_before_arguments() {
     for (case_name, symbol, authority, check_route, expected_error) in [
         (
-            "raw_script_root_ordinary_call_retires_before_arguments",
-            "raw_script_root/0",
-            RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+            "raw_program_root_ordinary_call_retires_before_arguments",
+            "raw_program_root/0",
+            RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
             |route: &PreparedRawFunctionPreflightRouteV1| {
                 matches!(
                     route,
                     PreparedRawFunctionPreflightRouteV1::CompatibilityTerminal(
-                        RawCompatibilityOrdinaryCallTerminalV1::RawScriptRootRetired
+                        RawCompatibilityOrdinaryCallTerminalV1::RawProgramRootRetired
                     )
                 )
             },
@@ -63,7 +63,7 @@ fn retired_raw_ordinary_call_routes_reject_before_arguments() {
 }
 
 #[test]
-fn raw_script_root_parked_compatibility_keeps_brand_precedence() {
+fn raw_program_root_parked_compatibility_keeps_brand_precedence() {
     let mut builder = MirBuilder::new();
     builder
         .comp_ctx
@@ -72,7 +72,7 @@ fn raw_script_root_parked_compatibility_keeps_brand_precedence() {
         &builder,
         "Widget".to_owned(),
         vec![integer(1)],
-        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
     );
 
     assert!(matches!(
@@ -116,7 +116,7 @@ fn raw_root_main_ordinary_call_retires_before_arguments() {
 }
 
 #[test]
-fn raw_script_root_keeps_brand_and_special_precedence() {
+fn raw_program_root_keeps_brand_and_special_precedence() {
     let mut builder = MirBuilder::new();
     builder
         .comp_ctx
@@ -125,7 +125,7 @@ fn raw_script_root_keeps_brand_and_special_precedence() {
         &builder,
         "Widget".to_owned(),
         vec![integer(1)],
-        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
     );
     assert!(matches!(
         brand.route,
@@ -142,7 +142,7 @@ fn raw_script_root_keeps_brand_and_special_precedence() {
                 span: Span::unknown(),
             },
         ],
-        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
     );
     assert!(matches!(
         typeop.route,
@@ -153,7 +153,7 @@ fn raw_script_root_keeps_brand_and_special_precedence() {
         &builder,
         "sqrt".to_owned(),
         vec![integer(1)],
-        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
     );
     assert!(matches!(
         math.route,
@@ -166,7 +166,7 @@ fn raw_script_root_keeps_brand_and_special_precedence() {
         &fastmem_builder,
         "mem.addr".to_owned(),
         vec![integer(1)],
-        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
     );
     assert!(matches!(
         fastmem.route,
@@ -182,7 +182,7 @@ fn raw_compatibility_provenance_keeps_brand_precedence() {
         .comp_ctx
         .register_brand_decl("Widget".to_owned(), "Integer".to_owned());
     for authority in [
-        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawProgramRootParkedCompatibility,
         RawBrandCallAuthorityV1::RawRootMainParkedCompatibility,
     ] {
         let prepared = PreparedRawFunctionPreflightV1::prepare_with_brand_authority(

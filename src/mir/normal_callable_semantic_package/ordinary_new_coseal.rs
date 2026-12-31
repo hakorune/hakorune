@@ -522,7 +522,7 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
             terminal_access::TerminalScalarLiteralEmissionV1,
         >,
     >,
-    /// App Main's from issuance; the Script root's arrives at its registration.
+    /// App Main's, from issuance.
     root_completion: std::cell::OnceCell<
         Result<
             Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,

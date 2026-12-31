@@ -212,7 +212,7 @@ pub(in crate::mir) use shadow::{
 };
 pub(crate) use shadow::SourceResolverDeferredV1;
 #[cfg(test)]
-pub(crate) use shadow::{ScriptResolverDeferredCauseV1, ScriptResolverDeferredSiteV1};
+pub(crate) use shadow::{SourceResolverDeferredCauseV1, SourceResolverDeferredSiteV1};
 pub(crate) use source_path_policy::{
     assignment_value_sibling_v1, BodyChildRoleV1,
     ExprChildRoleV1, ExprChildSyntaxV1, SourceBodyKindV1,

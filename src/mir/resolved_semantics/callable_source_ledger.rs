@@ -225,7 +225,7 @@ pub(crate) struct OwnerLocalUseIndexesV1 {
     pub(crate) externs: BTreeMap<SourceNodeSiteV1, Box<str>>,
 }
 
-/// Source reads of one resolved owner, declared function or Script alike:
+/// Source reads of one resolved owner, whatever its profile:
 /// the queries Array source selection and the Home walk share.
 #[derive(Debug)]
 pub(crate) struct OwnerSourceReadsV1<'a> {

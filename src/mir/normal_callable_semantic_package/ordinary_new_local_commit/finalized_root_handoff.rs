@@ -63,14 +63,14 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<FinalizedRootHandoffV1, String> {
         // A component has no entry, so no root row: the same checks run over
         // the children.
-        let declaration_only = root_key.is_none();
+        let component = root_key.is_none();
         let root = match &*self.root_validation.borrow() {
             RootNewValidation::FinishingChecked {
                 owner,
                 symbol,
                 projection,
-            } if !declaration_only => Some((*owner, symbol.clone(), Rc::clone(projection))),
-            RootNewValidation::Unregistered if declaration_only => None,
+            } if !component => Some((*owner, symbol.clone(), Rc::clone(projection))),
+            RootNewValidation::Unregistered if component => None,
             RootNewValidation::ArtifactFinalized { .. }
             | RootNewValidation::ArtifactFinalizedWithoutRoot => {
                 return Err(freeze("artifact-root-already-finalized"));
@@ -301,8 +301,8 @@ impl OrdinaryNewClaimLedgerV1 {
                 || has_lexical_local_calls
                 || has_expression_source
                 || construction.iter().any(|(_, row)| row.has_provider_calls_v1());
-        let identity = if declaration_only {
-            Some(RootSourceIdentityV1::DeclarationOnly)
+        let identity = if component {
+            Some(RootSourceIdentityV1::Component)
         } else if !needs_source {
             None
         } else {

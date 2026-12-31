@@ -63,7 +63,7 @@ fn nested_box(name: &str, is_static: bool) -> ASTNode {
 use crate::mir::test_support::ast::return_integer as function_return_value;
 
 fn outer_source() -> RawInvocationSourceTransportV1<()> {
-    RawInvocationSourceTransportV1::script_root(())
+    RawInvocationSourceTransportV1::program_root(())
 }
 
 fn assert_unarmed_body(body: Vec<ASTNode>, label: &str) {

@@ -378,7 +378,7 @@ fn source_backed_app_main_root_uses_cataloged_scope() {
         "main",
         "source-backed App Main root must lower through its package scope",
     );
-    script_cover::assert_closed_returns();
+    main_cover::assert_closed_returns();
 }
 
 #[test]
@@ -779,5 +779,5 @@ fn parser_scan_package_passes_callable_source_handoff_without_fallback() {
 #[path = "normal_default_root_catalog_instance_value_tests.rs"]
 mod instance_value_tests;
 
-#[path = "normal_default_root_catalog_script_cover_tests.rs"]
-mod script_cover;
+#[path = "normal_default_root_catalog_main_cover_tests.rs"]
+mod main_cover;

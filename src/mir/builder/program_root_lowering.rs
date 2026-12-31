@@ -190,7 +190,7 @@ impl MirBuilder {
             match &callable_mode {
                 // Installed App Main owns its exact Cataloged root scope in
                 // the body hook, and a component has no body.  Do not wrap the
-                // whole lowering in a ScriptRoot lineage and let that
+                // whole lowering in a ProgramRoot lineage and let that
                 // compatibility context become the root witness.
                 NormalCallableSemanticPackageMode::Installed(_) => self
                     .lower_prepared_program_root_with_callable_mode_v1(
@@ -206,7 +206,7 @@ impl MirBuilder {
                     ),
                 NormalCallableSemanticPackageMode::Compatibility(_) => port
                     .with_source_transport_v1(
-                        RawInvocationSourceTransportV1::script_root(()),
+                        RawInvocationSourceTransportV1::program_root(()),
                         |port, ()| {
                             self.lower_prepared_program_root_with_callable_mode_v1(
                                 work,
@@ -338,7 +338,7 @@ impl MirBuilder {
         }
 
         match expansion {
-            VerifiedRawRootExpansionV1::Script => Ok(None),
+            VerifiedRawRootExpansionV1::Component => Ok(None),
             VerifiedRawRootExpansionV1::App(main) => {
                 let receipt = materialization.ok_or_else(|| {
                     "[freeze:contract][mir/program-root-work-plan/raw-compat-materialization-missing]"
@@ -410,7 +410,7 @@ impl MirBuilder {
         }
 
         match expansion {
-            VerifiedRawRootExpansionV1::Script => Ok(None),
+            VerifiedRawRootExpansionV1::Component => Ok(None),
             VerifiedRawRootExpansionV1::App(main) => {
                 let value = self
                     .build_verified_static_main_box_with_port_v1(

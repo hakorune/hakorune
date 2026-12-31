@@ -2,7 +2,7 @@ use crate::ast::{ASTNode};
 use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
 use super::super::raw_structured_child_scope::PreparedRawChildSourceV1;
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use super::super::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::call_argument_descent::CallArgumentDescentPortV1;
 use super::method_call_descent::{
@@ -33,7 +33,7 @@ fn raw_method_input_exposes_one_borrowed_syntax_view() {
         "substring".to_string(),
         vec![integer(1), integer(2)],
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let view = port.method_call_syntax(&input).unwrap();
         assert!(matches!(view.receiver(), ASTNode::Variable { name, .. } if name == "text"));
         assert_eq!(view.method(), "substring");
@@ -50,7 +50,7 @@ fn raw_method_input_receiver_source_hook_is_optional() {
         Vec::new(),
         PreparedRawChildSourceV1::Preserve,
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let observed = port.with_receiver_expression_source_v1(&input, |_port| 7);
         assert_eq!(observed, 7);
     })
@@ -63,7 +63,7 @@ fn raw_receiver_and_arguments_use_existing_e0_and_arg0_ports() {
         "method".to_string(),
         vec![integer(8), integer(9)],
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("method_call_descent/0".to_string());
 
@@ -138,7 +138,7 @@ impl RecursiveChildLoweringPortV1 for DistinctMethodCallPort {
                 syntax
             }
         };
-        with_raw_script_port(|raw_port| raw_port.lower_expression(builder, syntax))
+        with_raw_root_port(|raw_port| raw_port.lower_expression(builder, syntax))
     }
 }
 
@@ -207,7 +207,7 @@ fn raw_single_argument_descent_skips_syntax_only_neighbors() {
         "log".to_string(),
         vec![integer(10), integer(11), integer(12)],
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("method_argument_range/0".to_string());
 

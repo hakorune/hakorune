@@ -246,8 +246,7 @@ pub(super) fn encode_invoke(
             encode_array_new(*placement),
             required_site(diagnostic_site, abi_input.is_some())?,
         )?,
-        // No entry issues an array claim: the Script typed-array root that
-        // owned them is refused in Resolve.
+        // No entry issues an array claim.
         InvokeOperation::ArrayStateContractClaim { .. } => {
             return Err(fault("array-claim-unissued"));
         }

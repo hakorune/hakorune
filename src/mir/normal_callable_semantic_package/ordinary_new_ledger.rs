@@ -683,7 +683,7 @@ impl OrdinaryNewClaimLedgerV1 {
         if !expected.same_as(identity) {
             return Err("[freeze:contract][ordinary-new/app-main-identity-mismatch]".to_owned());
         }
-        self.register_new_root(owner, None)
+        self.register_new_root(owner)
     }
 
     /// Whether this declaration identity is the co-sealed App Main. The

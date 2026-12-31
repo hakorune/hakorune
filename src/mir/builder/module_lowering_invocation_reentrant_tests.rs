@@ -14,7 +14,7 @@ use crate::mir::builder::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceContextV1, RawInvocationSourceTransportV1,
     RawSourceTransportPortV1,
 };
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::recursive_child_lowering::{
     drive_legacy_expression_v1, RawBoxMethodChildPortV1, RawInvocationChildPortV1,
 };
@@ -84,7 +84,7 @@ fn lower_located_loop(
     node: ASTNode,
 ) -> Result<crate::mir::ValueId, String> {
     let (_, root) = RawInvocationSourceContextV1::from_transport(
-        RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ScriptRoot),
+        RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ProgramRoot),
     );
     let transport = root.body_statement(node, 0);
     port.with_source_transport_v1(transport, |port, node| {
@@ -451,7 +451,7 @@ fn located_enum_match_lowers_only_the_exact_scrutinee_and_keeps_result_shape() {
             let result = port.with_source_transport_v1(
                 RawInvocationSourceTransportV1::root(
                     enum_match(),
-                    RawInvocationRootLineageV1::ScriptRoot,
+                    RawInvocationRootLineageV1::ProgramRoot,
                 ),
                 |port, parent| {
                     let parent_context = port.current_source_context_v1();
@@ -472,7 +472,7 @@ fn located_enum_match_lowers_only_the_exact_scrutinee_and_keeps_result_shape() {
                     );
                     assert_eq!(
                         context.root_lineage(),
-                        Some(&RawInvocationRootLineageV1::ScriptRoot)
+                        Some(&RawInvocationRootLineageV1::ProgramRoot)
                     );
                     assert!(port
                         .prepare_expression_child_source_v1(
@@ -538,7 +538,7 @@ fn located_enum_match_lowers_only_the_exact_scrutinee_and_keeps_result_shape() {
     // to the same original expression lowered directly, not an enum oracle.
     let mut direct = MirBuilder::new();
     direct.enter_function_for_test("reentrant_parent/0".to_owned());
-    let direct_result = with_raw_script_port(|raw_port| drive_legacy_expression_v1(
+    let direct_result = with_raw_root_port(|raw_port| drive_legacy_expression_v1(
         &mut direct,
         raw_port,
         original_scrutinee,
@@ -566,7 +566,7 @@ fn located_enum_match_lowers_only_the_exact_scrutinee_and_keeps_result_shape() {
             .with_source_transport_v1(
                 RawInvocationSourceTransportV1::root(
                     enum_match(),
-                    RawInvocationRootLineageV1::ScriptRoot,
+                    RawInvocationRootLineageV1::ProgramRoot,
                 ),
                 |port, parent| drive_legacy_expression_v1(builder, port, parent),
             )

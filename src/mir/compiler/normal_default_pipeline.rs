@@ -785,8 +785,8 @@ impl MirCompiler {
                     (None, true) => admitted?
                         .bind_whole_program_fit_v1(fit)
                         .bind_selected_consumer_v1(PublishedConsumerV1::LifecycleV4),
-                    // An older owner keeps its unadmitted view; a retained
-                    // Script Array root reads the same Fit's input.
+                    // An older owner keeps its unadmitted view and reads the
+                    // same Fit's input.
                     (None, false) => view.bind_whole_program_fit_v1(fit),
                 };
                 let output = consume(&view, verified.result())?;

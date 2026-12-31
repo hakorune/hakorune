@@ -1,4 +1,4 @@
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -91,7 +91,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
                 self.fail_if(FailAtV1::ElseLower)?;
             }
         }
-        with_raw_script_port(|raw_port| raw_port.lower_body(builder, input.statements))
+        with_raw_root_port(|raw_port| raw_port.lower_body(builder, input.statements))
     }
 
     fn lower_statement(
@@ -99,7 +99,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
         builder: &mut MirBuilder,
         input: Self::StatementInput,
     ) -> Result<Option<ValueId>, String> {
-        with_raw_script_port(|raw_port| raw_port.lower_statement(builder, input))
+        with_raw_root_port(|raw_port| raw_port.lower_statement(builder, input))
     }
 
     fn lower_expression(
@@ -111,7 +111,7 @@ impl RecursiveChildLoweringPortV1 for RecordingIfPortV1 {
         self.fail_if(FailAtV1::ConditionLower)?;
         match self.condition_value {
             Some(value) => Ok(value),
-            None => with_raw_script_port(|raw_port| raw_port.lower_expression(builder, input)),
+            None => with_raw_root_port(|raw_port| raw_port.lower_expression(builder, input)),
         }
     }
 }
@@ -706,7 +706,7 @@ fn if_driver_preserves_termination_and_variable_phi_shapes() {
 
     let mut builder = builder("if_driver_variable_phi/0");
     let _scope = LexicalScopeGuard::new(&mut builder);
-    with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, local("x", 0))).unwrap();
+    with_raw_root_port(|raw_port| raw_port.lower_statement(&mut builder, local("x", 0))).unwrap();
     let input = if_input(vec![assignment("x", 1)], Some(vec![assignment("x", 2)]));
     let mut port = RecordingIfPortV1::new(None);
     drive_if_statement_v1(&mut builder, &mut port, &input).unwrap();

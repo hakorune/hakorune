@@ -184,7 +184,7 @@ impl super::MirBuilder {
 mod tests {
     use super::*;
     use crate::ast::{Span};
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
     use crate::mir::{BindingId, MirBuilder, MirInstruction};
 
     use crate::mir::test_support::ast::integer;
@@ -228,7 +228,7 @@ mod tests {
         rhs: ASTNode,
     ) -> Result<ValueId, String> {
         let prepared = PreparedRawCompoundAssignmentV1::prepare(target, operator, rhs);
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             lower_prepared_raw_compound_assignment_with_port_v1(builder, port, prepared)
         })
     }

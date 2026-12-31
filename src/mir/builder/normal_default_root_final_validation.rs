@@ -455,5 +455,5 @@ fn fault(reason: &str) -> String {
 }
 
 #[cfg(test)]
-#[path = "normal_default_script_source_handoff_tests.rs"]
-mod script_source_tests;
+#[path = "normal_default_source_handoff_tests.rs"]
+mod source_handoff_tests;

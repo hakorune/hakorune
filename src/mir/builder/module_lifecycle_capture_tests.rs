@@ -16,7 +16,7 @@ use crate::mir::builder::raw_invocation_source_transport::{
     RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };
 use crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1;
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::recursive_child_lowering::{
     RawBoxMethodChildPortV1, RecursiveChildLoweringPortV1,
 };
@@ -59,7 +59,7 @@ impl RawBoxMethodChildPortV1 for RecordingOrdinaryPortV1 {
         box_name: String,
         methods: crate::ast::BoxMethodInventoryV1,
     ) -> Result<Option<ValueId>, String> {
-        with_raw_script_port(|raw_port| raw_port.lower_static_main_box(builder, box_name, methods))
+        with_raw_root_port(|raw_port| raw_port.lower_static_main_box(builder, box_name, methods))
     }
 
     fn lower_static_box_method(
@@ -107,7 +107,7 @@ impl RawBoxMethodChildPortV1 for RecordingOrdinaryPortV1 {
         let mut module_port = ModuleLoweringPortV1::from_collector(&mut self.collector);
         let mut port = RawInvocationChildPortV1::new(&mut module_port);
         let pending = port.with_source_transport_v1(
-            RawInvocationSourceTransportV1::script_root(()),
+            RawInvocationSourceTransportV1::program_root(()),
             |port, ()| {
                 port.capture_normalized_instance_box_method_pending_v1(
                     builder, function_name.clone(), owner, params, param_decls,
@@ -130,7 +130,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         body: Self::BodyInput,
     ) -> Result<Option<ValueId>, String> {
         self.body_calls += 1;
-        with_raw_script_port(|raw_port| raw_port.lower_body(builder, body))
+        with_raw_root_port(|raw_port| raw_port.lower_body(builder, body))
     }
 
     fn lower_statement(
@@ -138,7 +138,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         builder: &mut MirBuilder,
         statement: Self::StatementInput,
     ) -> Result<Option<ValueId>, String> {
-        with_raw_script_port(|raw_port| raw_port.lower_statement(builder, statement))
+        with_raw_root_port(|raw_port| raw_port.lower_statement(builder, statement))
     }
 
     fn lower_expression(
@@ -146,7 +146,7 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
         builder: &mut MirBuilder,
         expression: Self::ExpressionInput,
     ) -> Result<ValueId, String> {
-        with_raw_script_port(|raw_port| raw_port.lower_expression(builder, expression))
+        with_raw_root_port(|raw_port| raw_port.lower_expression(builder, expression))
     }
 }
 

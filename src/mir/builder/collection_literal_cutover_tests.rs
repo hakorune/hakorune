@@ -14,7 +14,7 @@ fn array_child_failure_keeps_allocation_and_only_prior_write() {
             invocation.with_module_port(|builder, module_port| {
                 let mut port = RawInvocationChildPortV1::new(module_port);
                 port.with_source_transport_v1(
-                    RawInvocationSourceTransportV1::script_root(root),
+                    RawInvocationSourceTransportV1::program_root(root),
                     |port, program| {
                         let ASTNode::Program { statements, .. } = program else {
                             panic!("Program")

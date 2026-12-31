@@ -35,7 +35,7 @@ pub(super) use ids::{ShadowBindingOrdinalV0, ShadowRegionIdV0, ShadowScopeIdV0};
 pub(super) use owner_boundary::ShadowLambdaSyntaxV0;
 pub(crate) use product::SourceResolverDeferredV1;
 #[cfg(test)]
-pub(crate) use product::{ScriptResolverDeferredCauseV1, ScriptResolverDeferredSiteV1};
+pub(crate) use product::{SourceResolverDeferredCauseV1, SourceResolverDeferredSiteV1};
 pub(super) use product::{
     ShadowAncestorCaptureAccessV0, ShadowAssignmentTargetV0, ShadowBindingKindV0,
     ShadowControlExitV0, ShadowExitOriginV0, ShadowLexicalRefV0, ShadowRegionKindV0, ShadowResolvedFunctionV0,

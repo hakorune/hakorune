@@ -121,9 +121,7 @@ pub(super) fn evaluate_v1<'module>(
         Err(error) => Err(FitRefusalV1::Broken(error.clone())),
     };
     match admitted {
-        Ok(view) => {
-            (whole_program_fit_v1(&view), Ok(view))
-        }
+        Ok(view) => (whole_program_fit_v1(&view), Ok(view)),
         Err(FitRefusalV1::Outside(gap)) => {
             let refusal = gap.diagnostic.clone();
             (FitV1::Outside(vec![gap]), Err(refusal))

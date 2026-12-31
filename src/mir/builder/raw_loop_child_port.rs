@@ -269,7 +269,7 @@ mod tests {
             .find(|node| matches!(node, crate::ast::ASTNode::Loop { .. }))
             .expect("loop statement");
         let (_, root) = RawInvocationSourceContextV1::from_transport(
-            RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ScriptRoot),
+            RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ProgramRoot),
         );
         let (loop_node, context) =
             RawInvocationSourceContextV1::from_transport(root.body_statement(loop_node, 0));
@@ -386,7 +386,7 @@ mixed_loop(x: i64): i64 {
             );
         port.source_ledger = crate::mir::builder::recursive_child_lowering::SourceLedgerV1::Callable(ledger);
         port.active_source = Some(RawInvocationSourceContextV1::Located {
-            root: RawInvocationRootLineageV1::ScriptRoot,
+            root: RawInvocationRootLineageV1::ProgramRoot,
             site: nested_site,
             body_kind: None,
         });

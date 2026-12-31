@@ -132,7 +132,7 @@ fn real_integer_zero_fixture_uses_the_selected_normal_request() {
 
     let result = compiler
         .compile_normal(normal_request(ast, Some("integer_0.hako"), HashMap::new()))
-        .expect("literal-only Script reaches selected normal lifecycle");
+        .expect("a literal-only component reaches selected normal lifecycle");
 
     assert!(result.verification_result.is_ok());
 }
@@ -173,7 +173,7 @@ fn late_normal_lowering_failure_leaves_live_builder_unchanged_and_reusable() {
             Some("failed-candidate.hako"),
             failed_imports,
         ))
-        .expect_err("instance Script box stays on the retired compat boundary");
+        .expect_err("an instance box of a component stays on the retired compat boundary");
 
     assert!(
         error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/instance]"),

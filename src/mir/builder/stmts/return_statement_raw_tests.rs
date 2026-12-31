@@ -1,6 +1,6 @@
 use crate::ast::{ASTNode, BinaryOperator, LiteralValue, Span};
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::{MirBuilder, MirInstruction, MirType, ValueId};
 
 fn integer(value: i64) -> ASTNode {
@@ -78,7 +78,7 @@ fn builder(name: &str) -> MirBuilder {
 }
 
 fn lower_return(builder: &mut MirBuilder, input: ASTNode) -> Result<ValueId, String> {
-    with_raw_script_port(|port| port.lower_statement(builder, input))?
+    with_raw_root_port(|port| port.lower_statement(builder, input))?
         .ok_or("return test lost its value".into())
 }
 

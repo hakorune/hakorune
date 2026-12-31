@@ -10,7 +10,7 @@ fn print_statement_and_value_are_exactly_located() {
         span: Span::unknown(),
     };
     let root = RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: SourcePathV1::function_body().node(),
         body_kind: Some(SourceBodyKindV1::Function),
     };
@@ -38,7 +38,7 @@ fn if_roles_issue_exact_condition_and_branch_roots() {
         span: Span::unknown(),
     };
     let parent = RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: SourcePathV1::root_body(4).node(),
         body_kind: None,
     };
@@ -90,7 +90,7 @@ fn try_roles_issue_exact_try_first_catch_and_cleanup_roots() {
         span: Span::unknown(),
     };
     let parent = RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: SourcePathV1::root_body(6).node(),
         body_kind: None,
     };
@@ -125,7 +125,7 @@ fn try_roles_issue_exact_try_first_catch_and_cleanup_roots() {
 }
 
 #[test]
-fn script_direct_if_and_fastmem_start_from_exact_statement_index() {
+fn program_root_direct_if_and_fastmem_start_from_exact_statement_index() {
     let if_node = ASTNode::If {
         condition: Box::new(integer(1)),
         then_body: vec![integer(2)],
@@ -175,7 +175,7 @@ fn script_direct_if_and_fastmem_start_from_exact_statement_index() {
 #[test]
 fn match_and_enum_roles_issue_only_the_selected_exact_children() {
     let parent = RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: SourcePathV1::root_body(8).node(),
         body_kind: None,
     };
@@ -236,7 +236,7 @@ fn match_and_enum_roles_issue_only_the_selected_exact_children() {
 
 fn statement_at(index: usize) -> RawInvocationSourceContextV1 {
     RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: SourcePathV1::root_body(index).node(),
         body_kind: None,
     }

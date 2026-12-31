@@ -181,8 +181,7 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
         self.core
     }
 
-    /// The core is the forest's own product for this owner, declared
-    /// function or Script alike.
+    /// The core is the forest's own product for this owner.
     pub(crate) fn core_is_forest_owner(self) -> bool {
         self.forest
             .semantic_owner(self.owner)

@@ -40,7 +40,7 @@ pub(in crate::mir) enum NormalDefaultRootCatalogLifecycleStageV1 {
     PrepareModule,
     CatalogSeal,
     CallableSemanticSeal,
-    ScriptSemanticSeal,
+    PackageSourceSeal,
     CatalogInstall,
     RootLower,
     FinalizeModule,
@@ -52,7 +52,7 @@ pub(in crate::mir) enum NormalDefaultRootCatalogLifecycleErrorV1 {
     PrepareModule(Box<str>),
     CatalogSeal(Box<str>),
     CallableSemanticSeal(Box<str>),
-    ScriptSemanticSeal(Box<str>),
+    PackageSourceSeal(Box<str>),
     CatalogInstall(Box<str>),
     RootLower(Box<str>),
     FinalizeModule(Box<str>),
@@ -67,8 +67,8 @@ impl NormalDefaultRootCatalogLifecycleErrorV1 {
             Self::CallableSemanticSeal(_) => {
                 NormalDefaultRootCatalogLifecycleStageV1::CallableSemanticSeal
             }
-            Self::ScriptSemanticSeal(_) => {
-                NormalDefaultRootCatalogLifecycleStageV1::ScriptSemanticSeal
+            Self::PackageSourceSeal(_) => {
+                NormalDefaultRootCatalogLifecycleStageV1::PackageSourceSeal
             }
             Self::CatalogInstall(_) => NormalDefaultRootCatalogLifecycleStageV1::CatalogInstall,
             Self::RootLower(_) => NormalDefaultRootCatalogLifecycleStageV1::RootLower,
@@ -82,7 +82,7 @@ impl NormalDefaultRootCatalogLifecycleErrorV1 {
             | Self::PrepareModule(message)
             | Self::CatalogSeal(message)
             | Self::CallableSemanticSeal(message)
-            | Self::ScriptSemanticSeal(message)
+            | Self::PackageSourceSeal(message)
             | Self::CatalogInstall(message)
             | Self::RootLower(message)
             | Self::FinalizeModule(message) => message,
@@ -347,7 +347,7 @@ impl ModuleBuilderInvocationSessionV1 {
                     return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                         session: self,
                         _source: None,
-                        error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                        error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                             format!("[mir/script-neutral-window/issue] {error:?}").into(),
                         ),
                     })
@@ -367,7 +367,7 @@ impl ModuleBuilderInvocationSessionV1 {
                             return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                                 session: self,
                                 _source: None,
-                                error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                                error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                                     format!("[mir/import-view/issue] {error:?}").into(),
                                 ),
                             })
@@ -381,7 +381,7 @@ impl ModuleBuilderInvocationSessionV1 {
                                     session: self,
                                     _source: None,
                                     error:
-                                        NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                                        NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                                             format!("[mir/main-import-view/issue] {error}").into(),
                                         ),
                                 })
@@ -396,7 +396,7 @@ impl ModuleBuilderInvocationSessionV1 {
                             return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                                 session: self,
                                 _source: None,
-                                error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                                error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                                     format!("[mir/script-static-lookup/preflight] {error:?}").into(),
                                 ),
                             })
@@ -409,7 +409,7 @@ impl ModuleBuilderInvocationSessionV1 {
                 return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                     session: self,
                     _source: None,
-                    error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                    error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                         format!("[mir/main-import-view/retain] {error}").into(),
                     ),
                 });

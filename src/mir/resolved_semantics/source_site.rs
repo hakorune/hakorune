@@ -102,7 +102,7 @@ impl SourcePathSegmentV1 {
     }
 
     /// A root-body statement's order and the rest of its path, for a declared
-    /// body (`Body`) and a Script's Program body alike.
+    /// body (`Body`) and a Program body alike.
     pub(crate) fn root_statement(segments: &[Self]) -> Option<(u32, &[Self])> {
         match segments {
             [Self::Body(order), ..] => Some((*order, &segments[1..])),

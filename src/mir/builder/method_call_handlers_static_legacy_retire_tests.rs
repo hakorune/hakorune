@@ -2,7 +2,7 @@ use super::*;
 use crate::ast::{ASTNode, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
 use crate::mir::builder::calls::{AssociatedMethodCallArgumentsV1, RawLegacyMethodCallInputV1};
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::parser::NyashParser;
 
 use crate::mir::test_support::ast::integer;
@@ -46,7 +46,7 @@ fn static_this_retires_before_argument_descent() {
         "run",
         vec![integer(1)],
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let mut builder = builder("legacy_static_this/0");
         builder.comp_ctx.current_static_box = Some("LegacyStatic".to_owned());
         let before = instruction_count(&builder);
@@ -69,7 +69,7 @@ fn me_static_fallback_retires_before_argument_descent() {
         "run",
         vec![integer(1)],
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let mut builder = builder("LegacyStatic.caller/0");
         let before = instruction_count(&builder);
 
@@ -91,7 +91,7 @@ fn lowered_global_static_retires_before_argument_descent() {
         "run",
         vec![integer(1)],
     );
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let mut builder = builder("LegacyStatic.caller/0");
         let mut descent = AssociatedMethodCallArgumentsV1::new(port, &call);
         let prepared = PreparedMeCallExecutionV1::LoweredGlobal {

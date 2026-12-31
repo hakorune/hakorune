@@ -154,7 +154,7 @@ impl OrdinaryNewClaimLedgerV1 {
             }));
         }
         if let Some(definition) = source.source_only_definitions.get(&owner) {
-            if source.declaration_only_entry_v1(owner)? {
+            if source.component_entry_v1(owner)? {
                 return Ok(Some(BorrowedEntryOwnerViewV1 {
                     definition, incoming: Box::new([]), tagged: true, mixed: false,
                 }));

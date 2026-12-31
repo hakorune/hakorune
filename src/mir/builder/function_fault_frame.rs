@@ -1,5 +1,5 @@
 //! One physical Fault-frame definition per function, shared by source owners.
-//! Role selection permission remains at the exact callable or Script entry.
+//! Role selection permission remains at the exact callable entry.
 //! This state neither discovers an entry nor issues source lifecycle meaning.
 
 use crate::mir::instruction::FaultFrameMode;

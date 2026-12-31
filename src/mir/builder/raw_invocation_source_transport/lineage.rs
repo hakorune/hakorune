@@ -2,7 +2,7 @@ use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::mir::builder) enum RawInvocationRootLineageV1 {
-    ScriptRoot,
+    ProgramRoot,
     Main(RawSourceLocatorV1),
     Cataloged(CanonicalSameModuleCallableKeyV1),
     TopLevel(SelectedTopLevelFunctionKeyV1),
@@ -97,10 +97,10 @@ impl<T> RawInvocationSourceTransportV1<T> {
         ))
     }
 
-    pub(in crate::mir::builder) fn script_root(node: T) -> Self {
+    pub(in crate::mir::builder) fn program_root(node: T) -> Self {
         Self::Located(LocatedRawNodeV1::new(
             node,
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
             SourcePathV1::program_body().node(),
             SourceBodyKindV1::Program,
         ))

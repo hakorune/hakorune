@@ -67,7 +67,7 @@ fn loop_node(body: Vec<ASTNode>) -> ASTNode {
 
 fn located_loop_source() -> RawInvocationSourceContextV1 {
     RawInvocationSourceContextV1::Located {
-        root: RawInvocationRootLineageV1::ScriptRoot,
+        root: RawInvocationRootLineageV1::ProgramRoot,
         site: SourcePathV1::root_body(3).node(),
         body_kind: None,
     }

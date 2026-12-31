@@ -1,4 +1,4 @@
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
@@ -391,7 +391,7 @@ fn run_injected_checkpoint(
         if checkpoint == InjectedCheckpoint::AfterParameters {
             return Err("injected:after_parameters".into());
         }
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let program = ASTNode::Program {
                 statements: body.clone(),
                 span: Span::unknown(),
@@ -463,7 +463,7 @@ fn collecting_static_and_instance_drafts_restores_the_caller() {
 
     let static_symbol = "Fixture.static/0".to_owned();
     port.with_source_transport_v1(
-        RawInvocationSourceTransportV1::script_root(()),
+        RawInvocationSourceTransportV1::program_root(()),
         |port, ()| {
             let pending = port
                 .capture_static_box_method_pending_v1(

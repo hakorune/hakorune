@@ -61,7 +61,7 @@ pub(in crate::mir::builder) trait RootCallableCapturePortV1:
     /// Lower the source-backed App Main root body inside its exact callable
     /// source scope.  Compatibility ports keep the existing body lowering;
     /// the installed semantic-package adapter overrides this hook so the
-    /// root body does not inherit a ScriptRoot lineage.
+    /// root body does not inherit a ProgramRoot lineage.
     fn lower_app_main_root_body_v1(
         &mut self,
         builder: &mut super::MirBuilder,
