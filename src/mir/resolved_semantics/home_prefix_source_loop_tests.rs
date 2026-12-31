@@ -81,6 +81,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         &mut covered,
         &mut Vec::new(),
         &mut None,
+        &mut None,
     )
     .unwrap()
     .0

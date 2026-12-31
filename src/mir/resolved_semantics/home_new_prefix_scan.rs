@@ -487,6 +487,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 });
                                 continue;
                             };
+                            let mut skipped = None;
                             let (summary, loop_reason) = super::source_loop::observe(
                                 walk,
                                 &statement,
@@ -497,7 +498,9 @@ pub(super) fn scan_statement_flow<'a, E>(
                                 covered_statements,
                                 selected_seen,
                                 unavailable,
+                                &mut skipped,
                             )?;
+                            if let Some(label) = skipped { row.note_scan_refusal_v1(label); }
                             let mut source_refusal = summary.as_ref().and_then(|pending| pending.summary.refused.clone());
                             if let Some(summary) = summary {
                                 if let Ok(product) = row.retain_source_product_v2(input, summary) {

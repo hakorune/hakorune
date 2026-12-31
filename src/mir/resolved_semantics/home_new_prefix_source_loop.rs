@@ -13,6 +13,7 @@ pub(super) fn observe<'a, E>(
     covered_statements: &mut Vec<SourceStmtSiteV1>,
     selected_seen: &mut Vec<OwnedExprSiteV1>,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
+    skipped: &mut Option<&'static str>,
 ) -> Result<(Option<super::local_flow::source_loop::PendingSourceLoopScanV1>, Option<&'static str>), E> {
     let input = walk.input;
     if unavailable.is_some() || source.owner() != input.owner() || source.site() != statement.site() {
@@ -29,6 +30,7 @@ pub(super) fn observe<'a, E>(
                 source.site()
             );
         }
+        *skipped = Some("header-basis-unavailable");
         return Ok((None, None));
     };
     let mut child_homes = checkpoint.header_homes.clone();
@@ -52,9 +54,10 @@ pub(super) fn observe<'a, E>(
                     source.site()
                 );
             }
+            *skipped = Some("loop-condition-unavailable");
             return Ok((None, None));
         }
-        Err(reason) => return Ok((None, Some(reason))),
+        Err(reason) => { *skipped = Some(reason); return Ok((None, Some(reason))) }
     };
     let mut child_locals = header.clone();
     if let Some(root) = condition.source().root().expression_site() {
@@ -104,6 +107,7 @@ pub(super) fn observe<'a, E>(
         if crate::config::env::builder_debug_enabled() {
             eprintln!("[source-loop] owner={:?} site={:?} scoped Header finish unavailable path={child_issue:?}", input.owner(), source.site());
         }
+        *skipped = Some("header-finish-unavailable");
         return Ok((None, prefix_reason));
     };
     let summary = &mut pending.summary;

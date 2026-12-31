@@ -38,6 +38,20 @@ pub(super) fn take_preissued_source_plan_v1(
     }
 }
 
+/// Why the current owner's walk left this loop without a checked route.
+pub(super) fn loop_refusal_cause_v1(
+    ledger: Option<&Rc<RefCell<CallableSemanticLoweringState>>>,
+    site: Option<&crate::mir::resolved_semantics::SourceNodeSiteV1>,
+) -> String {
+    let (Some(ledger), Some(site)) = (ledger, site) else { return "no-source-ledger".to_owned() };
+    let state = ledger.borrow();
+    match state.ordinary_new_claim_ledger() {
+        Some(claims) => claims.loop_refusal_cause_v1(state.owner(),
+            &crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(site.clone())),
+        None => "no-claim-ledger".to_owned(),
+    }
+}
+
 /// Respect a prior positive canonical selection before unrelated legacy probes.
 /// The paired handoff is still consumed exactly once by the existing issuer.
 pub(super) fn has_checked_source_selection_v2(
