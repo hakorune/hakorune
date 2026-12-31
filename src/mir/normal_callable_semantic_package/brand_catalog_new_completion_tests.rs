@@ -91,47 +91,53 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
         );
         let initializer = ValueId(index as u32 * 2);
         let local = ValueId(index as u32 * 2 + 1);
-        // This unit tests binding validation, not full Invoke CFG acceptance.
-        let block_id = crate::mir::BasicBlockId::new(index as u32);
-        let binding = crate::mir::MirInstruction::InvokeNormalResult {
-            invoke_block: block_id,
-            dst: initializer,
+        // The real New shape, so that every Invoke has a proven Fault road:
+        // allocation, result and Birth, then the installation.
+        use crate::mir::BasicBlockId as Id;
+        let alloc_id = Id(if index == 0 { 0 } else { 200 + index as u32 });
+        let (block_id, after_id, reclaim_block) =
+            (Id(10 + index as u32), Id(20 + index as u32), Id(100 + index as u32));
+        // The Homes installed so far end newest first, then the Fault returns.
+        // The root exit below shares these roads.
+        let unwind = Id([51, 72, 71][index]);
+        let cleanup_row = match prior.first() {
+            None => crate::mir::MirInstruction::ReturnFault { fault_frame: ValueId(100) },
+            Some(HomeCleanupActionV1::Invoke(operation)) => {
+                let next = Id([51, 51, 72][index]);
+                crate::mir::MirInstruction::Invoke {
+                    operation: operation.clone(),
+                    fault_frame: ValueId(100),
+                    normal_landing: next,
+                    fault_landing: next,
+                }
+            }
+            Some(_) => panic!("ordinary Home end operation changed"),
         };
         let frame = crate::mir::MirInstruction::FaultFrameEnter {
             dst: ValueId(100),
             mode: crate::mir::instruction::FaultFrameMode::RootOwned,
         };
-        let mut block = crate::mir::BasicBlock::new(block_id);
-        if index == 0 {
-            block.add_instruction(frame.clone());
-        }
-        block.add_instruction(binding.clone());
-        block.add_instruction(crate::mir::MirInstruction::Copy {
-            dst: local,
-            src: initializer,
-        });
-        // Finishing captures complete block sequences. Connect each prefix to
-        // the next Birth; the last prefix receives the root cleanup Jump below.
-        if index + 1 < sites.len() {
-            block.set_terminator(crate::mir::MirInstruction::Jump {
-                target: crate::mir::BasicBlockId(201 + index as u32),
-                edge_args: None,
-            });
-        }
-        physical.add_block(block);
-        let reclaim_block = crate::mir::BasicBlockId::new(100 + index as u32);
+        let allocation = crate::mir::MirInstruction::Invoke {
+            operation: crate::mir::instruction::InvokeOperation::NewBox {
+                object: reclaim.object(),
+            },
+            fault_frame: ValueId(100),
+            normal_landing: block_id,
+            fault_landing: unwind,
+        };
+        let binding = crate::mir::MirInstruction::InvokeNormalResult {
+            invoke_block: alloc_id,
+            dst: initializer,
+        };
         let reclaim_instruction = crate::mir::MirInstruction::Invoke {
             operation: crate::mir::instruction::InvokeOperation::ReclaimUnpublished {
                 object: reclaim.object(),
                 value: initializer,
             },
             fault_frame: ValueId(100),
-            normal_landing: block_id,
-            fault_landing: block_id,
+            normal_landing: unwind,
+            fault_landing: unwind,
         };
-        let mut reclaim_physical = crate::mir::BasicBlock::new(reclaim_block);
-        reclaim_physical.add_instruction(reclaim_instruction.clone());
-        physical.add_block(reclaim_physical);
         let super::super::OrdinaryNewConstructorDispositionV1::Birth(recipe) = claim.into_core().constructor()
         else {
             panic!("source-issued Birth")
@@ -142,27 +148,60 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
             vec![],
             recipe.physical_effect_mask(),
         );
-        let birth_id = crate::mir::BasicBlockId(200 + index as u32);
         let birth = crate::mir::MirInstruction::Invoke {
             operation: crate::mir::instruction::InvokeOperation::Birth(call),
             fault_frame: ValueId(100),
-            normal_landing: block_id,
+            normal_landing: after_id,
             fault_landing: reclaim_block,
         };
-        let mut birth_block = crate::mir::BasicBlock::new(birth_id);
-        birth_block.set_terminator(birth.clone());
-        physical.add_block(birth_block);
+        let mut alloc_block = crate::mir::BasicBlock::new(alloc_id);
+        if index == 0 {
+            alloc_block.add_instruction(frame.clone());
+        }
+        alloc_block.set_terminator(allocation.clone());
+        physical.add_block(alloc_block);
+        let mut block = crate::mir::BasicBlock::new(block_id);
+        block.add_instruction(binding.clone());
+        block.set_terminator(birth.clone());
+        physical.add_block(block);
+        // Finishing captures complete block sequences. Connect each prefix to
+        // the next New; the last one receives the root cleanup Jump below.
+        let mut installed = crate::mir::BasicBlock::new(after_id);
+        installed.add_instruction(crate::mir::MirInstruction::Copy {
+            dst: local,
+            src: initializer,
+        });
+        if index + 1 < sites.len() {
+            installed.set_terminator(crate::mir::MirInstruction::Jump {
+                target: Id(201 + index as u32),
+                edge_args: None,
+            });
+        }
+        physical.add_block(installed);
+        for (id, terminator) in [(reclaim_block, &reclaim_instruction), (unwind, &cleanup_row)] {
+            let mut block = crate::mir::BasicBlock::new(id);
+            block.set_terminator(terminator.clone());
+            physical.add_block(block);
+        }
         ledger
-            .record_new_emission(
+            .record_new_argument_emission_v1(
                 site,
                 initializer,
                 Vec::new(),
+                Some(super::super::NewArgumentCleanupV1::new(
+                    (alloc_id, allocation.clone()),
+                    Some((block_id, birth.clone())),
+                    after_id,
+                    Box::new([]),
+                )),
                 Some((reclaim, reclaim_block, reclaim_instruction.clone())),
                 vec![
-                    (crate::mir::BasicBlockId::new(0), frame),
+                    (Id(0), frame),
+                    (alloc_id, allocation),
                     (block_id, binding),
                     (reclaim_block, reclaim_instruction),
-                    (birth_id, birth),
+                    (block_id, birth),
+                    (unwind, cleanup_row),
                 ],
             )
             .unwrap();
@@ -197,10 +236,11 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
     {
         *value = ValueId(999);
     }
-    assert!(ledger
+    // The Birth Fault road names the reclaim before the emission row does.
+    let error = ledger
         .validate_new_emissions(sites[0].owner(), &reclaim_drift, None)
-        .unwrap_err()
-        .contains("reclaim-origin-operation-drift"));
+        .unwrap_err();
+    assert!(error.contains("ordered-path/operation"), "{error}");
     ledger
         .complete_new_emissions(sites[0].owner(), &physical)
         .unwrap();
@@ -314,7 +354,7 @@ fn ordinary_new_home_prefix_retains_order_and_requires_prior_installation() {
     physical.add_block(entry);
     physical
         .blocks
-        .get_mut(&crate::mir::BasicBlockId(2))
+        .get_mut(&crate::mir::BasicBlockId(22))
         .unwrap()
         .set_terminator(crate::mir::MirInstruction::Jump {
             target: entry_id,
