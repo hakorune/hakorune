@@ -319,22 +319,12 @@ pub(in crate::mir::builder) fn checked_positive_divisor_arg(
     Ok((target, relation))
 }
 
-/// Selected checked Bool failures always propagate; unselected conditions keep
-/// their existing facade behavior.
+/// A condition only reads its evaluated Bool; a failed read stops lowering.
 pub(in crate::mir::builder) fn try_cond(
     builder: &mut MirBuilder,
     v: ValueId,
 ) -> Result<ValueId, String> {
-    if builder.function_state.checked_compare_reuse.contains(&builder.function_state.local_ssa_correspondence, v) {
-        ensure_inner(builder, v, LocalKind::Cond, false)
-    } else {
-        Ok(cond(builder, v))
-    }
-}
-
-#[inline]
-pub fn cond(builder: &mut MirBuilder, v: ValueId) -> ValueId {
-    ensure(builder, v, LocalKind::Cond)
+    ensure_inner(builder, v, LocalKind::Cond, false)
 }
 
 #[inline]

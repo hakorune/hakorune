@@ -8,7 +8,6 @@ use super::analysis::{
 };
 use super::copy_type;
 use super::error::{LocalSsaFailurePolicyV1, LocalSsaMaterializationErrorV1};
-use super::finalize::finalize_compare;
 use super::post_success;
 use super::{strict_planner_required, LocalKind};
 
@@ -207,23 +206,25 @@ fn materialize_local_inner_v1(
         let non_rematerializable = match &def_inst {
             Some(MirInstruction::Const { .. }) => false,
             Some(MirInstruction::BinOp { .. }) => false,
-            Some(MirInstruction::Compare { op, .. }) => op.reads_dynamic(),
             Some(MirInstruction::Copy { .. }) => false,
             Some(MirInstruction::Select { .. }) => false,
             _ => true,
         };
 
-
         if def_block == Some(bb)
             && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
                 && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
-                || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. }))))
+                || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::NullCompare { .. }))))
         {
-            // A direct same-block Compare already supplies its SSA condition.
-            // Replaying it duplicates operand uses; reuse is physical identity,
-            // never source/borrow permission. Pinned Copies and cross-block
-            // conditions still require their existing materialization proofs.
             // The same rule keeps issued scalar arithmetic producers affine.
+            builder.function_state.local_ssa_map.insert(key, v);
+            return Ok(v);
+        }
+
+        // An evaluated comparison is read, never emitted again: here, or by a
+        // Copy from its one dominating definition.
+        let direct_comparison = matches!(def_inst, Some(MirInstruction::Compare { .. }));
+        if direct_comparison && def_block == Some(bb) {
             builder.function_state.local_ssa_map.insert(key, v);
             return Ok(v);
         }
@@ -240,7 +241,7 @@ fn materialize_local_inner_v1(
             })
             .is_some();
         let selected_scalar_copy = def_block != Some(bb)
-            && (checked_comparison
+            && (direct_comparison || checked_comparison
                 || builder.function_state.local_ssa_correspondence.reuses_producer_v1(v));
         if selected_scalar_copy {
             let function = builder
@@ -329,7 +330,6 @@ fn materialize_local_inner_v1(
                 next_value_id_hint
             )));
         }
-
 
         if kind.can_forward_same_block_field_get_to_consumer()
             && def_block == Some(bb)
@@ -547,19 +547,6 @@ fn materialize_local_inner_v1(
                 };
                 ordered_operands = Some(vec![(lhs, lhs_local), (rhs, rhs_local)]);
                 builder.emit_instruction(MirInstruction::BinOp {
-                    dst: loc,
-                    op,
-                    lhs: lhs_local,
-                    rhs: rhs_local,
-                })
-            }
-            Some(MirInstruction::Compare { op, lhs, rhs, .. }) if !op.reads_dynamic() => {
-                let mut lhs_local = lhs;
-                let mut rhs_local = rhs;
-                finalize_compare(builder, &mut lhs_local, &mut rhs_local)
-                    .map_err(LocalSsaMaterializationErrorV1::Contract)?;
-                ordered_operands = Some(vec![(lhs, lhs_local), (rhs, rhs_local)]);
-                builder.emit_instruction(MirInstruction::Compare {
                     dst: loc,
                     op,
                     lhs: lhs_local,
