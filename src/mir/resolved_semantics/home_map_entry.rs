@@ -67,6 +67,7 @@ impl ArrayElementSource {
         }
     }
     /// `Some` for a nested map element; leaves and nested arrays return `None`.
+    #[cfg(test)]
     pub(crate) fn nested_map(&self) -> Option<&OwnedExprSiteV1> {
         match &self.kind {
             ArrayElementKindV1::NestedMap(site) => Some(site),
