@@ -18,7 +18,7 @@ use super::recursive_child_lowering::{
 };
 use super::recursive_child_lowering_port::{
     QualifiedStaticMethodHandoffIngressV1, QualifiedStaticMethodHandoffPortV1,
-    
+
 };
 use super::static_result_publication_ingress::{
     StaticResultPublicationIngressErrorV1, StaticResultPublicationIngressPortV1,

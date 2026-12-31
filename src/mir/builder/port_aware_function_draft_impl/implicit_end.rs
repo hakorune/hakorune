@@ -64,4 +64,3 @@ impl ImplicitCallableEndV1 {
             &self.ledger, self.owner, self.completion.clone(), producer, value)
     }
 }
-

@@ -2,7 +2,7 @@ use std::ops::ControlFlow;
 
 use super::*;
 use crate::mir::builder::recursive_child_lowering_port::{
-    DeclaredInstanceReceiverIngressV1, 
+    DeclaredInstanceReceiverIngressV1,
 };
 
 impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {

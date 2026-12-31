@@ -152,4 +152,3 @@ pub(in crate::mir) fn observe_callable_lexical_source_v1(
     )?
     .finish_callable_lexical_observation())
 }
-

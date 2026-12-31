@@ -131,7 +131,7 @@ impl<Port> RawExpressionDispatchPortV1 for Port where
         > + ReturnStatementDescentPortV1<ReturnInput = RawLegacyValueReturnInputV1>
         + RawBoxMethodChildPortV1
         + RawLoopChildEntryPortV1
-        
+
         + ExplicitExternSourcePortV1
         + BrandConstructorSourcePortV1
         + DirectCallDispositionPortV1

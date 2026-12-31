@@ -109,4 +109,3 @@ fn generic_raw_invocation_keeps_unarmed_nested_box_success() {
         "generic RawInvocation must keep unarmed nested Box success",
     );
 }
-

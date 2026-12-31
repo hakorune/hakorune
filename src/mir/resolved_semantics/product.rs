@@ -501,4 +501,3 @@ impl VerifiedResolvedOwnerCoreV1 {
         Ok(ResolvedScopeRegionPairV1 { scope, region })
     }
 }
-
