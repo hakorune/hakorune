@@ -1,0 +1,15 @@
+// A box with a typed field, a constructor (birth) and methods.
+box Counter {
+    count: i64
+    birth(start) { me.count = start }
+    add(n) { me.count = me.count + n }
+    value(): i64 { return me.count }
+}
+static box Main {
+    main() {
+        local c = new Counter(10)
+        c.add(5)
+        print(c.value())
+        return 0
+    }
+}

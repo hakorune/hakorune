@@ -1,0 +1,22 @@
+// Small text program: count the words in a line.
+static box Main {
+    main() {
+        local text = "the quick brown fox jumps"
+        local i = 0
+        local words = 0
+        local in_word = 0
+        loop(i < text.length()) {
+            if text.substring(i, i + 1) == " " {
+                in_word = 0
+            } else {
+                if in_word == 0 {
+                    words = words + 1
+                    in_word = 1
+                }
+            }
+            i = i + 1
+        }
+        print(words)
+        return 0
+    }
+}

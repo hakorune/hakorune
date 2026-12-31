@@ -1,8 +1,0 @@
-// Cycle test B -> A
-using "examples/cycle_a.hako"
-
-static box B {
-  main() {
-    return 0
-  }
-}

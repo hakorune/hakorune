@@ -1,0 +1,10 @@
+// Map literal, set, get.
+static box Main {
+    main() {
+        local ages = %{"ann" => 31, "bob" => 25}
+        ages.set("eve", 40)
+        print(ages.get("bob"))
+        print(ages.get("eve"))
+        return 0
+    }
+}

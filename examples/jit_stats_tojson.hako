@@ -1,9 +1,0 @@
-// print JitStatsBox.toJson()
-static box Main {
-  main() {
-    local s = null
-    s = new JitStatsBox()
-    print(s.toJson())
-    return 0
-  }
-}

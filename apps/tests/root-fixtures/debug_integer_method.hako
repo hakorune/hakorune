@@ -1,9 +1,0 @@
-// Test IntCellBox method calls
-print("Testing IntCellBox methods:")
-local i = new IntCellBox(42)
-print("Constructor result:")
-print(i)
-print("Calling get() method:")
-local result = i.get()
-print("Method result:")
-print(result)

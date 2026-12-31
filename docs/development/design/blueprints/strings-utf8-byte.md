@@ -28,9 +28,7 @@ API Semantics
   - Document preconditions for indices (out‑of‑range clamped/errored per guide).
 
 Implementation Plan (staged, non‑breaking)
-1) Provide MVP cursor boxes (done)
-   - apps/libs/utf8_cursor.hako
-   - apps/libs/byte_cursor.hako
+1) Provide MVP cursor boxes (the 2025 sources `utf8_cursor.hako` and `byte_cursor.hako` were unused and were removed on 2026-12-31; see git history)
 2) Delegate StringBox public methods to Utf8CursorBox (internal only; behavior unchanged)
    - Start with length → indexOf → substring
    - Add targeted smokes for edge cases (multi‑byte CP, boundaries)

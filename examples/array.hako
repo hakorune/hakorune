@@ -1,0 +1,10 @@
+// Array literal, push, length, get.
+static box Main {
+    main() {
+        local xs = [10, 20, 30]
+        xs.push(40)
+        print(xs.length())
+        print(xs.get(3))
+        return 0
+    }
+}

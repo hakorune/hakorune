@@ -1,0 +1,11 @@
+// String length, substring, search, concatenation.
+static box Main {
+    main() {
+        local s = "hakorune"
+        print(s.length())
+        print(s.substring(0, 4))
+        print(s.indexOf("rune"))
+        print("lang: " + s)
+        return 0
+    }
+}

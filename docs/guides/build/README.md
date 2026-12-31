@@ -96,7 +96,7 @@ cargo build --release
 ```powershell
 # Requires Cranelift + (clang または MSYS2/WSL の bash+cc)
 cargo build --release --features cranelift-jit
-powershell -ExecutionPolicy Bypass -File tools\build_aot.ps1 -Input examples\aot_min_string_len.hako -Out app.exe
+powershell -ExecutionPolicy Bypass -File tools\build_aot.ps1 -Input examples\string.hako -Out app.exe
 ./app.exe
 ```
 

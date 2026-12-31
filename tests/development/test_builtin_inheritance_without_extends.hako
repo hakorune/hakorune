@@ -1,9 +1,0 @@
-// Test if MathBox is recognized as a built-in type
-local instance = null
-instance = new MathBox()
-
-local result = null
-result = instance.sin(1.5708)
-print("Sin(π/2) = " + result.toString())
-
-print("MathBox test complete!")

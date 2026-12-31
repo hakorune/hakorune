@@ -1,0 +1,12 @@
+// if / else.
+static box Main {
+    main() {
+        local score = 72
+        if score >= 60 {
+            print("pass")
+        } else {
+            print("fail")
+        }
+        return 0
+    }
+}

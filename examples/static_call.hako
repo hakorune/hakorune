@@ -1,0 +1,14 @@
+// Functions live in a static box.
+static box MathUtil {
+    square(x: i64): i64 {
+        return x * x
+    }
+}
+static box Main {
+    main() {
+        local a = MathUtil.square(3)
+        local b = MathUtil.square(4)
+        print(a + b)
+        return 0
+    }
+}

@@ -1,6 +1,0 @@
-// Ultra simple for native build
-static box Main {
-    main() {
-        print("Hello from Native Nyash!")
-    }
-}

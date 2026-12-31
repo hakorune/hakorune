@@ -1,3 +1,0 @@
-local dt = null
-dt = new DateTimeBox()
-print(dt)

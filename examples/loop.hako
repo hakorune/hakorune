@@ -1,0 +1,13 @@
+// Loop with a condition: sum 1..10.
+static box Main {
+    main() {
+        local i = 1
+        local sum = 0
+        loop(i <= 10) {
+            sum = sum + i
+            i = i + 1
+        }
+        print(sum)
+        return 0
+    }
+}
