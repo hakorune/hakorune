@@ -344,8 +344,6 @@ use terminal_relation::{
     finite_entry_return, map_literal_keys, return_scalar,
     terminal_map_get, terminal_returned_source, ReturnScalar,
 };
-#[cfg(test)]
-pub(crate) use terminal_relation::TerminalMapGetReceiverClassV1;
 pub(crate) use terminal_relation::{
     BorrowedNullableReturnV1, TerminalBoolLiteralReturnV1, TerminalCallArgumentV1,
     TerminalI64CallReturnV1,  TerminalScalarReturnV1,

@@ -83,7 +83,7 @@ pub(crate) fn issue_resolved_callable_semantic_batch_with_brand_catalog_v1(
         resolver,
         source,
         brand_catalog,
-        None,
+        false,
         false,
         |_| Ok(((), Default::default())),
     )
@@ -97,7 +97,7 @@ pub(crate) fn issue_resolved_callable_semantic_batch_with_freestatic_targets_v1(
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
 ) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
     issue_resolved_callable_semantic_batch_for_package_v1(
-        resolver, source, brand_catalog, None, |_| Ok(((), Default::default())),
+        resolver, source, brand_catalog, false, |_| Ok(((), Default::default())),
     )
     .map(|(batch, ())| batch)
 }
@@ -108,7 +108,7 @@ pub(crate) fn issue_resolved_callable_semantic_batch_for_package_v1<R>(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-    app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
+    has_app_main: bool,
     select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
         -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
 ) -> Result<(VerifiedResolvedCallableSemanticBatchV1, R), ResolvedCallableSemanticBatchIssueV1> {
@@ -116,7 +116,7 @@ pub(crate) fn issue_resolved_callable_semantic_batch_for_package_v1<R>(
         resolver,
         source,
         brand_catalog,
-        app_main_identity,
+        has_app_main,
         true,
         select,
     )
@@ -126,7 +126,7 @@ fn issue_resolved_callable_semantic_batch_with_main_v1<R>(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-    app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
+    has_app_main: bool,
     issue_freestatic_targets: bool,
     select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
         -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
@@ -181,35 +181,12 @@ fn issue_resolved_callable_semantic_batch_with_main_v1<R>(
                 ));
             }
 
-            let (forests, mut body_shapes, has_app_main_free_static_candidate) = if let Some(app_main_identity) =
-                app_main_identity
-            {
-                match resolver
-                    .resolve_source_bound_selected_callable_forests_with_main_freestatic_targets(
-                        &resolver_inputs,
-                        brand_catalog,
-                        app_main_identity,
-                    )
-                    .map_err(ResolvedCallableSemanticBatchIssueV1::Resolver)?
-                {
-                    ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Complete {
-                        forests,
-                        body_shapes,
-                        has_app_main_free_static_candidate,
-                    } => (forests, body_shapes, has_app_main_free_static_candidate),
-                    ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Deferred(
-                        deferred,
-                    ) => {
-                        return Err(ResolvedCallableSemanticBatchIssueV1::ResolverDeferred(
-                            deferred,
-                        ))
-                    }
-                }
-            } else if issue_freestatic_targets {
+            let (forests, mut body_shapes, has_app_main_free_static_candidate) = if issue_freestatic_targets {
                 match resolver
                     .resolve_source_bound_selected_callable_forests_with_freestatic_targets(
                         &resolver_inputs,
                         brand_catalog,
+                        has_app_main,
                     )
                     .map_err(ResolvedCallableSemanticBatchIssueV1::Resolver)?
                 {

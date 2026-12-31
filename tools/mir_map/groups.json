@@ -720,7 +720,6 @@
   "src/mir/normal_callable_semantic_package/direct_call_lifecycle_tests.rs": "normal_callable_semantic_package/direct_call_*",
   "src/mir/normal_callable_semantic_package/direct_call_loan.rs": "normal_callable_semantic_package/direct_call_*",
   "src/mir/normal_callable_semantic_package/direct_call_owner_loan_tests.rs": "normal_callable_semantic_package/direct_call_*",
-  "src/mir/normal_callable_semantic_package/direct_call_physical_tests.rs": "normal_callable_semantic_package/direct_call_*",
   "src/mir/normal_callable_semantic_package/direct_call_static_execution.rs": "normal_callable_semantic_package/direct_call_*",
   "src/mir/normal_callable_semantic_package/direct_object_return_physical_tests.rs": "normal_callable_semantic_package/direct_call_*",
   "src/mir/normal_callable_semantic_package/disposition_slot.rs": "normal_callable_semantic_package/package core (mod, model, issuer*, install*, selected_*)",

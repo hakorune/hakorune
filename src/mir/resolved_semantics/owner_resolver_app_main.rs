@@ -7,47 +7,14 @@ use super::*;
 use crate::mir::resolved_semantics::callable_header_profile::is_app_main_free_static_profile_v1;
 
 impl FunctionSemanticResolverSessionV1 {
-    /// Resolve every selected callable in one session. The App Main identity
-    /// scopes the FreeStatic header check.
-    pub(crate) fn resolve_source_bound_selected_callable_forests_with_main_freestatic_targets(
-        &mut self,
-        inputs: &[SelectedCallableResolverInputV1<'_>],
-        brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-        app_main_identity: &crate::parser::CallableDeclarationIdentityV1,
-    ) -> Result<
-        ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1,
-        SourceBoundSelectedCallableResolverRejectV1,
-    > {
-        self.resolve_source_bound_selected_callable_forests_with_freestatic_targets_and_app_main(
-            inputs,
-            brand_catalog,
-            Some(app_main_identity),
-        )
-    }
-
-    /// Co-issue the same source-unit FreeStatic index for selected roots when
-    /// no App Main root exists. Generic observer-only batch callers stay on
-    /// their existing resolver entry.
+    /// Resolve every selected callable in one session. An App Main root
+    /// scopes the FreeStatic header check. Generic observer-only batch callers
+    /// stay on their existing resolver entry.
     pub(crate) fn resolve_source_bound_selected_callable_forests_with_freestatic_targets(
         &mut self,
         inputs: &[SelectedCallableResolverInputV1<'_>],
         brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-    ) -> Result<
-        ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1,
-        SourceBoundSelectedCallableResolverRejectV1,
-    > {
-        self.resolve_source_bound_selected_callable_forests_with_freestatic_targets_and_app_main(
-            inputs,
-            brand_catalog,
-            None,
-        )
-    }
-
-    fn resolve_source_bound_selected_callable_forests_with_freestatic_targets_and_app_main(
-        &mut self,
-        inputs: &[SelectedCallableResolverInputV1<'_>],
-        brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-        app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
+        has_app_main: bool,
     ) -> Result<
         ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1,
         SourceBoundSelectedCallableResolverRejectV1,
@@ -121,7 +88,7 @@ impl FunctionSemanticResolverSessionV1 {
         // File-mode static methods belong to the qualified declaration
         // catalog; the header check only scopes the App Main import relation.
         let mut has_app_main_free_static_candidate = false;
-        if app_main_identity.is_some() {
+        if has_app_main {
             for (input, ..) in &reserved {
                 if !input.is_free_static_index_candidate() {
                     continue;

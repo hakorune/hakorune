@@ -1,6 +1,6 @@
 //! Handle-result and lexical-handle call lanes reach physical lowering.
 use crate::mir::normal_callable_semantic_package::brand_catalog_tests::lower_app_main_for_test;
-use super::physical::{cleanup_path_releases, follow_jumps};
+use super::{cleanup_path_releases, follow_jumps};
 use super::*;
 use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
 use crate::mir::{MirInstruction, ValueId};
