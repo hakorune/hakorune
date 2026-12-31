@@ -181,7 +181,7 @@ promise. Validation is not a proof that an arbitrary pointer is valid.
 Wire tags are explicit `1=i8,2=i16,3=i32,4=i64,5=u8,6=u16,7=u32`, never Rust
 enum discriminants. i64, Bool u32(0/1) and f64 are distinct lanes, without
 handle-or-integer decoding. Exact mapping and declarations remain in the
-[ABI reference](../../../../reference/abi/nyrt_c_abi_v0.md).
+[ABI reference](../../../../reference/abi/kernel-abi-functions.md).
 
 | Returned condition | Runtime treatment |
 | --- | --- |
@@ -440,7 +440,7 @@ Decision: the selected write will pass an explicit kind and 64-bit payload to
 one Map-specific runtime store, which materializes the value at the write.
 It will not register temporary scalar handles and then run the Any decoder.
 This local physical representation is not a whole-program tagged calling ABI.
-The [planned runtime ABI](../../../../reference/abi/nyrt_c_abi_v0.md#selected-map-literal-store-v1) fixes five named tags,
+The [planned runtime ABI](../../../../reference/abi/kernel-abi-functions.md#selected-map-literal-store-v1) fixes five named tags,
 OK0/InvalidContract2 and the length-aware String entry. Compiler input projection
 and formal-domain ABI remain gated; the runtime exports are implemented.
 
@@ -2371,7 +2371,7 @@ counted legacy MethodCall; they now check ordered intrinsic/write output.
 The query-only invalid document retains its source and now rejects at the V2
 function index before schema/residual; the full residual proof remains in the
 published-row test. The stage order is fixed in
-[the ABI reference](../../../../reference/abi/nyrt_c_abi_v0.md#selected-static-compiler-v2-retained-invocation).
+[the ABI reference](../../../../reference/abi/kernel-abi-functions.md#selected-static-compiler-v2-retained-invocation).
 
 
 Static V2 closeout: Map source6/direct+linked EXE12, unchanged Array5/EXE10, Map36/literal4, exact Script2 and

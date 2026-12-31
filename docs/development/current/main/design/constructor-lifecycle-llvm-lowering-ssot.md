@@ -132,7 +132,7 @@ FieldTypeMismatch reason103 and follows the issued FieldSet Fault edge without
 committing the failed slot. Unknown kind or invalid Bool payload is
 InvalidContract. Copy retains both tagged lanes; HANDLE never becomes scalar.
 The wire vocabulary and revision belong to the
-[ABI reference](../../../../reference/abi/nyrt_c_abi_v0.md#selected-lifecycle-physical-program-v2),
+[ABI reference](../../../../reference/abi/kernel-abi-functions.md#selected-lifecycle-physical-program-v2),
 not this scheduling document.
 
 ### Terminal relation and result boundary

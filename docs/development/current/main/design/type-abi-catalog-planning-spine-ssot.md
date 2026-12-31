@@ -9,7 +9,7 @@ Related:
   - docs/development/current/main/design/box-callable-registry-ssot.md
   - docs/development/current/main/design/type-abi-view-and-plan-stamp-ssot.md
   - docs/development/current/main/design/type-abi-box-domain-ssot.md
-  - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
+  - docs/reference/abi/kernel-abi.md
   - src/type_abi/mod.rs
   - src/type_abi/pack.rs
 ---

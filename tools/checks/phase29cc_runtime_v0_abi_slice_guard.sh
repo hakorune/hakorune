@@ -10,7 +10,6 @@ RUNTIME_V0_ABI_SLICE_TAG="runtime-v0-abi-slice-guard"
 
 LOCK_DOC="docs/development/current/main/phases/phase-29cc/29cc-216-runtime-v0-abi-slice-lock-ssot.md"
 CUTOVER_SSOT="docs/development/current/main/design/hako-runtime-c-abi-cutover-order-ssot.md"
-ABI_MATRIX="docs/reference/abi/ABI_BOUNDARY_MATRIX.md"
 DEV_GATE="tools/checks/dev_gate.sh"
 MANIFEST_FILE="docs/development/current/main/design/abi-export-manifest-v0.toml"
 ABI_MANIFEST_CODEGEN="tools/abi_manifest_codegen.py"
@@ -39,7 +38,6 @@ COLLECTIONS_HOT_FILE="lang/src/llvm_ir/boxes/aot_prep/passes/collections_hot.hak
 for file in \
   "$LOCK_DOC" \
   "$CUTOVER_SSOT" \
-  "$ABI_MATRIX" \
   "$DEV_GATE" \
   "$MANIFEST_FILE" \
   "$ABI_MANIFEST_CODEGEN" \

@@ -896,7 +896,7 @@ sentinel destination and leak no temporary artifacts. Actual process observation
 must show no object-emission child; link tools remain allowed. Rename `llc_ns`
 and `toolchain=llc-18` to truthful library-stage labels in measurement/tests/docs;
 trace stays default-off. Update `lang/c-abi/shims/README.md` and the affected
-`docs/reference/abi/nyrt_c_abi_v0.md` contract in the implementation slice.
+`docs/reference/abi/kernel-abi-functions.md` contract in the implementation slice.
 Use the existing pointer guard; add no per-row guard or semantic receipt.
 
 Stop: an actual target/layout/ownership discrepancy, unclassified regression,

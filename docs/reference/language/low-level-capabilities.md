@@ -724,7 +724,7 @@ The following are not language features today:
 - Rune metadata and MIR hints: `docs/reference/mir/hints.md`
 - Rune profile registry: `docs/reference/mir/rune-profile-registry.md`
 - MIR metadata facts: `docs/reference/mir/metadata-facts-ssot.md`
-- ABI boundary: `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
+- ABI boundary: `docs/reference/abi/kernel-abi.md`
 - Runtime substrate capability rows:
   `docs/reference/runtime/substrate-capabilities.md`
 - Current mimalloc purpose:

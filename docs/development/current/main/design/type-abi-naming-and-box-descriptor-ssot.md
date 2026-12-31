@@ -5,7 +5,7 @@ Date: 2026-08-07
 Scope: Naming boundary between TypeBox ABI v2, historical TypeAbi* code,
 BoxDescriptor projection surfaces, and BoxCallableRegistry.
 Related:
-  - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
+  - docs/reference/abi/kernel-abi.md
   - docs/reference/plugin-abi/plugin-abi.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
   - docs/development/current/main/design/type-abi-view-and-plan-stamp-ssot.md

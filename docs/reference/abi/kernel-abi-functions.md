@@ -1,49 +1,9 @@
-# NyRT Core C ABI v0 (Runtime Boundary)
+# カーネル ABI: 関数ごとの約束
 
-Updated: 2026-02-13
+Status: Reference
+Scope: 今ある関数と、C へ渡す物理 program の、細かい約束。全体の決まりは [カーネル ABI](kernel-abi.md) が正本で、食い違う時はそちらに従う。
 
-This document defines the runtime-side C ABI lane.
-
-Important boundary:
-- Plugin method dispatch is not defined here.
-- Plugin dispatch uses Plugin ABI (`docs/reference/plugin-abi/plugin-abi.md`).
-
-See also:
-- `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
-- `docs/reference/abi/nyrt_host_surface_v0.md`
-- `docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md`
-
-## 1. Scope
-
-Core C ABI covers:
-
-1. Runtime route entrypoints (bootstrap/load/execute)
-2. Runtime verifier/safety gate entrypoints
-3. Plugin -> host reverse-call entrypoints
-4. Handle lifecycle exports used by lifecycle contract (`borrowed args / owned return`)
-
-## 2. Canonical Headers
-
-### `include/nyrt.h`
-
-Current v0 header provides minimal runtime scaffold:
-
-- `nyrt_init()`
-- `nyrt_teardown()`
-- `nyrt_load_mir_json(const char* json_text)`
-- `nyrt_exec_main(uint64_t module_handle)`
-- `nyrt_verify_mir_json(const char* json_text)`
-- `nyrt_safety_check_mir_json(const char* json_text)`
-- `nyrt_hostcall(...)`
-
-### `include/nyrt_host_api.h`
-
-Host reverse-call ABI for plugins:
-
-- `nyrt_host_call_name(...)`
-- `nyrt_host_call_slot(...)` (preferred stable call path)
-
-TLV values are used at this boundary.
+署名は `include/nyrt_*.h`、番号は `spec/runtime/fault_abi_v1.toml` が持つ。ここには、署名だけでは分からない約束を書く。
 
 ### `include/nyrt_dynamic_v2_lease_v1.h`
 
@@ -66,14 +26,15 @@ generation identity in one host-handle registry write-lock transition before
 the existing lease table admits the token. Token collision/exhaustion rolls
 back only that new identity; it never releases an existing generation.
 
-### Target-compiled Fault ABI descriptor v1
+### Target-compiled Fault ABI descriptor
 
 Each selected `libnyash_kernel.a` contains exactly one
-`.nyash.runtime_abi.v1` ELF object section. It is a fixed 200-byte
-little-endian wire record, with magic `NYRTABI1`, record revision and length,
+`.nyash.runtime_abi.v1` ELF object section. It is a fixed 236-byte
+little-endian wire record, with magic `NYRTABI2`, record revision and length,
 the Cargo target triple, endian and pointer-width facts, Fault/status ABI
 revisions, and `NyrtFaultDiagnosticV1` / `NyrtFaultFrameV1` size, alignment,
-and field offsets. `crates/nyash_kernel/src/exports/fault.rs` emits it from
+and field offsets, plus the size and alignment of the checked Map, key and
+outcome storage. `crates/nyash_kernel/src/exports/fault.rs` emits it from
 the target-compiled Rust representation; it is not a host `sizeof` receipt.
 
 The lifecycle host reads the descriptor only by this section name from the
@@ -605,64 +566,6 @@ final path. Final rename and production activation remain exclusively W6-E;
 `RuntimeExecutablePlan`, `dlopen`/`dlsym`, provider reselection, fallback, and
 retry are not part of this static direct-symbol lane.
 
-## 3. Lifecycle Extension Symbols
-
-Lifecycle-specific handle operations are currently exported from NyRT kernel FFI:
-
-- `nyrt_handle_retain_h(i64) -> i64`
-- `nyrt_handle_release_h(i64) -> void`
-
-Implementation reference:
-- `crates/nyash_kernel/src/ffi/lifecycle.rs`
-
-Semantic contract reference:
-- `docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md`
-
-## 4. Runtime V0 Helper Slice (execution-path-zero)
-
-execution-path-zero cutover では、以下 4 語彙を固定する。
-
-1. `string_len`
-2. `array_get_i64`
-3. `array_set_i64`
-4. `map_size_i64`
-
-Ownership contract:
-
-1. `args borrowed / return owned` を維持する。
-2. 失敗は strict/dev で fail-fast とし、silent fallback を許可しない。
-
-Entry lock:
-
-1. `lang/src/runtime/collections/string_core_box.hako` (`string_len`)
-2. `lang/src/runtime/collections/array_core_box.hako` (`array_get_i64`, `array_set_i64`)
-3. `lang/src/runtime/collections/map_core_box.hako` (`map_size_i64`)
-
-Detailed SSOT:
-
-- `docs/development/current/main/phases/phase-29cc/29cc-216-runtime-v0-abi-slice-lock-ssot.md`
-- `docs/development/current/main/design/hako-runtime-c-abi-cutover-order-ssot.md`
-
-## 4.1 Host Surface Lock (Step-1)
-
-Core C ABI host-facing symbols are fixed by category in:
-- `docs/reference/abi/nyrt_host_surface_v0.md`
-
-Rule:
-1. Host layer only provides bridge/bootstrap/lifecycle primitives.
-2. Runtime/plugin semantic policy must stay in `.hako` side.
-
-## 5. Compatibility Policy
-
-1. Keep C ABI signatures stable in v0 lane.
-2. Breaking changes require new symbol versioning (`*_v1`, etc.).
-3. Never move plugin method semantics into Core C ABI; keep them in TypeBox ABI.
-
-## 6. Non-goals
-
-- Defining TypeBox plugin dispatch wire protocol (belongs to Plugin ABI).
-- Defining GC algorithm details (only lifecycle boundary contracts are fixed here).
-
 ### Selected static compiler V2 retained invocation
 
 Decision (2026-09-09): the compiler boundary retains one parsed document across
@@ -923,3 +826,74 @@ place on every outcome.
 A malformed or stale carrier, an unsupported payload, or a foreign Array
 handle returns InvalidContract. The existing typed-element check records a
 mismatch at the push site before mutation. Neither failure changes the Array.
+
+### Compiler transport boundary (separate from the kernel and plugin ABIs)
+
+The selected constructor lifecycle compiler ingress with options is
+`hako_llvmc_compile_published_lifecycle_physical_v4_with_options`, declared in
+`lang/c-abi/include/hako_llvmc_ffi.h`. It borrows one completed
+`hako.published-lifecycle-physical-program.v2` input and explicit target/runtime
+session for a synchronous call. The required options are also borrowed for the
+call. Revision 1 has three `uint32_t` fields, `revision`, `byte_size`, and
+`opt_level`. New Rust hosts require the options symbol from the shim. The
+four-argument `hako_llvmc_compile_published_lifecycle_physical_v4` still
+compiles at O0 through the same implementation. V4 applies LLVM 18's
+`default<O1>` pass pipeline and codegen `Less` for requested level 1.
+Requested levels 0, 2, and 3 use no IR passes and codegen `None`.
+
+V4 publishes an object only after validation
+and code generation succeed; selected failures do not retry compatibility.
+Rust host transport availability is gated by Cargo `plugins`, including this
+V4 entry. Without that feature the same Rust signature returns
+`capi not available (plugins feature disabled)` without entering the C library;
+there is no compatibility retry or artifact publication. This host build feature
+does not specify the runtime plugin loadset of the generated program.
+
+The input contains the compiled-entry contract and referenced layouts. Rust normal
+finalization owns the completed semantic handoff and module until its synchronous
+consumer callback finishes; it also owns lifecycle admission and the selected
+storage profile. The published view borrows these products and observes selection
+without rewriting its generic structural route. Generic module-only construction
+cannot select lifecycle; Unit observation does not imply physical admission.
+Lifecycle presence is a boolean observation; finalization validates borrowed
+functions, including Return-only retained Birth, without retaining a second set
+of instruction coordinates. The physical program retains its required coordinates.
+This ownership
+boundary does not transfer semantic issuance to the backend/runtime session. Source
+meaning is issued before this boundary; neither JSON nor C reconstructs it.
+
+The experimental lifecycle frame V2, companion-body V2 and pending-body V3
+compile symbols and row ABI are retired. Static-method V1 remains unchanged.
+`hako_llvmc_validate_published_lifecycle_physical_v2` remains structural/SSA
+validation only, with no executable admission or object publication. The target
+session descriptor and runtime Fault ABI are unchanged. This compiler transport
+is not another canonical runtime/plugin ABI.
+
+For static/free/Print/array published ingress, every Global Call requires its exact
+row (Print, FreeFunction or StaticBoxMethod). The shared peek returns malformed
+on required absence before the prepass or either emitter can use legacy plan/name
+dispatch. Present-invalid, duplicate and residual checks remain mandatory; explicit
+generic ingress without a published session is unchanged. This is an input-contract
+restriction with unchanged row layout/revision, not full non-Global disposition
+coverage or concurrent-compile support.
+Published Call(Extern), with or without a row, rejects at that same shared peek
+before extern-plan/name dispatch, matching Rust host admission. This does not
+restrict generic no-session Extern or the independent ExternCall opcode.
+
+Construction distinguishes `Named(String)` from `IntrinsicArray`. Named bodies
+retain `newbox/type`; intrinsic bodies use `newbox/target:{kind:intrinsic_array}`
+with empty args and require an exact kind8 `IntrinsicArrayNew` frame row. Its
+required dst permits ValueId0 but rejects UINT32_MAX. Only DST_PRESENT is set;
+symbol/arity/site_id/receiver/index/value are absent or zero. Row layout and runtime
+ABI are unchanged. Allocation alone selects the published session.
+
+Both entry and nested prepasses peek; emitters take once. Missing/wrong/duplicate
+or residual rows, ambiguous type+target, unknown targets and malformed payloads
+reject before object output. Generic and legacy name-only ingress cannot repair
+an intrinsic target. Shared raw/typed-local and Core Array producers preserve this
+target. Materialized untyped empty/populated/nested and plain/generic shadow
+sources execute through EXE and independently linked OBJ. Numeric Array<T> literal locals now reach this selected entry from materialized
+Script source with one claim and matching refreshed LocalInit carrier. OBJ/EXE
+still reject before artifacts at typed_array_contract_backend_unsupported. Loop
+remains stopped at source admission. These stops do not establish downstream execution. See the
+[construction design](../../development/current/main/design/collection-literal-construction-ssot.md).

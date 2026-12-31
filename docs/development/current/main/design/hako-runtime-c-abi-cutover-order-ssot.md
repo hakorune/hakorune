@@ -13,8 +13,7 @@ Related:
   - docs/development/current/main/phases/phase-29cc/29cc-215-runtime-execution-path-observability-lock-ssot.md
   - docs/development/current/main/phases/phase-29cc/29cc-216-runtime-v0-abi-slice-lock-ssot.md
   - docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md
-  - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
-  - docs/reference/abi/nyrt_c_abi_v0.md
+  - docs/reference/abi/kernel-abi.md
   - docs/development/current/main/design/optimization-portability-classification-ssot.md
 ---
 
@@ -58,7 +57,7 @@ Related:
 
 - ABI 境界・所有権・エラー契約を 1 枚で再確認し、実装に入る前の参照先を固定する。
 - 受け入れ:
-  - `ABI_BOUNDARY_MATRIX.md`
+  - `kernel-abi.md`
   - `10-ABI-SSOT.md`
   - 本文書
   の 3 点で矛盾がない。
