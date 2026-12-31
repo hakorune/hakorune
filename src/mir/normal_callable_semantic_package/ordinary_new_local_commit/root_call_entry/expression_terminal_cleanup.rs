@@ -199,14 +199,13 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 }
             }
         }
-        let mut original_order = self.ordered_bindings_in_context(context)?;
-        if let Some(pair) = purpose_acquisition {
-            original_order.extend(pair.iter().cloned());
-        }
+        // After the nodes, one step: the purpose's acquisition, then the terminal.
+        let mut original_order = self.node_bindings_in_context(context)?;
+        let mut last: Vec<Binding> = purpose_acquisition.into_iter().flatten().cloned().collect();
         let (normal, fault_frame) = match &terminal.1 {
             MirInstruction::Invoke { operation, fault_frame, .. } => {
                 if !matches!(operation, InvokeOperation::ArrayElementWrite { kind: crate::mir::ArrayElementWriteKind::LiteralAppend, .. }) {
-                    original_order.push(terminal.clone());
+                    last.push(terminal.clone());
                 }
                 let (_, current) = mapped(terminal)?;
                 let MirInstruction::Invoke { normal_landing, .. } = current else {
@@ -237,34 +236,39 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             _ => return Err(freeze("expression/terminal-shape")),
         };
         if let Some(install) = residence {
-            original_order.push(install.clone());
+            last.push(install.clone());
         }
+        original_order.push((None, last));
         let mut ordered = Vec::new();
-        for original in &original_order {
-            let current = match finishing {
-                Some(boundary)
-                    if matches!(
-                        original.1,
-                        MirInstruction::Jump {
-                            edge_args: None,
-                            ..
-                        }
-                    ) =>
-                {
-                    boundary.structural_jump_binding(
-                        function,
-                        original,
-                        context.is_finalized(),
-                    )?
+        for (node, originals) in &original_order {
+            let mut rows = Vec::new();
+            for original in originals {
+                let current = match finishing {
+                    Some(boundary)
+                        if matches!(
+                            original.1,
+                            MirInstruction::Jump {
+                                edge_args: None,
+                                ..
+                            }
+                        ) =>
+                    {
+                        boundary.structural_jump_binding(
+                            function,
+                            original,
+                            context.is_finalized(),
+                        )?
+                    }
+                    Some(boundary) if original.1.dst_value().is_some() => {
+                        boundary.relation_binding(function, original)?
+                    }
+                    _ => Some(mapped(original)?),
+                };
+                if let Some(current) = current {
+                    rows.push(current);
                 }
-                Some(boundary) if original.1.dst_value().is_some() => {
-                    boundary.relation_binding(function, original)?
-                }
-                _ => Some(mapped(original)?),
-            };
-            if let Some(current) = current {
-                ordered.push(current);
             }
+            ordered.push((*node, rows));
         }
         let frame = self.require_unique(
             |row| matches!(row, MirInstruction::FaultFrameEnter { dst, .. } if *dst == fault_frame),
@@ -509,7 +513,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         )? {
             return Err(freeze("print-expression/frame-definition"));
         }
-        normal_order(function, &ordered)?;
+        normal_order(function, &ordered.into_iter().flat_map(|(_, rows)| rows).collect::<Vec<_>>())?;
         Ok(covered)
     }
 }

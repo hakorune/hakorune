@@ -119,6 +119,14 @@ fn result_of(rows: &[Row], at: Block) -> ValueId {
         .unwrap()
 }
 
+/// Two spellings of one read are two nodes; each owns its own result.
+#[test]
+fn walk_accepts_a_repeated_index_read() {
+    let source =
+        "static box Main { main() { local a = [1, 2] local i = 0 print(a[i] + a[i]) return 0 } }";
+    check(source, |_, _| {}).unwrap();
+}
+
 #[test]
 fn walk_accepts_the_shared_fault_tails_it_emitted() {
     check(TEXTS, |function, rows| {

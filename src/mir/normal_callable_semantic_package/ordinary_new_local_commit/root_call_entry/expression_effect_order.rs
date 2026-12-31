@@ -6,7 +6,16 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         &self,
         context: CallValidationContextV1<'_>,
     ) -> Result<Vec<Binding>, String> {
-        let mut ordered = Vec::new();
+        Ok(self.node_bindings_in_context(context)?.into_iter().flat_map(|(_, rows)| rows).collect())
+    }
+
+    /// The recorded rows in source order, grouped by the node that emitted them;
+    /// a condition's own comparison follows under no node.
+    pub(super) fn node_bindings_in_context(
+        &self,
+        context: CallValidationContextV1<'_>,
+    ) -> Result<Vec<(Option<usize>, Vec<Binding>)>, String> {
+        let mut groups: Vec<(Option<usize>, Vec<Binding>)> = Vec::new();
         let source = self.frame.source();
         for &index in self
             .frame
@@ -22,6 +31,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             {
                 continue;
             }
+            let at = groups.len();
+            groups.push((Some(index), Vec::new()));
+            let (earlier, current) = groups.split_at_mut(at);
+            let ordered = &mut current[0].1;
             if self.frame.node_is_identity(index)
                 && matches!(
                     source.nodes()[index].source(),
@@ -51,12 +64,10 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 let MirInstruction::InvokeNormalResult { invoke_block, .. } = result.1 else {
                     return Err(freeze("expression-core/projection"));
                 };
-                let invoke = self
-                    .original
-                    .iter()
-                    .find(|(block, row)| {
-                        *block == invoke_block && matches!(row, MirInstruction::Invoke { .. })
-                    })
+                // The read is the one the source and its checked operands name.
+                let invoke = self.original.iter()
+                    .find(|(block, row)| *block == invoke_block && matches!(row, MirInstruction::Invoke { operation: actual, normal_landing, .. }
+                        if operation == std::ops::ControlFlow::Break(actual.clone()) && *normal_landing == result.0))
                     .ok_or_else(|| freeze("expression-core/invoke"))?;
                 ordered.extend(conversion.into_iter().flatten());
                 ordered.extend([invoke.clone(), result.clone()]);
@@ -168,9 +179,13 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                             .and_then(|loan| loan.scalar_source_v1());
                         if let Some(scalar) = scalar {
                             let original = context.ledger().scalar_emissions.original_v1(scalar)?;
+                            let from = ordered.len();
                             for relation in original.operand_relations() {
-                                relation.append_materialization_chain_v1(&mut ordered);
+                                relation.append_materialization_chain_v1(ordered);
                             }
+                            // An operand shared with an earlier node is evaluated there.
+                            let chain = ordered.split_off(from);
+                            ordered.extend(chain.into_iter().filter(|row| !earlier.iter().any(|(_, rows)| rows.contains(row))));
                         }
                         ordered.push(
                             self.require_unique(|row| row.dst_value() == Some(*value))?
@@ -212,9 +227,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
         }
         if let Some(pair) = self.comparison_pair()? {
-            ordered.extend(pair);
+            groups.push((None, pair));
         }
-        Ok(ordered)
+        Ok(groups)
     }
 
     /// The original unary row and the truth test required by a Boolean operand.
