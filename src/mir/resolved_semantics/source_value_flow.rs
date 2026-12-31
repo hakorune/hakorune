@@ -91,6 +91,7 @@ struct SourceLoopFactsV1<B> {
     // Every rebind the body spells, on reachable and dead paths alike.
     body_writes: BTreeSet<B>,
     // Locals whose Header or After differs from the entry value.
+    // One that only After changes is included; its Header Phi has just the entry value and itself.
     carried: BTreeSet<B>,
 }
 
