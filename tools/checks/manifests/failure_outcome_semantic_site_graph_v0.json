@@ -694,13 +694,6 @@
       "token": "postfix_catch"
     },
     {
-      "evidence": "value: crate::mir::ConstValue::Void,",
-      "evidence_id": "src/host_providers/llvm_codegen/published_array_source_tests.rs:ConstValue::Void#1",
-      "evidence_kind": "mir_constant_carrier",
-      "source_path": "src/host_providers/llvm_codegen/published_array_source_tests.rs",
-      "token": "ConstValue::Void"
-    },
-    {
       "evidence": "if n == \"env.get\":",
       "evidence_id": "src/llvm_py/instructions/extern_normalize.py:env.get#1",
       "evidence_kind": "provider_optional_or_missing",
@@ -3508,7 +3501,6 @@
       "backend_policy": "",
       "current_carrier": "mixed",
       "evidence_refs": [
-        "src/host_providers/llvm_codegen/published_array_source_tests.rs:ConstValue::Void#1",
         "src/mir/builder/calls/method_call_terminal_tests.rs:ConstValue::Void#1",
         "src/mir/builder/stmts/block_driver_tests.rs:ConstValue::Void#1",
         "src/mir/builder/stmts/if_statement_raw_tests.rs:ConstValue::Void#1",
@@ -3589,7 +3581,6 @@
       "backend_policy": "",
       "current_carrier": "ConstValue::Void",
       "evidence_refs": [
-        "src/host_providers/llvm_codegen/published_array_source_tests.rs:ConstValue::Void#1",
         "src/mir/builder/calls/method_call_terminal_tests.rs:ConstValue::Void#1",
         "src/mir/builder/stmts/block_driver_tests.rs:ConstValue::Void#1",
         "src/mir/builder/stmts/if_statement_raw_tests.rs:ConstValue::Void#1",
