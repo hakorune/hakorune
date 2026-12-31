@@ -4423,7 +4423,6 @@ runner::modes::common_util::verifier_gate::tests::format_vm_direct_emit_exe_veri
 runner::modes::common_util::verifier_gate::tests::format_vm_direct_emit_verify_detail_is_stable
 runner::modes::common_util::verifier_gate::tests::format_vm_direct_emit_verify_freeze_is_stable
 runner::pipeline::tests::plugin_meta_requires_prefix_even_when_relaxed
-runner::product::llvm::tests::policy_preserves_distinct_legacy_projections
 runner::stage1_bridge::args::tests::backend_cli_hint_is_none_for_non_run_modes
 runner::stage1_bridge::args::tests::build_stage1_args_marks_emit_mir_mode_from_program_json_input
 runner::stage1_bridge::args::tests::build_stage1_args_marks_run_mode_by_default
