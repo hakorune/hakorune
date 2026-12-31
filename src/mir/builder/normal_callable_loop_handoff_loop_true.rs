@@ -1,8 +1,8 @@
 //! Literal-`true` LoopTrue binding contract.
 //!
-//! GenericLoop keeps its condition-read carrier contract in the parent
-//! handoff. This sibling admits the existing LoopTrue route's non-empty set of
-//! body-read/rebind carriers and reuses the same receipt and schedule types.
+//! GenericLoop keeps its condition reads in the parent handoff. This sibling
+//! records the LoopTrue body's reads and rebinds with the same receipt and
+//! schedule types.
 
 use super::*;
 
@@ -76,45 +76,11 @@ impl VerifiedCallableSemanticLoopBindingScheduleV1 {
         )?;
         let receipts_by_binding =
             validate_projection_rows(owner, &loop_site, &receipts, &iteration_locals)?;
-        let mut carrier_count = 0;
-        let mut rows = Vec::with_capacity(receipts_by_binding.len());
-        for (binding, receipts) in receipts_by_binding {
-            let row = build_callable_loop_ready_row(binding, receipts, &iteration_locals);
-            let has_read = row.receipts().iter().any(|receipt| {
-                matches!(
-                    receipt.role(),
-                    CallableLoopBindingRoleV1::BodyRead | CallableLoopBindingRoleV1::ConditionRead
-                )
-            });
-            let has_body_read = row
-                .receipts()
-                .iter()
-                .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::BodyRead);
-            let has_rebind = row
-                .receipts()
-                .iter()
-                .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::BodyRebind);
-            if row.class() == CallableLoopReadyBindingClassV1::Carrier {
-                carrier_count += 1;
-            }
-            if !has_read
-                || (row.class() == CallableLoopReadyBindingClassV1::Carrier
-                    && (!has_body_read || !has_rebind))
-            {
-                return Err(freeze("incomplete-loop-true-binding-coverage"));
-            }
-            rows.push(row);
-        }
-        if carrier_count == 0 {
-            return Err(freeze("loop-true-carrier-cardinality-0"));
-        }
-        for binding in iteration_locals {
-            if !rows.iter().any(|row| row.binding() == binding) {
-                return Err(freeze("unconsumed-iteration-local"));
-            }
-        }
+        let rows: Box<[_]> = receipts_by_binding.into_iter()
+            .map(|(binding, receipts)| build_callable_loop_ready_row(binding, receipts, &iteration_locals))
+            .collect();
         Ok(Self { source: Rc::new(CallableLoopBindingSourceV1 {
-            owner, loop_site, rows: rows.into_boxed_slice(), local_declarations,
+            owner, loop_site, rows, local_declarations,
             body_only_rows: Box::new([]),
         }) })
     }

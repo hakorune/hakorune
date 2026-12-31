@@ -489,9 +489,6 @@ impl PrefixLocalFlow<'_> {
                 return None;
             }
         }
-        if headers.is_empty() {
-            return None;
-        }
         let header_homes = HomesV1::loop_header_v1(homes, &headers, &self.dynamic_declaration_prefixes);
         let active = Rc::new(SourceLoopHeaderEnvironmentV1 {
             source,

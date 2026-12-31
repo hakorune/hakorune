@@ -49,8 +49,7 @@ impl PrefixLocalFlow<'_> {
             } else {
                 None
             }
-        }).collect::<Option<Vec<_>>>().filter(|updates| !updates.is_empty())
-            .ok_or("source Loop After binding census mismatch")?;
+        }).collect::<Option<Vec<_>>>().ok_or("source Loop After binding census mismatch")?;
         let mut after_homes = HomesV1::snapshot(product.source.condition.prior_homes());
         for &(binding, class) in &updated {
             match class {

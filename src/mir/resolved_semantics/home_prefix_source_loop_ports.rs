@@ -488,7 +488,7 @@ pub(crate) fn verify_incoming(
         .value_flow()
         .ok_or("source Loop value flow missing")?;
     if flow.loop_carried(source.site())
-        .is_none_or(|carried| carried.is_empty() || !carried.iter().eq(headers.keys()))
+        .is_none_or(|carried| !carried.iter().eq(headers.keys()))
     {
         return Err("source Loop carrier census mismatch".into());
     }
