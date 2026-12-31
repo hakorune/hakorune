@@ -2241,20 +2241,6 @@
       "token": "postfix_catch"
     },
     {
-      "evidence": "VMValue::Void => Box::new(VoidBox::new()),",
-      "evidence_id": "src/runtime/host_api/host_box_ops.rs:VMValue::Void#1",
-      "evidence_kind": "runtime_value_carrier",
-      "source_path": "src/runtime/host_api/host_box_ops.rs",
-      "token": "VMValue::Void"
-    },
-    {
-      "evidence": "VMValue::Void => None,",
-      "evidence_id": "src/runtime/host_api/host_box_ops.rs:VMValue::Void#2",
-      "evidence_kind": "runtime_value_carrier",
-      "source_path": "src/runtime/host_api/host_box_ops.rs",
-      "token": "VMValue::Void"
-    },
-    {
       "evidence": "ASTNode::Variable { name, .. } => Ok(env.get(name)),",
       "evidence_id": "src/stage1/program_json_v0/brand_checker.rs:env.get#1",
       "evidence_kind": "provider_optional_or_missing",
@@ -2423,25 +2409,6 @@
   "semantic_sites": [
     {
       "backend_policy": "",
-      "current_carrier": "VMValue::Void",
-      "evidence_refs": [
-        "src/runtime/host_api/host_box_ops.rs:VMValue::Void#2"
-      ],
-      "layer": "implementation",
-      "migration_action": "",
-      "operation": "vmvalue_void",
-      "outcome_branch": "current_carrier_observation",
-      "owner": "",
-      "owner_domain": "carrier",
-      "profile": "implementation",
-      "review_status": "pending",
-      "semantic_class": "",
-      "site_id": "implementation.carrier.vmvalue_void.current_carrier_observation",
-      "site_kind": "internal_sentinel",
-      "target_carrier": ""
-    },
-    {
-      "backend_policy": "",
       "current_carrier": "postfix_catch",
       "evidence_refs": [
         "src/frontend_env.rs:postfix_catch#1",
@@ -2489,25 +2456,6 @@
       "review_status": "pending",
       "semantic_class": "",
       "site_id": "implementation.compatibility.missing_box.missing_box_observation",
-      "site_kind": "internal_sentinel",
-      "target_carrier": ""
-    },
-    {
-      "backend_policy": "",
-      "current_carrier": "VMValue::Void",
-      "evidence_refs": [
-        "src/runtime/host_api/host_box_ops.rs:VMValue::Void#1"
-      ],
-      "layer": "implementation",
-      "migration_action": "",
-      "operation": "vmvalue_void",
-      "outcome_branch": "equality_boxing",
-      "owner": "",
-      "owner_domain": "compatibility",
-      "profile": "implementation",
-      "review_status": "pending",
-      "semantic_class": "",
-      "site_id": "implementation.compatibility.vmvalue_void.equality_boxing",
       "site_kind": "internal_sentinel",
       "target_carrier": ""
     },

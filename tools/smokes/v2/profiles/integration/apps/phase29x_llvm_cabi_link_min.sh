@@ -4,7 +4,6 @@
 # Contract pin:
 # 1) Minimal `.hako` fixture links to native executable via LLVM line.
 # 2) Linked executable runs with exit code 0.
-# 3) Core C ABI surface guard stays in sync.
 
 set -euo pipefail
 
@@ -24,11 +23,6 @@ fi
 if ! python3 -c "import llvmlite" >/dev/null 2>&1; then
     test_skip "phase29x_llvm_cabi_link_min: Python llvmlite not found"
     exit 0
-fi
-
-if ! bash "$NYASH_ROOT/tools/checks/nyrt_core_cabi_surface_guard.sh"; then
-    test_fail "phase29x_llvm_cabi_link_min: core C ABI surface guard failed"
-    exit 1
 fi
 
 INPUT="$NYASH_ROOT/apps/tests/hello_simple_llvm.hako"

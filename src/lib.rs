@@ -56,9 +56,7 @@ pub mod runner_plugin_init {
 
 // Host providers (extern bridge for Hako boxes)
 pub mod host_providers;
-// C‑ABI PoC shim (20.36/20.37)
 pub mod abi {
-    pub mod nyrt_shim;
     pub mod return_proof;
     pub mod runtime_decl_return_proof;
 }

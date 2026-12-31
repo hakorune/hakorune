@@ -22,10 +22,6 @@ if ! bash "$ROOT_DIR/tools/checks/abi_lane_guard.sh" >/dev/null; then
   echo "[core-cabi-delegation-guard] ERROR: abi lane guard failed"
   exit 1
 fi
-if ! bash "$ROOT_DIR/tools/checks/nyrt_core_cabi_surface_guard.sh" >/dev/null; then
-  echo "[core-cabi-delegation-guard] ERROR: core cabi surface guard failed"
-  exit 1
-fi
 
 tmp_allow="$(mktemp)"
 tmp_files="$(mktemp)"
@@ -44,10 +40,6 @@ while IFS= read -r rel; do
 done <"$tmp_allow"
 
 SYMS=(
-  nyrt_load_mir_json
-  nyrt_exec_main
-  nyrt_verify_mir_json
-  nyrt_safety_check_mir_json
   nyrt_handle_retain_h
   nyrt_handle_release_h
 )

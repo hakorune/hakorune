@@ -14,8 +14,6 @@ echo "[k2-wide-hako-alloc-handle-policy] running handle reuse policy acceptance 
 run_cargo_test_filter_group "k2-wide-hako-alloc-handle-policy" "parser/policy/registry acceptance" --runtime \
   host_handle_alloc_policy_invalid_value_panics \
   host_handles_
-run_cargo_test_filter_group "k2-wide-hako-alloc-handle-policy" "compiler host bridge acceptance" \
-  host_reverse_call_map_slots
 
 echo "[k2-wide-hako-alloc-handle-policy] --- kernel/cache acceptance ---"
 cargo_guard_test_quick --lib -p nyash_kernel cache_invalidates_on_drop_epoch_when_handle_is_reused -- --nocapture
