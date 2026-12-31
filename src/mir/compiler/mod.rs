@@ -17,6 +17,8 @@ include!("module_registry.in.rs");
 #[cfg(test)]
 mod legacy_candidate_session_tests;
 #[cfg(test)]
+mod main_form_language_tests;
+#[cfg(test)]
 mod operator_call_retirement_tests;
 #[cfg(test)]
 mod source_view_tests;

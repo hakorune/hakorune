@@ -239,35 +239,8 @@ impl ScriptSemanticSourcePreEffectPartsV1 {
     }
 }
 #[cfg(test)]
-#[path = "normal_script_binding_rebind_tests.rs"]
-mod binding_rebind_tests;
-#[cfg(test)]
-#[path = "normal_script_block_expr_tests.rs"]
-mod block_expr_tests;
-#[cfg(test)]
 #[path = "normal_script_semantic_source_call_retention_tests.rs"]
 mod call_retention_tests;
-#[cfg(test)]
-#[path = "normal_script_enum_declaration_tests.rs"]
-mod enum_declaration_tests;
-#[cfg(test)]
-#[path = "normal_script_enum_match_tests.rs"]
-mod enum_match_tests;
-#[cfg(test)]
-#[path = "normal_script_enum_variant_tests.rs"]
-mod enum_variant_tests;
-#[cfg(test)]
-#[path = "normal_script_index_write_tests.rs"]
-mod index_write_tests;
-#[cfg(test)]
-#[path = "normal_script_match_tests.rs"]
-mod match_tests;
-#[cfg(test)]
-#[path = "normal_script_qmark_tests.rs"]
-mod qmark_tests;
-#[cfg(test)]
-#[path = "normal_script_semantic_source_runtime_tests.rs"]
-mod runtime_tests;
 #[cfg(test)]
 #[path = "normal_script_semantic_source_tests.rs"]
 mod tests;

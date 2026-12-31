@@ -284,7 +284,3 @@ fn seal_local_relations<'a>(
     }
     Ok(locals)
 }
-
-#[cfg(test)]
-#[path = "normal_script_local_relation_projection_tests.rs"]
-mod local_relation_tests;

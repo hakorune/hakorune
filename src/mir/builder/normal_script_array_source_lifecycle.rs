@@ -205,7 +205,3 @@ fn array_capability(
 fn freeze(reason: &str) -> String {
     format!("[freeze:contract][script-array/source-lifecycle-{reason}]")
 }
-
-#[cfg(test)]
-#[path = "normal_script_array_source_lifecycle_tests.rs"]
-mod tests;
