@@ -218,18 +218,22 @@ fn materialize_local_inner_v1(
         let static_comparison = matches!(def_inst,
             Some(MirInstruction::Compare { op, .. }) if !op.reads_dynamic());
 
+        // Arithmetic and selections are evaluated once: a later read takes the
+        // original value, or a Copy of it, never a second operation.
+        let computed = matches!(def_inst,
+            Some(MirInstruction::BinOp { .. } | MirInstruction::Select { .. }));
+
         // A constant is read as its original value from any block. A Copy of it
         // would hide it from the consumers that look for the constant itself;
         // the completed function's dominance check covers a foreign read.
         if matches!(def_inst, Some(MirInstruction::Const { .. }))
             || def_block == Some(bb)
-                && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
-                    && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
+                && (computed
                     || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
                     || static_comparison)
         {
-            // A constant or a same-block Compare already supplies its SSA
-            // value, and issued scalar arithmetic producers stay affine.
+            // A constant, or a same-block operation, already supplies its SSA
+            // value.
             builder.function_state.local_ssa_map.insert(key, v);
             return Ok(v);
         }
@@ -246,7 +250,7 @@ fn materialize_local_inner_v1(
             })
             .is_some();
         let selected_scalar_copy = def_block != Some(bb)
-            && (static_comparison || checked_comparison
+            && (computed || static_comparison || checked_comparison
                 || builder.function_state.local_ssa_correspondence.reuses_producer_v1(v));
         if selected_scalar_copy {
             let function = builder
@@ -538,49 +542,6 @@ fn materialize_local_inner_v1(
         } else { match def_inst {
             Some(MirInstruction::Const { value, .. }) => {
                 builder.emit_instruction(MirInstruction::Const { dst: loc, value })
-            }
-            Some(MirInstruction::BinOp { op, lhs, rhs, .. }) => {
-                let (lhs_local, rhs_local) = if matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar) {
-                    let lhs_local = materialize_local_v1(builder, lhs, LocalKind::Arg, forbid_non_pure, failure_policy)?;
-                    let rhs_local = materialize_local_v1(builder, rhs, LocalKind::Arg, forbid_non_pure, failure_policy)?;
-                    (lhs_local, rhs_local)
-                } else {
-                    (
-                        super::try_arg(builder, lhs).map_err(LocalSsaMaterializationErrorV1::Contract)?,
-                        super::try_arg(builder, rhs).map_err(LocalSsaMaterializationErrorV1::Contract)?,
-                    )
-                };
-                ordered_operands = Some(vec![(lhs, lhs_local), (rhs, rhs_local)]);
-                builder.emit_instruction(MirInstruction::BinOp {
-                    dst: loc,
-                    op,
-                    lhs: lhs_local,
-                    rhs: rhs_local,
-                })
-            }
-            Some(MirInstruction::Select {
-                cond,
-                then_val,
-                else_val,
-                ..
-            }) => {
-                let cond_local = materialize_local_v1(
-                    builder,
-                    cond,
-                    LocalKind::Cond,
-                    forbid_non_pure,
-                    failure_policy,
-                )?;
-                let then_local =
-                    materialize_local_v1(builder, then_val, kind, forbid_non_pure, failure_policy)?;
-                let else_local =
-                    materialize_local_v1(builder, else_val, kind, forbid_non_pure, failure_policy)?;
-                builder.emit_instruction(MirInstruction::Select {
-                    dst: loc,
-                    cond: cond_local,
-                    then_val: then_local,
-                    else_val: else_local,
-                })
             }
             Some(MirInstruction::Copy { src, .. }) => {
                 let src_local = if src == v {

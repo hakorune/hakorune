@@ -8,7 +8,7 @@ emitted_projection_types	4
 dominator_calls	27
 predecessor_calls	5
 analysis_function_references	0
-raw_binop_constructors	10
+raw_binop_constructors	9
 raw_compare_constructors	7
 raw_unaryop_constructors	2
 qualified_alias_constructor_candidates	2

@@ -302,6 +302,80 @@ fn direct_read_of_a_non_dominating_constant_is_refused_by_the_completion_check()
             if *value == late && *use_block == join && *def_block == side)), "{errors:?}");
 }
 
+/// One evaluated `7 + 9` in the entry block.
+fn sum_fixture() -> (MirBuilder, ValueId, MirInstruction) {
+    let (mut builder, lhs) = fixture();
+    let rhs = crate::mir::builder::emission::constant::emit_integer(&mut builder, 9).unwrap();
+    let dst = builder.next_value_id();
+    let row = MirInstruction::BinOp { dst, op: crate::mir::BinaryOp::Add, lhs, rhs };
+    builder.emit_instruction(row.clone()).unwrap();
+    (builder, dst, row)
+}
+
+fn read_as_argument(builder: &mut MirBuilder, value: ValueId) -> Result<ValueId, String> {
+    super::super::try_ensure(builder, value, super::super::LocalKind::Arg)
+}
+
+#[test]
+fn read_of_a_non_dominating_sum_is_refused_without_computing_it_again() {
+    let (mut builder, _, row) = sum_fixture();
+    let entry = builder.function_state.current_block.unwrap();
+    let side = builder.core_ctx.next_block();
+    let join = builder.core_ctx.next_block();
+    let condition = crate::mir::builder::emission::constant::emit_bool(&mut builder, true).unwrap();
+    crate::mir::builder::emission::branch::emit_conditional(&mut builder, entry, condition, (side, join), (None, None))
+        .unwrap();
+    builder.start_new_block(side).unwrap();
+    let late = builder.next_value_id();
+    let MirInstruction::BinOp { op, lhs, rhs, .. } = row else { unreachable!() };
+    builder.emit_instruction(MirInstruction::BinOp { dst: late, op, lhs, rhs }).unwrap();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, join).unwrap();
+    builder.start_new_block(join).unwrap();
+    let error = read_as_argument(&mut builder, late).unwrap_err();
+    assert!(error.contains("local_ssa/scalar-non-dominating-producer"), "{error}");
+    let function = builder.function_state.current_function.as_ref().unwrap();
+    assert!(function.blocks[&join].instructions.is_empty(), "nothing is computed again");
+}
+
+#[test]
+fn read_of_a_sum_with_two_definitions_is_refused() {
+    let (mut builder, original, row) = sum_fixture();
+    let next = builder.core_ctx.next_block();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, next).unwrap();
+    builder.start_new_block(next).unwrap();
+    builder.emit_instruction(row).unwrap();
+    let after = builder.core_ctx.next_block();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, after).unwrap();
+    builder.start_new_block(after).unwrap();
+    let error = read_as_argument(&mut builder, original).unwrap_err();
+    assert!(error.contains("local_ssa/scalar-original-producer"), "{error}");
+}
+
+#[test]
+fn argument_copy_of_another_sum_is_refused() {
+    let (mut builder, original, row) = sum_fixture();
+    let MirInstruction::BinOp { lhs, rhs, .. } = row else { unreachable!() };
+    let other = builder.next_value_id();
+    builder
+        .emit_instruction(MirInstruction::BinOp { dst: other, op: crate::mir::BinaryOp::Sub, lhs, rhs })
+        .unwrap();
+    let next = builder.core_ctx.next_block();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, next).unwrap();
+    builder.start_new_block(next).unwrap();
+    let copied = read_as_argument(&mut builder, original).unwrap();
+    let function = builder.function_state.current_function.as_ref().unwrap();
+    assert!(matches!(function.blocks[&next].instructions.as_slice(),
+        [MirInstruction::Copy { dst, src }] if *dst == copied && *src == original), "read, not computed again");
+    let relation = builder.function_state.local_ssa_correspondence.loan(function, original, copied).unwrap();
+    relation.verify(function).unwrap();
+    let mut changed = function.clone();
+    let MirInstruction::Copy { src, .. } = &mut changed.blocks.get_mut(&next).unwrap().instructions[0]
+    else { panic!("argument Copy required") };
+    *src = other;
+    let error = relation.verify(&changed).unwrap_err();
+    assert!(error.contains("local-ssa-correspondence/materialized-producer"), "{error}");
+}
+
 #[test]
 fn nested_function_restores_caller_index_and_refuses_child_loans() {
     let (mut builder, raw) = fixture();
@@ -483,13 +557,9 @@ fn selected_child_emission_failure_publishes_no_parent_cache_or_relation() {
                 .value_types
                 .insert(non_dominating, crate::mir::MirType::Integer);
             let parent = builder.next_value_id();
+            // A Copy is the one definition whose read still reads its operand.
             builder
-                .emit_instruction(MirInstruction::BinOp {
-                    dst: parent,
-                    op: crate::mir::BinaryOp::Sub,
-                    lhs: non_dominating,
-                    rhs: lhs,
-                })
+                .emit_instruction(MirInstruction::Copy { dst: parent, src: non_dominating })
                 .unwrap();
             builder
                 .function_state
