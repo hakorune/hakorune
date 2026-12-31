@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 use super::copy_type::PreparedLocalSsaPhysicalCopyTypeV1;
 use super::error::LocalSsaMaterializationErrorV1 as Error;
 use super::post_success::{
-    LocalSsaMaterializationKindV1, LocalSsaPhysicalCopyReasonV1, LocalSsaSourceTypeEntryV1,
+    LocalSsaSourceTypeEntryV1,
 };
 use super::LocalSsaPhysicalIndexV1;
 use crate::mir::builder::MirBuilder;
@@ -364,9 +364,6 @@ fn copy_in_current_block(
     let destination = builder.next_value_id();
     let prepared_type = PreparedLocalSsaPhysicalCopyTypeV1::prepare(
         &ty,
-        LocalSsaMaterializationKindV1::PhysicalCopy(
-            LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-        ),
         builder.function_state.type_ctx.get_type(destination),
     )
     .map_err(|error| Error::Contract(error.to_string()))?;

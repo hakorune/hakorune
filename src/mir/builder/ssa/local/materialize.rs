@@ -172,7 +172,7 @@ fn materialize_local_inner_v1(
 
         // Removed: [local-sa:ensure:GHOST_v36_input] observation (PHI issue resolved)
 
-        // Find a definition for `v` so we can rematerialize it (pure) or validate dominance (non-pure).
+        // Find the definition of `v`: it decides whether `v` is read as is, copied, or refused.
         // Keep the scan local to avoid additional indexing and reuse the existing walk.
         let mut def_inst: Option<MirInstruction> = None;
         let mut def_block: Option<crate::mir::BasicBlockId> = None;
@@ -508,28 +508,16 @@ fn materialize_local_inner_v1(
             }
         }
 
-        let materialization = if selected_scalar_copy {
-            post_success::LocalSsaMaterializationKindV1::PhysicalCopy(
-                post_success::LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-            )
-        } else {
-            post_success::PreparedLocalSsaPostSuccessV1::classify_materialization(def_inst.as_ref())
-        };
-        let prepared_physical_copy_type = match materialization {
-            post_success::LocalSsaMaterializationKindV1::PhysicalCopy(_) => Some(
-                copy_type::PreparedLocalSsaPhysicalCopyTypeV1::prepare(
-                    &source_type_entry,
-                    materialization,
-                    builder.function_state.type_ctx.value_types.get(&loc),
-                )
-                .map_err(|error| LocalSsaMaterializationErrorV1::Contract(error.to_string()))?,
-            ),
-            _ => None,
-        };
+        // Every road from here emits a Copy, so the exact type is published
+        // with it.
+        let prepared_physical_copy_type = copy_type::PreparedLocalSsaPhysicalCopyTypeV1::prepare(
+            &source_type_entry,
+            builder.function_state.type_ctx.value_types.get(&loc),
+        )
+        .map_err(|error| LocalSsaMaterializationErrorV1::Contract(error.to_string()))?;
         let prepared_post_success = post_success::PreparedLocalSsaPostSuccessV1::prepare(
             &source_type_entry,
             source_origin.as_deref(),
-            materialization,
             kind,
         );
 
@@ -540,9 +528,6 @@ fn materialize_local_inner_v1(
         let emit_res = if selected_scalar_copy {
             builder.emit_instruction(MirInstruction::Copy { dst: loc, src: v })
         } else { match def_inst {
-            Some(MirInstruction::Const { value, .. }) => {
-                builder.emit_instruction(MirInstruction::Const { dst: loc, value })
-            }
             Some(MirInstruction::Copy { src, .. }) => {
                 let src_local = if src == v {
                     src
@@ -632,9 +617,7 @@ fn materialize_local_inner_v1(
         }
         // Success: COPY0 owns physical-Copy exact facts; C-prime retains
         // StoredUnknown, origin, receiver fallback, and non-Copy exact facts.
-        if let Some(prepared_physical_copy_type) = prepared_physical_copy_type {
-            prepared_physical_copy_type.commit(loc, &mut builder.function_state.type_ctx);
-        }
+        prepared_physical_copy_type.commit(loc, &mut builder.function_state.type_ctx);
         prepared_post_success.commit(loc, &mut builder.function_state.type_ctx);
         if let Some(text) = builder
             .function_state
