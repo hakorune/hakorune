@@ -8,15 +8,16 @@ fn trace_tostring(msg: impl std::fmt::Display) {
     }
 }
 
-/// Phase 287 P4: toString/stringify/str → Call(Method) normalization (SSOT)
+/// Phase 287 P4: toString → Call(Method) normalization (SSOT)
 ///
-/// Root cause fix: toString is a universal display method that should always use
+/// `toString()` is the only special display method (maintainer decision
+/// 2026-12-31). It is a universal display method that should always use
 /// canonical Method callee (not Global reinterpretation). This ensures:
 /// - VM/LLVM/JoinIR consistent behavior
 /// - Primitive types (Integer/Float/Bool/String) work correctly
 /// - No receiver type inference errors
 ///
-/// Strategy: Intercept toString/stringify/str EARLY and emit Call(Method) directly.
+/// Strategy: Intercept toString EARLY and emit Call(Method) directly.
 /// Do NOT pass to Known/Unique rewrite (those are for user-defined methods only).
 pub(crate) fn try_early_str_like_to_dst(
     builder: &mut MirBuilder,
@@ -26,8 +27,8 @@ pub(crate) fn try_early_str_like_to_dst(
     method: &str,
     arity: usize,
 ) -> Option<Result<super::super::ValueId, String>> {
-    // Only handle toString/stringify/str with arity=0
-    if !(method == "toString" || method == "stringify" || method == "str") || arity != 0 {
+    // Only handle toString with arity=0
+    if method != "toString" || arity != 0 {
         return None;
     }
 
@@ -36,7 +37,7 @@ pub(crate) fn try_early_str_like_to_dst(
         object_value
     ));
 
-    // Phase 287 P4: ALWAYS emit Call(Method) for toString/stringify/str.
+    // Phase 287 P4: ALWAYS emit Call(Method) for toString.
     // Do NOT rewrite to Global.
     let actual_dst = want_dst.unwrap_or_else(|| builder.next_value_id());
 

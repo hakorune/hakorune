@@ -43,28 +43,12 @@ pub(super) struct CallableLoopBindingReceiptV1 {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct CallableLoopReadyBindingRowV1 {
+pub(super) struct CallableLoopBindingRowV1 {
     binding: BindingRefV1,
     receipts: Box<[CallableLoopBindingReceiptV1]>,
 }
 
-impl CallableLoopReadyBindingRowV1 {
-    pub(super) const fn binding(&self) -> BindingRefV1 {
-        self.binding
-    }
-
-    pub(super) fn receipts(&self) -> &[CallableLoopBindingReceiptV1] {
-        &self.receipts
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(super) struct CallableLoopObservedBindingRowV1 {
-    binding: BindingRefV1,
-    receipts: Box<[CallableLoopBindingReceiptV1]>,
-}
-
-impl CallableLoopObservedBindingRowV1 {
+impl CallableLoopBindingRowV1 {
     pub(super) const fn binding(&self) -> BindingRefV1 {
         self.binding
     }
@@ -81,17 +65,17 @@ pub(super) enum CallableLoopOutsideKindV1 {
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CallableLoopOutsideRowV1 {
-    observed: CallableLoopObservedBindingRowV1,
+    row: CallableLoopBindingRowV1,
     kind: CallableLoopOutsideKindV1,
 }
 
 impl CallableLoopOutsideRowV1 {
     pub(super) const fn binding(&self) -> BindingRefV1 {
-        self.observed.binding()
+        self.row.binding()
     }
 
     pub(super) fn receipts(&self) -> &[CallableLoopBindingReceiptV1] {
-        self.observed.receipts()
+        self.row.receipts()
     }
 }
 
@@ -248,7 +232,7 @@ impl<'a> CallableLoopSourceProjectionV1<'a> {
                 .filter(|receipt| !outside_bindings.contains(&receipt.binding()))
                 .cloned()
                 .collect();
-            let ready = validate_ready_remainder(
+            let ready = VerifiedCallableSemanticLoopBindingScheduleV1::seal(
                 self.owner,
                 loop_site.clone(),
                 ready_receipts,
@@ -283,7 +267,7 @@ impl<'a> CallableLoopSourceProjectionV1<'a> {
 impl CallableSemanticLoopHandoffPreEffectReceiptV1 {
     pub(super) fn owner(&self) -> FunctionOwnerIdV1 { self.source.owner() }
     pub(super) fn loop_site(&self) -> &SourceNodeSiteV1 { self.source.loop_site() }
-    pub(super) fn rows(&self) -> &[CallableLoopReadyBindingRowV1] { &self.source.rows }
+    pub(super) fn rows(&self) -> &[CallableLoopBindingRowV1] { &self.source.rows }
     pub(super) fn body_only_rows(&self) -> &[CallableLoopOutsideRowV1] { &self.source.body_only_rows }
     pub(super) fn source(&self) -> &Rc<CallableLoopBindingSourceV1> { &self.source }
 }
@@ -363,23 +347,9 @@ impl VerifiedCallableSemanticLoopBindingScheduleV1 {
     }
 
     #[cfg(test)]
-    pub(super) fn rows(&self) -> &[CallableLoopReadyBindingRowV1] {
+    pub(super) fn rows(&self) -> &[CallableLoopBindingRowV1] {
         &self.source.rows
     }
-}
-
-fn validate_ready_remainder(
-    owner: FunctionOwnerIdV1,
-    loop_site: SourceNodeSiteV1,
-    receipts: Vec<CallableLoopBindingReceiptV1>,
-    local_declarations: BTreeMap<BindingRefV1, SourceBindingSiteV1>,
-) -> Result<VerifiedCallableSemanticLoopBindingScheduleV1, String> {
-    VerifiedCallableSemanticLoopBindingScheduleV1::seal(
-        owner,
-        loop_site,
-        receipts,
-        local_declarations,
-    )
 }
 
 fn freeze(reason: &str) -> String {

@@ -1,6 +1,6 @@
 //! LLVM pipeline report (diagnostic, opt-in)
 //!
-//! Emits dynamic runner pipeline evidence when requested. This is observation
+//! Emits object-emission pipeline evidence when requested. This is observation
 //! only: it must not choose routes or change executor behavior.
 
 use std::fmt::Write as _;
@@ -13,13 +13,7 @@ pub struct LlvmPipelineReport {
     pub compile_options_v0: bool,
     pub mir_future_rewrite_option: &'static str,
     pub mir_future_rewrite_route: &'static str,
-    pub method_id_injector_plan_enabled: bool,
-    pub method_id_injector_mutation_count: usize,
     pub execution_backend: &'static str,
-    pub llvm_fallback_used: bool,
-    pub llvm_fallback_reason: &'static str,
-    pub harness_requested: bool,
-    pub mock_fallback_used: bool,
 }
 
 impl LlvmPipelineReport {
@@ -29,13 +23,7 @@ impl LlvmPipelineReport {
             compile_options_v0: true,
             mir_future_rewrite_option: plan.compile_options.future_rewrite_route.option_value(),
             mir_future_rewrite_route: plan.compile_options.future_rewrite_route.report_value(),
-            method_id_injector_plan_enabled: plan.method_id_injector_enabled,
-            method_id_injector_mutation_count: 0,
             execution_backend: "not_selected",
-            llvm_fallback_used: false,
-            llvm_fallback_reason: "none",
-            harness_requested: crate::config::env::llvm_harness_primary_requested(),
-            mock_fallback_used: false,
         }
     }
 }
@@ -86,34 +74,7 @@ fn write_report(path: &str, report: &LlvmPipelineReport) -> std::io::Result<()> 
         report.mir_future_rewrite_route
     )
     .unwrap();
-    writeln!(
-        out,
-        "method_id_injector_plan_enabled={}",
-        report.method_id_injector_plan_enabled as u8
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "method_id_injector_mutation_count={}",
-        report.method_id_injector_mutation_count
-    )
-    .unwrap();
     writeln!(out, "execution_backend={}", report.execution_backend).unwrap();
-    writeln!(
-        out,
-        "llvm_fallback_used={}",
-        report.llvm_fallback_used as u8
-    )
-    .unwrap();
-    writeln!(out, "llvm_fallback_reason={}", report.llvm_fallback_reason).unwrap();
-    writeln!(out, "pyvm_requested=0").unwrap();
-    writeln!(out, "harness_requested={}", report.harness_requested as u8).unwrap();
-    writeln!(
-        out,
-        "mock_fallback_used={}",
-        report.mock_fallback_used as u8
-    )
-    .unwrap();
     writeln!(out, "product_activation=0").unwrap();
     writeln!(out, "hook_installed=0").unwrap();
     writeln!(out, "global_allocator_product_claim=0").unwrap();

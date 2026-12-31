@@ -30,6 +30,7 @@ const FFI_LIBRARY: &str = if cfg!(target_os = "windows") {
 pub(crate) struct HostToolsV1 {
     ny_llvmc: Place,
     ffi_library: Place,
+    reports_on_stderr: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,14 +69,25 @@ impl HostToolsV1 {
                 cwd.as_deref(),
                 directory.as_deref(),
             ),
+            reports_on_stderr: false,
         }
+    }
+
+    /// The same tools for a run that starts what it builds: a child tool's own
+    /// lines go to standard error, so standard output is the program's alone.
+    pub(crate) fn reporting_on_stderr(&self) -> Self {
+        Self { reports_on_stderr: true, ..self.clone() }
+    }
+
+    pub(crate) fn reports_on_stderr(&self) -> bool {
+        self.reports_on_stderr
     }
 
     /// A test's tools, named as given; none is unavailable.
     #[cfg(test)]
     pub(crate) fn for_test(ny_llvmc: Option<&Path>, ffi_library: Option<&Path>) -> Self {
         let named = |path: Option<&Path>| path.map_or(Place::Unavailable, |path| Place::Named(path.to_path_buf()));
-        Self { ny_llvmc: named(ny_llvmc), ffi_library: named(ffi_library) }
+        Self { ny_llvmc: named(ny_llvmc), ffi_library: named(ffi_library), reports_on_stderr: false }
     }
 
     /// The tools the repository's own tests name explicitly: the developer's
@@ -89,6 +101,7 @@ impl HostToolsV1 {
         Self {
             ny_llvmc: named(crate::config::env::ny_llvm_compiler_path(), NY_LLVMC),
             ffi_library: named(crate::config::env::aot_ffi_lib_path(), FFI_LIBRARY),
+            reports_on_stderr: false,
         }
     }
 
@@ -170,6 +183,7 @@ mod tests {
         let tools = HostToolsV1 {
             ny_llvmc: Place::Adjacent(adjacent.path().to_path_buf()),
             ffi_library: Place::Adjacent(adjacent.path().to_path_buf()),
+            reports_on_stderr: false,
         };
         assert_eq!(tools.ffi_library().unwrap(), adjacent.path().join(FFI_LIBRARY));
         // A default without the tool does not look anywhere else.
@@ -180,6 +194,7 @@ mod tests {
         let broken = HostToolsV1 {
             ny_llvmc: Place::Named(adjacent.path().join("missing-ny-llvmc")),
             ffi_library: Place::Named(elsewhere.path().join(FFI_LIBRARY)),
+            reports_on_stderr: false,
         };
         let error = broken.ffi_library().unwrap_err();
         assert!(error.starts_with("FFI library not found"), "{error}");

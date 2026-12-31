@@ -1,14 +1,13 @@
+//! `--backend llvm`: build the executable `--emit-exe` builds, run it, and end
+//! with its exit code. `NYASH_LLVM_OBJ_OUT` asks for an object file instead.
+
 use super::super::NyashRunner;
 use std::fs;
 
 // Modularized boxes for LLVM mode
-mod boundary_executor;
 mod compile_options;
 mod error;
 mod exit_reporter;
-mod fallback_executor;
-mod harness_executor;
-mod method_id_injector;
 mod mir_compiler;
 mod pipeline_plan;
 mod pipeline_report;
@@ -20,37 +19,39 @@ use self::error::LlvmRunError;
 use self::pipeline_plan::LlvmPipelinePlan;
 use self::pipeline_report::{LlvmPipelineReport, PipelineReportBox};
 
-/// One ordinary LLVM compatibility attempt's transport policy.
-///
-/// The three fields preserve three existing contracts which intentionally do
-/// not have the same truth table: selector/default handling, the primary-only
-/// fallback fail-fast gate, and the literal-`1` child NyRT-precheck bypass.
-/// This is private runner transport state, not a semantic MIR product.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct LlvmHarnessInvocationPolicyV1 {
-    harness_selector_enabled: bool,
-    primary_request_failfast: bool,
-    child_nyrt_precheck_bypass: bool,
-}
-
-impl LlvmHarnessInvocationPolicyV1 {
-    fn capture() -> Self {
-        #[cfg(feature = "llvmlite-compat")]
-        let harness_selector_enabled = crate::config::env::llvm_use_harness();
-        #[cfg(not(feature = "llvmlite-compat"))]
-        let harness_selector_enabled = crate::config::env::llvm_harness_primary_requested();
-        Self {
-            harness_selector_enabled,
-            primary_request_failfast: crate::config::env::llvm_harness_primary_requested(),
-            child_nyrt_precheck_bypass: crate::config::env::llvm_harness_child_nyrt_precheck_bypass(
-            ),
-        }
-    }
-}
-
 impl NyashRunner {
     /// Execute LLVM mode (split)
     pub(crate) fn execute_llvm_mode(&self, filename: &str) {
+        match requested_object_output_path() {
+            Some(out_path) => self.emit_llvm_object(filename, out_path),
+            None => self.run_llvm_program(filename),
+        }
+    }
+
+    /// The program inherits this process's standard streams and receives the
+    /// arguments after `--`. A program ended by a signal ends this run with 1.
+    fn run_llvm_program(&self, filename: &str) -> ! {
+        let directory = self.build_run_executable(filename);
+        let started = std::process::Command::new(crate::runner::modes::mir::run_program_path(
+            directory.path(),
+        ))
+        .args(&self.config.script_args)
+        .spawn();
+        // A running program outlives its file name, so the directory is removed
+        // now: a signal that ends this process then leaves nothing behind.
+        // Where a running file cannot be removed, it goes after the run.
+        let directory = (!cfg!(unix)).then_some(directory);
+        let status = started.and_then(|mut program| program.wait());
+        drop(directory);
+        match status {
+            Ok(status) => exit_reporter::ExitReporterBox::emit_and_exit(status.code().unwrap_or(1)),
+            Err(error) => report::emit_error_and_exit(LlvmRunError::fatal(format!(
+                "run executable error: {error}"
+            ))),
+        }
+    }
+
+    fn emit_llvm_object(&self, filename: &str, out_path: String) {
         // Step 1: Plugin initialization
         if let Err(e) = plugin_init::PluginInitBox::init() {
             report::emit_error_and_exit(LlvmRunError::fatal(format!("Plugin init error: {}", e)));
@@ -135,13 +136,8 @@ impl NyashRunner {
 
         let pipeline_plan = LlvmPipelinePlan::current_default();
         let mut pipeline_report = LlvmPipelineReport::new(&pipeline_plan);
-        let object_output = requested_object_output_path();
-
         // Compile to MIR
-        let compilation = if let Some(out_path) = object_output
-            .as_deref()
-            .filter(|_| cfg!(feature = "llvm-boundary"))
-        {
+        let compilation = if cfg!(feature = "llvm-boundary") {
             match compile_options::CompileOptionsBox::compile_normal_callable_with_published(
                 materialized,
                 Some(filename),
@@ -153,7 +149,7 @@ impl NyashRunner {
                     }
                     if crate::host_providers::llvm_codegen::try_compile_published_view_object(
                         view,
-                        out_path,
+                        &out_path,
                         &self.runtime_directory,
                         &self.host_tools,
                     )? {
@@ -204,7 +200,7 @@ impl NyashRunner {
             }
         }
 
-        let mut module = if selected_dynamic {
+        let module = if selected_dynamic {
             compile_result
                 .into_verified_module()
                 .unwrap_or_else(|error| {
@@ -219,102 +215,15 @@ impl NyashRunner {
             compile_result.module
         };
 
-        // Inject method_id for BoxCall where resolvable (by-id path)
-        let _injected = if !selected_dynamic && pipeline_plan.method_id_injector_enabled {
-            method_id_injector::MethodIdInjectorBox::inject(&mut module)
-        } else {
-            0
-        };
-        pipeline_report.method_id_injector_mutation_count = _injected;
-
-        if let Some(out_path) = object_output {
-            pipeline_report.execution_backend = "obj_out";
-            PipelineReportBox::emit_if_requested(&pipeline_report);
-            emit_requested_object_or_exit(
-                &module,
-                &out_path,
-                selected_dynamic,
-                &self.runtime_directory,
-                &self.host_tools,
-            );
-            return;
-        }
-
-        match execute_via_harness_or_fallback(
+        pipeline_report.execution_backend = "obj_out";
+        PipelineReportBox::emit_if_requested(&pipeline_report);
+        emit_requested_object_or_exit(
             &module,
+            &out_path,
             selected_dynamic,
             &self.runtime_directory,
             &self.host_tools,
-        ) {
-            Ok(outcome) => {
-                pipeline_report.execution_backend = outcome.backend;
-                pipeline_report.llvm_fallback_used = outcome.fallback_used;
-                pipeline_report.llvm_fallback_reason = outcome.fallback_reason;
-                pipeline_report.mock_fallback_used = outcome.backend == "mock";
-                PipelineReportBox::emit_if_requested(&pipeline_report);
-                exit_reporter::ExitReporterBox::emit_and_exit(outcome.code);
-            }
-            Err(e) => report::emit_error_and_exit(e),
-        }
-    }
-}
-
-struct LlvmExecutionOutcome {
-    code: i32,
-    backend: &'static str,
-    fallback_used: bool,
-    fallback_reason: &'static str,
-}
-
-/// `runtime` and `tools` are the runner's one resolution: both the selected
-/// Dynamic bundle and the compatibility harness link its legacy archive with
-/// its `ny-llvmc` and FFI library.
-fn execute_via_harness_or_fallback(
-    module: &nyash_rust::mir::MirModule,
-    selected_dynamic: bool,
-    runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
-    tools: &crate::host_providers::llvm_codegen::HostToolsV1,
-) -> Result<LlvmExecutionOutcome, LlvmRunError> {
-    if selected_dynamic {
-        let code = boundary_executor::BoundaryExecutorBox::try_execute_selected_dynamic(
-            module, runtime, tools,
-        )?;
-        return Ok(LlvmExecutionOutcome {
-            code,
-            backend: "ny_llvmc_selected_dynamic_exe",
-            fallback_used: false,
-            fallback_reason: "none",
-        });
-    }
-    let policy = LlvmHarnessInvocationPolicyV1::capture();
-    // The harness takes the runner's resolution itself. Without its legacy
-    // archive it runs only when the runner-side precheck is bypassed
-    // (ny-llvmc then refuses); otherwise that is an error here.
-    let runtime_dir = runtime.directory_with(
-        crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
-        crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
-    );
-    let harness = match runtime_dir {
-        Err(error) if !policy.child_nyrt_precheck_bypass => Err(LlvmRunError::fatal(error)),
-        _ => harness_executor::HarnessExecutorBox::try_execute(module, &policy, runtime, tools),
-    };
-    match harness {
-        Ok(code) => Ok(LlvmExecutionOutcome {
-            code,
-            backend: "ny_llvmc_exe",
-            fallback_used: false,
-            fallback_reason: "none",
-        }),
-        Err(e) if policy.primary_request_failfast => Err(e),
-        Err(_e) => {
-            let code = fallback_executor::FallbackExecutorBox::execute(module, &policy)?;
-            Ok(LlvmExecutionOutcome {
-                code,
-                backend: "mock",
-                fallback_used: true,
-                fallback_reason: "harness_unavailable_or_not_requested",
-            })
-        }
+        );
     }
 }
 
@@ -352,74 +261,3 @@ fn emit_requested_object_or_exit(
         ));
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::LlvmHarnessInvocationPolicyV1;
-
-    #[test]
-    fn policy_preserves_distinct_legacy_projections() {
-        let cases = [
-            (None, None),
-            (Some(""), Some("1")),
-            (Some("true"), Some("0")),
-            (Some("1"), Some("true")),
-            (None, Some("1")),
-        ];
-        for (primary, alias) in cases {
-            let policy = hakorune_runtime::test_support::with_env_vars(
-                &[
-                    ("NYASH_LLVM_USE_HARNESS", primary),
-                    ("HAKO_LLVM_USE_HARNESS", alias),
-                ],
-                LlvmHarnessInvocationPolicyV1::capture,
-            );
-            let primary_bool = matches!(primary, Some("1" | "true" | "on"));
-            let expected_selector = if primary.is_some() {
-                primary_bool
-            } else {
-                #[cfg(feature = "llvmlite-compat")]
-                {
-                    alias
-                        .map(|value| matches!(value, "1" | "true" | "on"))
-                        .unwrap_or(true)
-                }
-                #[cfg(not(feature = "llvmlite-compat"))]
-                {
-                    false
-                }
-            };
-            assert_eq!(policy.harness_selector_enabled, expected_selector);
-            assert_eq!(policy.primary_request_failfast, primary_bool);
-            assert_eq!(policy.child_nyrt_precheck_bypass, primary == Some("1"));
-        }
-    }
-
-    fn module_with_instruction(instruction: crate::mir::MirInstruction) -> crate::mir::MirModule {
-        let mut module = crate::mir::MirModule::new("selected".to_owned());
-        let entry = crate::mir::BasicBlockId::new(0);
-        let mut function = crate::mir::MirFunction::new(
-            crate::mir::FunctionSignature {
-                name: "selected".to_owned(),
-                params: vec![],
-                return_type: crate::mir::MirType::Void,
-                effects: crate::mir::EffectMask::PURE,
-            },
-            entry,
-        );
-        function
-            .blocks
-            .get_mut(&entry)
-            .unwrap()
-            .instructions
-            .push(instruction);
-        module.add_function(function);
-        module
-    }
-
-    fn legacy_call(callee: crate::mir::Callee) -> crate::mir::MirInstruction {
-        crate::mir::MirInstruction::call(None, callee, vec![], crate::mir::EffectMask::PURE)
-    }
-}
-
-// emit_mir_json_for_harness moved to crate::runner::mir_json_emit

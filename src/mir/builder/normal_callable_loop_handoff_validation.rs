@@ -7,13 +7,13 @@ pub(super) fn build_callable_loop_ready_rows(
     loop_site: &SourceNodeSiteV1,
     receipts: Vec<CallableLoopBindingReceiptV1>,
     iteration_locals: BTreeSet<BindingRefV1>,
-) -> Result<Box<[CallableLoopReadyBindingRowV1]>, String> {
+) -> Result<Box<[CallableLoopBindingRowV1]>, String> {
     let receipts_by_binding =
         validate_projection_rows(owner, loop_site, &receipts, &iteration_locals)?;
     // Rows record how the source reads and writes each local. Which of them
     // the loop carries is the value flow's answer, not a shape of these rows.
     Ok(receipts_by_binding.into_iter()
-        .map(|(binding, receipts)| CallableLoopReadyBindingRowV1 { binding, receipts: receipts.into_boxed_slice() })
+        .map(|(binding, receipts)| CallableLoopBindingRowV1 { binding, receipts: receipts.into_boxed_slice() })
         .collect())
 }
 
@@ -22,7 +22,7 @@ pub(super) fn build_callable_loop_outside_row(
     receipts: Vec<CallableLoopBindingReceiptV1>,
 ) -> CallableLoopOutsideRowV1 {
     CallableLoopOutsideRowV1 {
-        observed: CallableLoopObservedBindingRowV1 {
+        row: CallableLoopBindingRowV1 {
             binding,
             receipts: receipts.into_boxed_slice(),
         },

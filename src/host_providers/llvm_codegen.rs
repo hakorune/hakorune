@@ -25,7 +25,7 @@ pub(crate) use published_mir_object::{
     dump_published_view_exe_program, emit_portable_string_exe, emit_published_view_exe,
     try_compile_published_view_object,
 };
-#[cfg(any(test, feature = "llvmlite-compat"))]
+#[cfg(test)]
 pub(crate) use published_mir_object::emit_published_static_method_exe;
 #[cfg(any(test, feature = "llvm-boundary"))]
 pub(crate) use published_mir_object::try_compile_published_static_method_object;

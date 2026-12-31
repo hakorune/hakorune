@@ -90,7 +90,7 @@ run published_lifecycle_v4_owned_slot_consumer_test \
 run published_lifecycle_v4_owned_slot_consumer_execution_test \
   "$cap/hako-issued-owned-slot-consumer-false.json" "$cap/hako-issued-owned-slot-consumer-true.json"
 run published_map_counted_residence_test "$cap/hako-issued-physical-v2-map-replace-key.json"
-run published_map_physical_execution_test "$A" "$cap/hako-issued-physical-v2-map-call.json"
+run published_map_physical_execution_test "$A"
 run published_native_array_physical_test "$work/native"
 
 # The one C test of the physical parser; it links the runtime's FFI library.

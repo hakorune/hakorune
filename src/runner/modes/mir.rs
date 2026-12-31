@@ -4,8 +4,50 @@ use std::{fs, process};
 
 #[derive(Clone, Copy)]
 enum ClosedArtifact<'path> {
-    Exe(&'path str),
+    Exe,
     PhysicalProgram(&'path str),
+}
+
+/// Where a MIR-mode run puts its executable. There is one way to build it.
+enum ExeDestination<'run> {
+    /// `--emit-exe PATH`: written there and reported; the run ends.
+    Named(&'run str),
+    /// `--backend llvm`: written into a directory of this process alone, made
+    /// when emission starts, and handed back to be run.
+    Run(&'run mut Option<tempfile::TempDir>),
+}
+
+impl ExeDestination<'_> {
+    /// Emit into this destination. A failed emission leaves no run directory.
+    fn write(&mut self, emit: impl FnOnce(&str) -> Result<(), String>) -> Result<(), String> {
+        match self {
+            Self::Named(path) => emit(path),
+            Self::Run(built) => {
+                let directory = tempfile::Builder::new()
+                    .prefix("hakorune-run-")
+                    .tempdir()
+                    .map_err(|error| format!("run directory error: {error}"))?;
+                let program = run_program_path(directory.path());
+                emit(program.to_str().ok_or("run directory error: path is not UTF-8")?)?;
+                **built = Some(directory);
+                Ok(())
+            }
+        }
+    }
+
+    /// The executable is there: `--emit-exe` reports it and ends the run; a
+    /// run destination returns, and its caller starts it.
+    fn written(self) {
+        if let Self::Named(path) = self {
+            println!("EXE written: {path}");
+            process::exit(0);
+        }
+    }
+}
+
+/// The executable inside a run directory.
+pub(crate) fn run_program_path(directory: &std::path::Path) -> std::path::PathBuf {
+    directory.join(format!("program{}", std::env::consts::EXE_SUFFIX))
 }
 
 fn report_physical_program(kind: &str, path: &str) {
@@ -16,6 +58,18 @@ fn report_physical_program(kind: &str, path: &str) {
 impl NyashRunner {
     /// Execute MIR compilation and processing mode (split)
     pub(crate) fn execute_mir_mode(&self, filename: &str) {
+        self.execute_mir_outputs(filename, None);
+    }
+
+    /// The executable `--emit-exe` builds, in a directory of this process.
+    /// Every refusal ends the run exactly as it does for `--emit-exe`.
+    pub(crate) fn build_run_executable(&self, filename: &str) -> tempfile::TempDir {
+        let mut built = None;
+        self.execute_mir_outputs(filename, Some(&mut built));
+        built.expect("a run destination returns only with its executable")
+    }
+
+    fn execute_mir_outputs(&self, filename: &str, run: Option<&mut Option<tempfile::TempDir>>) {
         let code = match fs::read_to_string(filename) {
             Ok(content) => content,
             Err(e) => {
@@ -113,10 +167,21 @@ impl NyashRunner {
         };
         let mut mir_compiler = MirCompiler::with_options(!self.config.no_optimize);
         let groups = self.config.as_groups();
-        let closed_artifact = groups.emit.emit_exe.as_deref().map(ClosedArtifact::Exe)
-            .or_else(|| groups.emit.dump_physical_program.as_deref().map(ClosedArtifact::PhysicalProgram))
+        // A run asks for the executable alone: it takes no output name from
+        // the command line, and its build keeps standard output for the program.
+        let (emit_mir_json, dump_physical_program, mut exe, tools) = match run {
+            Some(built) => (None, None, Some(ExeDestination::Run(built)), self.host_tools.reporting_on_stderr()),
+            None => (
+                groups.emit.emit_mir_json.as_deref(),
+                groups.emit.dump_physical_program.as_deref(),
+                groups.emit.emit_exe.as_deref().map(ExeDestination::Named),
+                self.host_tools.clone(),
+            ),
+        };
+        let closed_artifact = exe.is_some().then_some(ClosedArtifact::Exe)
+            .or_else(|| dump_physical_program.map(ClosedArtifact::PhysicalProgram))
             // JSON keeps its precedence: with it, no closed artifact is built.
-            .filter(|_| groups.emit.emit_mir_json.is_none());
+            .filter(|_| emit_mir_json.is_none());
         // The compile condition follows the CLI combination once; every
         // output below only consumes the module compiled under it. A closed
         // artifact compiles the closed application under the runtime's
@@ -136,12 +201,7 @@ impl NyashRunner {
             present_failed_mir(&groups, filename, module, errors)
         };
         // Preserve JSON's explicit precedence when both artifact options exist.
-        let compilation = if let Some(json_out) = groups
-            .emit
-            .emit_mir_json
-            .as_deref()
-            .filter(|_| source_backed)
-        {
+        let compilation = if let Some(json_out) = emit_mir_json.filter(|_| source_backed) {
             // Source-backed MIR JSON emit is a document publication: the
             // artifact contract discharges named-array obligations through
             // the retained handoff; backend-cohort admission stays off this
@@ -184,12 +244,15 @@ impl NyashRunner {
                     present_mir(&groups, filename, view.module(), verification, view.ownership_coverage());
                     let runtime = &self.runtime_directory;
                     match artifact {
-                        ClosedArtifact::Exe(out) => {
-                            if !crate::host_providers::llvm_codegen::emit_published_view_exe(
-                                view, out, runtime, &self.host_tools, groups.emit.emit_exe_libs.as_deref(),
-                            )? {
-                                return Err("[freeze:contract][published-mir-backend-object] selected EXE lost typed route".to_owned());
-                            }
+                        ClosedArtifact::Exe => {
+                            exe.as_mut().expect("an EXE artifact has its destination").write(|out| {
+                                if !crate::host_providers::llvm_codegen::emit_published_view_exe(
+                                    view, out, runtime, &tools, groups.emit.emit_exe_libs.as_deref(),
+                                )? {
+                                    return Err("[freeze:contract][published-mir-backend-object] selected EXE lost typed route".to_owned());
+                                }
+                                Ok(())
+                            })?;
                         }
                         ClosedArtifact::PhysicalProgram(out) => {
                             let kind = crate::host_providers::llvm_codegen::dump_published_view_exe_program(
@@ -202,12 +265,10 @@ impl NyashRunner {
                 },
             );
             match emitted {
-                Ok(crate::mir::NormalPublishedCompileOutcome::Consumed(())) => {
-                    if let ClosedArtifact::Exe(out) = artifact {
-                        println!("EXE written: {out}");
-                    }
-                    process::exit(0);
-                }
+                Ok(crate::mir::NormalPublishedCompileOutcome::Consumed(())) => match exe {
+                    Some(exe) => return exe.written(),
+                    None => process::exit(0),
+                },
                 Ok(crate::mir::NormalPublishedCompileOutcome::ExplicitCompatibility(result)) => {
                     Ok(result)
                 }
@@ -223,7 +284,7 @@ impl NyashRunner {
             };
             // A source dump with no later output returns no module: its
             // original witnesses stay with the root it was proved under.
-            if source_backed && groups.emit.emit_mir_json.is_none()
+            if source_backed && emit_mir_json.is_none()
                 && (groups.debug.dump_mir || groups.debug.verify_mir)
             {
                 if let Err(e) = mir_compiler.compile_normal_diagnostic(request, Some(&mut failed), &mut present) {
@@ -248,7 +309,7 @@ impl NyashRunner {
         }
 
         crate::runner::modes::common_util::emit_direct::maybe_emit_mir_json_and_exit(
-            groups.emit.emit_mir_json.as_deref(),
+            emit_mir_json,
             &compile_result.verification_result,
             "mir",
             false,
@@ -260,7 +321,7 @@ impl NyashRunner {
             },
         );
 
-        if let Some(out) = groups.emit.dump_physical_program.as_deref() {
+        if let Some(out) = dump_physical_program {
             use crate::runner::modes::common_util::verifier_gate;
             verifier_gate::enforce_direct_emit_verify_or_exit(
                 &compile_result.verification_result,
@@ -286,12 +347,13 @@ impl NyashRunner {
 
         // Only the preselected, non-admitted compatibility result reaches this
         // emitter. A selected callback error never comes back through here.
-        crate::runner::modes::common_util::emit_direct::maybe_emit_exe_and_exit(
-            groups.emit.emit_exe.as_deref(),
-            &compile_result.verification_result,
-            "mir",
-            false,
-            |exe_out| {
+        if let Some(mut exe) = exe {
+            crate::runner::modes::common_util::verifier_gate::enforce_direct_emit_verify_or_exit(
+                &compile_result.verification_result,
+                "mir",
+                crate::runner::modes::common_util::verifier_gate::VM_DIRECT_EMIT_EXE_VERIFY_TAG,
+            );
+            let emitted = exe.write(|exe_out| {
                 // The compatibility executable links the legacy archive of the
                 // runner's one resolution; a default without it asks for an
                 // explicit directory.
@@ -304,11 +366,16 @@ impl NyashRunner {
                     &compile_result.proven_null_comparisons,
                     exe_out,
                     Some(&runtime),
-                    &self.host_tools,
+                    &tools,
                     groups.emit.emit_exe_libs.as_deref(),
                 )
-            },
-        );
+            });
+            if let Err(error) = emitted {
+                eprintln!("❌ {}", error);
+                process::exit(1);
+            }
+            return exe.written();
+        }
 
         // Normal `backend=mir` execution should run the compiled MIR module.
         // The emit/diagnostic routes above exit early, so only the plain

@@ -267,7 +267,7 @@ fn prepare_published_exe_runtime(
 /// Emit and link one canonical published-call module. `false` means the
 /// module has no selected-family call and must use its explicit compatibility
 /// caller; `true` means the typed path owned the emission.
-#[cfg(any(test, feature = "llvmlite-compat"))]
+#[cfg(test)]
 pub(crate) fn emit_published_static_method_exe(
     module: &crate::mir::MirModule,
     exe_out: &str,
