@@ -427,6 +427,15 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             BindingRebindDestinationV1::CarrierReplacement(_) if class == Class::Dynamic => {
                 reject_rebind!("owned-result-destination");
             }
+            // The same inside a loop, when the carried value is owned here:
+            // from the entry, or from an earlier rebind of this iteration.
+            BindingRebindDestinationV1::DynamicLoopCarrier(basis)
+                if basis.owned_dynamic_entry_home_v2().is_some()
+                    || prior_homes.iter().any(|home| home.binding() == *target
+                        && matches!(home, LiveHomeV1::DynamicRebind(_))) =>
+            {
+                reject_rebind!("owned-result-destination");
+            }
             _ => {}
         }
     }
