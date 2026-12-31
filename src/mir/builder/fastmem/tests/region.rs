@@ -55,13 +55,10 @@ fn fastmem_source_lowers_to_region_metadata_and_memops() {
             _ => None,
         })
         .collect();
+    // The inner sum is computed once and then read by the outer one.
     assert_eq!(
         binop_kinds,
-        vec![
-            crate::mir::BinaryOp::Shr,
-            crate::mir::BinaryOp::Shr,
-            crate::mir::BinaryOp::BitAnd,
-        ]
+        vec![crate::mir::BinaryOp::Shr, crate::mir::BinaryOp::BitAnd]
     );
 }
 

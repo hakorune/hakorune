@@ -493,8 +493,16 @@ fn binary_completion_is_not_called_before_children_or_retried_after_refusal() {
 #[test]
 fn binary_comparison_completion_keeps_final_ssa_operands_after_cross_block_materialization() {
     let mut builder = builder("binary_completion_final_ssa/0");
-    let lhs = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
-    let rhs = crate::mir::builder::emission::constant::emit_integer(&mut builder, 3).unwrap();
+    // Copies, not constants: a constant of another block is read as itself.
+    let [lhs, rhs] = [7, 3].map(|number| {
+        let src =
+            crate::mir::builder::emission::constant::emit_integer(&mut builder, number).unwrap();
+        let dst = builder.next_value_id();
+        builder
+            .emit_instruction(MirInstruction::Copy { dst, src })
+            .unwrap();
+        dst
+    });
     let target = crate::mir::BasicBlockId(1);
     builder
         .function_state
