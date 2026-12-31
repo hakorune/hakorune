@@ -552,6 +552,8 @@ impl PrefixLocalFlow<'_> {
         ) {
             return None;
         }
+        let condition_false = self.input.core().expression_source()
+            .loop_condition_has_false_edge_v1(condition.source().root().expression_site()?);
         let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
         let refused = checkpoint.active.refused.get();
         let port_checks = snapshots
@@ -565,6 +567,7 @@ impl PrefixLocalFlow<'_> {
             &snapshots,
             refused,
             calls,
+            condition_false,
         );
         let prefix = checkpoint.active.source.site().node().segments();
         let body_expressions: Box<[_]> = self
@@ -603,6 +606,7 @@ impl PrefixLocalFlow<'_> {
             ordered
         };
         let summary = SourceLoopScanSummaryV1 {
+            condition_false,
             entry_homes: checkpoint.entry_homes,
             split_static_entries,
             condition,
