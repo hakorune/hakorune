@@ -4,7 +4,6 @@
 //! complete sibling source catalog. Ordinary and typed Take syntax retain the
 //! same original declaration. Home demand and physical transfer are downstream.
 
-mod canonical_script_source_admission;
 mod catalog;
 mod composite_source;
 mod issuer;
@@ -18,8 +17,6 @@ mod product;
 #[cfg(test)]
 mod retained;
 mod script_source_authority;
-mod script_source_rows;
-mod script_source_rows_model;
 mod session;
 pub(in crate::parser) mod static_box_source;
 #[cfg(test)]
@@ -48,12 +45,6 @@ pub(in crate::parser) use normal_source_plan_seed::{
 pub(in crate::parser) use normal_source_plan_surface::ParserNormalSourcePlanSurfaceV1;
 pub(in crate::parser) use parse_product::ParsedCallableParameterListV1;
 pub(crate) use parser_invocation_witness::ParserInvocationWitnessV1;
-pub(crate) use script_source_rows::{
-    CanonicalScriptSourceRowsDispositionV1, CanonicalScriptSourceRowsV1,
-};
-#[cfg(test)]
-#[path = "script_source_rows_tests.rs"]
-mod script_source_rows_tests;
 pub(crate) use composite_source::{
     ParserCompositeTransformRejectV1,
 };

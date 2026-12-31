@@ -158,25 +158,6 @@ Recipe, Join, MIR, or fallback. The later callable-parameter product moves
 this completed sibling and the parameter catalog together; it does not
 re-scan or reissue the relation.
 
-The admitted no-import pure-Script cohort has a separate parser-only row owner:
-`script_source_rows.rs` issues one exhaustive `ProgramBody`/declaration/Brand
-syntax snapshot and `script_source_rows_model.rs` contains only its AST-free
-payload types.  The front door co-seals those rows with the existing source
-identity/profile/read-parse receipt in
-`normal_file_vm_frontdoor/script_source_input.rs`.  `HandoffReady` is the only
-published row product; compatibility, deferred, unavailable, incomplete, and
-invalid states remain typed and never become an empty catalog.  The rows are
-transported through source-plan classification only.  The canonical compiler
-request still has no A consumer in this I0, so it must not reconstruct or
-silently promote the parser rows; a later A slice owns that boundary.
-
-The normal-file front door moves that Script-A sibling beside, but never into,
-the total root owner. Canonical source planning binds the parser product to one
-read/parse lineage in `SourcePlanBoundNormalCallableSourceV1`; Raw extraction
-consumes the sibling and the root through one route-specific named issuer.
-Selected-gate or other compatibility outcomes remain explicit and never
-become an empty catalog.
-
 This module issues no Home demand, receiver/result ABI, resolver BindingRef,
 Recipe key, MIR value, fallback, or production activation. The next owner
 retains this whole source, resolves its declarations exactly once, and owns the

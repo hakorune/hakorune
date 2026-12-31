@@ -1,4 +1,3 @@
-use super::canonical_script_source_admission::issue_canonical_script_cohort;
 #[cfg(test)]
 use super::catalog::ParserCallableParameterSourceCatalogV1;
 use super::catalog::ParserCallableParameterSourceDispositionV1;
@@ -12,9 +11,6 @@ use super::retained::RetainedParserCallableSemanticSourceV1;
 use super::script_source_authority::{
     issue_parser_normal_program_source_authority_v1,
     ParserNormalProgramSourceAuthorityDispositionV1,
-};
-use super::script_source_rows::{
-    issue_canonical_script_source_rows, CanonicalScriptSourceRowsDispositionV1,
 };
 #[cfg(test)]
 use super::syntax_loan::{
@@ -48,7 +44,6 @@ pub(crate) struct RejectedParserCallableSourceRetentionV1 {
 pub(crate) struct ParsedProgramWithCallableParameterSourceV1 {
     completed: CompletedParserPostpassV1,
     parameter_source: ParserCallableParameterSourceDispositionV1,
-    canonical_script_source_rows: CanonicalScriptSourceRowsDispositionV1,
     source_authority: ParserNormalProgramSourceAuthorityDispositionV1,
     normal_root_execution: ParserNormalRootExecutionSourceDispositionV1,
 }
@@ -102,16 +97,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
         );
         let normal_root_execution =
             ParserNormalRootExecutionIssuerV1::issue_once(normal_source_plan_surface);
-        let canonical_script_admission =
-            issue_canonical_script_cohort(&completed, &parameter_source);
-        let canonical_script_source_rows = match &parameter_source {
-            ParserCallableParameterSourceDispositionV1::Complete(catalog) => {
-                issue_canonical_script_source_rows(&completed, catalog, &canonical_script_admission)
-            }
-            ParserCallableParameterSourceDispositionV1::SelectedBuildGateUnsupported => {
-                CanonicalScriptSourceRowsDispositionV1::AdmissionMissing
-            }
-        };
         let composite_source = issue_parser_composite_source_v1(&completed, &parameter_source);
         let source_authority = issue_parser_normal_program_source_authority_v1(
             &completed,
@@ -121,7 +106,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
         Self {
             completed,
             parameter_source,
-            canonical_script_source_rows,
             source_authority,
             normal_root_execution,
         }
@@ -156,7 +140,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
         let Self {
             completed,
             parameter_source,
-            canonical_script_source_rows,
             source_authority,
             normal_root_execution,
         } = self;
@@ -167,7 +150,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
             completed,
             catalog,
             source_authority,
-            canonical_script_source_rows,
             normal_root_execution,
         ))
     }
@@ -186,11 +168,9 @@ impl ParsedProgramWithCallableParameterSourceV1 {
         let Self {
             completed,
             parameter_source,
-            canonical_script_source_rows,
             source_authority,
             normal_root_execution,
         } = self;
-        consume_script_rows_for_normal_callable(canonical_script_source_rows);
         let parsed = if completed.is_source_backed() {
             completed.into_normal_callable_program_with_root_execution(
                 parameter_source,
@@ -243,7 +223,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
             super::normal_root_execution::ParserNormalRootExecutionTestLoanV1::issue(
                 &self.parameter_source,
                 self.completed.static_box_parent_source(),
-                &self.canonical_script_source_rows,
                 &self.normal_root_execution,
                 module_rows,
             ),
@@ -263,14 +242,12 @@ impl ParsedProgramWithCallableParameterSourceV1 {
         let Self {
             completed,
             parameter_source,
-            canonical_script_source_rows,
             source_authority,
             normal_root_execution,
         } = self;
         if source_authority.composite_source_is_ready() {
             consume_parameter_source_at_named_terminal(parameter_source);
             consume_root_disposition_at_named_terminal(normal_root_execution);
-            consume_script_rows_for_normal_callable(canonical_script_source_rows);
             consume_completed_postpass_at_test_terminal(completed);
             consume_program_source_authority_at_named_terminal(source_authority);
             return Err(ParserCallableSyntaxLoanErrorV1::CompositeSourceReadyCannotBeDiscarded);
@@ -280,7 +257,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
             parameter_source @ ParserCallableParameterSourceDispositionV1::SelectedBuildGateUnsupported => {
                 consume_parameter_source_at_named_terminal(parameter_source);
                 consume_root_disposition_at_named_terminal(normal_root_execution);
-                consume_script_rows_for_normal_callable(canonical_script_source_rows);
                 consume_completed_postpass_at_test_terminal(completed);
                 consume_program_source_authority_at_named_terminal(source_authority);
                 return Err(ParserCallableSyntaxLoanErrorV1::ParameterSourceUnavailable);
@@ -293,7 +269,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
                     ParserCallableParameterSourceDispositionV1::Complete(catalog),
                 );
                 consume_root_disposition_at_named_terminal(normal_root_execution);
-                consume_script_rows_for_normal_callable(canonical_script_source_rows);
                 consume_completed_postpass_at_test_terminal(completed);
                 consume_program_source_authority_at_named_terminal(source_authority);
                 return Err(error);
@@ -304,7 +279,6 @@ impl ParsedProgramWithCallableParameterSourceV1 {
             ParserCallableParameterSourceDispositionV1::Complete(catalog),
         );
         consume_root_disposition_at_named_terminal(normal_root_execution);
-        consume_script_rows_for_normal_callable(canonical_script_source_rows);
         consume_completed_postpass_at_test_terminal(completed);
         consume_program_source_authority_at_named_terminal(source_authority);
         Ok(observation)
@@ -322,22 +296,16 @@ impl RejectedParserCallableSourceRetentionV1 {
     }
 }
 
-fn consume_script_rows_for_normal_callable(rows: CanonicalScriptSourceRowsDispositionV1) {
-    rows.discard_at_named_terminal();
-}
-
 fn discard_parser_callable_source_at_named_terminal(
     source: ParsedProgramWithCallableParameterSourceV1,
 ) {
     let ParsedProgramWithCallableParameterSourceV1 {
         completed,
         parameter_source,
-        canonical_script_source_rows,
         source_authority,
         normal_root_execution,
     } = source;
     consume_parameter_source_at_named_terminal(parameter_source);
-    consume_script_rows_for_normal_callable(canonical_script_source_rows);
     consume_program_source_authority_at_named_terminal(source_authority);
     consume_root_disposition_at_named_terminal(normal_root_execution);
     drop(completed.into_ast());
@@ -412,13 +380,11 @@ pub(super) fn consume_retained_fields_at_named_test_terminal(
     completed: CompletedParserPostpassV1,
     parameter_source: ParserCallableParameterSourceCatalogV1,
     source_authority: ParserNormalProgramSourceAuthorityDispositionV1,
-    canonical_script_source_rows: CanonicalScriptSourceRowsDispositionV1,
     normal_root_execution: ParserNormalRootExecutionSourceDispositionV1,
 ) {
     consume_parameter_source_at_named_terminal(
         ParserCallableParameterSourceDispositionV1::Complete(parameter_source),
     );
-    consume_script_rows_for_normal_callable(canonical_script_source_rows);
     consume_program_source_authority_at_named_terminal(source_authority);
     consume_root_disposition_at_named_terminal(normal_root_execution);
     consume_completed_postpass_at_test_terminal(completed);
