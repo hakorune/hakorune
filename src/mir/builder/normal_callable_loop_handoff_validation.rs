@@ -10,48 +10,11 @@ pub(super) fn build_callable_loop_ready_rows(
 ) -> Result<Box<[CallableLoopReadyBindingRowV1]>, String> {
     let receipts_by_binding =
         validate_projection_rows(owner, loop_site, &receipts, &iteration_locals)?;
-    let mut carrier_count = 0;
-    let mut rows = Vec::with_capacity(receipts_by_binding.len());
-    for (binding, receipts) in receipts_by_binding {
-        let row = build_callable_loop_ready_row(binding, receipts, &iteration_locals);
-        let has_read = row.receipts().iter().any(|receipt| {
-            matches!(
-                receipt.role(),
-                CallableLoopBindingRoleV1::ConditionRead | CallableLoopBindingRoleV1::BodyRead
-            )
-        });
-        let has_rebind = row
-            .receipts()
-            .iter()
-            .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::BodyRebind);
-        let has_condition_read = row
-            .receipts()
-            .iter()
-            .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::ConditionRead);
-        let has_body_read = row
-            .receipts()
-            .iter()
-            .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::BodyRead);
-        if row.class() == CallableLoopReadyBindingClassV1::Carrier {
-            carrier_count += 1;
-        }
-        if !has_read
-            || (row.class() == CallableLoopReadyBindingClassV1::Carrier
-                && (!has_condition_read || !has_body_read || !has_rebind))
-        {
-            return Err(freeze("incomplete-binding-coverage"));
-        }
-        rows.push(row);
-    }
-    if carrier_count != 1 {
-        return Err(freeze("carrier-cardinality"));
-    }
-    for binding in iteration_locals {
-        if !rows.iter().any(|row| row.binding() == binding) {
-            return Err(freeze("unconsumed-iteration-local"));
-        }
-    }
-    Ok(rows.into_boxed_slice())
+    // Rows record how the source reads and writes each local. Which of them
+    // the loop carries is the value flow's answer, not a shape of these rows.
+    Ok(receipts_by_binding.into_iter()
+        .map(|(binding, receipts)| build_callable_loop_ready_row(binding, receipts, &iteration_locals))
+        .collect())
 }
 
 pub(super) fn build_callable_loop_ready_row(
@@ -105,9 +68,6 @@ pub(super) fn validate_projection_rows(
     if loop_site.segments().is_empty() {
         return Err(freeze("empty-loop-site"));
     }
-    if receipts.is_empty() {
-        return Err(freeze("incomplete-coverage"));
-    }
     if iteration_locals
         .iter()
         .any(|binding| binding.owner() != owner)
@@ -128,15 +88,6 @@ pub(super) fn validate_projection_rows(
             .entry(receipt.binding())
             .or_default()
             .push(receipt.clone());
-    }
-    // A binding with only BodyRebind receipts (write-only inside the
-    // loop, read after it) carries no in-loop read by construction. The
-    // ready-row builder keeps its own `has_read` gate; such bindings are
-    // claimed by the outside-cohort split in `project_disposition`.
-    for binding in iteration_locals {
-        if !receipts_by_binding.contains_key(binding) {
-            return Err(freeze("unconsumed-iteration-local"));
-        }
     }
     Ok(receipts_by_binding)
 }

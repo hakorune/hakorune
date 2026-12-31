@@ -53,6 +53,30 @@ impl VerifiedSourceValueFlowV1 {
         matching.next().is_none().then_some(result)
     }
 
+    /// Every local the loop body can rebind, including on paths that never
+    /// return to the loop. A syntax fact: it holds on an incomplete graph.
+    pub(crate) fn loop_body_writes(
+        &self,
+        statement: &SourceStmtSiteV1,
+    ) -> Option<&std::collections::BTreeSet<BindingRefV1>> {
+        self.loops.get(&SourceExprSiteV1::from_node(statement.node().clone()))
+            .map(|facts| &facts.body_writes)
+    }
+
+    /// The locals this loop carries: its Header (entry, backedge, continue)
+    /// or its After (condition false, break) is not the entry value. A rebind
+    /// that only reaches a return is in neither.
+    pub(crate) fn loop_carried(
+        &self,
+        statement: &SourceStmtSiteV1,
+    ) -> Option<&std::collections::BTreeSet<BindingRefV1>> {
+        if !self.complete {
+            return None;
+        }
+        self.loops.get(&SourceExprSiteV1::from_node(statement.node().clone()))
+            .map(|facts| &facts.carried)
+    }
+
     /// Corroborate the same original ordered predecessors at an already
     /// issued branch value. The producer still belongs to each consumer.
     pub(crate) fn branch_join_inputs_at(

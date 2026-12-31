@@ -679,6 +679,48 @@ fn completed_loop_draft_refuses_a_false_arm_that_bypasses_its_port() {
 }
 
 #[test]
+fn completed_loop_draft_refuses_a_lost_false_edge_and_exchanged_loop_rows() {
+    with_draft(
+        "static box Main { main() {
+            local i = 0
+            loop(i < 5) {
+                if i == 2 { break }
+                i = i + 1
+            }
+            return i
+        } }",
+        |ledger, owner, draft| {
+            let (branch, header, after) = {
+                let roles = ledger.loop_cond_after_roles.borrow();
+                let graph = &roles.values().next().unwrap().source_proof_v2().graph;
+                (graph.condition.0, graph.header, graph.after_block().unwrap())
+            };
+            // The condition keeps only its true arm.
+            let mut lost = draft.clone();
+            let Some(MirInstruction::Branch { then_bb, .. }) = lost.blocks[&branch].terminator.clone()
+            else { unreachable!() };
+            lost.blocks.get_mut(&branch).unwrap().set_terminator(
+                MirInstruction::Jump { target: then_bb, edge_args: None });
+            lost.update_cfg();
+            let error = ledger.capture_owner_physical_boundary_v1(owner, &lost).unwrap_err();
+            assert!(error.contains("source-loop/condition-branch"), "{error}");
+            // The Header Phi and the After Phi of the one carrier trade places.
+            let phi = |block: &crate::mir::BasicBlockId| draft.blocks[block].instructions.iter()
+                .position(|row| matches!(row, MirInstruction::Phi { .. })).unwrap();
+            let (at_header, at_after) = (phi(&header), phi(&after));
+            let mut exchanged = draft.clone();
+            exchanged.blocks.get_mut(&header).unwrap().instructions[at_header] =
+                draft.blocks[&after].instructions[at_after].clone();
+            exchanged.blocks.get_mut(&after).unwrap().instructions[at_after] =
+                draft.blocks[&header].instructions[at_header].clone();
+            exchanged.update_cfg();
+            let error = ledger.capture_owner_physical_boundary_v1(owner, &exchanged).unwrap_err();
+            assert!(error.contains("source-loop/original-write"), "{error}");
+        },
+    );
+}
+
+#[test]
 fn completed_function_return_census_refuses_extra_missing_and_duplicate_exits() {
     for (open, close) in [("", ""), ("loop(i < 2) {", "i = i + 1 }")] {
         with_draft(

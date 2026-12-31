@@ -81,6 +81,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         &mut covered,
         &mut Vec::new(),
         &mut None,
+        &mut None,
     )
     .unwrap()
     .0
@@ -227,14 +228,14 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         let mut ports = summary.ports.clone();
         ports.remove(removed);
         assert_eq!(
-            verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
+            verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls, summary.condition_false).unwrap_err().label(),
             "source Loop predecessor census mismatch"
         );
     }
     let mut ports = summary.ports.clone();
     ports.push(ports[0].clone());
     assert_eq!(
-        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
+        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls, summary.condition_false).unwrap_err().label(),
         "duplicate source Loop port"
     );
     ports.pop();
@@ -245,7 +246,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         );
     }
     assert_eq!(
-        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
+        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls, summary.condition_false).unwrap_err().label(),
         "source Loop incoming scalar class"
     );
     assert_eq!(
@@ -257,7 +258,8 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
             Some(&Refusal::Path(HomePrefixUnavailableV1::PrefixNotCovered(
                 loop_site.clone(), Some("first-path-failure"),
             ))),
-            &calls
+            &calls,
+            summary.condition_false,
         )
         .unwrap_err(),
         Refusal::Path(HomePrefixUnavailableV1::PrefixNotCovered(
@@ -271,7 +273,8 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
             &BTreeMap::new(),
             &summary.ports,
             None,
-            &calls
+            &calls,
+            summary.condition_false,
         )
         .unwrap_err().label(),
         "source Loop carrier census mismatch"
@@ -281,7 +284,7 @@ pub(crate) fn assert_original_loop_source_walk_for_test<E: std::fmt::Debug>(
         port.covered = Box::new([]);
     }
     assert_eq!(
-        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls).unwrap_err().label(),
+        verify_incoming(&locals, &source, &summary.headers, &ports, None, &calls, summary.condition_false).unwrap_err().label(),
         "source Loop incoming producer outside path"
     );
     let references: Vec<_> = summary

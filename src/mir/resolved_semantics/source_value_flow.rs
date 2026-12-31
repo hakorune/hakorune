@@ -85,12 +85,23 @@ struct SourceValueReadV1<B, V> {
     no_normal_flow: bool,
 }
 
+/// What one source Loop does to the locals that are live when it starts.
+#[derive(Debug, Clone)]
+struct SourceLoopFactsV1<B> {
+    // Every rebind the body spells, on reachable and dead paths alike.
+    body_writes: BTreeSet<B>,
+    // Locals whose Header or After differs from the entry value.
+    // One that only After changes is included; its Header Phi has just the entry value and itself.
+    carried: BTreeSet<B>,
+}
+
 #[derive(Debug)]
 pub(crate) struct VerifiedSourceValueFlowV1 {
     owner: FunctionOwnerIdV1,
     complete: bool,
     nodes: Box<[SourceValueOriginV1]>,
     reads: BTreeMap<SourceExprSiteV1, SourceValueReadV1<BindingRefV1, SourceValueRefV1>>,
+    loops: BTreeMap<SourceExprSiteV1, SourceLoopFactsV1<BindingRefV1>>,
 }
 impl VerifiedSourceValueFlowV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
@@ -325,6 +336,7 @@ struct LoopFrame {
     head: BTreeMap<Binding, SourceValueSlotV0>,
     has_false_edge: bool,
     condition: SourceFlowStateV0,
+    body_writes: BTreeSet<Binding>,
     exits: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
     continues: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
 }
@@ -337,6 +349,7 @@ pub(super) struct SourceValueFlowDraftV1 {
     // Source-owner-local trivial Phi reductions, proved from closed ORIGINAL
     // predecessor snapshots. No type/Home/physical permission is stored here.
     invariant_values: BTreeMap<SourceValueSlotV0, SourceValueSlotV0>,
+    finished_loops: BTreeMap<SourceExprSiteV1, SourceLoopFactsV1<Binding>>,
     complete: bool,
 }
 impl Default for SourceValueFlowDraftV1 {
@@ -347,6 +360,7 @@ impl Default for SourceValueFlowDraftV1 {
             state: Some(BTreeMap::new()),
             loops: Vec::new(),
             invariant_values: BTreeMap::new(),
+            finished_loops: BTreeMap::new(),
             complete: true,
         }
     }
@@ -382,6 +396,14 @@ impl SourceValueFlowDraftV1 {
         if let Some(state) = &mut self.state {
             state.insert(binding, value);
         }
+    }
+    /// An assignment statement or expression; a declaration is not one.
+    pub(super) fn rebind(&mut self, binding: Binding, expression: Option<SourceExprSiteV1>) {
+        // A frame has its body region once the walk is inside the body.
+        for frame in self.loops.iter_mut().filter(|frame| frame.region.is_some()) {
+            frame.body_writes.insert(binding);
+        }
+        self.initialize(binding, expression);
     }
     pub(super) fn read(&mut self, site: SourceExprSiteV1, binding: Binding) {
         let value = self
@@ -503,6 +525,7 @@ impl SourceValueFlowDraftV1 {
             head,
             has_false_edge,
             condition: None,
+            body_writes: BTreeSet::new(),
             exits: Vec::new(),
             continues: Vec::new(),
         });
@@ -625,6 +648,12 @@ impl SourceValueFlowDraftV1 {
             frame.exits.push((SourceValueEdgeV1::ConditionFalse, frame.condition.take()));
         }
         let invariant = self.invariant_loop_bindings(&frame);
+        let carried = frame.head.keys().copied()
+            .filter(|binding| !invariant.iter().any(|(kept, _)| kept == binding))
+            .collect();
+        self.finished_loops.insert(frame.site.clone(), SourceLoopFactsV1 {
+            body_writes: std::mem::take(&mut frame.body_writes), carried,
+        });
         let after = self.join(
             frame.site,
             SourceValueJoinKindV1::LoopAfter,
@@ -738,11 +767,18 @@ impl SourceValueFlowDraftV1 {
         }) {
             return Err("source value local read missing");
         }
+        let loops = self.finished_loops.into_iter()
+            .map(|(site, facts)| (site, SourceLoopFactsV1 {
+                body_writes: facts.body_writes.into_iter().map(&binding).collect(),
+                carried: facts.carried.into_iter().map(&binding).collect(),
+            }))
+            .collect();
         Ok(VerifiedSourceValueFlowV1 {
             owner,
             complete: self.complete,
             nodes,
             reads,
+            loops,
         })
     }
 }

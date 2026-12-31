@@ -15,6 +15,8 @@ pub(crate) struct RetainedSourceLoopProductV1 {
             String,
         >,
     >,
+    // Why the owner's walk made no product here; only names a later refusal.
+    scan_refusal: std::cell::Cell<Option<&'static str>>,
 }
 impl RetainedSourceLoopProductV1 {
     pub(in crate::mir) fn issue(
@@ -37,6 +39,7 @@ impl RetainedSourceLoopProductV1 {
             source,
             plan: std::cell::RefCell::new(Some(plan)),
             source_product: std::cell::OnceCell::new(),
+            scan_refusal: std::cell::Cell::new(None),
         })
     }
 }
@@ -120,6 +123,17 @@ impl RetainedSourceLoopProductV1 {
 
     pub(in crate::mir) fn source_product(&self) -> Option<&Result<std::rc::Rc<super::VerifiedSourceLoopProductV2>, String>> {
         self.source_product.get()
+    }
+
+    pub(in crate::mir) fn note_scan_refusal_v1(&self, label: &'static str) {
+        self.scan_refusal.set(Some(label));
+    }
+
+    /// The first recorded reason this loop has no usable source plan.
+    pub(in crate::mir) fn refusal_cause_v1(&self) -> Option<String> {
+        self.plan.borrow().as_ref().and_then(|plan| plan.as_ref().err().cloned())
+            .or_else(|| self.source_product.get().and_then(|product| product.as_ref().err().cloned()))
+            .or_else(|| self.scan_refusal.get().map(str::to_owned))
     }
 
     pub(in crate::mir) fn has_plan(&self) -> bool {

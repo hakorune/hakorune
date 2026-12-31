@@ -186,6 +186,10 @@ impl PendingSourceLoopScanV1 {
 }
 
 pub(crate) struct SourceLoopScanSummaryV1 {
+    pub(crate) flow: Arc<VerifiedSourceValueFlowV1>,
+    /// Control fact of the source condition. It holds with any number of
+    /// carried values, so no reader derives it from a value row.
+    pub(super) condition_false: bool,
     pub(crate) entry_homes: Box<[LiveHomeV1]>,
     pub(crate) split_static_entries: Vec<BindingRefV1>,
     pub(crate) condition: Rc<super::super::super::CheckedBoolConditionFrameV1>,
@@ -472,17 +476,10 @@ pub(crate) fn verify_incoming(
     ports: &[SourceLoopPortSnapshotV1],
     first: Option<&SourceLoopRefusalV1>,
     calls: &[super::super::super::LocalCallObservationV1],
+    condition_false: bool,
 ) -> Result<Box<[CheckedSourceLoopBindingIncomingV1]>, SourceLoopRefusalV1> {
     if let Some(issue) = first_path_issue(ports, first) {
         return Err(issue);
-    }
-    let carriers: BTreeSet<_> = source
-        .bindings()
-        .bindings()
-        .filter_map(|(binding, role)| (role == Role::Carrier).then_some(binding))
-        .collect();
-    if carriers.is_empty() || headers.keys().copied().collect::<BTreeSet<_>>() != carriers {
-        return Err("source Loop carrier census mismatch".into());
     }
     let flow = locals
         .input
@@ -490,12 +487,13 @@ pub(crate) fn verify_incoming(
         .expression_source()
         .value_flow()
         .ok_or("source Loop value flow missing")?;
+    if flow.loop_carried(source.site())
+        .is_none_or(|carried| !carried.iter().eq(headers.keys()))
+    {
+        return Err("source Loop carrier census mismatch".into());
+    }
     let mut header_edges = vec![Edge::LoopEntry];
-    let condition = source.condition_source_v1(locals.input)
-        .and_then(|condition| condition.root().expression_site())
-        .ok_or("source Loop condition identity")?;
-    let mut after_edges: Vec<_> = locals.input.core().expression_source()
-        .loop_condition_has_false_edge_v1(condition).then_some(Edge::ConditionFalse)
+    let mut after_edges: Vec<_> = condition_false.then_some(Edge::ConditionFalse)
         .into_iter().collect();
     for port in ports {
         let edge = port.kind.edge_v1();
@@ -629,11 +627,10 @@ pub(crate) fn verify_incoming(
 impl SourceLoopScanSummaryV1 {
     /// The two independent sources of a continuation in the checked flow.
     pub(crate) fn normal_exit_ports_v1(&self) -> Result<(bool, bool), &'static str> {
-        let condition_false = self.incoming_rows()?.iter().any(|row| {
-            row.after_incoming().iter().any(|incoming| incoming.edge == Edge::ConditionFalse)
-        });
+        // A refused incoming census still answers as a refusal here.
+        self.incoming_rows()?;
         let reaches_break = self.ports.iter().any(|port| matches!(port.kind, SourceLoopPortKindV1::Break(_)));
-        Ok((condition_false, reaches_break))
+        Ok((self.condition_false, reaches_break))
     }
 
     pub(crate) fn rebinds_dynamic_carrier_v2(&self, binding: BindingRefV1) -> bool {

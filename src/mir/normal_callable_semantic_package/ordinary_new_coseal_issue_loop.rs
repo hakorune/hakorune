@@ -54,15 +54,29 @@ impl super::OrdinaryNewClaimLedgerV1 {
     {
         match self.selected_loop_products.get(&(owner, site.clone())) {
             Some(Ok(row)) => {
-                let source = row
-                    .retained_source()
-                    .ok_or("[freeze:contract][preissued-loop/retained-source-missing]")?;
+                let source = row.retained_source().ok_or_else(|| format!(
+                    "[freeze:contract][preissued-loop/retained-source-missing] cause={}",
+                    self.loop_refusal_cause_v1(owner, site)))?;
                 if source.owner() != owner || source.site() != site {
                     return Err("[freeze:contract][preissued-loop/retained-source-drift]".into());
                 }
                 Ok(Some(source))
             }
             _ => Ok(None),
+        }
+    }
+
+    /// The reason part of a loop refusal; the walk records no row for a loop
+    /// it stopped before.
+    pub(in crate::mir) fn loop_refusal_cause_v1(
+        &self,
+        owner: FunctionOwnerIdV1,
+        site: &SourceStmtSiteV1,
+    ) -> String {
+        match self.selected_loop_products.get(&(owner, site.clone())) {
+            None => "loop-not-scanned".to_owned(),
+            Some(Err(LoopProductUnavailableV1::Duplicate)) => "loop-scanned-twice".to_owned(),
+            Some(Ok(row)) => row.refusal_cause_v1().unwrap_or_else(|| "unrecorded".to_owned()),
         }
     }
 

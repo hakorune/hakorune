@@ -255,6 +255,7 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
                 return Err(checked_source_route_unavailable(
                     function_name,
                     parent_source.site(),
+                    &ledger_bridge::loop_refusal_cause_v1(callable_ledger, parent_source.site()),
                 ));
             }
         };
@@ -354,7 +355,8 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
                 "[freeze:contract][callable-loop/facts-rejected] {error}"
             )),
             CallableGenericLoopSourceFactsDispositionV1::CheckedSourceRouteUnavailable => {
-                Err(checked_source_route_unavailable(function_name, parent_source.site()))
+                Err(checked_source_route_unavailable(function_name, parent_source.site(),
+                    &ledger_bridge::loop_refusal_cause_v1(callable_ledger, parent_source.site())))
             }
             CallableGenericLoopSourceFactsDispositionV1::RouteNotFrontSelected(error) => {
                 Err(format!(
@@ -429,9 +431,10 @@ impl<'source> PreparedLocatedRawLoopChildEntryV1<'source> {
 pub(super) fn checked_source_route_unavailable(
     function_name: &str,
     site: Option<&crate::mir::resolved_semantics::SourceNodeSiteV1>,
+    cause: &str,
 ) -> String {
     format!(
-        "[freeze:contract][raw-loop-child-entry/checked-source-route-unavailable] function={function_name} site={site:?}"
+        "[freeze:contract][raw-loop-child-entry/checked-source-route-unavailable] function={function_name} site={site:?} cause={cause}"
     )
 }
 

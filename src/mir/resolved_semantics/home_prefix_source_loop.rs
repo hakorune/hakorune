@@ -420,11 +420,17 @@ impl PrefixLocalFlow<'_> {
             return None;
         }
         let flow = self.input.core().expression_source().value_flow()?;
+        // The value flow says which locals the loop carries. The source rows
+        // only corroborate that the body rebinds each of them.
+        let carried = flow.loop_carried(source.site())?;
+        let rebound: BTreeSet<_> = source.bindings().bindings()
+            .filter_map(|(binding, role)| (role == Role::Carrier).then_some(binding))
+            .collect();
+        if !carried.is_subset(&rebound) {
+            return None;
+        }
         let mut headers = BTreeMap::new();
-        for (binding, role) in source.bindings().bindings() {
-            if role != Role::Carrier {
-                continue;
-            }
+        for &binding in carried {
             let (header, incoming) = flow.loop_join(source.site(), binding, Join::LoopHeader)?;
             let mut entries = incoming
                 .iter()
@@ -483,9 +489,6 @@ impl PrefixLocalFlow<'_> {
                 return None;
             }
         }
-        if headers.is_empty() {
-            return None;
-        }
         let header_homes = HomesV1::loop_header_v1(homes, &headers, &self.dynamic_declaration_prefixes);
         let active = Rc::new(SourceLoopHeaderEnvironmentV1 {
             source,
@@ -500,19 +503,17 @@ impl PrefixLocalFlow<'_> {
     }
 
     fn forget_loop_mutable_narrowing(&mut self, site: &SourceStmtSiteV1) {
-        use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, SourcePathSegmentV1};
         if self.nonnull.is_empty() && self.null_exclusions.is_empty() {
             return;
         }
-        let prefix = site.node().segments();
-        let rebound: BTreeSet<_> = self.input.core().assignment_targets().filter_map(|(site, target)| {
-            let relative = site.node().segments().strip_prefix(prefix)?;
-            match (relative.first(), target) {
-                (Some(SourcePathSegmentV1::LoopBody(_)), ResolvedAssignmentTargetV1::BindingRebind(binding)) =>
-                    Some(*binding),
-                _ => None,
-            }
-        }).collect();
+        let Some(rebound) = self.input.core().expression_source().value_flow()
+            .and_then(|flow| flow.loop_body_writes(site))
+        else {
+            // No resolver record for this loop: keep no narrowing at all.
+            self.nonnull.clear();
+            self.null_exclusions.clear();
+            return;
+        };
         let unchanged = |binding: &BindingRefV1| {
             !rebound.contains(binding) && match self.locals.get(binding) {
                 Some(StoredLocal::Handle(root) | StoredLocal::FieldAlias { root, .. }
@@ -552,6 +553,8 @@ impl PrefixLocalFlow<'_> {
         ) {
             return None;
         }
+        let condition_false = self.input.core().expression_source()
+            .loop_condition_has_false_edge_v1(condition.source().root().expression_site()?);
         let snapshots = std::mem::take(&mut *checkpoint.active.ports.borrow_mut());
         let refused = checkpoint.active.refused.get();
         let port_checks = snapshots
@@ -565,6 +568,7 @@ impl PrefixLocalFlow<'_> {
             &snapshots,
             refused,
             calls,
+            condition_false,
         );
         let prefix = checkpoint.active.source.site().node().segments();
         let body_expressions: Box<[_]> = self
@@ -603,6 +607,8 @@ impl PrefixLocalFlow<'_> {
             ordered
         };
         let summary = SourceLoopScanSummaryV1 {
+            flow: Arc::clone(self.input.core().expression_source().value_flow()?),
+            condition_false,
             entry_homes: checkpoint.entry_homes,
             split_static_entries,
             condition,
