@@ -15,7 +15,7 @@ pub(super) fn canonicalize_draft(
     // The file net leaves no call here; only a scratch resolution can.
     if !draft.direct_calls.is_empty() {
         return Err(ResolveFunctionErrorV1::DraftInvariant(
-            "direct calls require a callable index",
+            "direct call survived the file-call check",
         ));
     }
     let binding_ids = draft

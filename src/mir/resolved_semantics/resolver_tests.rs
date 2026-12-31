@@ -102,7 +102,7 @@ fn canonical_resolver_rejects_unindexed_direct_call_draft() {
 
     assert!(matches!(
         error,
-        super::ResolveFunctionErrorV1::DraftInvariant("direct calls require a callable index")
+        super::ResolveFunctionErrorV1::DraftInvariant("direct call survived the file-call check")
     ));
 }
 

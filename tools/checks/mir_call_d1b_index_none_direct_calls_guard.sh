@@ -27,7 +27,7 @@ manifest_text = manifest.read_text()
 
 unindexed = """if !draft.direct_calls.is_empty() {
         return Err(ResolveFunctionErrorV1::DraftInvariant(
-            "direct calls require a callable index",
+            "direct call survived the file-call check",
         ));
     }"""
 if unindexed not in resolver_text:

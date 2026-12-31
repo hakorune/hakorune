@@ -7,9 +7,7 @@
 //! are caller-owned storage borrowed read-only — they must never gain an End
 //! obligation, ride the map-local return lane, or transfer ownership back.
 use super::brand_catalog_tests::issue_with_brand_catalog as issue;
-use crate::mir::resolved_semantics::home_new_prefix::{
-    HomePrefixUnavailableV1, TerminalMapGetReceiverClassV1, TerminalRelationV1,
-};
+use crate::mir::resolved_semantics::home_new_prefix::{HomePrefixUnavailableV1, TerminalRelationV1};
 
 /// Covered obligations admit install; the physical execution boundary
 /// stays downstream at lowering.
@@ -117,10 +115,6 @@ fn borrowed_map_parameter_map_get_issues_terminal_relation_without_cleanup() {
         panic!("borrowed terminal map-get issues the MapGet relation");
     };
     assert_eq!(relation.owner(), contract.owner());
-    assert_eq!(
-        relation.receiver_class(),
-        TerminalMapGetReceiverClassV1::BorrowedParameter
-    );
     assert_eq!(relation.key(), "k");
     // Caller-owned storage: the callee owes no End for the borrowed formal.
     let flow = contract

@@ -1,12 +1,13 @@
 //! Natural-source correspondence and the selected scalar-edge Stop.
 use super::brand_catalog_tests::issue_with_brand_catalog as issue;
 use crate::mir::builder::SelectedNormalCallableKeyV1;
-use crate::mir::MirBuilder;
+use crate::mir::instruction::{InvokeCallResultKind, InvokeOperation};
+use crate::mir::{MirBuilder, MirInstruction, MirModule, ValueId};
 
 #[path = "direct_call_handle_result_tests.rs"]
 mod handle_result;
-#[path = "direct_call_physical_tests.rs"]
-mod physical;
+#[path = "direct_object_return_physical_tests.rs"]
+mod object_return;
 
 #[test]
 fn repeated_map_target_fourth_call_installs_under_the_undertaking() {
@@ -140,4 +141,56 @@ fn map_formal_never_takes_a_scalar_or_local_map_argument() {
             "{source}: {result:?}"
         );
     }
+}
+
+fn follow_jumps(
+    function: &crate::mir::MirFunction,
+    mut id: crate::mir::BasicBlockId,
+) -> crate::mir::BasicBlockId {
+    for _ in 0..=function.blocks.len() {
+        match function.blocks[&id].terminator.as_ref() {
+            Some(MirInstruction::Jump { target, .. }) => id = *target,
+            _ => return id,
+        }
+    }
+    panic!("cyclic source cleanup");
+}
+
+/// Walk one cleanup path from `head` following Jumps and Invoke normal
+/// landings until a `Return`/`ReturnFault` exit, collecting every
+/// `HomeRelease` operand in path order.
+fn cleanup_path_releases(
+    function: &crate::mir::MirFunction,
+    mut head: crate::mir::BasicBlockId,
+) -> Vec<ValueId> {
+    let mut released = Vec::new();
+    for _ in 0..=function.blocks.len() {
+        let block = &function.blocks[&head];
+        let mut next = None;
+        for instruction in block.all_instructions() {
+            match instruction {
+                MirInstruction::Jump { target, .. } => next = Some(*target),
+                MirInstruction::Invoke {
+                    operation,
+                    normal_landing,
+                    ..
+                } => {
+                    if let InvokeOperation::HomeRelease { value, .. } = operation {
+                        released.push(*value);
+                    }
+                    next = Some(*normal_landing);
+                }
+                MirInstruction::Return { .. } | MirInstruction::ReturnFault { .. } => {
+                    next = None;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        match next {
+            Some(target) => head = target,
+            None => return released,
+        }
+    }
+    panic!("cyclic source cleanup");
 }

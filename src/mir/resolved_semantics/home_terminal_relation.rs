@@ -328,19 +328,9 @@ impl TerminalOpaqueCallReturnV1 {
     }
 }
 
-/// How the receiver of a terminal `<map>.get("...")` holds the map.
-/// `OwnedLocal` reads a map the function still owes its own End for;
-/// `BorrowedParameter` reads caller-owned storage under the checked-map
-/// argument contract — it never gains or loses release responsibility.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TerminalMapGetReceiverClassV1 {
-    OwnedLocal,
-    BorrowedParameter,
-}
-
 /// Exact source relation for `return <map-binding>.get("<literal>")` — the
 /// bounded readable-Map terminal. The row records owner, sites, receiver
-/// binding/class and the sealed literal key only; it owns no physical
+/// binding and the sealed literal key only; it owns no physical
 /// value, kernel symbol, ABI, recipe, JSON, or backend authority.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TerminalMapGetReturnV1 {
@@ -349,7 +339,6 @@ pub(crate) struct TerminalMapGetReturnV1 {
     call_site: OwnedExprSiteV1,
     receiver_site: SourceExprSiteV1,
     receiver: BindingRefV1,
-    receiver_class: TerminalMapGetReceiverClassV1,
     key: Box<str>,
 }
 
@@ -360,7 +349,6 @@ impl TerminalMapGetReturnV1 {
         call_site: OwnedExprSiteV1,
         receiver_site: SourceExprSiteV1,
         receiver: BindingRefV1,
-        receiver_class: TerminalMapGetReceiverClassV1,
         key: Box<str>,
     ) -> Self {
         Self {
@@ -369,7 +357,6 @@ impl TerminalMapGetReturnV1 {
             call_site,
             receiver_site,
             receiver,
-            receiver_class,
             key,
         }
     }
@@ -384,10 +371,6 @@ impl TerminalMapGetReturnV1 {
     }
     pub(crate) const fn receiver(&self) -> BindingRefV1 {
         self.receiver
-    }
-    #[cfg(test)]
-    pub(crate) const fn receiver_class(&self) -> TerminalMapGetReceiverClassV1 {
-        self.receiver_class
     }
     pub(crate) fn key(&self) -> &str {
         &self.key
@@ -426,13 +409,9 @@ pub(super) fn terminal_map_get(
     else {
         return None;
     };
-    let receiver_class = if locals.is_map_local(binding) {
-        TerminalMapGetReceiverClassV1::OwnedLocal
-    } else if locals.is_borrowed_map(binding) {
-        TerminalMapGetReceiverClassV1::BorrowedParameter
-    } else {
+    if !locals.is_map_local(binding) && !locals.is_borrowed_map(binding) {
         return None;
-    };
+    }
     let [argument] = row.arguments() else {
         return None;
     };
@@ -450,7 +429,6 @@ pub(super) fn terminal_map_get(
         OwnedExprSiteV1::new(input.owner(), site.clone()),
         row.receiver_site().clone(),
         binding,
-        receiver_class,
         key,
     ))
 }

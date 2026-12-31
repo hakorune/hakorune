@@ -121,12 +121,12 @@ fn seal_local(
 
 impl DirectCallDispositionLoansV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn join_static_execution_v1(
-        loans: &mut Option<Self>, batch: &VerifiedResolvedCallableSemanticBatchV1,
+        batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1, main: Option<&AppMainCatalogCoSealV1>,
         ledger: &OrdinaryNewClaimLedgerV1,
         signatures: &Rc<crate::mir::normal_callable_semantic_package::physical_signature::VerifiedCallablePhysicalSignatureCohortV1>,
         results: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractCohortV1,
-    ) -> Result<(), String> {
+    ) -> Result<Option<Self>, String> {
         let mut owners = BTreeMap::<FunctionOwnerIdV1, (u32, CanonicalSameModuleCallableKeyV1)>::new();
         for key in selected.keys() {
             let SelectedNormalCallableKeyV1::Cataloged(cataloged) = key else { continue };
@@ -215,8 +215,8 @@ impl DirectCallDispositionLoansV1 {
             if !changed { break; }
         }
         if !additions.iter().any(|(site, row)| context.contains(&site.owner())
-            || context.contains(&row.callee_owner_v1())) { return Ok(()); }
-        let inventory = loans.get_or_insert_with(|| Self { loans: BTreeMap::new() });
+            || context.contains(&row.callee_owner_v1())) { return Ok(None); }
+        let mut inventory = Self { loans: BTreeMap::new() };
         for (site, mut row) in additions {
             if !context.contains(&site.owner()) && !context.contains(&row.callee_owner_v1()) { continue; }
             seal_local(ledger, &site, &mut row)?;
@@ -225,7 +225,7 @@ impl DirectCallDispositionLoansV1 {
             });
             if loan.rows.insert(site, DirectCallDispositionSlotV1::Ready(row)).is_some() { return Err(reject("duplicate-edge")); }
         }
-        Ok(())
+        Ok(Some(inventory))
     }
 }
 

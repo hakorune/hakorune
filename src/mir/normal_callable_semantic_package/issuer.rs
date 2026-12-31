@@ -281,7 +281,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
     let ((batch, selected), root_execution) = source
         .consume_into_semantic_package(|source, root_execution| {
             let issued = issue_resolved_callable_semantic_batch_for_package_v1(
-                resolver, source, brand_catalog, app_main_identity.as_ref(),
+                resolver, source, brand_catalog, app_main_identity.is_some(),
                 |declarations| {
                     let selected = issue_selected_callable_batch_map_v1(&catalog, declarations)
                         .map_err(ResolvedCallableSemanticBatchIssueV1::SelectedMapping)?;
@@ -545,9 +545,8 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
         &result_contracts,
         &mut ordinary_new_claim_ledger,
     )?;
-    let mut direct_call_loans = None;
-    super::direct_call_loan::DirectCallDispositionLoansV1::join_static_execution_v1(
-        &mut direct_call_loans, &batch, &selected, catalog.catalog().source_backed_app_main(),
+    let direct_call_loans = super::direct_call_loan::DirectCallDispositionLoansV1::join_static_execution_v1(
+        &batch, &selected, catalog.catalog().source_backed_app_main(),
         &ordinary_new_claim_ledger, &physical_signature, &result_contracts,
     ).map_err(|_error| NormalCallableSemanticPackageIssueV1::LexicalInstanceCall { _error })?;
     if let Some(root) = &app_main_root {

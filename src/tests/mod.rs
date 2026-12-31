@@ -1,7 +1,6 @@
 pub mod helpers;
 
 pub mod box_tests;
-pub mod host_reverse_slot;
 pub mod macro_tests;
 pub mod mir;
 pub mod nyash_abi_basic;

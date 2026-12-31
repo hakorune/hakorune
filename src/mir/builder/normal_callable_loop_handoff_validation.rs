@@ -13,37 +13,8 @@ pub(super) fn build_callable_loop_ready_rows(
     // Rows record how the source reads and writes each local. Which of them
     // the loop carries is the value flow's answer, not a shape of these rows.
     Ok(receipts_by_binding.into_iter()
-        .map(|(binding, receipts)| build_callable_loop_ready_row(binding, receipts, &iteration_locals))
+        .map(|(binding, receipts)| CallableLoopReadyBindingRowV1 { binding, receipts: receipts.into_boxed_slice() })
         .collect())
-}
-
-pub(super) fn build_callable_loop_ready_row(
-    binding: BindingRefV1,
-    receipts: Vec<CallableLoopBindingReceiptV1>,
-    iteration_locals: &BTreeSet<BindingRefV1>,
-) -> CallableLoopReadyBindingRowV1 {
-    CallableLoopReadyBindingRowV1 {
-        binding,
-        class: classify_ready_binding(binding, &receipts, iteration_locals),
-        receipts: receipts.into_boxed_slice(),
-    }
-}
-
-fn classify_ready_binding(
-    binding: BindingRefV1,
-    receipts: &[CallableLoopBindingReceiptV1],
-    iteration_locals: &BTreeSet<BindingRefV1>,
-) -> CallableLoopReadyBindingClassV1 {
-    let has_rebind = receipts
-        .iter()
-        .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::BodyRebind);
-    if iteration_locals.contains(&binding) {
-        CallableLoopReadyBindingClassV1::IterationLocal
-    } else if has_rebind {
-        CallableLoopReadyBindingClassV1::Carrier
-    } else {
-        CallableLoopReadyBindingClassV1::ReadOnlyOperand
-    }
 }
 
 pub(super) fn build_callable_loop_outside_row(

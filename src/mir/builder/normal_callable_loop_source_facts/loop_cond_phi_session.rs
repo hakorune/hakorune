@@ -609,8 +609,8 @@ impl SourceLoopPhiSessionV1 {
         swapped.source = ValueProducer::Scalar(Producer::LoopAfter { product: Rc::clone(product), binding });
         assert!(swapped.require_live_v2().is_err(), "a pending session cannot issue After");
         drop(state);
-        for (other, role) in product.source.source.bindings().bindings() {
-            if role != crate::mir::builder::CallableLoopSourceBindingClassV1::Carrier {
+        for (other, written) in product.source.source.bindings().bindings() {
+            if !written {
                 assert!(session.header_point(product, other).is_err(), "readonly/iteration locals cannot become carriers");
             }
         }

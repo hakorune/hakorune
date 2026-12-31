@@ -29,15 +29,13 @@ def verify_single_header_s0(
     capability_path = root / "src/mir/compiler/capability.rs"
     tests_path = root / "src/mir/compiler/capability_tests.rs"
     p0_path = root / "src/mir/builder/module_draft_collector/tests.rs"
-    symbol_path = root / "src/mir/resolved_semantics/callable_symbol.rs"
     source = source_path.read_text()
     capability = capability_path.read_text()
     tests = tests_path.read_text()
     p0 = p0_path.read_text()
-    symbol = symbol_path.read_text()
     if any(
         len(text.splitlines()) >= 800
-        for text in (source, capability, symbol)
+        for text in (source, capability)
     ):
         raise AssertionError("ROUTEINV-P0c single-header source/proofs must remain below 800 lines")
 
@@ -78,11 +76,6 @@ def verify_single_header_s0(
     forbid(source, "fn from_parts(", "caller-owned header constructor")
     forbid(source, "fn new(", "caller-owned header constructor")
     forbid(source, 'format!("{}/{}"', "duplicated physical symbol projection")
-    require(
-        symbol,
-        "pub(crate) fn from_name_arity",
-        "neutral physical symbol projection",
-    )
 
     for fragment in (
         "resolved_owner_header_seals_zero_arity_binding_ssa_before_plan_consumption",

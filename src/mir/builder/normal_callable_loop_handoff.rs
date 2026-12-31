@@ -20,20 +20,13 @@ use validation::*;
 mod declarations;
 #[path = "normal_callable_loop_handoff_source.rs"]
 mod source;
-pub(in crate::mir) use source::{CallableLoopBindingSourceV1, CallableLoopSourceBindingClassV1};
+pub(in crate::mir) use source::CallableLoopBindingSourceV1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum CallableLoopBindingRoleV1 {
     ConditionRead,
     BodyRead,
     BodyRebind,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum CallableLoopReadyBindingClassV1 {
-    Carrier,
-    ReadOnlyOperand,
-    IterationLocal,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -52,17 +45,12 @@ pub(super) struct CallableLoopBindingReceiptV1 {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CallableLoopReadyBindingRowV1 {
     binding: BindingRefV1,
-    class: CallableLoopReadyBindingClassV1,
     receipts: Box<[CallableLoopBindingReceiptV1]>,
 }
 
 impl CallableLoopReadyBindingRowV1 {
     pub(super) const fn binding(&self) -> BindingRefV1 {
         self.binding
-    }
-
-    pub(super) const fn class(&self) -> CallableLoopReadyBindingClassV1 {
-        self.class
     }
 
     pub(super) fn receipts(&self) -> &[CallableLoopBindingReceiptV1] {
