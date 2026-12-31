@@ -170,7 +170,6 @@ pub(crate) use local_commit::{
     StoredMapGetReadEmissionV1, StoredMapGetReturnEmissionV1,
 };
 pub(crate) use local_commit::{NewEmissionSelectionV1, NewEmissionUnavailableV1};
-pub(crate) use local_commit::BodyEndValueV1;
 pub(crate) use local_commit::release_array_first_v1;
 pub(crate) use local_commit::{function_fault_tail_v1, FunctionFaultTailV1, HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
 #[path = "ordinary_new_local_commit.rs"]

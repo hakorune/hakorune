@@ -14,18 +14,13 @@ use super::module_lowering_invocation::{
     LoweringHeaderPortV1, ModuleLoweringPortChildErrorV1, ModuleLoweringPortV1,
 };
 use super::normal_callable_semantic_lowering_state::CallableSemanticLoweringState;
-use super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState;
 use super::port_aware_function_draft_impl::PortAwarePreparedDraftBodyV1;
-use super::raw_compat_runtime_box_fate::{
-    RawCompatibilityRuntimeBoxFateV1, RawRuntimeBoxFateDispositionV1, RuntimeBoxFateScopeV1,
-};
 use super::raw_expression_dispatch::RawExpressionDispatchPortV1;
-pub(in crate::mir::builder) use super::raw_expression_recursion_guard::with_legacy_expression_recursion_guard_v1;
 use super::raw_invocation_source_transport::{
     RawInvocationRootLineageV1, RawInvocationSourceContextV1,
 };
 use crate::ast::{ASTNode, BoxMethodInventoryV1, DeclarationAttrs, ParamDecl};
-use crate::mir::resolved_semantics::{ScriptResolverDeferredV1, SourceNodeSiteV1};
+use crate::mir::resolved_semantics::SourceNodeSiteV1;
 use crate::mir::{MirBuilder, ValueId};
 use crate::parser::CallableMethodSourceObservationV1;
 use std::cell::RefCell;
@@ -40,8 +35,6 @@ mod loop_true_projection;
 mod pending_helpers;
 #[path = "raw_ordinary_new_claim.rs"]
 mod raw_ordinary_new_claim;
-#[path = "normal_script_direct_static_claim_transport.rs"]
-mod script_direct_static_claim_transport;
 pub(in crate::mir::builder) use raw_ordinary_new_claim::RawOrdinaryNewClaimPortV1;
 
 pub(in crate::mir::builder) use super::raw_loop_child_port::RawLoopChildEntryPortV1;
@@ -69,11 +62,6 @@ pub(in crate::mir::builder) trait RawFunctionHeaderLookupPortV1 {
 }
 
 pub(in crate::mir::builder) trait RawBoxMethodChildPortV1 {
-    /// Consume the runtime Box decision for the current recursive frame.
-    fn take_runtime_box_fate_v1(&mut self) -> Result<RawRuntimeBoxFateDispositionV1, String> {
-        Ok(RawRuntimeBoxFateDispositionV1::Continue)
-    }
-
     fn lower_static_main_box(
         &mut self,
         builder: &mut MirBuilder,
@@ -204,20 +192,10 @@ where
 #[derive(Clone)]
 pub(in crate::mir::builder) enum SourceLedgerV1 {
     None,
-    Script(Rc<RefCell<ScriptSemanticLoweringState>>),
     Callable(Rc<RefCell<CallableSemanticLoweringState>>),
 }
 
 impl SourceLedgerV1 {
-    pub(in crate::mir::builder) fn script(
-        &self,
-    ) -> Option<&Rc<RefCell<ScriptSemanticLoweringState>>> {
-        match self {
-            SourceLedgerV1::Script(ledger) => Some(ledger),
-            _ => None,
-        }
-    }
-
     pub(in crate::mir::builder) fn callable(
         &self,
     ) -> Option<&Rc<RefCell<CallableSemanticLoweringState>>> {
@@ -266,9 +244,6 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
     pub(in crate::mir::builder) field_write_rhs_emission:
         Option<Rc<RefCell<super::raw_invocation_source_transport::FieldWriteRhsEmissionV1>>>,
     pub(in crate::mir::builder) generic_loop_diagnostic: GenericLoopAdmissionDiagnosticStateV1,
-    /// Source-only Script resolver deferral carried through the existing raw
-    /// runtime owner. It does not select a route or issue a fallback.
-    pub(in crate::mir::builder) script_deferred_observation: Option<ScriptResolverDeferredV1>,
     /// Root-scoped permission for the source-aware callable Loop consumer.
     ///
     /// This is borrowed from the existing unpublished module invocation and
@@ -287,7 +262,6 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
     pub(in crate::mir::builder) declared_instance_locator: Option<
         crate::mir::normal_callable_semantic_package::DeclaredInstanceCallLocatorScopeV1<'port>,
     >,
-    pub(in crate::mir::builder) runtime_box_fate: RuntimeBoxFateScopeV1<'port>,
     _seal: RawInvocationChildPortSealV1,
 }
 
@@ -358,11 +332,9 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             bool_condition_emission: None,
             field_write_rhs_emission: None,
             generic_loop_diagnostic: GenericLoopAdmissionDiagnosticStateV1::default(),
-            script_deferred_observation: None,
             callable_loop_root_scope,
             direct_call_loans,
             declared_instance_locator: None,
-            runtime_box_fate: RuntimeBoxFateScopeV1::Unarmed,
             _seal: RawInvocationChildPortSealV1,
         }
     }
@@ -384,14 +356,12 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             bool_condition_emission: self.bool_condition_emission.clone(),
             field_write_rhs_emission: self.field_write_rhs_emission.clone(),
             generic_loop_diagnostic: self.generic_loop_diagnostic.clone(),
-            script_deferred_observation: self.script_deferred_observation.clone(),
             callable_loop_root_scope: self.callable_loop_root_scope.as_deref_mut(),
             direct_call_loans: self.direct_call_loans.as_deref_mut(),
             declared_instance_locator: self
                 .declared_instance_locator
                 .as_mut()
                 .map(|locator| locator.reborrow()),
-            runtime_box_fate: self.runtime_box_fate.reborrow(),
             _seal: RawInvocationChildPortSealV1,
         }
     }
@@ -409,25 +379,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
 
     pub(in crate::mir::builder) fn clear_map_read_consumer(&mut self) {
         self.map_read_consumer = None;
-    }
-
-    /// Arm one narrowly scoped phase2160 RawCompatibility runtime-Box
-    /// lowering frame.  The capability is local to this callback and is
-    /// reborrowed by recursive children; no generic/raw-legacy route inherits
-    /// it.
-    pub(in crate::mir::builder) fn with_phase2160_raw_compat_runtime_box_fate_v1<R>(
-        &mut self,
-        execute: impl for<'scope> FnOnce(
-            &mut RawInvocationChildPortV1<'scope, 'collector>,
-        ) -> Result<R, String>,
-    ) -> Result<R, String> {
-        if self.runtime_box_fate.is_armed() {
-            return Err("[freeze:contract][raw-compat/runtime-box-fate-scope]".to_owned());
-        }
-        let mut fate = RawCompatibilityRuntimeBoxFateV1::issue_retire();
-        let mut scoped = self.reborrow();
-        scoped.runtime_box_fate = RuntimeBoxFateScopeV1::Phase2160(&mut fate);
-        execute(&mut scoped)
     }
 
     /// Run one selected DeclaredInstance body with a package-owned locator
@@ -503,12 +454,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
                 })
             })
             .map_err(|error| format!("[freeze:contract][declared-instance/locator/{error:?}]"))
-    }
-
-    pub(in crate::mir::builder) fn take_runtime_box_fate_v1(
-        &mut self,
-    ) -> Result<RawRuntimeBoxFateDispositionV1, String> {
-        self.runtime_box_fate.take_retire()
     }
 
     /// Lend the exact collector-backed header view for one observation only.
@@ -628,10 +573,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
 }
 
 impl RawBoxMethodChildPortV1 for RawInvocationChildPortV1<'_, '_> {
-    fn take_runtime_box_fate_v1(&mut self) -> Result<RawRuntimeBoxFateDispositionV1, String> {
-        RawInvocationChildPortV1::take_runtime_box_fate_v1(self)
-    }
-
     fn lower_static_main_box(
         &mut self,
         _builder: &mut MirBuilder,

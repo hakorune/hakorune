@@ -1,4 +1,4 @@
-use super::normal_default_root_catalog_lifecycle_tests::{callable_source, session_for_mode};
+use super::normal_default_root_catalog_lifecycle_tests::{callable_source, session};
 use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalRuntimeInputSnapshotV1};
 use crate::parser::ParserBuildConfig;
 
@@ -7,6 +7,7 @@ fn source_backed_map_consumer_child_receives_and_releases_its_lease() {
     // The retained direct-call compatibility protocol owns this Map lease.
     // The non-AppMain callee consumes its sealed loan, installs the received
     // lease and releases it on the checked exit chain.
+    let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"static box Main {
@@ -16,7 +17,7 @@ fn source_backed_map_consumer_child_receives_and_releases_its_lease() {
         }"#,
         ParserBuildConfig::default(),
     );
-    let completed = session_for_mode(true)
+    let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             source,
             CallableMainMaterializationPolicyV1::Omitted,
@@ -151,6 +152,7 @@ fn source_backed_map_consumer_fault_suffix_still_releases_pending_homes() {
     // fallible construction drains live homes on its fault paths, and the
     // exit keeps LIFO releases (the received lease ends last on the clean
     // chain and again on the pending chain).
+    let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = callable_source(
         r#"static box Main {
@@ -160,7 +162,7 @@ fn source_backed_map_consumer_fault_suffix_still_releases_pending_homes() {
         }"#,
         ParserBuildConfig::default(),
     );
-    let completed = session_for_mode(true)
+    let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             source,
             CallableMainMaterializationPolicyV1::Omitted,
@@ -283,6 +285,7 @@ fn source_backed_map_consumer_fault_suffix_still_releases_pending_homes() {
 fn source_backed_map_consumer_release_drift_rejects_at_artifact_validation() {
     // Missing/moved lifecycle evidence rejects at the artifact boundary,
     // not at process exit.
+    let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let source = || {
         callable_source(
@@ -294,7 +297,7 @@ fn source_backed_map_consumer_release_drift_rejects_at_artifact_validation() {
             ParserBuildConfig::default(),
         )
     };
-    let completed = session_for_mode(true)
+    let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             source(),
             CallableMainMaterializationPolicyV1::Omitted,

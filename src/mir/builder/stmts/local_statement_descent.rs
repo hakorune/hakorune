@@ -7,12 +7,8 @@
 //! inactive-subtree proof before using those direct legacy routes.
 
 use crate::ast::ASTNode;
-use crate::mir::builder::raw_structured_child_scope::{
-    PreparedRawChildSourceV1, RawStructuredChildScopePortV1,
-};
-use crate::mir::resolved_semantics::{
-    ExprChildRoleV1, ResolvedInitializerRelationV1, SourceBindingSiteV1, SourceNodeSiteV1,
-};
+use crate::mir::builder::raw_structured_child_scope::RawStructuredChildScopePortV1;
+use crate::mir::resolved_semantics::ExprChildRoleV1;
 use crate::mir::{MirBuilder, ValueId};
 use std::borrow::Cow;
 use super::super::ordinary_new_admission::selected::initializer_expression::PendingInitializerExpressionV1;
@@ -26,69 +22,16 @@ use super::variable_stmt::{
 
 pub(in crate::mir::builder) struct RawLegacyLocalInputV1 {
     statement: ASTNode,
-    annotation_source: LocalAnnotationSourceV1,
     selected_initializers: Vec<PendingInitializerExpressionV1>,
 }
 
-// This is an input provenance choice, not a second semantic issuer.
-enum LocalAnnotationSourceV1 {
-    RawCompatibility,
-    Script {
-        relation: ResolvedInitializerRelationV1,
-    },
-}
 
 impl RawLegacyLocalInputV1 {
     pub(in crate::mir::builder) const fn new(statement: ASTNode) -> Self {
         Self {
             statement,
-            annotation_source: LocalAnnotationSourceV1::RawCompatibility,
             selected_initializers: Vec::new(),
         }
-    }
-
-    pub(in crate::mir::builder) fn from_script_relation(
-        statement: ASTNode,
-        relation: ResolvedInitializerRelationV1,
-        active_site: &SourceNodeSiteV1,
-        initializer_source: Option<&PreparedRawChildSourceV1>,
-    ) -> Result<Self, String> {
-        let drift = || "[freeze:contract][script-lexical/local-source-drift]".to_owned();
-        let SourceBindingSiteV1::Local {
-            statement: declared_site,
-            ordinal: 0,
-        } = relation.declaration_site()
-        else {
-            return Err(drift());
-        };
-        let ASTNode::Local {
-            variables,
-            initial_values,
-            declared_type_names,
-            ..
-        } = &statement
-        else {
-            return Err(drift());
-        };
-        if declared_site.node() != active_site
-            || variables.len() != 1
-            || initial_values.len() != 1
-            || declared_type_names.len() > 1
-            || declared_type_names.first().and_then(Option::as_deref)
-                != relation.declared_type_name()
-            || initial_values[0].is_some() != relation.initializer_site().is_some()
-        {
-            return Err(drift());
-        }
-        match (relation.initializer_site(), initializer_source) {
-            (Some(site), Some(PreparedRawChildSourceV1::Exact(context)))
-                if context.site() == Some(site.node()) => {}
-            _ => return Err(drift()),
-        }
-        Ok(Self {
-            annotation_source: LocalAnnotationSourceV1::Script { relation },
-            ..Self::new(statement)
-        })
     }
 
     pub(in crate::mir::builder) const fn statement(&self) -> &ASTNode {
@@ -183,13 +126,11 @@ where
         else {
             return Err("[freeze:contract][local-descent/raw-input-requires-local]".to_owned());
         };
-        let mut syntax =
-            LocalStatementSyntaxViewV1::new(variables, initial_values, declared_type_names);
-        if let LocalAnnotationSourceV1::Script { relation, .. } = &input.annotation_source {
-            syntax.declared_type_names =
-                Cow::Owned(vec![relation.declared_type_name().map(str::to_owned)]);
-        }
-        Ok(syntax)
+        Ok(LocalStatementSyntaxViewV1::new(
+            variables,
+            initial_values,
+            declared_type_names,
+        ))
     }
 
     fn take_checked_initializers(&mut self, input: &mut Self::LocalInput) -> Vec<PendingInitializerExpressionV1> {
@@ -244,11 +185,6 @@ where
             unreachable!("typed-array shape checked before taking initializer")
         };
         let mut scoped = RawStructuredChildScopePortV1::new(self, sources, Vec::new());
-        // A Script typed-array local is refused before lowering; none issues
-        // a selected recipe any more.
-        if matches!(input.annotation_source, LocalAnnotationSourceV1::Script { .. }) {
-            return Err("[freeze:contract][script-array/selected-recipe-missing]".to_owned());
-        }
         let (value, contract) =
             builder.build_typed_array_literal_with_port_v1(&mut scoped, elements)?;
         scoped.complete_exact_demands_v1()?;

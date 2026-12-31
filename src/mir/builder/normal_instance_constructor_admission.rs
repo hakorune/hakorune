@@ -67,39 +67,6 @@ impl VerifiedInstanceConstructorPhysicalSourceCohortV1 {
         Self::issue_from_source_rows(loan.invocation_witness().clone(), &statements, package)
     }
 
-    #[cfg(test)]
-    pub(super) fn issue(
-        source: &ASTNode,
-        package: &VerifiedNormalCallableSemanticPackageV1,
-    ) -> Result<Self, InstanceConstructorPhysicalSourceIssueV1> {
-        let ASTNode::Program { statements, .. } = source else {
-            return Err(InstanceConstructorPhysicalSourceIssueV1::ProgramMissing);
-        };
-        let statements = statements
-            .iter()
-            .enumerate()
-            .map(|(position, statement)| {
-                u32::try_from(position)
-                    .map(|position| {
-                        (
-                            ParserNormalProgramBodySourceRowV1::from_test(
-                                position,
-                                test_body_kind(statement),
-                            ),
-                            statement,
-                        )
-                    })
-                    .map_err(|_| {
-                        InstanceConstructorPhysicalSourceIssueV1::StatementPositionOverflow
-                    })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        let invocation = package
-            .with_normal_program_source_loan(|loan| loan.invocation_witness().clone())
-            .map_err(|_| InstanceConstructorPhysicalSourceIssueV1::ProgramMissing)?;
-        Self::issue_from_source_rows(invocation, &statements, package)
-    }
-
     fn issue_from_source_rows(
         invocation: ParserInvocationWitnessV1,
         statements: &[(ParserNormalProgramBodySourceRowV1, &ASTNode)],
@@ -199,15 +166,6 @@ impl VerifiedInstanceConstructorPhysicalSourceCohortV1 {
             return Err("[freeze:contract][mir/instance-constructor-source/count]".to_owned());
         }
         Ok(())
-    }
-}
-
-#[cfg(test)]
-fn test_body_kind(statement: &ASTNode) -> ParserNormalProgramBodySyntaxKindV1 {
-    if matches!(statement, ASTNode::BoxDeclaration { .. }) {
-        ParserNormalProgramBodySyntaxKindV1::BoxDeclaration
-    } else {
-        ParserNormalProgramBodySyntaxKindV1::ExecutableItem
     }
 }
 

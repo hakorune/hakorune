@@ -1,11 +1,10 @@
 //! Lower an already located local declaration and publish its completed binding.
 
 use crate::ast::ASTNode;
-use crate::mir::resolved_semantics::ExprChildRoleV1;
 
 use super::normal_callable_binding_materialization::freeze;
 use super::raw_invocation_source_transport::RawInvocationSourceContextV1;
-use super::recursive_child_lowering::{RawInvocationChildPortV1, RecursiveChildLoweringPortV1};
+use super::recursive_child_lowering::RawInvocationChildPortV1;
 use super::stmts::variable_stmt::LocalValuePlacement;
 use super::stmts::{
     drive_local_statement_with_placement_v1, CompletedLocalStatementV1, RawLegacyLocalInputV1,
@@ -13,67 +12,36 @@ use super::stmts::{
 use super::MirBuilder;
 
 impl RawInvocationChildPortV1<'_, '_> {
-    /// The source frame owns the binding. An enclosing Script can retain its
-    /// ledger while a constructor lowers a distinct function-body site.
+    /// The source frame owns the binding, so a constructor lowers a distinct
+    /// function-body site.
     pub(in crate::mir::builder) fn lower_source_local_v1(
         &mut self,
         builder: &mut MirBuilder,
         input: ASTNode,
     ) -> Result<CompletedLocalStatementV1, String> {
         let source = self.active_source.as_ref();
-        let callable = self.source_ledger.callable().cloned();
+        let ledger = self
+            .source_ledger
+            .callable()
+            .cloned()
+            .expect("callable local lowering has a source ledger");
         let site = source
             .and_then(RawInvocationSourceContextV1::site)
             .cloned()
-            .ok_or_else(|| match &callable {
-                Some(_) => "[freeze:contract][callable-semantic-lowering/local-site]",
-                None => "[freeze:contract][script-lexical/local-site]",
-            })?;
-        let (input, script_local) = if callable.is_none() {
-            let ledger = self
-                .source_ledger.script().cloned()
-                .expect("script local lowering requires semantic ledger");
-            let relation = ledger
-                .borrow()
-                .local_relation(&site)
-                .cloned()
-                .ok_or("[freeze:contract][script-lexical/local-binding]")?;
-            let initializer_source = if relation.initializer_site().is_some() {
-                Some(self.prepare_expression_child_source_v1(
-                    &input,
-                    ExprChildRoleV1::LocalInitializer(0),
-                )?)
-            } else {
-                None
-            };
-            ledger.borrow().check_array_local(&relation)?;
-            let input = RawLegacyLocalInputV1::from_script_relation(
-                input,
-                relation.clone(),
-                &site,
-                initializer_source.as_ref(),
-            )?;
-            (input, Some((ledger, relation)))
-        } else {
-            (RawLegacyLocalInputV1::new(input), None)
-        };
+            .ok_or_else(|| "[freeze:contract][callable-semantic-lowering/local-site]".to_owned())?;
+        let input = RawLegacyLocalInputV1::new(input);
         let claims = self.ordinary_new_claim_ledger.clone();
         let mut completed = drive_local_statement_with_placement_v1(
             builder,
             self,
             input,
-            |ordinal, value| match (&callable, &claims) {
-                (Some(ledger), Some(claims)) => ledger
+            |ordinal, value| match &claims {
+                Some(claims) => ledger
                     .borrow()
                     .local_placement(&site, ordinal, value, claims),
-                _ => Ok(LocalValuePlacement::Copy),
+                None => Ok(LocalValuePlacement::Copy),
             },
         )?;
-        if let Some((ledger, relation)) = script_local {
-            ledger.borrow_mut().record(relation.binding(), completed.result())?;
-            return Ok(completed);
-        }
-        let ledger = callable.expect("callable local lowering has a source ledger");
         ledger
             .borrow_mut()
             .record_completed_local(&site, &completed)?;

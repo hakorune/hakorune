@@ -78,19 +78,6 @@ pub(crate) struct ResolvedUnaryExpressionSourceV1 {
 }
 
 impl ResolvedUnaryExpressionSourceV1 {
-    #[cfg(test)]
-    pub(crate) fn from_parts_for_test(
-        site: SourceExprSiteV1,
-        operator: ResolvedUnaryOperatorV1,
-        operand: SourceExprSiteV1,
-    ) -> Self {
-        Self {
-            site,
-            operator,
-            operand,
-        }
-    }
-
     pub(crate) const fn site(&self) -> &SourceExprSiteV1 {
         &self.site
     }

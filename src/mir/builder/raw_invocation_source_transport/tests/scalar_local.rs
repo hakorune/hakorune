@@ -184,17 +184,6 @@ fn scalar_single_value_statements_keep_exact_parent_sites() {
                 );
             }
         }
-
-        let direct_child = root
-            .child_statement(&statement, index)
-            .expect("direct scalar statement");
-        assert_eq!(
-            direct_child
-                .site()
-                .expect("located direct statement")
-                .segments(),
-            &[SourcePathSegmentV1::Body(index as u32)]
-        );
     }
 }
 

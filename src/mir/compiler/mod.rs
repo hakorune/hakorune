@@ -143,16 +143,6 @@ impl MirCompiler {
         }
     }
 
-    /// Phase 288 P2: Set REPL mode flag
-    pub fn set_repl_mode(&mut self, repl_mode: bool) {
-        self.builder.repl_mode = repl_mode;
-    }
-
-    /// Phase 288: REPL mode での内部ログ抑制フラグを設定
-    pub fn set_quiet_internal_logs(&mut self, quiet: bool) {
-        self.builder.comp_ctx.quiet_internal_logs = quiet;
-    }
-
     /// Compile AST to MIR module with verification
     pub fn compile_with_source(
         &mut self,

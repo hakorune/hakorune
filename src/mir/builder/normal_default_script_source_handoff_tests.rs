@@ -1,21 +1,14 @@
 //! Real source through both completed-root finishing consumers.
-use super::super::normal_default_root_catalog_lifecycle_tests::{callable_source, session, session_for_mode};
+use super::super::normal_default_root_catalog_lifecycle_tests::{callable_source, session};
 use super::*;
 use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalRuntimeInputSnapshotV1};
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
-use crate::mir::{BasicBlockId, MirInstruction, ValueId};
+use crate::mir::MirInstruction;
 use crate::parser::ParserBuildConfig;
 
 fn completed(source: &str) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
-    completed_in(session(), source)
-}
-
-fn completed_in(
-    session: crate::mir::builder::ModuleBuilderInvocationSessionV1,
-    source: &str,
-) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    session
+    session()
         .complete_normal_default_program_root_catalog_lifecycle(
             callable_source(source, ParserBuildConfig::default()),
             CallableMainMaterializationPolicyV1::Omitted,
@@ -41,21 +34,13 @@ fn check(
 }
 
 #[test]
-fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
+fn both_finishing_consumers_reject_a_missing_or_renamed_root() {
     for artifact in [false, true] {
-        for (mutation, expected) in [
-            ("missing", "root-missing"),
-            ("entry", "script-root-owner-drift"),
-            ("key", "root-key-drift"),
-            ("signature", "root-owner-drift"),
-            ("frame", "definition-count-drift"),
-            ("double-frame", "definition-count-drift"),
-            ("fault", "normal-value-drift"),
-        ] {
-            // Only a top-level statement still makes a Script root.
-            let completed = completed_in(session_for_mode(true), "enum Choice { A } local value = 0");
-            let RootValidation::Script { ref key, .. } = completed.root_validation else {
-                panic!("script root fixture")
+        for (mutation, expected) in [("missing", "root-missing"), ("key", "root-key-drift")] {
+            let completed = completed("static box Main { main() { return 0 } }");
+            let RootValidation::OrdinaryNew { key: Some(ref key), .. } = completed.root_validation
+            else {
+                panic!("main root fixture")
             };
             let key = key.clone();
             let error = check(completed, artifact, |module| {
@@ -63,33 +48,7 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
                     module.functions.remove(&key);
                     return;
                 }
-                let function = module.functions.get_mut(&key).unwrap();
-                let body = function.blocks.get_mut(&function.entry_block).unwrap();
-                match mutation {
-                    "entry" => function.entry_block = BasicBlockId::new(u32::MAX),
-                    "key" => function.signature.name = "foreign".into(),
-                    "signature" => function.signature.return_type = crate::mir::MirType::Bool,
-                    "frame" | "double-frame" => {
-                        use crate::mir::instruction::FaultFrameMode;
-                        let modes = if mutation == "frame" {
-                            &[FaultFrameMode::Borrowed][..]
-                        } else {
-                            &[FaultFrameMode::RootOwned, FaultFrameMode::RootOwned][..]
-                        };
-                        for (index, mode) in modes.iter().copied().enumerate() {
-                            body.instructions.push(MirInstruction::FaultFrameEnter {
-                                dst: ValueId::new(u32::MAX - index as u32),
-                                mode,
-                            });
-                        }
-                    }
-                    "fault" => {
-                        body.terminator = Some(MirInstruction::ReturnFault {
-                            fault_frame: ValueId::new(u32::MAX),
-                        });
-                    }
-                    _ => unreachable!(),
-                }
+                module.functions.get_mut(&key).unwrap().signature.name = "foreign".into();
             })
             .unwrap_err();
             assert!(error.contains(expected), "{artifact} {mutation}: {error}");

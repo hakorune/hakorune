@@ -1,10 +1,6 @@
 use crate::ast::ASTNode;
 use crate::parser::ParserOrdinaryBoxSourceCoverageV1;
 
-use super::super::composite_source::{
-    parser_composite_source_loan_from_statements, ParserCompositeSourceLoanRejectV1,
-    ParserCompositeSourceLoanV1, ParserCompositeSourceUnavailableV1,
-};
 use super::model::{
     ParserNormalProgramBodySourceRowV1, ParserNormalProgramSourceAuthorityDispositionV1,
     ParserNormalProgramSourceAuthorityIncompleteV1,
@@ -75,46 +71,6 @@ pub(crate) fn with_parser_normal_program_source_loan<R>(
     }))
 }
 
-pub(crate) fn with_parser_composite_source_loan_from_normal_authority<R>(
-    disposition: &ParserNormalProgramSourceAuthorityDispositionV1,
-    ast: &ASTNode,
-    callback: impl for<'source> FnOnce(ParserCompositeSourceLoanV1<'source>) -> R,
-) -> Result<R, ParserCompositeSourceLoanRejectV1> {
-    let ParserNormalProgramSourceAuthorityDispositionV1::Ready(authority) = disposition else {
-        return Err(match disposition {
-            ParserNormalProgramSourceAuthorityDispositionV1::Ready(_) => unreachable!(),
-            ParserNormalProgramSourceAuthorityDispositionV1::SourceAuthorityUnavailable(reason) => {
-                ParserCompositeSourceLoanRejectV1::SourceAuthorityUnavailable(match reason {
-                    super::model::ParserNormalProgramSourceAuthorityUnavailableV1::PostpassNotSourceBacked => {
-                        ParserCompositeSourceUnavailableV1::PostpassNotSourceBacked
-                    }
-                    super::model::ParserNormalProgramSourceAuthorityUnavailableV1::ParameterSourceUnavailable => {
-                        ParserCompositeSourceUnavailableV1::ParameterSourceUnavailable
-                    }
-                })
-            }
-            ParserNormalProgramSourceAuthorityDispositionV1::Incomplete(_) => {
-                ParserCompositeSourceLoanRejectV1::Incomplete(
-                    super::super::composite_source::ParserCompositeIncompleteV1::ProgramBodyMissing,
-                )
-            }
-            ParserNormalProgramSourceAuthorityDispositionV1::IntegrityInvalid(_) => {
-                ParserCompositeSourceLoanRejectV1::IntegrityInvalid(
-                    super::super::composite_source::ParserCompositeIntegrityIssueV1::CallTreeContradiction,
-                )
-            }
-        });
-    };
-    let ASTNode::Program { statements, .. } = ast else {
-        return Err(ParserCompositeSourceLoanRejectV1::Incomplete(
-            super::super::composite_source::ParserCompositeIncompleteV1::ProgramBodyMissing,
-        ));
-    };
-    let loan =
-        parser_composite_source_loan_from_statements(authority.composite_source(), statements)?;
-    Ok(callback(loan))
-}
-
 impl ParserNormalProgramSourceLoanRejectV1 {
     fn from_disposition(disposition: &ParserNormalProgramSourceAuthorityDispositionV1) -> Self {
         match disposition {
@@ -139,15 +95,6 @@ impl<'source> ParserNormalProgramSourceLoanV1<'source> {
         self.authority.invocation_witness()
     }
 
-    pub(crate) fn statement_count(&self) -> usize {
-        self.statements.len()
-    }
-
-    /// The parser's Box declarations of the same Program.
-    pub(crate) fn ordinary_box_coverage(&self) -> &'source ParserOrdinaryBoxSourceCoverageV1 {
-        self.ordinary_boxes
-    }
-
     /// Borrow the exact parser-owned Program only inside the existing HRTB
     /// loan.  Callers may inspect it to issue AST-free rows, but cannot carry
     /// the reference beyond the source-authority callback.
@@ -162,14 +109,6 @@ impl<'source> ParserNormalProgramSourceLoanV1<'source> {
         }
     }
 
-    pub(crate) fn composite_loan(
-        &self,
-    ) -> Result<ParserCompositeSourceLoanV1<'source>, ParserCompositeSourceLoanRejectV1> {
-        parser_composite_source_loan_from_statements(
-            self.authority.composite_source(),
-            self.statements,
-        )
-    }
 }
 
 impl<'source> Iterator for ParserNormalProgramStatementCursorV1<'source> {

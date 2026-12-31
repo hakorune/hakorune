@@ -13,17 +13,12 @@ impl AssignmentResolverBox {
         var_name: &str,
     ) -> Result<(), String> {
         // Pin temporaries are direct SSA values. Reaching named assignment is
-        // a compiler routing error in every mode, including the REPL.
+        // a compiler routing error.
         if var_name.starts_with("__pin$") {
             return Err(format!(
                 "[type/pin_named_assignment_forbidden] name={}",
                 var_name
             ));
-        }
-
-        // Phase 288 P2: REPL mode allows implicit user local declarations.
-        if builder.repl_mode {
-            return Ok(());
         }
 
         if builder
@@ -115,8 +110,7 @@ mod tests {
 
     #[test]
     fn synthetic_pin_named_assignment_is_rejected() {
-        let mut builder = MirBuilder::new();
-        builder.repl_mode = true;
+        let builder = MirBuilder::new();
         let error = AssignmentResolverBox::ensure_declared(&builder, "__pin$1$recv")
             .expect_err("pin names are direct SSA values");
         assert!(error.starts_with("[type/pin_named_assignment_forbidden]"));

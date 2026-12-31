@@ -8,24 +8,10 @@ use crate::mir::builder::calls::RawBrandCallAuthorityV1;
 fn retired_raw_ordinary_call_routes_reject_before_arguments() {
     for (case_name, symbol, authority, check_route, expected_error) in [
         (
-            "script_root_parked_compatibility_retires_before_arguments",
-            "script_root/0",
-            RawBrandCallAuthorityV1::ScriptRootParkedCompatibility,
-            (|route| {
-                matches!(
-                    route,
-                    PreparedRawFunctionPreflightRouteV1::CompatibilityTerminal(
-                        RawCompatibilityOrdinaryCallTerminalV1::ScriptRootRetired
-                    )
-                )
-            }) as fn(&PreparedRawFunctionPreflightRouteV1) -> bool,
-            "[freeze:contract][raw-compat/script-root-ordinary-retired]",
-        ),
-        (
             "raw_script_root_ordinary_call_retires_before_arguments",
             "raw_script_root/0",
             RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
-            |route| {
+            |route: &PreparedRawFunctionPreflightRouteV1| {
                 matches!(
                     route,
                     PreparedRawFunctionPreflightRouteV1::CompatibilityTerminal(
@@ -77,7 +63,7 @@ fn retired_raw_ordinary_call_routes_reject_before_arguments() {
 }
 
 #[test]
-fn script_root_parked_compatibility_keeps_brand_precedence() {
+fn raw_script_root_parked_compatibility_keeps_brand_precedence() {
     let mut builder = MirBuilder::new();
     builder
         .comp_ctx
@@ -86,7 +72,7 @@ fn script_root_parked_compatibility_keeps_brand_precedence() {
         &builder,
         "Widget".to_owned(),
         vec![integer(1)],
-        RawBrandCallAuthorityV1::ScriptRootParkedCompatibility,
+        RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility,
     );
 
     assert!(matches!(

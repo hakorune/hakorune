@@ -96,8 +96,6 @@ impl MirBuilder {
 
             recursion_depth: 0,
             root_is_app_mode: None,
-            root_is_component: false,
-            repl_mode: false, // Phase 288 P2: REPL mode (default: file mode)
         }
     }
 

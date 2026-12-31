@@ -186,6 +186,7 @@ pub(crate) enum ShadowResolveErrorV0 {
         provider: crate::mir::policies::call_name_classification::UnsupportedBareProviderV1,
         arity: usize,
     },
+    #[cfg(test)]
     ExpectedFunctionDeclaration,
     SameScopeRedeclaration {
         name: Box<str>,
@@ -212,10 +213,6 @@ pub(crate) enum ShadowResolveErrorV0 {
     /// Blueprint §23 A29 `decl/local-initializer-required`.
     LocalInitializerRequired {
         name: Box<str>,
-        site: SourceStmtSiteV1,
-    },
-    /// Blueprint §23 A46 `control/return-at-script-root`.
-    ReturnAtScriptRoot {
         site: SourceStmtSiteV1,
     },
     UnsupportedStatement {
@@ -253,21 +250,6 @@ pub(crate) enum ShadowResolveErrorV0 {
     DuplicateExplicitExternCallSite {
         site: SourceExprSiteV1,
     },
-    DuplicateRecordLiteralDemand {
-        site: SourceExprSiteV1,
-    },
-    DuplicateEnumVariantDemand {
-        site: SourceExprSiteV1,
-    },
-    DuplicateEnumMatchDemand {
-        site: SourceExprSiteV1,
-    },
-    DuplicateQMarkPropagation {
-        site: SourceExprSiteV1,
-    },
-    DuplicateMatchControl {
-        site: SourceExprSiteV1,
-    },
     FunctionCallArityOverflow {
         site: SourceExprSiteV1,
     },
@@ -303,9 +285,6 @@ impl ShadowResolveErrorV0 {
         }
         if let Self::LocalInitializerRequired { name, site } = self {
             return Some(format!("[decl/local-initializer-required] local {name} at {:?}", site.node()));
-        }
-        if let Self::ReturnAtScriptRoot { site } = self {
-            return Some(format!("[control/return-at-script-root] at {:?}", site.node()));
         }
         let Self::BareCallTargetMissing { name, site, suggest_me } = self else {
             return None;
@@ -361,9 +340,6 @@ impl ShadowResolveErrorV0 {
         }
     }
 
-    pub(crate) fn into_script_resolver_deferred(self) -> Option<ScriptResolverDeferredV1> {
-        self.into_source_resolver_deferred()
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -417,12 +393,6 @@ pub(crate) struct ShadowResolvedFunctionV0 {
     pub(crate) resolved_exits: BTreeMap<SourceStmtSiteV1, ShadowExitRecordV0>,
     pub(crate) statement_sites: BTreeSet<SourceStmtSiteV1>,
     pub(crate) expression_sites: BTreeSet<SourceExprSiteV1>,
-    pub(crate) record_literal_demands: BTreeMap<SourceExprSiteV1, u32>,
-    pub(crate) enum_variant_demands:
-        BTreeMap<SourceExprSiteV1, crate::mir::resolved_semantics::EnumVariantAdmissionV1>,
-    pub(crate) enum_match_demands: BTreeSet<SourceExprSiteV1>,
-    pub(crate) qmark_propagation_sites: BTreeSet<SourceExprSiteV1>,
-    pub(crate) match_control_sites: BTreeSet<SourceExprSiteV1>,
     pub(crate) body_shape: ShadowBodyShapeDraftV0,
     pub(in crate::mir::resolved_semantics) expression_source: ShadowExpressionSourceDraftV1,
 }
@@ -474,19 +444,19 @@ mod tests {
         ];
         for error in located {
             assert!(matches!(
-                error.into_script_resolver_deferred(),
+                error.into_source_resolver_deferred(),
                 Some(ScriptResolverDeferredV1::Located { .. })
             ));
         }
 
         assert_eq!(
             ShadowResolveErrorV0::SameScopeRedeclaration { name: "x".into() }
-                .into_script_resolver_deferred(),
+                .into_source_resolver_deferred(),
             Some(ScriptResolverDeferredV1::UnlocatedSameScopeRedeclaration { name: "x".into() })
         );
         assert!(
-            ShadowResolveErrorV0::DuplicateEnumVariantDemand { site: site() }
-                .into_script_resolver_deferred()
+            ShadowResolveErrorV0::DuplicateDirectCallSite { site: site() }
+                .into_source_resolver_deferred()
                 .is_none()
         );
     }

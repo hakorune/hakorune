@@ -241,27 +241,6 @@ fn raw_nonmain_static_box_undecided_mode_freezes_before_registration() {
 }
 
 #[test]
-fn normal_nonmain_static_box_undecided_mode_freezes_before_registration() {
-    let mut builder = seeded_static_box_caller();
-    builder.root_is_app_mode = None;
-    with_raw_script_port(|port| {
-        let error = super::PreparedRawNonMainStaticBoxLifecycleV1::prepare(
-            "Helpers".to_owned(),
-            match parsed_box("static box Helpers { alpha() { return 1 } }") {
-                ASTNode::BoxDeclaration { methods, .. } => methods,
-                other => panic!("expected static box, got {other:?}"),
-            },
-        )
-        .lower_normal_with_port_v1(&mut builder, port)
-        .expect_err("unset root mode must freeze before normal lifecycle effects");
-
-        assert_eq!(error, "[freeze:contract][mir/root-app-mode/undecided]");
-        assert!(!builder.comp_ctx.user_defined_boxes.contains_key("Helpers"));
-        assert_static_box_caller_restored(&builder);
-    })
-}
-
-#[test]
 fn raw_nonmain_static_box_failure_keeps_inner_state_and_primary_error() {
     let mut builder = seeded_static_box_caller();
     let mut collector = ModuleDraftCollectorV1::default();

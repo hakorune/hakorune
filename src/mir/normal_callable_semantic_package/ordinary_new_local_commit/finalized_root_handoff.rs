@@ -294,11 +294,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // program admits it only through the retained source.
         let has_owned_arrays = self.local_commits.borrow().values()
             .any(|row| matches!(row, LocalCommitV1::OwnedArray(_)));
-        // A root which Faults for its result's kind carries that with its source.
-        let unsupported_end = self.root_exits.borrow().values().any(|row| matches!(row,
-            super::RootHomeExitProgress::Finalized(order) | super::RootHomeExitProgress::Emitted { order, .. }
-                if matches!(order.body_end_value, Some((_, _, super::BodyEndValueV1::Unsupported(_))))));
-        let needs_source = has_owned_arrays || unsupported_end
+        let needs_source = has_owned_arrays
             || self.main_arguments.borrow().is_some() ||
             !self.terminal_relation.is_empty()
                 || !actuals.is_empty()
@@ -309,12 +305,6 @@ impl OrdinaryNewClaimLedgerV1 {
             Some(RootSourceIdentityV1::DeclarationOnly)
         } else if !needs_source {
             None
-        } else if self.root_completion.get().and_then(|row| row.as_ref().ok())
-            .and_then(|completion| completion.implicit_body_end())
-            .is_some_and(|(body, _)| body.kind() == crate::mir::compiler::located::SourceBodyKindV1::Program)
-        {
-            // A Program body is the Script's, whatever declarations exist.
-            Some(RootSourceIdentityV1::Script)
         } else {
             if self.app_main_catalog_key.is_none() {
                 return Err(freeze("artifact-root-catalog-key-unavailable"));

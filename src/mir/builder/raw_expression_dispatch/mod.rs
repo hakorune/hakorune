@@ -29,7 +29,6 @@ use super::calls::{
     MethodCallDescentPortV1, PreparedRawExplicitExternCallV1, PreparedRawFromCallV1,
     PreparedRawFunctionPreflightV1, RawLegacyMethodCallInputV1,
 };
-use super::enum_variant_source_demand::EnumVariantSourceDemandPortV1;
 use super::fields::PreparedRawFieldReadV1;
 use super::indexing::PreparedRawIndexReadV1;
 use super::instance_box_declaration_lifecycle::PreparedInstanceBoxDeclarationLifecycleV1;
@@ -41,7 +40,6 @@ use super::ops::{
 };
 use super::raw_structured_child_scope::RawStructuredChildScopePortV1;
 use super::recursive_child_lowering::drive_legacy_expression_v1;
-use super::record_literal_source_demand::RecordLiteralSourceDemandPortV1;
 use super::recursive_child_lowering::{
     DirectCallDispositionPortV1, RawAstChildLoweringPortV1, RawBoxMethodChildPortV1,
     RawFunctionHeaderLookupPortV1, RawLoopChildEntryPortV1,
@@ -87,8 +85,6 @@ pub(in crate::mir::builder) trait RawExpressionDispatchPortV1:
     + ReturnStatementDescentPortV1<ReturnInput = RawLegacyValueReturnInputV1>
     + RawBoxMethodChildPortV1
     + RawLoopChildEntryPortV1
-    + RecordLiteralSourceDemandPortV1
-    + EnumVariantSourceDemandPortV1
 
     + ExplicitExternSourcePortV1
     + BrandConstructorSourcePortV1
@@ -135,9 +131,7 @@ impl<Port> RawExpressionDispatchPortV1 for Port where
         > + ReturnStatementDescentPortV1<ReturnInput = RawLegacyValueReturnInputV1>
         + RawBoxMethodChildPortV1
         + RawLoopChildEntryPortV1
-        + RecordLiteralSourceDemandPortV1
-        + EnumVariantSourceDemandPortV1
-
+        
         + ExplicitExternSourcePortV1
         + BrandConstructorSourcePortV1
         + DirectCallDispositionPortV1
@@ -290,13 +284,9 @@ impl super::MirBuilder {
             }
 
             node @ ASTNode::FromCall { .. } => {
-                let receipt = port.enum_variant_admission_v1(&node)?;
                 let ASTNode::FromCall { parent, method, .. } = &node else {
                     unreachable!("FromCall match arm keeps its AST shape")
                 };
-                if receipt.is_some() {
-                    return Err(unsupported_raw_ast_node_error_v1(&node));
-                }
                 if self.comp_ctx.resolve_enum_variant(parent, method).is_some() {
                     return Err(unsupported_raw_ast_node_error_v1(&node));
                 }
@@ -562,56 +552,11 @@ impl super::MirBuilder {
                 })
             }
 
-            node @ ASTNode::RecordLiteral { .. } => {
-                let receipt = port.record_literal_explicit_field_count_v1(&node)?;
-                let sources = match receipt {
-                    Some(field_count) => {
-                        let ASTNode::RecordLiteral { fields, .. } = &node else {
-                            unreachable!("record receipt query keeps its AST shape");
-                        };
-                        if fields.len() != field_count as usize {
-                            return Err(
-                                "[freeze:contract][script-record/receipt-cardinality]".to_owned()
-                            );
-                        }
-                        Some(
-                            (0..field_count)
-                                .map(|index| {
-                                    port.prepare_expression_child_source_v1(
-                                        &node,
-                                        ExprChildRoleV1::RecordFieldValue(index),
-                                    )
-                                })
-                                .collect::<Result<Vec<_>, _>>()?,
-                        )
-                    }
-                    None => None,
-                };
-                let ASTNode::RecordLiteral {
-                    record_type_name,
-                    fields,
-                    ..
-                } = node
-                else {
-                    unreachable!("record receipt query keeps its AST shape");
-                };
-                match sources {
-                    Some(sources) => {
-                        let mut scoped =
-                            RawStructuredChildScopePortV1::new(port, sources, Vec::new());
-                        let value = self.build_record_literal_value_with_port_v1(
-                            &mut scoped,
-                            record_type_name,
-                            fields,
-                        )?;
-                        scoped.complete_exact_demands_v1()?;
-                        Ok(value)
-                    }
-                    None => {
-                        self.build_record_literal_value_with_port_v1(port, record_type_name, fields)
-                    }
-                }
-            }
+            ASTNode::RecordLiteral {
+                record_type_name,
+                fields,
+                ..
+            } => self.build_record_literal_value_with_port_v1(port, record_type_name, fields),
             ASTNode::RecordUpdate { base, updates, .. } => {
                 self.build_record_update_value_with_port_v1(port, *base, updates)
             }

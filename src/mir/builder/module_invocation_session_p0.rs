@@ -14,8 +14,6 @@ use hakorune_mir_builder::BoxCompilationContext;
 
 fn advanced_builder() -> MirBuilder {
     let mut builder = MirBuilder::new();
-    builder.repl_mode = true;
-    builder.comp_ctx.quiet_internal_logs = true;
     builder
         .comp_ctx
         .using_import_boxes
@@ -183,11 +181,6 @@ fn snapshot_installs_all_explicit_builder_inputs() {
     let mut session = ModuleBuilderInvocationSessionV1::open(&live, config.clone());
     let candidate = session.builder_mut();
 
-    assert_eq!(config.repl_mode(), candidate.repl_mode);
-    assert_eq!(
-        config.quiet_internal_logs(),
-        candidate.comp_ctx.quiet_internal_logs
-    );
     assert_eq!(
         config.emit_debug_policy(),
         *candidate.comp_ctx.emit_debug_policy()
@@ -267,8 +260,6 @@ fn continue_live_and_fresh_seed_all_five_core_cursors() {
 fn dropping_failed_candidate_leaves_live_builder_unchanged() {
     let live = advanced_builder();
     let before = (
-        live.repl_mode,
-        live.comp_ctx.quiet_internal_logs,
         live.comp_ctx.using_import_boxes.clone(),
         live.comp_ctx.plugin_method_sigs.clone(),
         live.current_source_file(),
@@ -279,15 +270,12 @@ fn dropping_failed_candidate_leaves_live_builder_unchanged() {
         BuilderCoreSeedPolicyV1::ContinueLive,
     );
     let mut session = ModuleBuilderInvocationSessionV1::open(&live, config);
-    session.builder_mut().repl_mode = false;
     session.builder_mut().comp_ctx.using_import_boxes.clear();
     session.builder_mut().next_value_id();
     drop(session);
 
     assert_eq!(
         (
-            live.repl_mode,
-            live.comp_ctx.quiet_internal_logs,
             live.comp_ctx.using_import_boxes.clone(),
             live.comp_ctx.plugin_method_sigs.clone(),
             live.current_source_file(),
@@ -337,10 +325,10 @@ fn prepared_commit_moves_candidate_once_and_reuse_is_fresh() {
     let config =
         BuilderInvocationConfigV1::snapshot_with_policy(&live, BuilderCoreSeedPolicyV1::Fresh);
     let mut session = ModuleBuilderInvocationSessionV1::open(&live, config);
-    session.builder_mut().repl_mode = true;
+    session.builder_mut().next_value_id();
     let prepared = session.prepare_external_commit().unwrap();
     prepared.commit(&mut live);
-    assert!(live.repl_mode);
+    assert_eq!(core_cursor(&live), (1, 0, 0, 0, 0));
 
     let fresh = MirBuilder::new();
     assert_eq!(core_cursor(&fresh), (0, 0, 0, 0, 0));

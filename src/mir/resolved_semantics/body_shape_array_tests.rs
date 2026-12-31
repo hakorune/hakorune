@@ -1,32 +1,24 @@
 use super::*;
 use crate::mir::resolved_semantics::{
-    FunctionSemanticResolverSessionV1, ResolveScriptOutcomeV1, ScriptRootResolvedDemandV1,
-    ScriptRootRuntimeDispositionV1, ScriptRootSemanticDispositionV1, ScriptSyntaxViewV1,
-    SourcePathV1, VerifiedResolvedScriptV1, VerifiedScriptRootDemandEntryV1,
-    VerifiedScriptRootDemandWindowV1,
+    FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1, ReceiverPolicyV1, SourcePathV1,
+    VerifiedResolvedBodyShapeInventoryV1,
 };
 
-pub(super) fn source(text: &str) -> VerifiedResolvedScriptV1 {
+/// The body shape of a function whose body is `text`.
+pub(super) fn source(text: &str) -> VerifiedResolvedBodyShapeInventoryV1 {
     let ast = crate::parser::NyashParser::parse_from_string(text).unwrap();
-    let window = VerifiedScriptRootDemandWindowV1::seal(
-        vec![VerifiedScriptRootDemandEntryV1::new(
-            SourcePathV1::program_body()
-                .child(SourcePathSegmentV1::ProgramBody(0))
-                .stmt(),
-            ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::LexicalCore),
-            ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-        )],
-        1,
-    )
-    .unwrap();
-    let ResolveScriptOutcomeV1::Complete(product) = FunctionSemanticResolverSessionV1::new(0)
-        .unwrap()
-        .resolve_script(ScriptSyntaxViewV1::from_program(&ast).unwrap(), &window)
-        .unwrap()
-    else {
-        panic!("Complete")
+    let crate::ast::ASTNode::Program { statements, .. } = &ast else {
+        panic!("Program")
     };
-    product
+    let (forest, mut shapes) = FunctionSemanticResolverSessionV1::new(0)
+        .unwrap()
+        .resolve_forest_with_body_shapes(FunctionSyntaxViewV1::from_borrowed_function_parts(
+            &[],
+            statements,
+            ReceiverPolicyV1::StaticCurrentOwner,
+        ))
+        .unwrap();
+    shapes.remove(&forest.root()).expect("root body shape")
 }
 
 #[test]
@@ -36,8 +28,7 @@ fn actual_array_traversal_seals_empty_populated_and_nested_cardinality() {
         ("local a = [10, 20]", vec![2], 2),
         ("local a = [[10], []]", vec![2, 1, 0], 3),
     ] {
-        let product = source(text);
-        let shape = product.body_shape();
+        let shape = source(text);
         assert_eq!(
             shape
                 .expressions()
@@ -64,8 +55,7 @@ fn actual_array_traversal_seals_empty_populated_and_nested_cardinality() {
 
 #[test]
 fn array_seal_rejects_dropped_duplicate_extra_and_foreign_child_edges() {
-    let product = source("local a = [10, 20]");
-    let shape = product.body_shape();
+    let shape = source("local a = [10, 20]");
     let original = shape.relations().to_vec();
     let index = original
         .iter()

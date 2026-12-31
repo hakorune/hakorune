@@ -22,7 +22,7 @@ mod record;
 mod recorded_order_tests;
 pub(super) use cleanup_order::{prior_home_end_operations_v2, replacement_end_index_v2, source_replacement_end_selection_v2};
 pub(crate) use cleanup_order::{
-    select_replacement_end_v2, fault_indices_after_normal_step_v2, CarrierHandoffV1, BodyEndValueV1,
+    select_replacement_end_v2, fault_indices_after_normal_step_v2, CarrierHandoffV1,
 };
 pub(in crate::mir::normal_callable_semantic_package) use cleanup_order::{
     source_home_end_selection_v2, RootHomeCleanupOrderV1,

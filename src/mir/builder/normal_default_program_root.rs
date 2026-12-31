@@ -114,17 +114,6 @@ impl PreparedNormalDefaultProgramRootV1 {
     }
 
     #[cfg(test)]
-    pub(super) fn source_ast(&self) -> &ASTNode {
-        match &self.source {
-            PreparedNormalDefaultProgramSourceV1::Callable(_) => {
-                panic!("source-backed root must enter the one-shot lifecycle facade")
-            }
-            PreparedNormalDefaultProgramSourceV1::TypedCompatibility(origin) => origin.ast(),
-            PreparedNormalDefaultProgramSourceV1::Compatibility(ast) => ast,
-        }
-    }
-
-    #[cfg(test)]
     pub(in crate::mir) fn is_callable_source_backed(&self) -> bool {
         matches!(
             &self.source,

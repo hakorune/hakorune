@@ -235,7 +235,7 @@ fn sealed_product_exposes_read_only_owner_scoped_records() {
 
     assert_eq!(verified.owner(), owner);
     assert_eq!(verified.function_origin().function_ordinal(), 3);
-    assert_eq!(verified.binding_count(), 1);
+    assert_eq!(verified.bindings().count(), 1);
     assert_eq!(verified.scopes().count(), 2);
     assert_eq!(verified.regions().count(), 2);
     assert_eq!(
@@ -756,12 +756,6 @@ fn source_region_containment_uses_closed_root_member_roles() {
         ));
     }
 
-    assert!(source_region_contains_site_v1(
-        super::SemanticOwnerRootProfileV1::Script,
-        RegionKindV1::Sequence,
-        &RegionOriginV1::Source(node(vec![SourcePathSegmentV1::ProgramBodyRoot])),
-        &node(vec![SourcePathSegmentV1::ProgramBody(3)]),
-    ));
     assert!(!source_region_contains_site_v1(
         super::SemanticOwnerRootProfileV1::DeclaredFunction {
             receiver_policy: super::ReceiverPolicyV1::Absent,

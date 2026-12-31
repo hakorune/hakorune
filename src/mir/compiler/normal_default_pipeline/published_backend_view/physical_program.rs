@@ -475,9 +475,6 @@ pub(super) fn issue_function_with_module<'module>(
         return Err(fault("function-block-membership"));
     }
     let mut blocks = Vec::with_capacity(ids.len());
-    let script = selected_view.and_then(PublishedMirBackendView::script_root)
-        .filter(|script| script.key() == function.signature.name);
-    let script_unit_exit = script.and_then(|script| script.unit_exit());
     for id in ids {
         let block = function
             .blocks
@@ -491,14 +488,6 @@ pub(super) fn issue_function_with_module<'module>(
         for (index, instruction) in block.instructions.iter().enumerate() {
             // One gap per instruction: the owner that refused it names it.
             let mut gap_recorded = false;
-            if script.is_some() && matches!(instruction, MirInstruction::Copy { src, .. }
-                if function.metadata.value_types.get(src) == Some(&crate::mir::MirType::Void))
-            {
-                let reason = "script-void-copy-unavailable";
-                admission_gap(&mut gaps, &InstructionRefusalV1 { capability: true, reason },
-                    function, id, index, fault(reason))?;
-                gap_recorded = true;
-            }
             // A `.set` element write publishes only through the resolver's
             // own ArrayStoreAny route at this exact coordinate: the route is
             // the receiver's array proof and pins receiver/index operands.
@@ -576,17 +565,10 @@ pub(super) fn issue_function_with_module<'module>(
             });
         }
         let terminator_index = block.instructions.len();
-        // A Unit root returns no value: a Script's proved exit, or a Void value.
-        let unit_return = script_unit_exit.is_some_and(|(block, value)|
-            block == id && matches!(terminator, MirInstruction::Return { value: Some(actual) } if *actual == value))
-            || (matches!(role.wire_name(), "root_unit" | "root_unsupported") && script.is_none() && matches!(terminator,
-                MirInstruction::Return { value: Some(value) }
-                    if function.metadata.value_types.get(value) == Some(&crate::mir::MirType::Void)));
-        if script_unit_exit.is_some() && !unit_return && matches!(terminator, MirInstruction::Return { .. }) {
-            let reason = "script-unproved-unit-exit";
-            admission_gap(&mut gaps, &InstructionRefusalV1 { capability: true, reason },
-                function, id, terminator_index, fault(reason))?;
-        }
+        // A Unit root returns no value: a Void value.
+        let unit_return = matches!(role.wire_name(), "root_unit" | "root_unsupported") && matches!(terminator,
+            MirInstruction::Return { value: Some(value) }
+                if function.metadata.value_types.get(value) == Some(&crate::mir::MirType::Void));
 
         let terminator_field_ref =
             prepare_field_ref(module, function, block.id, terminator_index, terminator, &source_field_reads)?;

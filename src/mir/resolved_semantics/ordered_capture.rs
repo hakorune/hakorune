@@ -2,10 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::product::VerifiedResolvedFunctionV1;
 use super::owner_forest::{
     SemanticOwnerForestVerificationErrorV1, UpvarAccessKindV1, UpvarObservationV1,
 };
-use super::owner_forest_payload::VerifiedSemanticOwnerProductV1;
 use super::{BindingRefV1, FunctionOwnerIdV1, OwnedExprSiteV1, SourceExprSiteV1, UpvarRefV1};
 
 /// ABI-neutral, first-demand projection of one child's canonical upvars.
@@ -47,7 +47,7 @@ impl OrderedCaptureDemandV1 {
 
 pub(super) fn verify_ordered_capture_demands(
     receipts: &BTreeMap<FunctionOwnerIdV1, Box<[OrderedCaptureDemandV1]>>,
-    owners: &BTreeMap<FunctionOwnerIdV1, VerifiedSemanticOwnerProductV1>,
+    owners: &BTreeMap<FunctionOwnerIdV1, VerifiedResolvedFunctionV1>,
     observations: &[UpvarObservationV1],
     upvars: &[UpvarRefV1],
 ) -> Result<(), SemanticOwnerForestVerificationErrorV1> {

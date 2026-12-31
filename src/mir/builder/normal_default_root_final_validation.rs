@@ -3,11 +3,7 @@
 use super::*;
 use std::collections::BTreeSet;
 
-pub(crate) use script_result::{FinalizedScriptNormalResultV1, FinalizedScriptRootV1};
-pub(in crate::mir::builder) use script_result::ScriptRootResultCheckV1;
-
-/// One completed root owns either the callable or Script source payload.
-/// This retention slot does not issue Script artifact ABI or lifecycle permission.
+/// What one completed root retains for its final validation.
 #[derive(Debug)]
 pub(in crate::mir::builder) enum RootValidation {
     Absent,
@@ -17,22 +13,15 @@ pub(in crate::mir::builder) enum RootValidation {
         key: Option<String>,
         ledger: Rc<OrdinaryNewClaimLedgerV1>,
     },
-    Script {
-        key: String,
-        entry: crate::mir::BasicBlockId,
-        source: super::super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState,
-        result: Option<ScriptRootResultCheckV1>,
-        finalized: Option<FinalizedScriptRootV1>,
-    },
 }
 
 impl RootValidation {
-    /// The finished exit ownership rows the validation recorded. Script and
-    /// absent roots record none; their functions are judged by the module.
+    /// The finished exit ownership rows the validation recorded. An absent
+    /// root records none; its functions are judged by the module.
     fn exit_ownership_rows(&self) -> crate::mir::verification::ownership_coverage::ExitOwnershipRowsV1 {
         match self {
             Self::OrdinaryNew { ledger, .. } => ledger.finished_exit_ownership_rows_v1(),
-            Self::Absent | Self::Script { .. } => Default::default(),
+            Self::Absent => Default::default(),
         }
     }
 
@@ -53,24 +42,6 @@ impl RootValidation {
                 }
                 ledger.validate_finished_i64_origins_v1(module)?;
                 Ok(covered)
-            }
-            Self::Script {
-                key,
-                entry,
-                source,
-                result,
-                finalized,
-            } => {
-                let root = root_function(module, key)?;
-                if root.entry_block != *entry {
-                    return Err(fault("script-root-owner-drift"));
-                }
-                source.validate_finished_script_root(root)?;
-                let result = result
-                    .take()
-                    .ok_or_else(|| fault("script-result-already-finished"))?;
-                *finalized = Some(result.finish(root)?);
-                Ok(BTreeSet::new())
             }
         }
     }
@@ -103,7 +74,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             RootValidation::OrdinaryNew { key, ledger } => {
                 ledger.scalar_finishing_liveness_v1(&self.module, key.as_deref())
             }
-            RootValidation::Absent | RootValidation::Script { .. } => Ok(Default::default()),
+            RootValidation::Absent => Ok(Default::default()),
         }
     }
 
@@ -232,7 +203,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             let mut root_validation = self.root_validation;
             let retained_root = match &root_validation {
                 RootValidation::OrdinaryNew { key, .. } => key.clone(),
-                RootValidation::Script { .. } | RootValidation::Absent => None,
+                RootValidation::Absent => None,
             };
             let child_symbols = root_validation.validate(module, true)?;
             let rows = root_validation.exit_ownership_rows();
@@ -432,20 +403,11 @@ fn seal_root_handoff(
     use crate::mir::finalized_root_handoff::{
         validate_named_array_handoff_inputs, FinalizedRootHandoffV1,
     };
-    let script = match root {
-        RootValidation::OrdinaryNew { key, ledger } => {
-            return ledger
-                .seal_finalized_root_birth_handoff(
-                    key, module, birth_keys, callables, construction,
-                )
-                .map(Some);
-        }
-        RootValidation::Script { source, finalized, .. } => {
-            source.require_finished_script_root()?;
-            Some(finalized.ok_or_else(|| fault("script-result-before-finishing"))?)
-        }
-        RootValidation::Absent => None,
-    };
+    if let RootValidation::OrdinaryNew { key, ledger } = root {
+        return ledger
+            .seal_finalized_root_birth_handoff(key, module, birth_keys, callables, construction)
+            .map(Some);
+    }
     if construction.iter().any(|(_, row)| row.has_provider_calls_v1()) {
         return Err(fault("provider-call-root-source-missing"));
     }
@@ -461,13 +423,6 @@ fn seal_root_handoff(
         || Box::new([]) as Box<[_]>,
         |cohort| cohort.take_named_array_emissions(),
     );
-    if let Some(root) = script {
-        return Ok(Some(FinalizedRootHandoffV1::Script {
-            root,
-            callables,
-            named_arrays,
-        }));
-    }
     Ok(callables.map(|callables| FinalizedRootHandoffV1::Module {
         callables: Some(callables),
         named_arrays,
@@ -497,242 +452,6 @@ fn has_exact_field_read(function: &crate::mir::MirFunction) -> bool {
 
 fn fault(reason: &str) -> String {
     format!("[freeze:contract][lifecycle-artifact/{reason}]")
-}
-
-mod script_result {
-    //! Connect the Lower completion to the finished Script root. The evidence
-    //! carries neither callable authority nor coverage of ownership operations.
-
-    use crate::mir::builder::program_root_lowering::ScriptNormalTailV1;
-    use crate::mir::builder::program_root_work_plan::ScriptTailV1;
-    use crate::mir::function::{FunctionSignature, RootOrdinaryNewObservation};
-    use crate::mir::verification::geometry::FunctionVerificationGeometry;
-    use crate::mir::verification::utils::copy_chain_to_root_at;
-    use crate::mir::{
-        BasicBlockId, ConstValue, MirFunction, MirInstruction, MirModule, MirType, ValueId,
-    };
-
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub(crate) enum FinalizedScriptNormalResultV1 {
-        I64,
-        Unit,
-        NoNormal,
-        Outside,
-    }
-
-    #[derive(Debug)]
-    pub(in crate::mir::builder) struct ScriptRootResultCheckV1 {
-        signature: FunctionSignature,
-        entry: BasicBlockId,
-        normal: FinalizedScriptNormalResultV1,
-        exits: ScriptExitImageV1,
-    }
-
-    #[derive(Debug)]
-    pub(crate) struct FinalizedScriptRootV1 {
-        check: ScriptRootResultCheckV1,
-        unit_exit: Option<(BasicBlockId, ValueId)>,
-    }
-
-    #[derive(Debug, PartialEq)]
-    struct ScriptExitImageV1 {
-        normal: Vec<Option<(ValueId, FinalizedScriptNormalResultV1)>>,
-        unit_exit: Option<(BasicBlockId, ValueId)>,
-        fault: Vec<MirInstruction>,
-        uses_fault_frame: bool,
-    }
-
-    impl ScriptRootResultCheckV1 {
-        pub(in crate::mir::builder) fn bind(
-            root: &MirFunction,
-            tail: Option<ScriptNormalTailV1>,
-        ) -> Result<Self, String> {
-            let exits = ScriptExitImageV1::inspect(root)?;
-            let mut returns = exits.normal.iter();
-            let normal = match (returns.next(), returns.next()) {
-                (None, _) => FinalizedScriptNormalResultV1::NoNormal,
-                (Some(Some((value, result))), None) => match tail {
-                    Some(tail) if tail.value == *value => match (tail.selection, result) {
-                        (ScriptTailV1::Expression(_), _) | (_, FinalizedScriptNormalResultV1::Unit) => {
-                            *result
-                        }
-                        _ => FinalizedScriptNormalResultV1::Outside,
-                    },
-                    Some(_) => return Err(fault("normal-value-drift")),
-                    None => FinalizedScriptNormalResultV1::Outside,
-                },
-                _ => FinalizedScriptNormalResultV1::Outside,
-            };
-            Ok(Self {
-                signature: root.signature.clone(),
-                entry: root.entry_block,
-                normal,
-                exits,
-            })
-        }
-
-        fn validate(&self, root: &MirFunction) -> Result<ScriptExitImageV1, String> {
-            if self.signature != root.signature
-                || self.entry != root.entry_block
-                || !root.params.is_empty()
-                || !matches!(
-                    root.root_ordinary_new_observation(),
-                    RootOrdinaryNewObservation::NotIssued
-                )
-            {
-                return Err(fault("root-owner-drift"));
-            }
-            let actual = ScriptExitImageV1::inspect(root)?;
-            if actual.normal != self.exits.normal {
-                return Err(fault("normal-value-drift"));
-            }
-            if actual.fault != self.exits.fault
-                || actual.uses_fault_frame != self.exits.uses_fault_frame
-            {
-                return Err(fault("fault-exit-drift"));
-            }
-            Ok(actual)
-        }
-
-        pub(super) fn finish(self, root: &MirFunction) -> Result<FinalizedScriptRootV1, String> {
-            let actual = self.validate(root)?;
-            let unit_exit = if self.normal == FinalizedScriptNormalResultV1::Unit {
-                Some(actual.unit_exit.ok_or_else(|| fault("normal-definition-drift"))?)
-            } else {
-                None
-            };
-            Ok(FinalizedScriptRootV1 { check: self, unit_exit })
-        }
-    }
-
-    impl FinalizedScriptRootV1 {
-        pub(crate) fn bind(&self, module: &MirModule) -> Result<(), String> {
-            let root = module
-                .functions
-                .get(self.key())
-                .ok_or_else(|| fault("root-missing"))?;
-            let actual = self.check.validate(root)?;
-            if self.unit_exit.is_some() && actual.unit_exit != self.unit_exit {
-                return Err(fault("normal-value-drift"));
-            }
-            Ok(())
-        }
-
-        pub(crate) fn is_frame_free(&self) -> bool {
-            !self.check.exits.uses_fault_frame && self.check.exits.fault.is_empty()
-        }
-
-        pub(crate) fn unit_exit(&self) -> Option<(BasicBlockId, ValueId)> {
-            self.unit_exit
-        }
-
-        pub(crate) fn key(&self) -> &str {
-            &self.check.signature.name
-        }
-
-        pub(crate) fn entry(&self) -> BasicBlockId {
-            self.check.entry
-        }
-
-        pub(crate) fn normal_result(&self) -> FinalizedScriptNormalResultV1 {
-            self.check.normal
-        }
-    }
-
-    impl ScriptExitImageV1 {
-        fn inspect(root: &MirFunction) -> Result<Self, String> {
-            let geometry = FunctionVerificationGeometry::new(root);
-            let mut normal = Vec::new();
-            let mut unit_exit = None;
-            let mut fault_exits = Vec::new();
-            for (&block, body) in &root.blocks {
-                if !geometry.reachable().contains(&block) {
-                    continue;
-                }
-                match body.terminator.as_ref() {
-                    Some(MirInstruction::Return { value }) => {
-                        normal.push(
-                            value
-                                .map(|value| {
-                                    let chain = copy_chain_to_root_at(
-                                        &geometry,
-                                        value,
-                                        block,
-                                        body.instructions.len(),
-                                    )
-                                    .ok_or_else(|| fault("normal-definition-drift"))?;
-                                    let (_, origin) = chain
-                                        .last()
-                                        .ok_or_else(|| fault("normal-definition-drift"))?;
-                                    let result = classify_result(root, value, origin);
-                                    if result == FinalizedScriptNormalResultV1::Unit {
-                                        unit_exit = Some((block, value));
-                                    }
-                                    Ok::<_, String>((value, result))
-                                })
-                                .transpose()?,
-                        );
-                    }
-                    Some(
-                        row @ (MirInstruction::ReturnFault { .. }
-                        | MirInstruction::CheckedCallOutFault { .. }),
-                    ) => {
-                        fault_exits.push(row.clone());
-                    }
-                    _ => {}
-                }
-            }
-            Ok(Self {
-                normal,
-                unit_exit,
-                fault: fault_exits,
-                uses_fault_frame: root
-                    .blocks
-                    .values()
-                    .flat_map(|block| block.all_instructions())
-                    .any(MirInstruction::requires_fault_frame_v1),
-            })
-        }
-    }
-
-    fn classify_result(
-        root: &MirFunction,
-        returned: ValueId,
-        origin: &MirInstruction,
-    ) -> FinalizedScriptNormalResultV1 {
-        use FinalizedScriptNormalResultV1::{Outside, Unit, I64};
-
-        let returned_type = root.metadata.value_types.get(&returned);
-        match (returned_type, &root.signature.return_type) {
-            (Some(MirType::Void), MirType::Void) => match origin {
-                MirInstruction::Const {
-                    value: ConstValue::Void,
-                    ..
-                } => Unit,
-                _ => Outside,
-            },
-            (Some(MirType::Integer), MirType::Integer) => match origin {
-                MirInstruction::Const {
-                    value: ConstValue::Integer(_),
-                    ..
-                } => I64,
-                MirInstruction::Const { .. } => Outside,
-                _ if origin
-                    .dst_value()
-                    .and_then(|value| root.metadata.value_types.get(&value))
-                    == Some(&MirType::Integer) =>
-                {
-                    I64
-                }
-                _ => Outside,
-            },
-            _ => Outside,
-        }
-    }
-
-    fn fault(reason: &str) -> String {
-        format!("[freeze:contract][script-source/{reason}]")
-    }
 }
 
 #[cfg(test)]

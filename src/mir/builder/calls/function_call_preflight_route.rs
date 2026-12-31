@@ -51,7 +51,6 @@ enum PreparedRawFunctionPreflightRouteV1 {
 /// compatibility consumer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RawCompatibilityOrdinaryCallTerminalV1 {
-    ScriptRootRetired,
     RawScriptRootRetired,
     RawRootMainRetired,
 }
@@ -76,9 +75,6 @@ impl RawOrdinaryFunctionRetirementV1 {
 impl RawCompatibilityOrdinaryCallTerminalV1 {
     fn error(self) -> String {
         match self {
-            Self::ScriptRootRetired => {
-                "[freeze:contract][raw-compat/script-root-ordinary-retired]".to_owned()
-            }
             Self::RawScriptRootRetired => {
                 "[freeze:contract][raw-compat/raw-script-root-ordinary-retired]".to_owned()
             }
@@ -93,7 +89,6 @@ impl RawCompatibilityOrdinaryCallTerminalV1 {
 enum PreparedRawNonBrandRouteOriginV1 {
     InstalledNonBrand,
     InstalledDirectCallScope,
-    ScriptRootParkedCompatibility,
     RawScriptRootParkedCompatibility,
     RawRootMainParkedCompatibility,
     UnclassifiedSource,
@@ -218,14 +213,6 @@ impl PreparedRawFunctionPreflightV1 {
                 None,
                 PreparedRawNonBrandRouteOriginV1::InstalledDirectCallScope,
             ),
-            super::RawBrandCallAuthorityV1::ScriptRootParkedCompatibility => {
-                prepare_compatibility_route(
-                    builder,
-                    &name,
-                    arguments,
-                    PreparedRawNonBrandRouteOriginV1::ScriptRootParkedCompatibility,
-                )
-            }
             super::RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility => {
                 prepare_compatibility_route(
                     builder,
@@ -344,11 +331,6 @@ fn prepare_ordinary_function_completion_v1(
         PreparedRawNonBrandRouteOriginV1::RawScriptRootParkedCompatibility
     ) {
         Err(RawCompatibilityOrdinaryCallTerminalV1::RawScriptRootRetired)
-    } else if matches!(
-        origin,
-        PreparedRawNonBrandRouteOriginV1::ScriptRootParkedCompatibility
-    ) {
-        Err(RawCompatibilityOrdinaryCallTerminalV1::ScriptRootRetired)
     } else if matches!(
         origin,
         PreparedRawNonBrandRouteOriginV1::InstalledDirectCallScope

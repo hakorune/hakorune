@@ -68,12 +68,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         statement: &'ast ASTNode,
         path: &ShadowSourcePathV0,
     ) -> Result<(), ShadowResolveErrorV0> {
-        if !self.allows_statement(statement) && !self.is_catalog_brand_expression(statement) {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: statement.node_type(),
-                site: path.stmt(),
-            });
-        }
         let statement_site = path.stmt();
         self.record_statement_site(statement_site.clone());
         self.record_statement_shape(statement, statement_site);
@@ -228,12 +222,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 site: path.stmt(),
             });
         };
-        // The only refusal of a Script-root `return`, final or not and in any
-        // nested block of the Script body (function-exit-and-entry-result.md,
-        // Statement Completion Table). Lambda bodies are their own root.
-        if self.is_script_root() {
-            return Err(ShadowResolveErrorV0::ReturnAtScriptRoot { site: path.stmt() });
-        }
         if let Some(value) = value {
             let value_path = Self::stmt_expr_path(statement, path, ExprChildRoleV1::ReturnValue);
             self.resolve_expr(value, &value_path)?;
@@ -249,73 +237,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             ShadowControlExitV0::Return {
                 target_function: self.function_region(),
             },
-        )
-    }
-
-    pub(super) fn resolve_binding_rebind(
-        &mut self,
-        statement: &'ast ASTNode,
-        path: &ShadowSourcePathV0,
-    ) -> Result<(), ShadowResolveErrorV0> {
-        let has_variable_target = matches!(
-            statement,
-            ASTNode::Assignment { target, .. } | ASTNode::CompoundAssignment { target, .. }
-                if matches!(target.as_ref(), ASTNode::Variable { .. })
-        ) || matches!(statement, ASTNode::GroupedAssignmentExpr { .. });
-        if !has_variable_target {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root BindingRebind admission source drift",
-                site: path.stmt(),
-            });
-        }
-        self.resolve_stmt(statement, path)
-    }
-
-    pub(super) fn resolve_index_write(
-        &mut self,
-        statement: &'ast ASTNode,
-        path: &ShadowSourcePathV0,
-    ) -> Result<(), ShadowResolveErrorV0> {
-        let ASTNode::Assignment { target, value, .. } = statement else {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root IndexWrite admission source drift",
-                site: path.stmt(),
-            });
-        };
-        let ASTNode::Index {
-            target: receiver, ..
-        } = target.as_ref()
-        else {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root IndexWrite target source drift",
-                site: path.stmt(),
-            });
-        };
-        let ASTNode::Variable { name, .. } = receiver.as_ref() else {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root IndexWrite receiver source drift",
-                site: path.stmt(),
-            });
-        };
-        let Some(binding) = self.lookup(name) else {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root IndexWrite requires prior Local Array",
-                site: path.stmt(),
-            });
-        };
-        if !self.is_array_initialized_local(binding) {
-            return Err(ShadowResolveErrorV0::UnsupportedStatement {
-                kind: "Script root IndexWrite requires prior Local Array",
-                site: path.stmt(),
-            });
-        }
-        self.resolve_assignment_target(
-            target,
-            &Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentTarget),
-        )?;
-        self.resolve_expr(
-            value,
-            &Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentValue),
         )
     }
 

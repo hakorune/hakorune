@@ -1,15 +1,11 @@
 //! Draft/sealed publication boundary for resolved function semantics.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use hakorune_mir_core::BindingId;
 
-use super::body_shape::{
-    ResolvedMethodCallArgumentSourceV1, VerifiedResolvedBodyShapeInventoryV1,
-    VerifiedResolvedMethodCallSourceV1,
-};
+use super::body_shape::{ResolvedMethodCallArgumentSourceV1, VerifiedResolvedMethodCallSourceV1};
 use super::brand_source_relation::VerifiedBrandCallSourceRelationV1;
 use super::direct_call::{ResolvedDirectCallObservationV1, ResolvedDirectCallTargetV1};
-use super::enum_variant_demand::EnumVariantAdmissionV1;
 use super::explicit_extern_call::ResolvedExplicitExternCallV1;
 use super::expression_source::ResolvedExpressionSourceInventoryV1;
 use super::function_root::ResolvedFunctionLoweringRootsV1;
@@ -78,19 +74,6 @@ pub struct VerifiedResolvedOwnerCoreV1 {
 #[derive(Debug)]
 pub struct VerifiedResolvedFunctionV1 {
     pub(crate) core: VerifiedResolvedOwnerCoreV1,
-}
-
-/// Script wrapper carried by the shared forest. It reads like any owner
-/// through its core and adds only the Script's own root rules.
-#[derive(Debug)]
-pub(crate) struct VerifiedResolvedScriptV1 {
-    core: VerifiedResolvedOwnerCoreV1,
-    body_shape: VerifiedResolvedBodyShapeInventoryV1,
-    record_literal_demands: BTreeMap<SourceExprSiteV1, u32>,
-    enum_variant_demands: BTreeMap<SourceExprSiteV1, EnumVariantAdmissionV1>,
-    enum_match_demands: BTreeSet<SourceExprSiteV1>,
-    qmark_propagation_sites: BTreeSet<SourceExprSiteV1>,
-    match_control_sites: BTreeSet<SourceExprSiteV1>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -416,10 +399,6 @@ impl VerifiedResolvedOwnerCoreV1 {
         self.data.resolved_exits.iter()
     }
 
-    pub fn binding_count(&self) -> usize {
-        self.data.bindings.len()
-    }
-
 
 
 
@@ -523,67 +502,3 @@ impl VerifiedResolvedOwnerCoreV1 {
     }
 }
 
-/// The Script wrapper's own reads are its root rules; every other read is
-/// its core's.
-impl std::ops::Deref for VerifiedResolvedScriptV1 {
-    type Target = VerifiedResolvedOwnerCoreV1;
-
-    fn deref(&self) -> &VerifiedResolvedOwnerCoreV1 {
-        &self.core
-    }
-}
-
-impl VerifiedResolvedScriptV1 {
-    pub(crate) fn from_canonical_data(
-        data: ResolvedFunctionDataV1,
-        source_sites: ResolvedSourceSiteInventoryDraftV1,
-        body_shape: VerifiedResolvedBodyShapeInventoryV1,
-        record_literal_demands: BTreeMap<SourceExprSiteV1, u32>,
-        enum_variant_demands: BTreeMap<SourceExprSiteV1, EnumVariantAdmissionV1>,
-        enum_match_demands: BTreeSet<SourceExprSiteV1>,
-        qmark_propagation_sites: BTreeSet<SourceExprSiteV1>,
-        match_control_sites: BTreeSet<SourceExprSiteV1>,
-    ) -> Result<Self, ResolvedFunctionVerificationErrorV1> {
-        Ok(Self {
-            core: seal_owner_core(data, source_sites)?,
-            body_shape,
-            record_literal_demands,
-            enum_variant_demands,
-            enum_match_demands,
-            qmark_propagation_sites,
-            match_control_sites,
-        })
-    }
-
-    pub(crate) const fn core(&self) -> &VerifiedResolvedOwnerCoreV1 {
-        &self.core
-    }
-
-    pub(crate) const fn body_shape(&self) -> &VerifiedResolvedBodyShapeInventoryV1 {
-        &self.body_shape
-    }
-
-    pub(crate) fn record_literal_demands(&self) -> impl Iterator<Item = (&SourceExprSiteV1, u32)> {
-        self.record_literal_demands
-            .iter()
-            .map(|(site, count)| (site, *count))
-    }
-
-    pub(crate) fn enum_variant_demands(
-        &self,
-    ) -> impl Iterator<Item = (&SourceExprSiteV1, &EnumVariantAdmissionV1)> {
-        self.enum_variant_demands.iter()
-    }
-
-    pub(crate) fn enum_match_demands(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
-        self.enum_match_demands.iter()
-    }
-
-    pub(crate) fn qmark_propagation_sites(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
-        self.qmark_propagation_sites.iter()
-    }
-
-    pub(crate) fn match_control_sites(&self) -> impl Iterator<Item = &SourceExprSiteV1> {
-        self.match_control_sites.iter()
-    }
-}

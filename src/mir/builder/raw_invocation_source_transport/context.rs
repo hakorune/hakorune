@@ -249,42 +249,4 @@ impl RawInvocationSourceContextV1 {
         Ok(self.body_statement(statement, index))
     }
 
-    pub(in crate::mir::builder) fn child_statement(
-        &self,
-        statement: &ASTNode,
-        index: usize,
-    ) -> Result<Self, String> {
-        let Self::Located {
-            root,
-            site,
-            body_kind,
-        } = self
-        else {
-            return Ok(self.clone());
-        };
-        let kind = body_kind.ok_or_else(|| {
-            "[freeze:contract][raw-invocation/missing-parent-body-kind]".to_owned()
-        })?;
-        if kind != SourceBodyKindV1::Program
-            && !is_located_control_or_diagnostic_terminal(statement)
-            && !is_located_scalar_statement(statement)
-            && !(root.allows_bare_function_call_location()
-                && matches!(statement, ASTNode::MethodCall { .. } | ASTNode::BinaryOp { .. }))
-            && !is_located_zero_child_runtime_completion(statement)
-            && !is_located_lambda_statement(statement)
-            && !(root.allows_bare_function_call_location()
-                && is_bare_function_call_statement(statement))
-        {
-            return Err(format!(
-                "[freeze:contract][raw-invocation/statement-source-role] kind={}",
-                statement.node_type()
-            ));
-        }
-        let child = body_item_site(kind, site, index);
-        Ok(Self::Located {
-            root: root.clone(),
-            site: child,
-            body_kind: None,
-        })
-    }
 }

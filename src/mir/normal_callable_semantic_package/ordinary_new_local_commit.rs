@@ -198,7 +198,6 @@ use local_entry::{DynamicCarrierResidencePacketV1, SharedLocalCommitV1, TextResi
 #[derive(Debug)]
 enum RootSourceIdentityV1 {
     AppMain(CallableDeclarationIdentityV1),
-    Script,
     DeclarationOnly,
 }
 
@@ -724,7 +723,6 @@ use reclaim::ReclaimUnpublishedEmissionV1;
 pub(crate) use reclaim::ReclaimUnpublishedOriginV1;
 pub(super) use root_home::RootHomeExitProgress;
 pub(crate) use root_home::RootHomeReleaseSubjectV1;
-pub(crate) use root_home::BodyEndValueV1;
 
 #[path = "ordinary_new_local_commit/finalized_root_handoff.rs"]
 mod finalized_root_handoff;

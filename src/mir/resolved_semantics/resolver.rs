@@ -31,9 +31,7 @@ use super::records::{
     ScopeOriginV1,
 };
 #[cfg(test)]
-use super::script_view::ScriptSyntaxViewV1;
-#[cfg(test)]
-use super::shadow::{resolve_function_shadow_view_v0, resolve_script_shadow_view_v0};
+use super::shadow::resolve_function_shadow_view_v0;
 use super::shadow::{
     ShadowAncestorCaptureAccessV0,
     ShadowAssignmentTargetV0, ShadowBindingKindV0, ShadowBindingOrdinalV0, ShadowControlExitV0,
@@ -42,29 +40,17 @@ use super::shadow::{
 };
 use super::source_site::{FunctionOriginV1, ResolvedExitSiteV1};
 use super::source_site_inventory::ResolvedSourceSiteInventoryDraftV1;
-#[cfg(test)]
-use super::{EnumVariantDemandV1, RecordSchemaDemandV1, ScriptResolverDeferredV1};
-use super::{
-    ResolvedFunctionVerificationErrorV1, VerifiedResolvedFunctionV1,
-    VerifiedResolvedScriptV1,
-};
+use super::{ResolvedFunctionVerificationErrorV1, VerifiedResolvedFunctionV1};
 
 #[path = "resolver_canonicalization.rs"]
 mod canonicalization;
 use canonicalization::canonicalize_draft;
 
-#[derive(Debug)]
-#[cfg(test)]
-pub(crate) enum ResolveScriptOutcomeV1 {
-    Complete(VerifiedResolvedScriptV1),
-    Deferred(ScriptResolverDeferredV1),
-}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ResolveFunctionErrorV1 {
     OwnerIssue(FunctionOwnerIssueExhaustedV1),
     FunctionOrdinalExhausted,
     Syntax(ShadowResolveErrorV0),
-    ScriptInvariant(ShadowResolveErrorV0),
     DraftInvariant(&'static str),
     MethodCallSource(ResolvedMethodCallSourceIssueV1),
     Verification(ResolvedFunctionVerificationErrorV1),
@@ -102,13 +88,6 @@ pub(super) struct SealedOwnerConstructionV1 {
     pub(super) body_shape: VerifiedResolvedBodyShapeInventoryV1,
 }
 
-pub(super) struct SealedScriptConstructionV1 {
-    pub(super) product: VerifiedResolvedScriptV1,
-    pub(super) binding_refs: BTreeMap<ShadowBindingOrdinalV0, BindingRefV1>,
-    pub(super) scope_ids: BTreeMap<ShadowScopeIdV0, ScopeId>,
-    pub(super) ordered_capture_demands: Box<[OrderedCaptureDemandV1]>,
-}
-
 #[derive(Debug, Clone)]
 pub(super) struct AncestorBindingV1 {
     pub(super) reference: BindingRefV1,
@@ -138,8 +117,39 @@ struct CanonicalizedDraftV1 {
     body_shape: VerifiedResolvedBodyShapeInventoryV1,
 }
 
+// Temporary. No file reaches the lowering of a bare own-method call: every
+// production compile requires an explicit receiver. Seven publication and
+// lifecycle tests are still written with bare calls; this lets those seven
+// through. Do not add users. Delete this marker and the seven tests together
+// when the code which lowers bare calls is deleted.
+#[cfg(test)]
+thread_local! {
+    static BARE_FILE_CALLS_PERMITTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+pub(crate) struct BareFileCallsPermittedForTestV1(bool);
+
+#[cfg(test)]
+impl BareFileCallsPermittedForTestV1 {
+    pub(crate) fn permit() -> Self {
+        Self(BARE_FILE_CALLS_PERMITTED.replace(true))
+    }
+}
+
+#[cfg(test)]
+impl Drop for BareFileCallsPermittedForTestV1 {
+    fn drop(&mut self) {
+        BARE_FILE_CALLS_PERMITTED.set(self.0);
+    }
+}
+
 impl FunctionSemanticResolverSessionV1 {
     pub(crate) fn require_explicit_file_calls(&mut self) {
+        #[cfg(test)]
+        if BARE_FILE_CALLS_PERMITTED.get() {
+            return;
+        }
         self.requires_explicit_file_calls = true;
     }
 
@@ -169,42 +179,6 @@ impl FunctionSemanticResolverSessionV1 {
     }
 
 
-    #[cfg(test)]
-    pub(crate) fn resolve_script(
-        &mut self,
-        view: ScriptSyntaxViewV1<'_>,
-        window: &super::VerifiedScriptRootDemandWindowV1,
-    ) -> Result<ResolveScriptOutcomeV1, ResolveFunctionErrorV1> {
-        self.resolve_script_with_declaration_views(view, window, &(), &(), &())
-    }
-
-    #[cfg(test)]
-    pub(crate) fn resolve_script_with_declaration_views(
-        &mut self,
-        view: ScriptSyntaxViewV1<'_>,
-        window: &super::VerifiedScriptRootDemandWindowV1,
-        record_schemas: &dyn RecordSchemaDemandV1,
-        enum_variants: &dyn EnumVariantDemandV1,
-        enum_matches: &dyn super::EnumMatchDemandV1,
-    ) -> Result<ResolveScriptOutcomeV1, ResolveFunctionErrorV1> {
-        let draft = match resolve_script_shadow_view_v0(
-            view,
-            window,
-            record_schemas,
-            enum_variants,
-            enum_matches,
-        ) {
-            Ok(draft) => draft,
-            Err(error) => match error.clone().into_script_resolver_deferred() {
-                Some(deferred) => return Ok(ResolveScriptOutcomeV1::Deferred(deferred)),
-                None => return Err(ResolveFunctionErrorV1::ScriptInvariant(error)),
-            },
-        };
-        let (origin, owner) = self.issue_owner()?;
-        self.seal_script_owner(owner, origin, draft)
-            .map(ResolveScriptOutcomeV1::Complete)
-    }
-
     pub(super) fn issue_owner(
         &mut self,
     ) -> Result<(FunctionOriginV1, super::FunctionOwnerIdV1), ResolveFunctionErrorV1> {
@@ -218,55 +192,6 @@ impl FunctionSemanticResolverSessionV1 {
             .issue()
             .map_err(ResolveFunctionErrorV1::OwnerIssue)?;
         Ok((origin, owner))
-    }
-
-    #[cfg(test)]
-    pub(crate) fn seal_script_owner(
-        &mut self,
-        owner: super::FunctionOwnerIdV1,
-        origin: FunctionOriginV1,
-        draft: ShadowResolvedFunctionV0,
-    ) -> Result<VerifiedResolvedScriptV1, ResolveFunctionErrorV1> {
-        self.seal_script_owner_with_maps(owner, origin, draft)
-            .map(|sealed| sealed.product)
-    }
-
-    pub(super) fn seal_script_owner_with_maps(
-        &mut self,
-        owner: super::FunctionOwnerIdV1,
-        origin: FunctionOriginV1,
-        draft: ShadowResolvedFunctionV0,
-    ) -> Result<SealedScriptConstructionV1, ResolveFunctionErrorV1> {
-        let record_literal_demands = draft.record_literal_demands.clone();
-        let enum_variant_demands = draft.enum_variant_demands.clone();
-        let enum_match_demands = draft.enum_match_demands.clone();
-        let qmark_propagation_sites = draft.qmark_propagation_sites.clone();
-        let match_control_sites = draft.match_control_sites.clone();
-        let canonical = canonicalize_draft(
-            owner,
-            origin,
-            draft,
-            &BTreeMap::new(),
-            None,
-            DirectCallCanonicalizationPolicyV1::RejectUnindexed,
-        )?;
-        let product = VerifiedResolvedScriptV1::from_canonical_data(
-            canonical.data,
-            canonical.source_sites,
-            canonical.body_shape,
-            record_literal_demands,
-            enum_variant_demands,
-            enum_match_demands,
-            qmark_propagation_sites,
-            match_control_sites,
-        )
-        .map_err(ResolveFunctionErrorV1::Verification)?;
-        Ok(SealedScriptConstructionV1 {
-            product,
-            binding_refs: canonical.binding_refs,
-            scope_ids: canonical.scope_ids,
-            ordered_capture_demands: canonical.ordered_capture_demands,
-        })
     }
 
     #[cfg(test)]

@@ -27,9 +27,6 @@ impl ExplicitExternSourcePortV1 for RawInvocationChildPortV1<'_, '_> {
             .and_then(|context| context.site().cloned())
             .ok_or_else(|| "[freeze:contract][explicit-extern/missing-source-site]".to_owned())?;
         Ok(match &self.source_ledger {
-            SourceLedgerV1::Script(state) => {
-                state.borrow().explicit_extern_symbol(&site).map(Into::into)
-            }
             SourceLedgerV1::Callable(state) => {
                 state.borrow().explicit_extern_symbol(&site).map(Into::into)
             }

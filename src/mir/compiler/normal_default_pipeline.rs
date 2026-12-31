@@ -85,7 +85,6 @@ enum NormalCompileAdmissionV1 {
     PreparedSourceWithImports(NormalPreparedSourceCallerV1),
     PreparedCompatibilitySourceWithImports(NormalPreparedSourceCallerV1),
     MinimalMirJsonNoImports,
-    ReplProgramNoBuilderImports,
     Stage1DirectPostMacroProgramNoImports,
 }
 
@@ -447,17 +446,6 @@ impl NormalCompileRequestV1 {
             NormalCompileAdmissionV1::PreparedSourceWithImports(
                 NormalPreparedSourceCallerV1::WasmSourceCompiler,
             ),
-        )
-    }
-
-    pub(crate) fn for_repl_program(
-        ast: ASTNode,
-    ) -> Result<Self, RejectedNormalProgramCompileRequestV1> {
-        Self::new(
-            ast,
-            Some("<repl>"),
-            HashMap::new(),
-            NormalCompileAdmissionV1::ReplProgramNoBuilderImports,
         )
     }
 

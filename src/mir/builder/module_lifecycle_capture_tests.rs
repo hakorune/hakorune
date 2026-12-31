@@ -151,16 +151,6 @@ impl RecursiveChildLoweringPortV1 for RecordingOrdinaryPortV1 {
 }
 
 impl RootCallableCapturePortV1 for RecordingOrdinaryPortV1 {
-    fn lower_script_body_v1(
-        &mut self,
-        builder: &mut MirBuilder,
-        body: Vec<ASTNode>,
-        result_index: Option<usize>,
-    ) -> Result<Option<ValueId>, String> {
-        self.body_calls += 1;
-        with_raw_script_port(|raw_port| raw_port.lower_script_body_v1(builder, body, result_index))
-    }
-
     fn lower_root_instance_method(
         &mut self,
         builder: &mut MirBuilder,
@@ -252,9 +242,8 @@ fn lower_compatibility_root(
     port: &mut RecordingOrdinaryPortV1,
 ) -> Result<ValueId, String> {
     use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
-    use crate::mir::builder::program_root_lowering::ProgramRootCompletionV1;
     use crate::mir::builder::program_root_work_plan::{
-        PreparedProgramRootWorkPlanV1, ProgramRootKindV1, ProgramRootWorkPlanAdmissionV1,
+        PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
     };
     use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalEntryMaterializationSourceReceiptV1};
 
@@ -266,31 +255,29 @@ fn lower_compatibility_root(
     let materialization = NormalEntryMaterializationSourceReceiptV1::seal(expansion, policy);
     let declaration_facts =
         PreparedNormalProgramDeclarationFactsV1::collect(root).map_err(|err| err.to_string())?;
-    let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
+    let work = PreparedProgramRootWorkPlanV1::prepare_with_constructor_sources(
         statements,
-        // The capture seam drives each declaration through the runtime body.
-        if expansion.is_app_mode() {
-            ProgramRootKindV1::AppMain
-        } else {
-            ProgramRootKindV1::Statements
-        },
+        expansion.is_app_mode(),
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-        None, None, None, None,
+        None,
+        None,
     )?;
-    let completion = builder.lower_prepared_program_root_with_callable_port_v1(
-            work.into_parts(), root, expansion, &materialization,
-            &crate::mir::builder::NormalRuntimeInputSnapshotV1::empty(), declaration_facts, port,
-        )?;
-    Ok(match completion {
-        ProgramRootCompletionV1::Component => unreachable!("the capture seam selects a runtime root"),
-        ProgramRootCompletionV1::WrapperBody(value) => value.expect("normal wrapper value"),
-        ProgramRootCompletionV1::ScriptBody { wrapper_value, .. } => wrapper_value.expect("normal script value"),
-    })
+    let value = builder.lower_prepared_program_root_with_callable_port_v1(
+        work.into_parts(),
+        root,
+        expansion,
+        &materialization,
+        &crate::mir::builder::NormalRuntimeInputSnapshotV1::empty(),
+        declaration_facts,
+        port,
+    )?;
+    Ok(value.expect("App Main wrapper value"))
 }
 
 #[test]
 fn shared_root_kernel_lends_each_instance_method_to_one_stack_port() {
-    let source = "box Worker { run(value) { return value } }";
+    let source =
+        "box Worker { run(value) { return value } } static box Main { main() { return 0 } }";
     let root = NyashParser::parse_from_string(source).expect("capture seam source");
     let catalog =
         VerifiedSameModuleCallableDeclarationCatalogV1::seal_root(&root).expect("catalog");
@@ -304,7 +291,7 @@ fn shared_root_kernel_lends_each_instance_method_to_one_stack_port() {
         panic!("capture seam must parse a Program");
     };
     let expansion =
-        VerifiedRawRootExpansionV1::from_program(&root).expect("verified Script expansion");
+        VerifiedRawRootExpansionV1::from_program(&root).expect("verified App expansion");
     let mut port = RecordingOrdinaryPortV1::default();
     let result = lower_compatibility_root(&mut builder, statements, &root, &expansion, &mut port)
         .expect("shared root kernel");

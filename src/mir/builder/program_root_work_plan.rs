@@ -8,9 +8,6 @@ use super::normal_instance_constructor_admission::{
 use super::normal_instance_constructor_admission::{
     NormalInstanceConstructorSourceBatchV1, VerifiedInstanceConstructorPhysicalSourceCohortV1,
 };
-use super::normal_script_program_item_admission::classify_normal_script_program_item_v1;
-use super::normal_script_root_demand_window::PreparedScriptRootAdmissionV1;
-use super::normal_script_runtime_work::PreparedNormalScriptRuntimeInputV1;
 use super::raw_expression_dispatch::reject_sync_box_lowering_v1;
 use super::MirBuilder;
 use crate::ast::{ASTNode, DeclarationAttrs, FieldDecl, ParamDecl};
@@ -20,106 +17,15 @@ mod raw_compatibility;
 pub(super) struct PreparedProgramRootWorkPlanV1 {
     immediate: Box<[PreparedProgramRootImmediateWorkV1]>,
     deferred_static: Box<[PreparedProgramDeferredStaticBoxWorkV1]>,
-    runtime: PreparedProgramRootRuntimeWorkV1,
-    terminal: ProgramRootTerminalScheduleV1,
-    script_root_admission: Option<PreparedScriptRootAdmissionV1>,
     constructor_demand_manifest: Option<VerifiedInstanceConstructorPhysicalDemandManifestV1>,
     _seal: PreparedProgramRootWorkPlanSealV1,
 }
 #[derive(Debug)]
 struct PreparedProgramRootWorkPlanSealV1;
-/// What the root is, decided once by the root catalog from the source.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ProgramRootKindV1 {
-    AppMain,
-    /// Declarations only and no `Main`: the entry runs nothing and returns Unit.
-    DeclarationOnly,
-    /// Top-level statements, which only `set_repl_mode` admits.
-    Statements,
-}
-
-impl ProgramRootKindV1 {
-    pub(super) fn of(source: &ASTNode, is_app_mode: bool) -> Self {
-        if is_app_mode {
-            return Self::AppMain;
-        }
-        match source {
-            ASTNode::Program { statements, .. }
-                if statements.iter().all(ASTNode::is_file_declaration) =>
-            {
-                Self::DeclarationOnly
-            }
-            _ => Self::Statements,
-        }
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum ProgramRootTerminalScheduleV1 {
-    ScriptRuntime(ScriptTailV1),
-    VerifiedAppMain,
-    DeclarationOnly,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ScriptTailV1 {
-    /// The source `ProgramBody` ordinal before the work plan places it, and the
-    /// runtime body ordinal after.
-    Expression(usize),
-    Statement,
-    Empty,
-}
-
-impl ScriptTailV1 {
-    /// A Script's result is its last statement which is not a declaration.
-    pub(super) fn of_source(statements: &[ASTNode]) -> Self {
-        let tail = statements
-            .iter()
-            .enumerate()
-            .rfind(|(_, statement)| !statement.is_file_declaration());
-        match tail {
-            Some((index, statement))
-                if statement.is_expression()
-                    || matches!(statement, ASTNode::ExplicitExternCall { .. }) =>
-            {
-                Self::Expression(index)
-            }
-            Some(_) => Self::Statement,
-            None => Self::Empty,
-        }
-    }
-
-    pub(super) fn result_index(self) -> Option<usize> {
-        match self {
-            Self::Expression(index) => Some(index),
-            Self::Statement | Self::Empty => None,
-        }
-    }
-}
-
-impl ProgramRootTerminalScheduleV1 {
-    /// Places the source tail on the runtime body; it does not choose it again.
-    fn script_runtime(
-        tail: ScriptTailV1,
-        statements: &[PreparedNormalScriptRuntimeInputV1],
-    ) -> Result<Self, String> {
-        let ScriptTailV1::Expression(source) = tail else {
-            return Ok(Self::ScriptRuntime(tail));
-        };
-        let index = statements
-            .iter()
-            .position(|item| item.source_statement_index == source)
-            .ok_or_else(|| "[freeze:contract][mir/program-root-work-plan/tail-site]".to_owned())?;
-        Ok(Self::ScriptRuntime(ScriptTailV1::Expression(index)))
-    }
-}
 #[derive(Debug)]
 pub(super) struct PreparedProgramRootWorkPlanPartsV1 {
     pub(super) immediate: Box<[PreparedProgramRootImmediateWorkV1]>,
     pub(super) deferred_static: Box<[PreparedProgramDeferredStaticBoxWorkV1]>,
-    pub(super) runtime: PreparedProgramRootRuntimeWorkV1,
-    pub(super) terminal: ProgramRootTerminalScheduleV1,
-    pub(super) script_root_admission: Option<PreparedScriptRootAdmissionV1>,
     pub(super) constructor_demand_manifest:
         Option<VerifiedInstanceConstructorPhysicalDemandManifestV1>,
 }
@@ -162,58 +68,20 @@ pub(super) enum ProgramRootWorkPlanAdmissionV1 {
     RawCompatibility,
     SelectedNormal,
 }
-#[derive(Debug)]
-pub(super) enum PreparedProgramRootRuntimeWorkV1 {
-    RawCompatibility(Box<[ASTNode]>),
-    SelectedNormal(Box<[PreparedNormalScriptRuntimeInputV1]>),
-}
-impl PreparedProgramRootRuntimeWorkV1 {
-    fn prepare(
-        statements: Vec<PreparedNormalScriptRuntimeInputV1>,
-        admission: ProgramRootWorkPlanAdmissionV1,
-    ) -> Self {
-        match admission {
-            ProgramRootWorkPlanAdmissionV1::RawCompatibility => {
-                Self::RawCompatibility(statements.into_iter().map(|row| row.statement).collect())
-            }
-            ProgramRootWorkPlanAdmissionV1::SelectedNormal => {
-                Self::SelectedNormal(statements.into_boxed_slice())
-            }
-        }
-    }
-    #[cfg(test)]
-    fn len(&self) -> usize {
-        match self {
-            Self::RawCompatibility(statements) => statements.len(),
-            Self::SelectedNormal(rows) => rows.len(),
-        }
-    }
-}
 impl PreparedProgramDeferredStaticBoxWorkV1 {
     pub(super) fn into_parts(self) -> (String, crate::ast::BoxMethodInventoryV1) {
         (self.name, self.methods)
     }
 }
 enum ProgramRootStatementDispositionV1 {
-    ImmediateAndRuntime {
-        work: PreparedProgramRootImmediateWorkV1,
-        runtime: PreparedNormalScriptRuntimeInputV1,
-    },
-    ImmediateOnly(PreparedProgramRootImmediateWorkV1),
-    DeferredAndRuntime {
-        work: PreparedProgramDeferredStaticBoxWorkV1,
-        runtime: PreparedNormalScriptRuntimeInputV1,
-    },
-    RuntimeOnly(PreparedNormalScriptRuntimeInputV1),
+    Immediate(PreparedProgramRootImmediateWorkV1),
+    Deferred(PreparedProgramDeferredStaticBoxWorkV1),
 }
 impl PreparedProgramRootWorkPlanV1 {
     pub(super) fn into_parts(self) -> PreparedProgramRootWorkPlanPartsV1 {
         PreparedProgramRootWorkPlanPartsV1 {
             immediate: self.immediate,
             deferred_static: self.deferred_static,
-            runtime: self.runtime,
-            terminal: self.terminal,
-            script_root_admission: self.script_root_admission,
             constructor_demand_manifest: self.constructor_demand_manifest,
         }
     }
@@ -236,25 +104,16 @@ fn collect_constructor_demand_expectations(
     tickets
 }
 
-fn issue_manifest_for_disposition(
+fn issue_manifest_for_work(
     manifest: &mut InstanceConstructorDemandManifestBuilderV1,
-    disposition: &ProgramRootStatementDispositionV1,
+    work: &PreparedProgramRootImmediateWorkV1,
 ) -> Result<(), String> {
-    let mut issue_work = |work: &PreparedProgramRootImmediateWorkV1| {
-        if let PreparedProgramRootImmediateWorkV1::InstanceBox(work) = work {
-            if let Some(sources) = work.normal_constructor_sources.as_ref() {
-                manifest
-                    .issue_batch(sources)
-                    .map_err(|error| error.to_string())?;
-            }
+    if let PreparedProgramRootImmediateWorkV1::InstanceBox(work) = work {
+        if let Some(sources) = work.normal_constructor_sources.as_ref() {
+            manifest
+                .issue_batch(sources)
+                .map_err(|error| error.to_string())?;
         }
-        Ok::<_, String>(())
-    };
-    match disposition {
-        ProgramRootStatementDispositionV1::ImmediateAndRuntime { work, .. }
-        | ProgramRootStatementDispositionV1::ImmediateOnly(work) => issue_work(work)?,
-        ProgramRootStatementDispositionV1::DeferredAndRuntime { .. }
-        | ProgramRootStatementDispositionV1::RuntimeOnly(_) => {}
     }
     Ok(())
 }
@@ -276,12 +135,6 @@ impl PreparedProgramRootImmediateWorkV1 {
 }
 
 impl PreparedProgramRootInstanceBoxWorkV1 {
-    #[cfg(test)]
-    pub(super) fn normal_constructor_sources(
-        &self,
-    ) -> Option<&NormalInstanceConstructorSourceBatchV1> {
-        self.normal_constructor_sources.as_ref()
-    }
 }
 
 impl PreparedProgramRootInstanceBoxWorkV1 {
@@ -353,20 +206,19 @@ impl PreparedProgramRootTopLevelFunctionPartsV1 {
         )
     }
 }
-/// A declaration-only root runs no declaration, so what running one refused is
-/// refused here: a `sync box` on either road, and any Box on the compatibility
-/// road.
-fn refuse_declaration_only_boxes(
-    statements: &[PreparedNormalScriptRuntimeInputV1],
+/// A component runs no declaration, so what running one refused is refused
+/// here: a `sync box` on either road, and any Box on the compatibility road.
+fn refuse_component_boxes(
+    statements: &[ASTNode],
     admission: ProgramRootWorkPlanAdmissionV1,
 ) -> Result<(), String> {
-    for row in statements {
+    for statement in statements {
         let ASTNode::BoxDeclaration {
             name,
             is_static,
             is_sync,
             ..
-        } = &row.statement
+        } = statement
         else {
             continue;
         };
@@ -384,18 +236,12 @@ fn refuse_declaration_only_boxes(
 }
 
 fn classify_statement(
-    statement: ASTNode,
-    root_kind: ProgramRootKindV1,
+    statement: &ASTNode,
     statement_index: usize,
     work_plan_admission: ProgramRootWorkPlanAdmissionV1,
     constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
-) -> ProgramRootStatementDispositionV1 {
-    let runtime = |statement| PreparedNormalScriptRuntimeInputV1 {
-        source_statement_index: statement_index,
-        kind: classify_normal_script_program_item_v1(&statement),
-        statement,
-    };
-    match &statement {
+) -> Option<ProgramRootStatementDispositionV1> {
+    match statement {
         ASTNode::BoxDeclaration {
             name,
             methods,
@@ -429,8 +275,8 @@ fn classify_statement(
                     })
                 }
             };
-            ProgramRootStatementDispositionV1::ImmediateAndRuntime {
-                work: PreparedProgramRootImmediateWorkV1::InstanceBox(
+            Some(ProgramRootStatementDispositionV1::Immediate(
+                PreparedProgramRootImmediateWorkV1::InstanceBox(
                     PreparedProgramRootInstanceBoxWorkV1 {
                         admission: work_plan_admission,
                         name: name.clone(),
@@ -443,24 +289,20 @@ fn classify_statement(
                         weak_fields: weak_fields.clone(),
                     },
                 ),
-                runtime: runtime(statement),
-            }
+            ))
         }
         ASTNode::BoxDeclaration {
             name,
             methods,
             is_static: true,
             ..
-        } if root_kind != ProgramRootKindV1::Statements && name != "Main" => {
-            ProgramRootStatementDispositionV1::DeferredAndRuntime {
-                work: PreparedProgramDeferredStaticBoxWorkV1 {
-                    admission: work_plan_admission,
-                    name: name.clone(),
-                    methods: methods.clone(),
-                },
-                runtime: runtime(statement),
-            }
-        }
+        } if name != "Main" => Some(ProgramRootStatementDispositionV1::Deferred(
+            PreparedProgramDeferredStaticBoxWorkV1 {
+                admission: work_plan_admission,
+                name: name.clone(),
+                methods: methods.clone(),
+            },
+        )),
         ASTNode::FunctionDeclaration {
             name,
             params,
@@ -481,11 +323,11 @@ fn classify_statement(
                 attrs.clone(),
                 statement.clone(),
             );
-            ProgramRootStatementDispositionV1::ImmediateOnly(
+            Some(ProgramRootStatementDispositionV1::Immediate(
                 PreparedProgramRootImmediateWorkV1::TopLevelFunction(parts),
-            )
+            ))
         }
-        _ => ProgramRootStatementDispositionV1::RuntimeOnly(runtime(statement)),
+        _ => None,
     }
 }
 #[cfg(test)]

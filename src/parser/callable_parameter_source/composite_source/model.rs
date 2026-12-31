@@ -1,14 +1,10 @@
 use super::super::super::callable_source_anchor::CallableDeclarationIdentityV1;
 use super::super::super::source_authority::SourceBoxMethodSiteV1;
-use super::super::parser_invocation_witness::ParserInvocationWitnessV1;
 
 #[derive(Debug)]
 pub(crate) enum ParserCompositeSourceDispositionV1 {
     Ready(ParserCompositeSourcePreservationV1),
-    OutsideBoundedCohort(ParserCompositeOutsideReasonV1),
-    SourceAuthorityUnavailable(ParserCompositeSourceUnavailableV1),
-    Incomplete(ParserCompositeIncompleteV1),
-    IntegrityInvalid(ParserCompositeIntegrityIssueV1),
+    NotReady,
 }
 
 impl ParserCompositeSourceDispositionV1 {
@@ -17,42 +13,8 @@ impl ParserCompositeSourceDispositionV1 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ParserCompositeOutsideReasonV1 {
-    NoStaticProvider,
-    MultipleCallableProviders,
-    ProviderOutsideBoundedCohort,
-    ProviderMethodCountOutsideBoundedCohort,
-    TerminalOutsideBoundedCohort,
-    ReceiverOutsideBoundedCohort,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ParserCompositeSourceUnavailableV1 {
-    PostpassNotSourceBacked,
-    ParameterSourceUnavailable,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ParserCompositeIncompleteV1 {
-    ProgramBodyMissing,
-    ProgramStatementOrdinalOverflow,
-    ProviderDeclarationMissing,
-    ReceiverMissing,
-    ArgumentOrdinalOverflow,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ParserCompositeIntegrityIssueV1 {
-    ForeignParser,
-    ProviderPlacementMismatch,
-    ProviderAnchorMismatch,
-    CallTreeContradiction,
-}
-
 #[derive(Debug)]
 pub(crate) struct ParserCompositeSourcePreservationV1 {
-    invocation: ParserInvocationWitnessV1,
     provider: ParserCompositeStaticProviderV1,
     terminal: ParserCompositeRootTerminalV1,
     _seal: ParserCompositeSourcePreservationSealV1,
@@ -110,12 +72,10 @@ pub(super) struct ParserCompositeArgumentV1 {
 
 impl ParserCompositeSourcePreservationV1 {
     pub(super) fn issue(
-        invocation: ParserInvocationWitnessV1,
         provider: ParserCompositeStaticProviderV1,
         terminal: ParserCompositeRootTerminalV1,
     ) -> Self {
         Self {
-            invocation,
             provider,
             terminal,
             _seal: ParserCompositeSourcePreservationSealV1,
@@ -130,9 +90,6 @@ impl ParserCompositeSourcePreservationV1 {
         &self.terminal
     }
 
-    pub(super) fn invocation(&self) -> &ParserInvocationWitnessV1 {
-        &self.invocation
-    }
 }
 
 impl ParserCompositeStaticProviderV1 {

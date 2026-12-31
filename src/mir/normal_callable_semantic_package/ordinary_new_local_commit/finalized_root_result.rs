@@ -123,23 +123,11 @@ impl FinalizedRootSourceHandoffV1 {
                 Some(_) => return Ok(None),
             }
         }
-        // A body that falls off its end returns from that exit: Unit, or the
-        // Integer value the root kept for it (a Script's tail).
+        // A body that falls off its end returns Unit from that exit.
         if self.terminals.is_empty()
             && self.ledger.implicit_unit_completion_source_v1(root_owner)?.is_some()
         {
-            let owner = root_owner;
-            let meaning = match self.ledger.root_exits.borrow().get(&(owner, crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1::ImplicitBodyEnd)) {
-                Some(RootHomeExitProgress::Finalized(order) | RootHomeExitProgress::Emitted { order, .. }) =>
-                    order.body_end_value.as_ref().map(|(_, _, meaning)| *meaning),
-                _ => None,
-            };
-            return Ok(Some(match meaning {
-                Some(super::BodyEndValueV1::Retained) => FinalizedRootResultAbiV1::I64Return { owner },
-                Some(super::BodyEndValueV1::Unsupported(kind)) =>
-                    FinalizedRootResultAbiV1::UnsupportedReturn { owner, kind },
-                _ => FinalizedRootResultAbiV1::UnitReturn { owner },
-            }));
+            return Ok(Some(FinalizedRootResultAbiV1::UnitReturn { owner: root_owner }));
         }
         Ok(abi)
     }
@@ -157,6 +145,4 @@ pub(crate) enum FinalizedRootResultAbiV1 {
     /// retain their distinct producer and cleanup evidence.
     I64Return { owner: FunctionOwnerIdV1 },
     UnitReturn { owner: FunctionOwnerIdV1 },
-    /// Cleanup completes, then the root Faults: the value has no process status.
-    UnsupportedReturn { owner: FunctionOwnerIdV1, kind: crate::mir::resolved_control_flow::ProcessResultKindV1 },
 }

@@ -556,12 +556,6 @@ mod source_forest_tests {
     #[test]
     fn forest_rejects_non_declared_owner_kinds_before_lookup() {
         assert_eq!(
-            require_declared_function_owner(SemanticOwnerSourceKindV1::Script),
-            Err(ResolvedLoopSourceForestRejectV1::UnsupportedOwnerRoot(
-                SemanticOwnerSourceKindV1::Script,
-            ))
-        );
-        assert_eq!(
             require_declared_function_owner(SemanticOwnerSourceKindV1::Lambda),
             Err(ResolvedLoopSourceForestRejectV1::UnsupportedOwnerRoot(
                 SemanticOwnerSourceKindV1::Lambda,

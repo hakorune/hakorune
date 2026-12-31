@@ -49,6 +49,9 @@ impl<'source> ResolvedExprChildV1<'source> {
     }
 }
 
+/// The match, enum match and `?` roles have no producer outside tests until the
+/// resolver reads those forms; the raw child-transport tests use them.
+#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExprChildRoleV1 {
     LocalInitializer(u32),

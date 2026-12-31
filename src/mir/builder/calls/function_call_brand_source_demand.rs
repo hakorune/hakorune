@@ -23,10 +23,6 @@ pub(in crate::mir::builder) enum RawBrandCallAuthorityV1 {
     /// The source/port has no named compatibility or exact callable owner.
     /// This is never a resolver authority; ordinary calls must fail closed.
     UnclassifiedSource,
-    /// A semantic ScriptRoot has an existing source owner but no callable
-    /// target product.  Preserve its compatibility terminal explicitly;
-    /// absence of a callable ledger is never itself a resolver authority.
-    ScriptRootParkedCompatibility,
     /// A ledger-less raw ScriptRoot is an explicit compatibility source for
     /// ordinary Program/AppMain calls.  It carries no target authority.
     RawScriptRootParkedCompatibility,
@@ -79,9 +75,6 @@ impl BrandConstructorSourcePortV1 for RawInvocationChildPortV1<'_, '_> {
         let context = self.current_source_context_v1();
         let lineage = context.as_ref().and_then(compatibility_root_lineage);
         let ledger = match (&self.source_ledger, lineage) {
-            (SourceLedgerV1::Script(_), Some(RawInvocationRootLineageV1::ScriptRoot)) => {
-                return Ok(RawBrandCallAuthorityV1::ScriptRootParkedCompatibility);
-            }
             (SourceLedgerV1::None, Some(RawInvocationRootLineageV1::ScriptRoot)) => {
                 return Ok(RawBrandCallAuthorityV1::RawScriptRootParkedCompatibility);
             }

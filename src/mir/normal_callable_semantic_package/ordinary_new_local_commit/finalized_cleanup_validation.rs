@@ -398,7 +398,7 @@ pub(super) fn validate_finished_implicit_cleanup(
     )?;
     let mut mandatory = bindings.to_vec();
     entry.append_bindings(&mut mandatory);
-    let (_, producer, _) = order
+    let (_, producer) = order
         .body_end_value
         .as_ref()
         .ok_or_else(|| freeze("implicit-exit/producer-missing"))?;

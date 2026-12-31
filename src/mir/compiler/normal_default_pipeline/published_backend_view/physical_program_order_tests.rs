@@ -65,11 +65,11 @@ fn repeated_physical_compiles_retain_function_and_diagnostic_order() {
         let source = r#"
 static box Main {
   main() {
-    local first = helper(10)
-    local second = middle(20)
-    local third = later(1)
+    local first = me.helper(10)
+    local second = me.middle(20)
+    local third = me.later(1)
     local root_map = %{"root" => 2}
-    return other(30)
+    return me.other(30)
   }
   helper(value: i64): i64 { local m = %{"first" => value} return 30 }
   middle(value: i64): i64 { local m = %{"middle" => value} return 30 }
@@ -80,7 +80,6 @@ static box Main {
         let mut snapshots = Vec::new();
         for _ in 0..2 {
             let mut compiler = MirCompiler::with_options(false);
-            compiler.set_repl_mode(true);
             let mut snapshot = None;
             let result = compiler.compile_normal_with_published(
                 request(source),

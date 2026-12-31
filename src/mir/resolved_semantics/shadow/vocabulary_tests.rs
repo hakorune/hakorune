@@ -1,7 +1,6 @@
 use crate::ast::{ASTNode, LiteralValue, Span};
 
 use super::vocabulary::{classify_shadow_ast_disposition_v0, ShadowAstDispositionV0};
-use super::ShadowTraversalProfileV1;
 
 fn span() -> Span {
     Span::unknown()
@@ -59,10 +58,6 @@ fn program_container_is_a_resolved_lexical_statement() {
         classify_shadow_ast_disposition_v0(&program),
         ShadowAstDispositionV0::CurrentResolvedStatement
     );
-    assert!(ShadowTraversalProfileV1::FullFunctionV1.allows_statement(&program));
-    assert!(ShadowTraversalProfileV1::SelectedCallableV1.allows_statement(&program));
-    assert!(!ShadowTraversalProfileV1::ScriptLexicalCoreV1.allows_statement(&program));
-    assert!(!ShadowTraversalProfileV1::ScriptLambdaLeafV1.allows_statement(&program));
 }
 
 #[test]
@@ -92,22 +87,3 @@ fn qmark_and_throw_remain_explicitly_unsupported() {
     );
 }
 
-#[test]
-fn typed_local_profile_preserves_lambda_and_block_expression_boundaries() {
-    let ast = crate::parser::NyashParser::parse_from_string("local a: Array<i64> = []").unwrap();
-    let ASTNode::Program { mut statements, .. } = ast else {
-        panic!("Program")
-    };
-    let local = statements.remove(0);
-    assert!(ShadowTraversalProfileV1::ScriptLexicalCoreV1.allows_statement(&local));
-    assert!(!ShadowTraversalProfileV1::ScriptLambdaLeafV1.allows_statement(&local));
-    let block = ASTNode::BlockExpr {
-        prelude_stmts: vec![local],
-        tail_expr: Box::new(ASTNode::Literal {
-            value: LiteralValue::Integer(0),
-            span: span(),
-        }),
-        span: span(),
-    };
-    assert!(!ShadowTraversalProfileV1::ScriptLexicalCoreV1.allows_expression(&block));
-}

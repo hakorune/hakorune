@@ -226,7 +226,6 @@ impl OrdinaryNewClaimLedgerV1 {
         owner: FunctionOwnerIdV1,
         completion: Rc<VerifiedFunctionCompletionV1>,
         producer: (BasicBlockId, MirInstruction),
-        meaning: BodyEndValueV1,
         origins: Vec<(RootHomeReleaseOriginV1, BasicBlockId, MirInstruction)>,
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
@@ -242,7 +241,7 @@ impl OrdinaryNewClaimLedgerV1 {
             if order.body_end_value.is_some() {
                 return Err(freeze("implicit-exit/duplicate-producer"));
             }
-            order.body_end_value = Some((completion, producer, meaning));
+            order.body_end_value = Some((completion, producer));
         }
         self.record_root_home_exit_for_key_v1(
             owner,
@@ -284,20 +283,16 @@ impl OrdinaryNewClaimLedgerV1 {
         context: CallValidationContextV1<'_>,
     ) -> Result<(), String> {
         context.require_ledger(self)?;
-        let (completion, producer, meaning) = order
+        let (completion, producer) = order
             .body_end_value
             .as_ref()
             .ok_or_else(|| freeze("implicit-exit/producer-missing"))?;
         self.implicit_root_home_source_v1(owner, completion)?;
-        // The recorded producer must define a value of the meaning the caller gave.
-        let dst = match (meaning, &producer.1) {
-            (BodyEndValueV1::Unit | BodyEndValueV1::Unsupported(_),
-                MirInstruction::Const { dst, value: crate::mir::ConstValue::Void }) => *dst,
-            (BodyEndValueV1::Retained, instruction) => instruction
-                .dst_value()
-                .ok_or_else(|| freeze("implicit-exit/producer-kind"))?,
-            (BodyEndValueV1::Unit | BodyEndValueV1::Unsupported(_), _) => return Err(freeze("implicit-exit/producer-kind")),
+        // A declared body's implicit Unit: its producer is the Void constant.
+        let MirInstruction::Const { dst, value: crate::mir::ConstValue::Void } = &producer.1 else {
+            return Err(freeze("implicit-exit/producer-kind"));
         };
+        let dst = *dst;
         let RootHomeExitEntry::Plain { local_bindings } = entry else {
             return Err(freeze("implicit-exit/entry-kind"));
         };

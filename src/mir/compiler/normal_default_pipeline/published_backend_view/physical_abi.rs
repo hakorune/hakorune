@@ -444,30 +444,11 @@ impl<'module> PublishedMirBackendView<'module> {
         &self,
     ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, String> {
         let entry = self.issue_lifecycle_compiled_entry_contract()?;
-        self.physical_abi_input_from_entry_v1(entry).map_err(String::from)
+        self.physical_abi_input_from_entry_v1(entry)
     }
 
     /// The physical input of a complete entry contract.
     pub(in crate::mir::compiler::normal_default_pipeline) fn physical_abi_input_from_entry_v1(
-        &self,
-        entry: CompiledEntryContractV1<'module>,
-    ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitRefusalV1> {
-        use crate::mir::compiler::normal_default_pipeline::whole_program_fit::{FitGapV1, FitRefusalV1, FitSiteV1};
-        let script = entry.program().handoff().script_root();
-        let input = self.physical_abi_input_from_entry(entry).map_err(FitRefusalV1::Broken)?;
-        if let Some(script) = script {
-            if !input.diagnostic_sites().is_empty() {
-                return Err(FitRefusalV1::Outside(FitGapV1 {
-                    site: FitSiteV1 { function: script.key().to_owned(), block: None, instruction_index: None },
-                    requirement: "script-body-diagnostic-site",
-                    diagnostic: fault("script-frame-unavailable"),
-                }));
-            }
-        }
-        Ok(input)
-    }
-
-    fn physical_abi_input_from_entry(
         &self,
         entry: CompiledEntryContractV1<'module>,
     ) -> Result<PublishedLifecyclePhysicalAbiInputV1<'module>, String> {

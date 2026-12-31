@@ -54,10 +54,7 @@ pub(crate) use script_source_rows::{
 #[cfg(test)]
 #[path = "script_source_rows_tests.rs"]
 mod script_source_rows_tests;
-pub(crate) use composite_source::ParserCompositeSourceLoanV1;
 pub(crate) use composite_source::{
-    ParserCompositeIncompleteV1, ParserCompositeIntegrityIssueV1, ParserCompositeOutsideReasonV1,
-    ParserCompositeSourceLoanRejectV1, ParserCompositeSourceUnavailableV1,
     ParserCompositeTransformRejectV1,
 };
 #[cfg(test)]
@@ -65,7 +62,6 @@ pub(crate) use product::ParserCallableSourceRetentionErrorV1;
 pub(crate) use product::ParsedProgramWithCallableParameterSourceV1;
 pub(crate) use script_source_authority::{
     validate_parser_normal_program_source_transform_v1,
-    with_parser_composite_source_loan_from_normal_authority,
     with_parser_normal_program_source_loan, ParserNormalProgramBodySourceRowV1,
     ParserNormalProgramBodySyntaxKindV1, ParserNormalProgramSourceAuthorityDispositionV1,
     ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1,

@@ -1,6 +1,6 @@
 use super::*;
 use crate::mir::builder::raw_invocation_source_transport::{
-    RawInvocationRootLineageV1, RawInvocationSourceContextV1, RawInvocationSourceTransportV1,
+    RawInvocationRootLineageV1, RawInvocationSourceContextV1,
 };
 
 #[test]
@@ -126,18 +126,13 @@ fn try_roles_issue_exact_try_first_catch_and_cleanup_roots() {
 
 #[test]
 fn script_direct_if_and_fastmem_start_from_exact_statement_index() {
-    let (_, root) =
-        RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
-            Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
-        ));
     let if_node = ASTNode::If {
         condition: Box::new(integer(1)),
         then_body: vec![integer(2)],
         else_body: None,
         span: Span::unknown(),
     };
-    let if_parent = root.child_statement(&if_node, 5).expect("If statement");
+    let if_parent = statement_at(5);
     let condition = if_parent
         .child_expression(&if_node, ExprChildRoleV1::IfCondition)
         .expect("If condition");
@@ -164,9 +159,7 @@ fn script_direct_if_and_fastmem_start_from_exact_statement_index() {
         body: vec![integer(3)],
         span: Span::unknown(),
     };
-    let fastmem_parent = root
-        .child_statement(&fastmem, 7)
-        .expect("FastMem statement");
+    let fastmem_parent = statement_at(7);
     let body = fastmem_parent
         .child_body(&fastmem, BodyChildRoleV1::FastMemBody)
         .expect("FastMem body");
@@ -239,4 +232,12 @@ fn match_and_enum_roles_issue_only_the_selected_exact_children() {
             SourcePathSegmentV1::EnumMatchScrutinee,
         ]
     );
+}
+
+fn statement_at(index: usize) -> RawInvocationSourceContextV1 {
+    RawInvocationSourceContextV1::Located {
+        root: RawInvocationRootLineageV1::ScriptRoot,
+        site: SourcePathV1::root_body(index).node(),
+        body_kind: None,
+    }
 }

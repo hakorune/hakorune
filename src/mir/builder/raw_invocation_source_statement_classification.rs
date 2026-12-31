@@ -100,21 +100,23 @@ pub(super) fn is_located_lambda_statement(statement: &ASTNode) -> bool {
 }
 
 pub(super) fn is_located_control_or_diagnostic_terminal(statement: &ASTNode) -> bool {
-    if super::normal_script_program_item_admission::is_direct_selected_unsupported_statement_v1(
-        statement,
-    ) {
-        return true;
-    }
     matches!(
         statement,
-        ASTNode::Program { .. }
+        ASTNode::LoopRange { .. }
+            | ASTNode::Break { .. }
+            | ASTNode::Continue { .. }
+            | ASTNode::ImportStatement { .. }
+            | ASTNode::BuildGate { .. }
+            | ASTNode::BrandDeclaration { .. }
+            | ASTNode::TypeAliasDeclaration { .. }
+            | ASTNode::GlobalVar { .. }
+            | ASTNode::Program { .. }
             | ASTNode::If { .. }
             | ASTNode::Loop { .. }
             | ASTNode::TaskScope { .. }
             | ASTNode::FastMemRegion { .. }
             | ASTNode::ScopeBox { .. }
             | ASTNode::BlockExpr { .. }
-            | ASTNode::LoopRange { .. }
             | ASTNode::ContextScope { .. }
             | ASTNode::MatchExpr { .. }
             | ASTNode::EnumMatchExpr { .. }

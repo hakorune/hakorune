@@ -10,6 +10,8 @@ mod block_expr_expectation;
 mod body_shape;
 #[cfg(test)]
 pub(crate) use body_shape::issue_resolved_method_call_sources_v1;
+#[cfg(test)]
+pub(crate) use body_shape::ResolvedMethodCallSourceIssueV1;
 mod body_shape_resolver;
 pub(crate) mod borrowed_integer_comparison;
 pub(crate) mod comparison_domain_record;
@@ -27,8 +29,6 @@ mod declared_instance_contract;
 mod direct_call;
 mod direct_call_inventory_gate;
 mod direct_call_verifier;
-mod enum_match_demand;
-mod enum_variant_demand;
 mod explicit_extern_call;
 mod expression_source;
 mod named_array_append_only_source;
@@ -67,16 +67,13 @@ mod normalized;
 mod ordered_capture;
 mod owner_construction_tree;
 mod owner_forest;
-mod owner_forest_payload;
 mod owner_resolver;
 mod owner_root_profile;
 mod owner_source_kind;
 mod product;
-mod record_schema_demand;
 mod records;
 mod resolver;
 mod resolver_core_method_callable_contract;
-mod script_view;
 mod selected_callable_deferred;
 mod shadow;
 mod source_path_policy;
@@ -93,10 +90,9 @@ pub(crate) use block_expr_expectation::{
     VerifiedResolvedBlockExpressionExpectationV1,
 };
 pub(crate) use body_shape::{
-    BodyEffectKindV1, BodyEffectShapeV1, BodyExpressionShapeV1, BodyMeReceiverV1,
-    BodyShapeRelationV1, BodyStatementShapeV1, ResolvedMethodCallArgumentSourceV1,
-    ResolvedMethodCallReceiverSourceV1, ResolvedMethodCallSourceIssueV1,
-    VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedMethodCallSourceV1,
+    BodyEffectKindV1, BodyExpressionShapeV1, BodyMeReceiverV1,
+    BodyStatementShapeV1, ResolvedMethodCallArgumentSourceV1,
+    ResolvedMethodCallReceiverSourceV1, VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedMethodCallSourceV1,
 };
 pub(crate) use brand_source_relation::{
     BrandCallSourceRelationKindV1, VerifiedBrandCallSourceRelationV1,
@@ -133,12 +129,6 @@ pub(crate) use direct_call::{
     ResolvedDirectCallVerificationErrorV1,
 };
 pub(crate) use direct_call_inventory_gate::forest_has_unissued_direct_call_observation_v1;
-pub(crate) use enum_match_demand::{
-    admit_direct_enum_match_v1, EnumMatchAdmissionV1, EnumMatchDemandV1,
-};
-pub(crate) use enum_variant_demand::{
-    enum_variant_arguments_are_statically_nullish_v1, EnumVariantAdmissionV1, EnumVariantDemandV1,
-};
 pub(crate) use explicit_extern_call::ResolvedExplicitExternCallV1;
 pub(crate) use expression_source::{
     ResolvedBinaryExpressionSourceV1, ResolvedBinaryOperatorV1,
@@ -175,12 +165,10 @@ pub(crate) use loop_region::{
     VerifiedResolvedLoopSourceForestMemberV1, VerifiedResolvedLoopSourceForestV1,
     VerifiedResolvedLoopSourceV1,
 };
-pub use normalized::NormalizedResolvedFunctionGraphV1;
 pub(crate) use owner_forest::SemanticOwnerForestDraftV1;
 pub use owner_forest::{UpvarAccessKindV1, VerifiedSemanticOwnerForestV1};
-pub(crate) use owner_forest_payload::VerifiedSemanticOwnerProductV1;
 pub(crate) use owner_resolver::{
-    ResolveOwnerForestErrorV1, ResolveScriptForestOutcomeV1,
+    ResolveOwnerForestErrorV1,
     ResolveSourceBoundSelectedCallableForestsWithBodyShapesOutcomeV1,
     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1,
     SourceBoundSelectedCallableResolverRejectV1,
@@ -194,26 +182,21 @@ pub use owner_source_kind::SemanticOwnerSourceKindV1;
 pub use product::VerifiedResolvedFunctionV1;
 pub(crate) use product::{
     ResolvedScopeRegionLookupErrorV1, ResolvedScopeRegionPairV1, VerifiedResolvedOwnerCoreV1,
-    VerifiedResolvedScriptV1,
-};
-pub(crate) use record_schema_demand::{
-    FullyExplicitRecordLiteralAdmissionV1, RecordSchemaDemandV1,
 };
 pub use records::{
     BindingKindV1, BindingOriginV1, RegionOriginV1, ResolvedAssignmentTargetV1,
     ResolvedControlTransferV1, ResolvedExitOriginV1, ResolvedExitRecordV1,
     ResolvedLexicalRefV1, ScopeKindV1, ScopeOriginV1,
 };
+#[cfg(test)]
+pub(crate) use resolver::BareFileCallsPermittedForTestV1;
 pub(crate) use resolver::{
     AppMainFreeStaticResolverIssueV1, FunctionSemanticResolverSessionV1, ResolveFunctionErrorV1,
 };
-#[cfg(test)]
-pub(crate) use resolver::ResolveScriptOutcomeV1;
 pub(crate) use resolver_core_method_callable_contract::{
     ResolverCoreMethodCallableContractIssuerV1, ResolverCoreMethodCallableContractRejectV1,
     VerifiedResolverCoreMethodCallableContractV1, VerifiedResolverOrdinaryCoreMethodSourceV1,
 };
-pub(crate) use script_view::ScriptSyntaxViewV1;
 #[cfg(test)]
 pub(crate) use selected_callable_deferred::SelectedCallableResolverSourceIdentityV1;
 pub(crate) use selected_callable_deferred::{
@@ -224,19 +207,12 @@ pub(in crate::mir) use shadow::observe_qualified_receiver_shadow_view_v0;
 pub(in crate::mir) use shadow::{
     observe_callable_lexical_source_v1,
     CallableLexicalObservationV1,
-    observe_script_method_calls_shadow_view_v0, FileCallScopeV1, ShadowMethodCallReceiverV0,
+    FileCallScopeV1, ShadowMethodCallReceiverV0,
     ShadowQualifiedReceiverDispositionV0, ShadowResolveErrorV0,
 };
-pub(crate) use shadow::{
-    ScriptDeferredBoundaryV1, ScriptDiagnosticBoundaryV1, ScriptResolverDeferredCauseV1,
-    ScriptResolverDeferredSiteV1, ScriptResolverDeferredV1, ScriptRootBindingRebindAdmissionV1,
-    ScriptRootDemandWindowSealErrorV1, ScriptRootIfControlAdmissionV1,
-    ScriptRootIndexWriteAdmissionV1, ScriptRootMatchControlAdmissionV1,
-    ScriptRootQMarkPropagationAdmissionV1, ScriptRootResolvedDemandV1,
-    ScriptRootRuntimeDispositionV1,
-    ScriptRootSemanticDispositionV1, ScriptTransferredBoundaryV1, ScriptTransparentBoundaryV1,
-    SourceResolverDeferredV1, VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
-};
+pub(crate) use shadow::SourceResolverDeferredV1;
+#[cfg(test)]
+pub(crate) use shadow::{ScriptResolverDeferredCauseV1, ScriptResolverDeferredSiteV1};
 pub(crate) use source_path_policy::{
     assignment_value_sibling_v1, BodyChildRoleV1,
     ExprChildRoleV1, ExprChildSyntaxV1, SourceBodyKindV1,

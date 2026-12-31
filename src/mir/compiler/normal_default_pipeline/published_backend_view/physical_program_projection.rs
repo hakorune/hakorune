@@ -24,41 +24,6 @@ impl<'module> PublishedMirBackendView<'module> {
         let handoff = self
             .retained_handoff
             .ok_or_else(|| fault("root-handoff-missing"))?;
-        if let Some(script) = handoff.script_root() {
-            use crate::mir::builder::FinalizedScriptNormalResultV1 as ScriptResult;
-            let outside = |requirement, reason| FitRefusalV1::Outside(FitGapV1 {
-                site: FitSiteV1 { function: script.key().to_owned(), block: None, instruction_index: None },
-                requirement,
-                diagnostic: fault(reason),
-            });
-            let root = self.module().functions.get(script.key()).ok_or_else(|| fault("root-missing"))?;
-            if !script.is_frame_free() || root.blocks.values().any(|block|
-                block.successors_from_terminator().contains(&script.entry()))
-            {
-                return Err(outside("script-frame", "script-frame-unavailable"));
-            }
-            let result = match script.normal_result() {
-                ScriptResult::I64 => CompiledEntryRootResultV1::I64,
-                ScriptResult::Unit => CompiledEntryRootResultV1::Unit,
-                ScriptResult::NoNormal | ScriptResult::Outside =>
-                    return Err(outside("script-result", "root-result-unavailable")),
-            };
-            let program = self.issue_lifecycle_physical_program_from_root(
-                handoff, root, Some(result), &[], gaps,
-            ).map_err(FitRefusalV1::Broken)?;
-            let coverage = self.ownership_coverage()
-                .ok_or_else(|| fault("script-final-ownership-missing"))?;
-            if let Some(unconfirmed) = coverage.unconfirmed().iter().find(|row|
-                program.functions().iter().any(|function| function.name() == row.function))
-            {
-                return Err(FitRefusalV1::Outside(FitGapV1 {
-                    site: FitSiteV1 { function: unconfirmed.function.clone(), block: None, instruction_index: None },
-                    requirement: "script-function-ownership",
-                    diagnostic: fault(unconfirmed.reason),
-                }));
-            }
-            return Ok(program);
-        }
         // V4 enters the program at its retained root. A module handoff never
         // promises one (a capability V4 lacks); a promised root that is gone
         // is a broken contract.
@@ -73,7 +38,7 @@ impl<'module> PublishedMirBackendView<'module> {
             });
         };
         let births = handoff.births().ok_or_else(|| fault("birth-handoff-missing"))?;
-        self.issue_lifecycle_physical_program_from_root(handoff, root, None, births, gaps)
+        self.issue_lifecycle_physical_program_from_root(handoff, root, births, gaps)
             .map_err(FitRefusalV1::Broken)
     }
 
@@ -81,7 +46,6 @@ impl<'module> PublishedMirBackendView<'module> {
         &self,
         handoff: &'module crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
         root: &'module MirFunction,
-        script_result: Option<CompiledEntryRootResultV1>,
         births: &[crate::mir::normal_callable_semantic_package::BirthAbiHandoffV1],
         mut gaps: Option<&mut Vec<crate::mir::compiler::normal_default_pipeline::whole_program_fit::FitGapV1>>,
     ) -> Result<PublishedLifecyclePhysicalProgramV1<'module>, String> {
@@ -163,14 +127,9 @@ impl<'module> PublishedMirBackendView<'module> {
                 call_sets.insert(function.signature.name.as_str(), sites);
             }
         }
-        let root_result = match script_result {
-            Some(result) => result,
-            None => {
-                let retained = handoff.root_result(self.module())?
-                    .ok_or_else(|| fault("root-result-missing"))?;
-                super::super::compiled_entry_contract::root_result_category(retained)?
-            }
-        };
+        let retained = handoff.root_result(self.module())?
+            .ok_or_else(|| fault("root-result-missing"))?;
+        let root_result = super::super::compiled_entry_contract::root_result_category(retained)?;
         let mut names = BTreeSet::new();
         let mut functions = Vec::with_capacity(births.len() + ordinary_sites.len() + 1);
         names.insert(root.signature.name.as_str());

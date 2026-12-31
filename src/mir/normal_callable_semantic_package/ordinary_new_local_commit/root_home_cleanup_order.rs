@@ -3,7 +3,6 @@
 #[path = "root_home/loop_carrier_order.rs"]
 mod loop_carrier_order;
 
-use crate::mir::resolved_control_flow::ProcessResultKindV1;
 use crate::mir::resolved_semantics::BindingRefV1;
 use super::{
     freeze, CallValidationContextV1, FunctionOwnerIdV1, HomeCleanupActionV1, HomeLookupError,
@@ -31,19 +30,6 @@ fn conflicting_home(earlier: &LiveHomeV1, current: &LiveHomeV1) -> bool {
                 .is_some_and(|origin| earlier.stable_origin() == Some(origin)))
 }
 
-/// What the value returned at an implicit body end means, as the caller's
-/// root result rule defines it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BodyEndValueV1 {
-    /// A declared body's implicit Unit: its producer is the Void constant.
-    Unit,
-    /// A value the root computed before the body end and keeps across cleanup.
-    Retained,
-    /// Unit, for a root whose source result cannot be a process result: the
-    /// root Faults with this kind once cleanup is done.
-    Unsupported(ProcessResultKindV1),
-}
-
 #[derive(Debug)]
 pub(in crate::mir::normal_callable_semantic_package) struct RootHomeCleanupOrderV1 {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) original_frame:
@@ -52,7 +38,6 @@ pub(in crate::mir::normal_callable_semantic_package) struct RootHomeCleanupOrder
         Option<(
             std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,
             (crate::mir::BasicBlockId, crate::mir::MirInstruction),
-            BodyEndValueV1,
         )>,
     pub(super) installed_map_return: Option<super::map_field_install::InstalledMapReturnEmissionV1>,
     pub(super) null_return: Option<super::null_return::TerminalNullReturnProducerV1>,

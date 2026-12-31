@@ -258,15 +258,6 @@ impl RecursiveChildLoweringPortV1
         self.inner.prepare_body_child_source_v1(parent, role)
     }
 
-    fn prepare_body_statement_source_v1(
-        &self,
-        statement: &ASTNode,
-        index: usize,
-    ) -> Result<PreparedRawChildSourceV1, String> {
-        self.inner
-            .prepare_body_statement_source_v1(statement, index)
-    }
-
     fn with_prepared_child_source_v1<R>(
         &mut self,
         prepared: PreparedRawChildSourceV1,

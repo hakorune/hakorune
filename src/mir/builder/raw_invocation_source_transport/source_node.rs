@@ -3,8 +3,7 @@
 use std::ops::ControlFlow;
 
 use super::{
-    ASTNode, ExprChildRoleV1, MirBuilder, RawInvocationChildPortV1, RawSourceTransportPortV1,
-    SourceLedgerV1, ValueId,
+    ASTNode, ExprChildRoleV1, MirBuilder, RawInvocationChildPortV1, SourceLedgerV1, ValueId,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -22,7 +21,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         input: ASTNode,
         position: SourceNodePosition,
     ) -> Result<ControlFlow<ValueId, ASTNode>, String> {
-        use SourceLedgerV1::{Callable, None as NoLedger, Script};
+        use SourceLedgerV1::{Callable, None as NoLedger};
 
         let expression = position == SourceNodePosition::Expression;
         let rebind = if expression {
@@ -40,26 +39,6 @@ impl RawInvocationChildPortV1<'_, '_> {
             (_, local @ ASTNode::Local { .. }, _) => self
                 .lower_source_local_v1(builder, local)
                 .map(|completed| completed.result()),
-            (
-                Script(_),
-                ASTNode::Nowait {
-                    variable,
-                    expression,
-                    ..
-                },
-                _,
-            ) => self.lower_script_nowait_v1(builder, variable, *expression),
-            (Script(_), ASTNode::Outbox { variables, .. }, _) => {
-                self.lower_script_outbox_v1(builder, variables)
-            }
-            // No Script-root return reaches here (Resolve refuses it); any other
-            // Script-scope return lowers as an ordinary expression, as before.
-            (Script(_), node @ ASTNode::Return { .. }, _) if expression => {
-                super::lower_raw_expression_with_recursion_guard_v1(builder, self, node)
-            }
-            (Script(_), node, Some(role)) => {
-                self.lower_script_binding_rebind_v1(builder, node, role)
-            }
             (Callable(_), node, Some(role)) => {
                 self.lower_callable_binding_rebind_v1(builder, node, Some(role))
             }
@@ -73,19 +52,6 @@ impl RawInvocationChildPortV1<'_, '_> {
             }
             (Callable(_), ASTNode::Variable { .. }, _) if expression => {
                 self.read_callable_variable_v1()
-            }
-            (Script(ledger), ASTNode::Variable { .. }, _) if expression => {
-                let site = self
-                    .current_source_context_v1()
-                    .and_then(|context| context.site().cloned())
-                    .ok_or_else(|| "[freeze:contract][script-lexical/variable-site]".to_owned())?;
-                let binding = ledger.borrow().variable_binding(&site).ok_or_else(|| {
-                    "[freeze:contract][script-lexical/variable-binding]".to_owned()
-                })?;
-                ledger
-                    .borrow()
-                    .value(binding)
-                    .ok_or_else(|| "[freeze:contract][script-lexical/variable-value]".to_owned())
             }
             (_, input, _) => return Ok(ControlFlow::Continue(input)),
         }?;

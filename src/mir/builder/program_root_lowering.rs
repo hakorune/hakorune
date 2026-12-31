@@ -13,20 +13,14 @@ use super::module_lifecycle::RootCallableCapturePortV1;
 use super::module_lowering_invocation::ModuleLoweringPortV1;
 use super::nonmain_static_box_method_batch::PreparedNonMainStaticBoxMethodBatchV1;
 use super::normal_callable_semantic_loan_port::NormalCallableSemanticPackagePortAdapterV1;
-use super::normal_script_pre_effect_source_observation::CanonicalScriptCPreparedLoweringSourceV1;
-use super::normal_script_runtime_block_port::NormalScriptRuntimeBlockPortV1;
 use super::pinned_text_invocation_binding::PinnedTextCompileInvocationBindingRefV1;
 use super::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
-use super::program_root_work_plan::{
-    PreparedProgramRootRuntimeWorkV1, PreparedProgramRootWorkPlanPartsV1,
-    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1, ScriptTailV1,
-};
+use super::program_root_work_plan::PreparedProgramRootWorkPlanPartsV1;
 use super::program_static_table_metadata::PreparedNormalProgramStaticTableMetadataV1;
 use super::raw_invocation_source_transport::{
     RawInvocationSourceTransportV1, RawSourceTransportPortV1,
 };
 use super::recursive_child_lowering::RawInvocationChildPortV1;
-use super::stmts::block_driver::{drive_legacy_block_with_result_v1, legacy_block_value_v1};
 use crate::mir::normal_callable_semantic_package::NormalCallableSemanticPackagePortV1;
 
 use super::{
@@ -81,32 +75,9 @@ pub(super) struct ProgramDeferredStaticBoxLifecycleV1 {
     methods: PreparedNonMainStaticBoxMethodBatchV1,
 }
 
-pub(super) enum NormalScriptRootLoweringMode<'source> {
-    Complete(CanonicalScriptCPreparedLoweringSourceV1<'source>),
-    Unavailable,
-}
-
 pub(super) enum NormalCallableSemanticPackageMode<'package> {
     Installed(NormalCallableSemanticPackagePortV1<'package>),
     Compatibility(Option<RawEntryMaterializationSourceReceiptV1>),
-}
-
-/// A finished wrapper body returns a value for the existing root finalizer.
-#[derive(Debug)]
-pub(in crate::mir::builder) enum ProgramRootCompletionV1 {
-    /// A component: its declarations are lowered and there is no wrapper.
-    Component,
-    WrapperBody(Option<ValueId>),
-    ScriptBody {
-        wrapper_value: Option<ValueId>,
-        normal_tail: Option<ScriptNormalTailV1>,
-    },
-}
-
-#[derive(Debug)]
-pub(super) struct ScriptNormalTailV1 {
-    pub(super) selection: ScriptTailV1,
-    pub(super) value: ValueId,
 }
 
 impl ProgramDeferredStaticBoxLifecycleV1 {
@@ -166,53 +137,13 @@ impl MirBuilder {
         brand: ModuleInvocationBrandV1,
         declaration_facts: PreparedNormalProgramDeclarationFactsV1,
         callable_mode: NormalCallableSemanticPackageMode<'_>,
-        script_mode: NormalScriptRootLoweringMode<'_>,
         static_result_publication_owner: Option<VerifiedStaticCallResultPublicationOwnerV1>,
         target_binding: Option<PinnedTextCompileInvocationBindingRefV1<'_>>,
         callable_loop_root_scope: &mut UnpublishedCallableLoopRootScopeV1,
     ) -> Result<
         (
-            ProgramRootCompletionV1,
+            Option<ValueId>,
             super::normal_callable_semantic_lowering_state::construction::RetainedConstructionDrafts,
-            Option<super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState>,
-        ),
-        String,
-    >{
-        self.lower_program_root_after_catalog_install_v1(
-            work,
-            source_ast,
-            expansion,
-            materialization,
-            runtime_inputs,
-            brand,
-            declaration_facts,
-            callable_mode,
-            script_mode,
-            static_result_publication_owner,
-            target_binding,
-            callable_loop_root_scope,
-        )
-    }
-
-    fn lower_program_root_after_catalog_install_v1(
-        &mut self,
-        work: PreparedProgramRootWorkPlanPartsV1,
-        snapshot: &ASTNode,
-        expansion: &VerifiedRawRootExpansionV1<'_>,
-        materialization: &NormalEntryMaterializationSourceReceiptV1,
-        runtime_inputs: &super::NormalRuntimeInputSnapshotV1,
-        brand: ModuleInvocationBrandV1,
-        declaration_facts: PreparedNormalProgramDeclarationFactsV1,
-        callable_mode: NormalCallableSemanticPackageMode<'_>,
-        script_mode: NormalScriptRootLoweringMode<'_>,
-        static_result_publication_owner: Option<VerifiedStaticCallResultPublicationOwnerV1>,
-        target_binding: Option<PinnedTextCompileInvocationBindingRefV1<'_>>,
-        callable_loop_root_scope: &mut UnpublishedCallableLoopRootScopeV1,
-    ) -> Result<
-        (
-            ProgramRootCompletionV1,
-            super::normal_callable_semantic_lowering_state::construction::RetainedConstructionDrafts,
-            Option<super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState>,
         ),
         String,
     >{
@@ -228,13 +159,6 @@ impl MirBuilder {
         if let Some(owner) = static_result_publication_owner {
             collector.install_static_result_publication_owner(owner)?;
         }
-        let installed_without_statements = matches!(
-            &callable_mode,
-            NormalCallableSemanticPackageMode::Installed(_)
-        ) && !matches!(
-            work.terminal,
-            ProgramRootTerminalScheduleV1::ScriptRuntime(_)
-        );
         let mut callable_mode = callable_mode;
         if let NormalCallableSemanticPackageMode::Installed(package_port) = &mut callable_mode {
             collector.install_object_definitions_from_package(
@@ -263,64 +187,15 @@ impl MirBuilder {
             } else {
                 RawInvocationChildPortV1::new(&mut module_port)
             };
-            match script_mode {
-                NormalScriptRootLoweringMode::Complete(source) => {
-                    let ledger = match &callable_mode {
-                        NormalCallableSemanticPackageMode::Installed(package_port) => {
-                            Some(package_port.ordinary_new_claim_ledger())
-                        }
-                        NormalCallableSemanticPackageMode::Compatibility(_) => None,
-                    };
-                    let tail = match work.terminal {
-                        ProgramRootTerminalScheduleV1::ScriptRuntime(tail) => Some(tail),
-                        _ => None,
-                    };
-                    let array_holders = match &callable_mode {
-                        NormalCallableSemanticPackageMode::Installed(package_port) => {
-                            declaration_facts.with_brand_catalog(|brands| {
-                                source.source().array_holders_v1(package_port.ordinary_box_coverage(), brands)
-                            })?
-                        }
-                        NormalCallableSemanticPackageMode::Compatibility(_) => Vec::new(),
-                    };
-                    let array_loans = match &callable_mode {
-                        NormalCallableSemanticPackageMode::Installed(package_port) => Some((
-                            package_port.owned_array_lifecycle_source_v1(),
-                            package_port.named_array_emission_collector(),
-                        )),
-                        NormalCallableSemanticPackageMode::Compatibility(_) => None,
-                    };
-                    port.with_script_semantic_source_v1(
-                        self,
-                        source,
-                        &array_holders,
-                        array_loans,
-                        ledger,
-                        tail,
-                        |builder, port| {
-                            builder.lower_prepared_program_root_with_callable_mode_v1(
-                                work,
-                                snapshot,
-                                expansion,
-                                materialization,
-                                runtime_inputs,
-                                declaration_facts,
-                                callable_mode,
-                                port,
-                                target_binding,
-                            )
-                        },
-                    )
-                }
-                NormalScriptRootLoweringMode::Unavailable if installed_without_statements => {
-                    // Installed App Main owns its exact Cataloged root scope
-                    // in the body hook, and a declaration-only root has no
-                    // body.  Do not wrap the whole lowering in a ScriptRoot
-                    // lineage and let that compatibility context become the
-                    // root witness.
-                    self.lower_prepared_program_root_with_callable_mode_v1(
+            match &callable_mode {
+                // Installed App Main owns its exact Cataloged root scope in
+                // the body hook, and a component has no body.  Do not wrap the
+                // whole lowering in a ScriptRoot lineage and let that
+                // compatibility context become the root witness.
+                NormalCallableSemanticPackageMode::Installed(_) => self
+                    .lower_prepared_program_root_with_callable_mode_v1(
                         work,
-                        snapshot,
+                        source_ast,
                         expansion,
                         materialization,
                         runtime_inputs,
@@ -328,16 +203,14 @@ impl MirBuilder {
                         callable_mode,
                         &mut port,
                         target_binding,
-                    )
-                    .map(|value| (value, None))
-                }
-                NormalScriptRootLoweringMode::Unavailable => port
+                    ),
+                NormalCallableSemanticPackageMode::Compatibility(_) => port
                     .with_source_transport_v1(
                         RawInvocationSourceTransportV1::script_root(()),
                         |port, ()| {
                             self.lower_prepared_program_root_with_callable_mode_v1(
                                 work,
-                                snapshot,
+                                source_ast,
                                 expansion,
                                 materialization,
                                 runtime_inputs,
@@ -347,8 +220,7 @@ impl MirBuilder {
                                 target_binding,
                             )
                         },
-                    )
-                    .map(|value| (value, None)),
+                    ),
             }
         };
         let direct_call_loans_result = direct_call_loans.take().map(|loans| {
@@ -373,7 +245,7 @@ impl MirBuilder {
                 format!("[freeze:contract][mir/callable-collector/atomic-commit] {error}")
             })?;
         let construction = prepared.commit();
-        Ok((result.0, construction, result.1))
+        Ok((result, construction))
     }
 
     /// A file with `main` gets the wrapper its root is lowered into. A
@@ -381,11 +253,10 @@ impl MirBuilder {
     /// function is numbered the same whether or not its file has a `main`.
     fn open_program_root_v1(
         &mut self,
-        terminal: &ProgramRootTerminalScheduleV1,
+        is_app_mode: bool,
         entry_safepoint: bool,
     ) -> Result<(), String> {
-        self.root_is_component = *terminal == ProgramRootTerminalScheduleV1::DeclarationOnly;
-        if self.root_is_component {
+        if !is_app_mode {
             let _unused_entry_block = self.next_block_id();
             return Ok(());
         }
@@ -404,19 +275,18 @@ impl MirBuilder {
         callable_mode: NormalCallableSemanticPackageMode<'_>,
         port: &mut RawInvocationChildPortV1<'_, '_>,
         target_binding: Option<PinnedTextCompileInvocationBindingRefV1<'_>>,
-    ) -> Result<ProgramRootCompletionV1, String> {
+    ) -> Result<Option<ValueId>, String> {
         match callable_mode {
             NormalCallableSemanticPackageMode::Installed(package_port) => {
                 let mut work = work;
                 let constructor_manifest = work.constructor_demand_manifest.take();
-                self.open_program_root_v1(&work.terminal, runtime_inputs.entry_safepoint_enabled())?;
+                self.open_program_root_v1(expansion.is_app_mode(), runtime_inputs.entry_safepoint_enabled())?;
                 let mut loan = NormalCallableSemanticPackagePortAdapterV1::new(
                     port,
                     package_port,
                     target_binding,
                     constructor_manifest,
                 )?;
-                loan.open_covered_script_body_v1(self)?;
                 let result = self.lower_prepared_program_root_with_callable_port_v1(
                     work,
                     snapshot,
@@ -426,12 +296,11 @@ impl MirBuilder {
                     declaration_facts,
                     &mut loan,
                 )?;
-                loan.close_covered_script_body_v1(self, None)?;
                 loan.complete()?;
                 Ok(result)
             }
             NormalCallableSemanticPackageMode::Compatibility(raw_materialization) => {
-                self.open_program_root_v1(&work.terminal, runtime_inputs.entry_safepoint_enabled())?;
+                self.open_program_root_v1(expansion.is_app_mode(), runtime_inputs.entry_safepoint_enabled())?;
                 declaration_facts.install_into(&mut self.comp_ctx);
                 self.prepare_program_root_static_lowering_state_v1(
                     snapshot,
@@ -455,12 +324,10 @@ impl MirBuilder {
         materialization: Option<RawEntryMaterializationSourceReceiptV1>,
         _runtime_inputs: &super::NormalRuntimeInputSnapshotV1,
         port: &mut RawInvocationChildPortV1<'_, '_>,
-    ) -> Result<ProgramRootCompletionV1, String> {
+    ) -> Result<Option<ValueId>, String> {
         let PreparedProgramRootWorkPlanPartsV1 {
             immediate,
             deferred_static,
-            runtime,
-            terminal,
             ..
         } = work;
         for immediate in immediate {
@@ -470,27 +337,9 @@ impl MirBuilder {
             deferred.lower_raw_compat_with_port_v1(self, port)?;
         }
 
-        match (terminal, expansion, runtime) {
-            (ProgramRootTerminalScheduleV1::DeclarationOnly, VerifiedRawRootExpansionV1::Script, _) => {
-                Ok(ProgramRootCompletionV1::Component)
-            }
-            (
-                ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
-                VerifiedRawRootExpansionV1::Script,
-                PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
-            ) => port.with_phase2160_raw_compat_runtime_box_fate_v1(|scoped| {
-                let value = scoped.lower_script_body_v1(
-                    self,
-                    statements.into_vec(),
-                    tail.result_index(),
-                )?;
-                self.finish_script_result(tail, value)
-            }),
-            (
-                ProgramRootTerminalScheduleV1::VerifiedAppMain,
-                VerifiedRawRootExpansionV1::App(main),
-                PreparedProgramRootRuntimeWorkV1::RawCompatibility(_),
-            ) => {
+        match expansion {
+            VerifiedRawRootExpansionV1::Script => Ok(None),
+            VerifiedRawRootExpansionV1::App(main) => {
                 let receipt = materialization.ok_or_else(|| {
                     "[freeze:contract][mir/program-root-work-plan/raw-compat-materialization-missing]"
                         .to_owned()
@@ -500,10 +349,6 @@ impl MirBuilder {
                     .map_err(|error| error.to_string())?;
                 self.finish_app_main_result(value)
             }
-            _ => Err(
-                "[freeze:contract][mir/program-root-work-plan/raw-compat-terminal-drift]"
-                    .to_owned(),
-            ),
         }
     }
 
@@ -516,18 +361,10 @@ impl MirBuilder {
         runtime_inputs: &super::NormalRuntimeInputSnapshotV1,
         declaration_facts: PreparedNormalProgramDeclarationFactsV1,
         callables: &mut Port,
-    ) -> Result<ProgramRootCompletionV1, String>
+    ) -> Result<Option<ValueId>, String>
     where
         Port: RootCallableCapturePortV1,
     {
-        let work_plan_admission = match &work.runtime {
-            PreparedProgramRootRuntimeWorkV1::RawCompatibility(_) => {
-                ProgramRootWorkPlanAdmissionV1::RawCompatibility
-            }
-            PreparedProgramRootRuntimeWorkV1::SelectedNormal(_) => {
-                ProgramRootWorkPlanAdmissionV1::SelectedNormal
-            }
-        };
         declaration_facts.install_into(&mut self.comp_ctx);
         self.prepare_program_root_static_lowering_state_v1(snapshot, expansion.is_app_mode())?;
         self.lower_program_root_work_plan_with_callable_port_v1(
@@ -535,7 +372,6 @@ impl MirBuilder {
             expansion,
             materialization,
             runtime_inputs,
-            work_plan_admission,
             callables,
         )
     }
@@ -559,9 +395,8 @@ impl MirBuilder {
         expansion: &VerifiedRawRootExpansionV1<'_>,
         materialization: &NormalEntryMaterializationSourceReceiptV1,
         runtime_inputs: &super::NormalRuntimeInputSnapshotV1,
-        work_plan_admission: ProgramRootWorkPlanAdmissionV1,
         callables: &mut Port,
-    ) -> Result<ProgramRootCompletionV1, String>
+    ) -> Result<Option<ValueId>, String>
     where
         Port: RootCallableCapturePortV1,
     {
@@ -574,43 +409,9 @@ impl MirBuilder {
                 .lower_normal_with_port_v1(self, callables)?;
         }
 
-        match (work.terminal, expansion) {
-            (ProgramRootTerminalScheduleV1::DeclarationOnly, VerifiedRawRootExpansionV1::Script) => {
-                Ok(ProgramRootCompletionV1::Component)
-            }
-            (
-                ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
-                VerifiedRawRootExpansionV1::Script,
-            ) => {
-                let value = match (work_plan_admission, work.runtime) {
-                    (
-                        ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-                        PreparedProgramRootRuntimeWorkV1::RawCompatibility(statements),
-                    ) => callables.lower_script_body_v1(
-                        self,
-                        statements.into_vec(),
-                        tail.result_index(),
-                    ),
-                    (
-                        ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-                        PreparedProgramRootRuntimeWorkV1::SelectedNormal(rows),
-                    ) => drive_legacy_block_with_result_v1(
-                        self,
-                        &mut NormalScriptRuntimeBlockPortV1::new(rows, tail.result_index().is_some(), callables),
-                        tail.result_index(),
-                        legacy_block_value_v1,
-                    ),
-                    _ => Err(
-                        "[freeze:contract][mir/program-root-work-plan/runtime-admission-drift]"
-                            .to_owned(),
-                    ),
-                }?;
-                self.finish_script_result(tail, value)
-            }
-            (
-                ProgramRootTerminalScheduleV1::VerifiedAppMain,
-                VerifiedRawRootExpansionV1::App(main),
-            ) => {
+        match expansion {
+            VerifiedRawRootExpansionV1::Script => Ok(None),
+            VerifiedRawRootExpansionV1::App(main) => {
                 let value = self
                     .build_verified_static_main_box_with_port_v1(
                         callables,
@@ -621,17 +422,15 @@ impl MirBuilder {
                     .map_err(|error| error.to_string())?;
                 self.finish_app_main_result(value)
             }
-            _ => Err("[freeze:contract][mir/program-root-work-plan/terminal-drift]".to_owned()),
         }
     }
 
     /// App Main is an ordinary method: a body which falls through returns
-    /// Unit, never the value its last statement evaluated.  A declaration-only
-    /// root ends the same way, with no body.
+    /// Unit, never the value its last statement evaluated.
     fn finish_app_main_result(
         &mut self,
         lowered_value: Option<ValueId>,
-    ) -> Result<ProgramRootCompletionV1, String> {
+    ) -> Result<Option<ValueId>, String> {
         // A join which every branch left by `return` is never reached.
         let falls_through = !self.is_current_block_terminated()
             && self
@@ -646,27 +445,7 @@ impl MirBuilder {
         } else {
             lowered_value
         };
-        Ok(ProgramRootCompletionV1::WrapperBody(value))
-    }
-
-    fn finish_script_result(
-        &mut self,
-        tail: ScriptTailV1,
-        lowered_value: Option<ValueId>,
-    ) -> Result<ProgramRootCompletionV1, String> {
-        let fallthrough = !self.is_current_block_terminated();
-        let wrapper_value = if tail == ScriptTailV1::Statement && fallthrough {
-            Some(super::emission::constant::emit_void(self)?)
-        } else {
-            lowered_value
-        };
-        Ok(ProgramRootCompletionV1::ScriptBody {
-            wrapper_value,
-            normal_tail: wrapper_value.filter(|_| fallthrough).map(|value| ScriptNormalTailV1 {
-                selection: tail,
-                value,
-            }),
-        })
+        Ok(value)
     }
 }
 

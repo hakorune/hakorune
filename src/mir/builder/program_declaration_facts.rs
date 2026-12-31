@@ -14,17 +14,11 @@ use crate::analysis::brand_program_declaration_catalog::{
     VerifiedBrandProgramDeclarationCatalogV1,
 };
 use crate::ast::{ASTNode, BoxMethodInventoryV1, EnumVariantDecl, FieldDecl};
-use crate::mir::resolved_semantics::{
-    admit_direct_enum_match_v1, EnumMatchAdmissionV1, EnumMatchDemandV1, EnumVariantAdmissionV1,
-    EnumVariantDemandV1, FullyExplicitRecordLiteralAdmissionV1, RecordSchemaDemandV1,
-};
 
 #[derive(Debug)]
 pub(super) struct PreparedNormalProgramDeclarationFactsV1 {
     operations: Box<[NormalProgramDeclarationFactOperationV1]>,
     brand_catalog: VerifiedBrandProgramDeclarationCatalogV1,
-    effective_enum_operations: HashMap<Box<str>, usize>,
-    effective_record_operations: HashMap<Box<str>, usize>,
     _seal: PreparedNormalProgramDeclarationFactsSealV1,
 }
 
@@ -66,21 +60,15 @@ impl PreparedNormalProgramDeclarationFactsV1 {
     pub(super) fn collect(root: &ASTNode) -> Result<Self, BrandCatalogIssueV1> {
         let mut operations = Vec::new();
         let mut brand_catalog = BrandProgramDeclarationCatalogDraftV1::default();
-        let mut effective_enum_operations = HashMap::new();
-        let mut effective_record_operations = HashMap::new();
         collect_operations(
             root,
             None,
             &mut operations,
             &mut brand_catalog,
-            &mut effective_enum_operations,
-            &mut effective_record_operations,
         )?;
         Ok(Self {
             operations: operations.into_boxed_slice(),
             brand_catalog: brand_catalog.seal(),
-            effective_enum_operations,
-            effective_record_operations,
             _seal: PreparedNormalProgramDeclarationFactsSealV1,
         })
     }
@@ -105,27 +93,6 @@ impl PreparedNormalProgramDeclarationFactsV1 {
         use_catalog: impl FnOnce(&VerifiedBrandProgramDeclarationCatalogV1) -> R,
     ) -> R {
         use_catalog(&self.brand_catalog)
-    }
-
-    pub(super) fn with_record_schema_demand_view<R>(
-        &self,
-        use_view: impl FnOnce(&dyn RecordSchemaDemandV1) -> R,
-    ) -> R {
-        use_view(&RecordSchemaDemandViewV1 { facts: self })
-    }
-
-    pub(super) fn with_enum_variant_demand_view<R>(
-        &self,
-        use_view: impl FnOnce(&dyn EnumVariantDemandV1) -> R,
-    ) -> R {
-        use_view(&EnumVariantDemandViewV1 { facts: self })
-    }
-
-    pub(super) fn with_enum_match_demand_view<R>(
-        &self,
-        use_view: impl FnOnce(&dyn EnumMatchDemandV1) -> R,
-    ) -> R {
-        use_view(&EnumMatchDemandViewV1 { facts: self })
     }
 
     pub(super) fn install_into(self, context: &mut CompilationContext) {
@@ -224,8 +191,6 @@ fn collect_operations(
     program_item_ordinal: Option<usize>,
     operations: &mut Vec<NormalProgramDeclarationFactOperationV1>,
     brand_catalog: &mut BrandProgramDeclarationCatalogDraftV1,
-    effective_enum_operations: &mut HashMap<Box<str>, usize>,
-    effective_record_operations: &mut HashMap<Box<str>, usize>,
 ) -> Result<(), BrandCatalogIssueV1> {
     match node {
         ASTNode::Program { statements, .. } => {
@@ -235,8 +200,6 @@ fn collect_operations(
                     Some(ordinal),
                     operations,
                     brand_catalog,
-                    effective_enum_operations,
-                    effective_record_operations,
                 )?;
             }
         }
@@ -257,13 +220,11 @@ fn collect_operations(
             type_parameters,
             ..
         } => {
-            let operation_ordinal = operations.len();
             operations.push(NormalProgramDeclarationFactOperationV1::Enum {
                 name: name.clone(),
                 type_parameters: type_parameters.clone(),
                 variants: variants.clone(),
             });
-            effective_enum_operations.insert(name.clone().into_boxed_str(), operation_ordinal);
         }
         ASTNode::BoxDeclaration {
             name,
@@ -282,14 +243,11 @@ fn collect_operations(
                 return Ok(());
             }
             if *is_record {
-                let operation_ordinal = operations.len();
                 operations.push(NormalProgramDeclarationFactOperationV1::Record {
                     name: name.clone(),
                     type_parameters: type_parameters.clone(),
                     field_decls: field_decls.clone(),
                 });
-                effective_record_operations
-                    .insert(name.clone().into_boxed_str(), operation_ordinal);
             } else if *is_static {
                 operations.push(NormalProgramDeclarationFactOperationV1::StaticBox {
                     name: name.clone(),
@@ -308,123 +266,6 @@ fn collect_operations(
         _ => {}
     }
     Ok(())
-}
-
-struct EnumVariantDemandViewV1<'facts> {
-    facts: &'facts PreparedNormalProgramDeclarationFactsV1,
-}
-
-struct EnumMatchDemandViewV1<'facts> {
-    facts: &'facts PreparedNormalProgramDeclarationFactsV1,
-}
-
-impl EnumMatchDemandV1 for EnumMatchDemandViewV1<'_> {
-    fn admit_direct_enum_match(
-        &self,
-        enum_name: &str,
-        arms: &[crate::ast::EnumMatchArm],
-        else_expr: Option<&ASTNode>,
-    ) -> Option<EnumMatchAdmissionV1> {
-        let operation_ordinal = self.facts.effective_enum_operations.get(enum_name)?;
-        let NormalProgramDeclarationFactOperationV1::Enum {
-            type_parameters,
-            variants,
-            ..
-        } = self.facts.operations.get(*operation_ordinal)?
-        else {
-            return None;
-        };
-        admit_direct_enum_match_v1(type_parameters, variants, arms, else_expr)
-    }
-}
-
-impl EnumVariantDemandV1 for EnumVariantDemandViewV1<'_> {
-    fn admit_direct_variant(
-        &self,
-        enum_name: &str,
-        variant_name: &str,
-        arguments: &[ASTNode],
-    ) -> Option<EnumVariantAdmissionV1> {
-        let operation_ordinal = self.facts.effective_enum_operations.get(enum_name)?;
-        let NormalProgramDeclarationFactOperationV1::Enum {
-            type_parameters,
-            variants,
-            ..
-        } = self.facts.operations.get(*operation_ordinal)?
-        else {
-            return None;
-        };
-        if !type_parameters.is_empty() {
-            return None;
-        }
-        let (tag, variant) = variants
-            .iter()
-            .enumerate()
-            .find(|(_, variant)| variant.name == variant_name)?;
-        if variant.requires_compat_payload_box()
-            || arguments.len() != variant.payload_arity()
-            || arguments.len() > u32::MAX as usize
-            || (crate::semantics::option_contract::requires_non_nullish_payload(
-                enum_name,
-                variant_name,
-            )
-                && crate::mir::resolved_semantics::enum_variant_arguments_are_statically_nullish_v1(
-                    arguments,
-                ))
-        {
-            return None;
-        }
-        Some(EnumVariantAdmissionV1::new(
-            u32::try_from(tag).ok()?,
-            arguments.len() as u32,
-            variant.payload_type_name.clone().map(Into::into),
-        ))
-    }
-}
-
-struct RecordSchemaDemandViewV1<'facts> {
-    facts: &'facts PreparedNormalProgramDeclarationFactsV1,
-}
-
-impl RecordSchemaDemandV1 for RecordSchemaDemandViewV1<'_> {
-    fn admit_fully_explicit_literal(
-        &self,
-        record_type_name: &str,
-        fields: &[(String, ASTNode)],
-    ) -> Option<FullyExplicitRecordLiteralAdmissionV1> {
-        let operation_ordinal = self
-            .facts
-            .effective_record_operations
-            .get(record_type_name)?;
-        let NormalProgramDeclarationFactOperationV1::Record {
-            type_parameters,
-            field_decls,
-            ..
-        } = self.facts.operations.get(*operation_ordinal)?
-        else {
-            return None;
-        };
-        if !type_parameters.is_empty()
-            || field_decls.len() != fields.len()
-            || fields.len() > u32::MAX as usize
-        {
-            return None;
-        }
-        let declared = field_decls
-            .iter()
-            .map(|field| field.name.as_str())
-            .collect::<BTreeSet<_>>();
-        let explicit = fields
-            .iter()
-            .map(|(name, _)| name.as_str())
-            .collect::<BTreeSet<_>>();
-        (declared.len() == field_decls.len()
-            && explicit.len() == fields.len()
-            && declared == explicit)
-            .then_some(FullyExplicitRecordLiteralAdmissionV1::new(
-                fields.len() as u32
-            ))
-    }
 }
 
 fn collect_static_scalar_updates(
@@ -699,52 +540,4 @@ mod tests {
         assert!(context.brand_decls.is_empty());
     }
 
-    #[test]
-    fn record_schema_view_accepts_only_the_effective_fully_explicit_schema() {
-        let root = program(vec![
-            box_declaration(
-                "Pair",
-                false,
-                true,
-                false,
-                Vec::new(),
-                vec![FieldDecl {
-                    name: "first".to_owned(),
-                    declared_type_name: Some("i64".to_owned()),
-                    is_weak: false,
-                    default_value: None,
-                }],
-                Vec::new(),
-                Vec::new(),
-                HashMap::new(),
-            ),
-            box_declaration(
-                "Pair",
-                false,
-                true,
-                false,
-                Vec::new(),
-                vec![FieldDecl {
-                    name: "second".to_owned(),
-                    declared_type_name: Some("i64".to_owned()),
-                    is_weak: false,
-                    default_value: Some(Box::new(literal(9))),
-                }],
-                Vec::new(),
-                Vec::new(),
-                HashMap::new(),
-            ),
-        ]);
-        let facts =
-            PreparedNormalProgramDeclarationFactsV1::collect(&root).expect("declaration facts");
-        facts.with_record_schema_demand_view(|schemas| {
-            assert!(schemas
-                .admit_fully_explicit_literal("Pair", &[("second".to_owned(), literal(2))],)
-                .is_some());
-            assert!(schemas
-                .admit_fully_explicit_literal("Pair", &[("first".to_owned(), literal(1))])
-                .is_none());
-            assert!(schemas.admit_fully_explicit_literal("Pair", &[]).is_none());
-        });
-    }
 }
