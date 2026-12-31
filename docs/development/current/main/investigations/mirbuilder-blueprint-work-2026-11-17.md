@@ -63,7 +63,7 @@ Related:
 | 5 | module の依存の輪をほどく | 設計図 27 節 |
 | 6 | 同じ入力から、同じバイトの出力を作る(公開 JSON のバイトを変える前にメンテナへ) | [再現](#残りの詳細) |
 | 7 | 小さい WASM(WAT)の出力を `.hako` で作る | [WASM の順](../design/wasm-hako-only-output-roadmap-ssot.md) |
-| 8 | 環境変数を読む関数と、ファイルの読み書きを、kernel の組み込みとして EXE で使えるようにする | [カーネル ABI](../../../../reference/abi/ABI_INDEX.md) の、失敗を値で返さない形で作る |
+| 8 | `main(args)` の引数を読む形(`args.length()`・`args.get(0)`。追跡している 17 本が、今は全部断られる)、環境変数を読む関数と、ファイルの読み書きを、kernel の組み込みとして EXE で使えるようにする | [カーネル ABI](../../../../reference/abi/ABI_INDEX.md) の、失敗を値で返さない形で作る |
 | 9 | SEC-1 と CG-1〜3: 種の読み手と、C へ渡す入口を固める | [SEC-1](#残りの詳細)、[C は接着剤](#残りの詳細) |
 | 10 | 種: Stage1 → Stage2 → Stage3 の公開 MIR のバイト一致 | [種](#残りの詳細) |
 
