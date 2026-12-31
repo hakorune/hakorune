@@ -64,7 +64,39 @@ static box Main {
 }
 ```
 
-## 4. Conditions and arrays
+## 4. More about loops
+
+The condition can use several variables. `loop(true)` runs until `break`, and
+`continue` starts the next round.
+
+```hako
+static box Main {
+    main() {
+        local lo = 0
+        local hi = 10
+        loop(lo < hi) {
+            lo = lo + 1
+            hi = hi - 1
+        }
+        print(lo)                        // 5
+
+        local n = 0
+        loop(true) {
+            n = n + 1
+            if n == 5 {
+                break
+            }
+        }
+        print(n)                         // 5
+        return 0
+    }
+}
+```
+
+The range loop `loop i in 0..4 { ... }` is part of the language, but it does
+not compile yet. Use a counter as in section 3.
+
+## 5. Conditions and arrays
 
 ```hako
 static box Main {
@@ -85,10 +117,43 @@ static box Main {
 }
 ```
 
+## 6. Boxes and how they are shown
+
+```hako
+box Point {
+    x: i64
+    y: i64
+    birth(a: i64, b: i64) {
+        me.x = a
+        me.y = b
+    }
+    toString() {
+        return "a point"
+    }
+}
+
+static box Main {
+    main() {
+        local p = new Point(3, 4)
+        print(p.x + p.y)                 // 7
+        print(p.toString())              // a point
+        return 0
+    }
+}
+```
+
+- `birth` runs when `new` makes the box.
+- `toString()` is the only special display method. A box without it is shown as
+  its name, such as `Point()`. `stringify()` and `str()` are ordinary methods.
+- `print(p)` with the box itself does not compile yet. Write
+  `print(p.toString())`.
+
 ## Rules to know first
 
 - A file holds declarations only. Statements go inside `Main.main`
   ([file rule](../reference/language/repl.md#file-mode-a-file-holds-declarations-only)).
+- A file without `Main.main` is a library. Other files bring it in with `using`.
+  Making an executable from it stops with `[entry/main-missing]`.
 - There are no functions outside a box.
 - `local` needs an initial value. `local x` alone is refused with
   `[decl/local-initializer-required]`.
