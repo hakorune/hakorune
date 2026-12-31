@@ -61,6 +61,12 @@ Private Canonical Path: `docs/private/development/current/main/20-Decisions.md`
   `init { }`, `static { }`, and a header `from` become compile errors; the
   `flow` declaration spelling and the top-level macro exception retire. Not
   built yet.
+- Plugin calls (maintainer decision 2026-12-31):
+  `docs/development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md`.
+  A plugin method follows the ordinary Hakorune lifetime rules; there are no
+  plugin-only ones. The seed runs without plugins, and file and environment
+  access used by the compiler belongs to the kernel. String arguments are
+  designed and built after the seed.
 - Language failure/exit C′ is accepted as
   `LANGUAGE-RESULT-EXIT-C-PRIME0-D0`: recoverable failure is `Result<T,E>`,
   unchanged propagation is typed Result-only postfix `?`, `Option ?`, source

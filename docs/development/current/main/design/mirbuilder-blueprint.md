@@ -8,6 +8,7 @@ Related:
 - `docs/development/adr/adr-004-failure-surface-catch-and-cleanup.md`(失敗の道)
 - `docs/development/adr/adr-005-file-functions-live-in-static-boxes.md`(file の関数は static box の中だけ)
 - `docs/development/adr/adr-006-static-box-holds-only-static-methods.md`(static box は static method を名前でまとめるだけ)
+- `docs/development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md`(プラグインの呼び出しは普通の寿命の決まりに従う)
 - `docs/development/RULES.md`(作業の決まり)
 
 # MirBuilder の設計図

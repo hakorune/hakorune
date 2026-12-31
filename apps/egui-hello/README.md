@@ -15,9 +15,10 @@ forgotten: **a program written in `.hako` opens a window.**
 ## When to work on it
 
 After the selfhost seed, as the first program for plugin methods that take
-strings. The order is: write the plugin boundary on one page first (which
-values may cross, who releases a string, how an error is returned, a version
-number), then build it once, in `.hako`.
+strings. The boundary is decided in
+[ADR-007](../../docs/development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md):
+a plugin method follows the same lifetime rules as any other Hakorune method.
+How a string crosses into C is designed and reviewed just before the work.
 
 ## The older Rust windows
 
