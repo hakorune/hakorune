@@ -1,6 +1,6 @@
 # 環境変数リファレンス
 
-> The Rust VM execution examples on this page are historical. Use `--dump-mir` for current MIR diagnostics.
+> Use `--dump-mir` to see the MIR. There is no VM backend; build an executable with `--emit-exe`, or build and run with `--backend llvm`.
 
 Hakorune / Hako の主要な環境変数をカテゴリ別に整理するよ。`適用経路` はどのパスで効くかを示す。
 `HAKO_*` がある項目は新規利用の優先名で、対応する `NYASH_*` は互換 alias として残すよ。
@@ -27,21 +27,16 @@ compat を直接読む実装を増やさないこと。
 | `NYASH_CLI_VERBOSE=1` | OFF | Any | 詳細ログ。`maybe_dump_mir` が stdout に MIR を出す |
 | `NYASH_CLI_VERBOSE=2` | OFF | Any | さらに詳細なログ |
 | `NYASH_RING0_LOG_LEVEL=INFO` | `INFO` | Any | Ring0 logger の最小レベル（`DEBUG`/`INFO`/`WARN`/`ERROR`） |
-| `NYASH_VM_DUMP_MIR=1` | OFF | Any | VM 実行前の MIR を出力 |
 | `HAKO_VM_MAX_STEPS=1000000` | `1000000` | VM | VM の 1関数あたり最大ステップ数。`0` は上限なし（診断専用）。 |
 | `NYASH_VM_MAX_STEPS=1000000` | unset | VM | `HAKO_VM_MAX_STEPS` の alias（互換）。 |
-| `NYASH_VM_TRACE=1` | OFF | VM | VM のブロック進入/命令実行トレースを stderr に出す。 |
-| `NYASH_VM_TRACE_EXEC=1` | OFF | VM | `NYASH_VM_TRACE` の alias（互換）。 |
-| `NYASH_VM_TRACE_LOG=1` | OFF | VM | VM トレースをファイルへ追記。`1` の場合は `__mir__.log`、それ以外は指定パス。 |
-| `NYASH_DUMP_JSON_IR=1` | OFF | Any | JSON IR をダンプ |
 | `HAKO_MIR_JSON_CACHE={0\|1}` | `1` | tools/bin/hako | `tools/bin/hako --emit-mir-json` の入力ハッシュキャッシュ。`0` で無効化。キャッシュ先は `target/hako-mir-json-cache/v1`。 |
 | `HAKO_MIR_JSON_CACHE_DIR=/path` | `target/hako-mir-json-cache/v1` | tools/bin/hako | `tools/bin/hako --emit-mir-json` キャッシュの保存先を上書きする。CI/一時検証では tmpdir 指定を推奨。 |
 | `HAKO_EMIT_EXE_CACHE={0\|1}` | `1` | tools/bin/hako | `tools/bin/hako --emit-exe` の入力ハッシュキャッシュ。`0` で無効化。キャッシュ先は `target/hako-emit-exe-cache/v1`。 |
 | `HAKO_EMIT_EXE_CACHE_DIR=/path` | `target/hako-emit-exe-cache/v1` | tools/bin/hako | `tools/bin/hako --emit-exe` キャッシュの保存先を上書きする。CI/一時検証では tmpdir 指定を推奨。 |
 | `NYASH_DEBUG_STACK_OVERFLOW=1` | OFF | Any | スタックオーバーフロー時に backtrace を有効化 |
 | `NYASH_BINOP_REPROP_DEBUG=1` | OFF | Any | BinOp 型再伝播（MIR）をトレース |
-| `NYASH_LEAK_LOG=1` | OFF | VM (full), LLVM (parent process roots only) | プログラム終了時に残存する強参照を報告（サマリー） |
-| `NYASH_LEAK_LOG=2` | OFF | VM (full), LLVM (parent process roots only) | プログラム終了時に残存する強参照を報告（詳細、最初の10件まで） |
+| `NYASH_LEAK_LOG=1` | OFF | compiler / EXE | プログラム終了時に残存する強参照を報告（サマリー） |
+| `NYASH_LEAK_LOG=2` | OFF | compiler / EXE | プログラム終了時に残存する強参照を報告（詳細、最初の10件まで） |
 | `HAKO_NYRT_RSS_CHECKPOINTS=1` | OFF | NyRT exact-EXE | NyRT entry / runtime plugin-host 内の RSS checkpoint を stderr に出す（Linux は `/proc/self/status` の `VmRSS`、タグは `[nyrt/rss]` / `[runtime/rss]`）。診断専用。 |
 | `HAKO_NYRT_PLUGIN_HOST={auto\|off}` | `auto` | NyRT exact-EXE / diagnostic | NyRT exact-EXE entry の plugin host 初期化 mode。`auto` は既存互換で `nyash.toml` を探して初期化する。`off` は perf/startup 診断専用で plugin host 初期化をスキップする。invalid 値は fail-fast。 |
 | `NYASH_NYRT_RUNTIME_HOOKS={auto\|off}` | `auto` | NyRT exact-EXE / diagnostic | NyRT exact-EXE entry の runtime-hooks publication mode。`auto` は global safepoint bridge へ runtime hooks を publish する。`off` は perf/startup 診断専用で publication をスキップする。invalid 値は fail-fast。 |
@@ -82,30 +77,16 @@ P5 の path-shaping landed slice は
 に置く。
 
 ### ダンプの使い分け
-- 実行経路SSOT（推奨）: `NYASH_VM_DUMP_MIR=1 ./target/release/hakorune --backend vm apps/tests/minimal.hako`
 - Rust AST 直通（compile-only）: `./target/release/hakorune --dump-mir apps/tests/minimal.hako`（env は不要、stdout のみ）
 - JSON v0 経路/phase-1 compatibility: `RUST_MIR_DUMP_PATH=/tmp/out.mir NYASH_USE_STAGE1_CLI=1 STAGE1_EMIT_MIR_JSON=1 ./target/release/hakorune --dump-mir`（stdout + ファイル）
 
 ### NYASH_LEAK_LOG（Phase 285LLVM-0）
 
-**Backend Support**: VM (full), LLVM (parent process roots only)
+compiler が終わる時に、残っている強参照の数を出す(既定は OFF)。出すのは `--backend llvm` の時だけで、数えるのは
+compiler の process の中(modules・host_handles・plugin_boxes)。作った program の中の漏れは見えない。
 
-プログラム終了時に残存する強参照を報告する診断機能（デフォルトOFF）。
-
-**値**:
-- `1`: サマリーのみ（modules, host_handles, plugin_boxes の数）
-- `2`: 詳細（名前/エントリを含む、最初の10件まで）
-
-**例**:
-```bash
-# VM: 完全なリークレポート
-NYASH_LEAK_LOG=2 ./target/release/hakorune program.hako
-
-# LLVM: 親プロセスのroot snapshotのみ
-NYASH_LEAK_LOG=2 ./target/release/hakorune --backend llvm program.hako
-```
-
-**LLVM制限**: `--backend llvm` は親プロセス（runner側）のroot snapshotのみ報告。子プロセス（native executable）内部の到達可能性はプロセス境界の制約により見えない。
+- `1`: 数だけ
+- `2`: 名前も(最初の 10 件まで)
 
 ---
 
@@ -175,10 +156,8 @@ Note:
 | `NYASH_RESOLVE_TRACE=1` | OFF | Any | using/prelude 解決のトレース |
 | `NYASH_RESOLVE_SEAM_DEBUG=1` | OFF | Any | using/prelude の結合境界マーカーを挿入（診断用） |
 | `NYASH_RESOLVE_DUMP_MERGED=/path/to/out.hako` | unset | Any | using/prelude の text-merge 後ソースを指定パスにダンプ（診断用） |
-| `NYASH_VM_DUMP_MERGED_HAKO=1` | OFF | Rust AST | using/prelude マージ後の Hako ソースをダンプ |
 | `NYASH_PARSER_TRACE_STATIC=1` | OFF | Rust AST | static box parser の1行診断ログを有効化 |
 | `NYASH_PARSER_SEAM_TOLERANT=1` | OFF | Rust AST | static box member level の bare `=` を text-merge seam として扱う compat shim |
-| `NYASH_PARSER_METHOD_PARAM_STRICT=1` | OFF | Rust AST | static box method parameter list の unexpected token を fail-fast する |
 
 Throw surface policy:
 - parser は `throw` を常時拒否する（`[freeze:contract][parser/throw_reserved]`）。
@@ -195,7 +174,6 @@ Throw surface policy:
 | `NYASH_ROOT=/path/to/repo` | unset | Any | `HAKO_ROOT` の互換 alias。`HAKO_ROOT` が非空ならそちらが優先 |
 | `NYASH_WASM_ROUTE_POLICY=default\|legacy\|legacy-wasm-rust` | `default` | WASM (`--backend wasm`) | WASM 出力 route policy。`default`/`legacy-wasm-rust` のみ受理し、無効値は fail-fast（`[freeze:contract][wasm/route-policy]`）。 |
 | `NYASH_WASM_ROUTE_TRACE=1` | OFF | WASM (`--backend wasm`) | route 決定時に1行の観測ログを出す（`[wasm/route-trace] policy=<...> plan=<...> shape_id=<...>`）。 |
-| `NYASH_VM_PLUGIN_STRICT=1` | OFF | Any | 必須プラグイン欠如で fail-fast |
 | `NYASH_FAIL_FAST=0` | ON | Any | フォールバックを許容（既定は拒否） |
 | `NYASH_LLVM_USE_CAPI=1` | OFF | LLVM / backend-zero | LLVM C-API provider を有効化。`phase-29ck` runtime proof では pinned keep env。 |
 | `HAKO_V1_EXTERN_PROVIDER_C_ABI=1` | OFF | LLVM / backend-zero | extern provider の C-ABI bridge を有効化。`phase-29ck` runtime proof では pinned keep env。 |
@@ -278,16 +256,18 @@ direct-v0 bridge policy:
 
 ### 使用例
 
+これらは `src/llvm_py`(Python の互換用の出力器)だけが読む。`--emit-exe` と `--backend llvm` は通らない。
+
 ```bash
 # PHI一般デバッグ（生成・型・順序）
-NYASH_LLVM_DEBUG_PHI=1 ./target/release/hakorune --backend llvm program.hako
+NYASH_LLVM_DEBUG_PHI=1 python3 src/llvm_py/llvm_builder.py program.mir.json -o program.o
 
 # PHI詳細トレース
-NYASH_LLVM_DEBUG_PHI_TRACE=1 ./target/release/hakorune --backend llvm program.hako
+NYASH_LLVM_DEBUG_PHI_TRACE=1 python3 src/llvm_py/llvm_builder.py program.mir.json -o program.o
 
 # 組み合わせ
 NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
-  ./target/release/hakorune --backend llvm program.hako
+  python3 src/llvm_py/llvm_builder.py program.mir.json -o program.o
 ```
 
 ### 出力例
@@ -391,7 +371,6 @@ NYASH_LLVM_COMPILER=crate NYASH_LLVM_VALIDATE_JSON=1 \
 | `NYASH_GC_MODE={auto|rc+cycle|off}` | `rc+cycle` | Any | GC モード選択。運用SSOTで固定されている比較対象は `rc+cycle/off`（意味論不変ゲート）。現行 `rc+cycle` は互換ラベルで、RC-backed 診断/reachability trial を有効にするが cycle 回収は保証しない。その他の値は fail-fast。 |
 | `NYASH_GC_TRACE=1` | OFF | Any | GC トレース出力 (0-3) |
 | `NYASH_GC_METRICS=1` | OFF | Any | GC メトリクス (text)。`rc+cycle` 時は optional GC 診断タグ（`[gc/optional:mode]`）も出力。 |
-| `NYASH_VM_TRACE=1` | OFF | Any | VM 実行トレース |
 | `NYASH_LEAK_LOG={1\|2}` | OFF | Any | Exit-time leak report (Phase 285)。`1`=summary counts, `2`=verbose (names/entries) |
 
 ---
@@ -457,20 +436,9 @@ OperatorBox の `apply` を「観測（observe）」から「採用（adopt）�
 JoinIR は制御構造を関数呼び出し + 継続に正規化する IR 層。フラグは config/env のポリシーで集約するよ。
 
 **ポリシー入口**
-- `joinir_core_enabled()` … JoinIR は常に ON。`NYASH_JOINIR_CORE` は deprecated で無視（0 を指定すると警告だけ出す）。
 - `joinir_dev_enabled()` … `NYASH_JOINIR_DEV=1` または JoinIR debug level > 0 で ON（開発者向け束ねスイッチ）。
 
 LoopBuilder は物理削除済みで、JoinIR を OFF にするモードは存在しない。
-
-### Core（本線化対象）
-
-| 変数 | デフォルト | 説明 |
-| --- | --- | --- |
-| `NYASH_JOINIR_EXPERIMENT` | OFF | JoinIR 実験メイントグル。 |
-
-補足: JoinIR VM bridge Route B は退役済み。通常VMがMIR実行の唯一ownerであり、
-`NYASH_JOINIR_EXPERIMENT` はVM実行を切り替えない。旧Stage1/StageB LowerOnly
-observation routeも退役済み。
 
 ### DevOnly（開発/計測専用）
 
@@ -479,8 +447,6 @@ observation routeも退役済み。
 | `NYASH_JOINIR_DEV` | OFF | DevOnly まとめて ON。 |
 | `NYASH_JOINIR_MAINLINE_DEBUG` | OFF | Mainline 追加ログ。 |
 | `HAKO_JOINIR_PLANNER_REQUIRED` | OFF | Planner が None を返したとき legacy fallback を禁止する（single-case gate 用、既定OFF）。 |
-| `HAKO_JOINIR_PRINT_TOKENS_MAIN` | OFF | print_tokens main A/B。 |
-| `HAKO_JOINIR_ARRAY_FILTER_MAIN` | OFF | array.filter main A/B。 |
 | `NYASH_JOINIR_DEBUG` / `HAKO_JOINIR_DEBUG` | OFF | JoinIR デバッグログ（推奨: `HAKO_JOINIR_DEBUG=1`、`NYASH_*` は legacy）。 |
 
 補足:
@@ -503,7 +469,6 @@ JoinIR の **strict / planner_required / debug は別トグル**。`--dev`（ま
 
 | 変数 | 状態 | 説明 |
 | --- | --- | --- |
-| `NYASH_JOINIR_CORE` | Deprecated | JoinIR 本線の ON/OFF トグルだったが、LoopBuilder 削除後は無効化不可。設定しても警告のみにして無視する。 |
 
 ### 使用例
 
@@ -550,9 +515,6 @@ env NYASH_FEATURES=stage3 ./target/release/hakorune program.hako
 | `PERF_AOT_AUTO_SAFEPOINT={0\|1}` | `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | AOT 比較レーンで `NYASH_LLVM_AUTO_SAFEPOINT` を上書き。未指定時は `NYASH_LLVM_AUTO_SAFEPOINT` を fallback 参照。`0/1` 以外は fail-fast。 |
 | `PERF_AOT_DIRECT_ONLY={0\|1}` | `*_hk` は `1`、それ以外 `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | direct の `--emit-mir-json` のみで MIR 生成を試行。`1` で helper 再試行禁止（直行路で失敗したら skip）。 |
 | `PERF_SKIP_VM_PREFLIGHT={0\|1}` | `0` | tools/perf | VM preflight を省略（AOT契約だけを見たい場合）。`0/1` 以外は fail-fast。 |
-| `PERF_ROUTE_PROBE={0\|1}` | `1` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | one-shot route probe を実行して `[bench4-route]`（`vm_lane` / `derust_source`）を出力。`0/1` 以外は fail-fast。 |
-| `PERF_REQUIRE_AOT_RESULT_PARITY={0\|1}` | `*_hk` は `1`、それ以外 `0` | tools/perf (`bench_compare_c_py_vs_hako.sh`) | `1` のとき VM の `RC:` と AOT の `Result:` 一致を必須化。不一致は fail-fast（route drift / hidden fallback 検知）。 |
-| `PERF_BUNDLE_KILO_MODE={strict\|diagnostic}` | `strict` | tools/perf (`bench_crosslang_apps_bundle.sh`) | APP-PERF-03 bundle の kilo lane 動作。`strict` は parity 必須、`diagnostic` は parity check をスキップして timing-only 実行。 |
 
 ---
 
@@ -629,23 +591,23 @@ NYASH_MACRO_TOPLEVEL_ALLOW=1 ./target/release/hakorune program.hako
 ```bash
 # 基本使用（推奨）
 NYASH_MACRO_PATHS=macros/my_macro.ny \
-./target/release/hakorune --backend vm program.hako
+./target/release/hakorune --dump-mir program.hako
 
 # Strict モード
 NYASH_MACRO_STRICT=1 \
-./target/release/hakorune --backend vm program.hako
+./target/release/hakorune --dump-mir program.hako
 
 # Trace 出力
 NYASH_MACRO_TRACE=1 \
-./target/release/hakorune --backend vm program.hako
+./target/release/hakorune --dump-mir program.hako
 
 # Capability ガード
 NYASH_MACRO_CAP_IO=1 NYASH_MACRO_CAP_NET=0 \
-./target/release/hakorune --backend vm program.hako
+./target/release/hakorune --dump-mir program.hako
 
 # Legacy（非推奨）
 NYASH_MACRO_BOX_NY=1 NYASH_MACRO_BOX_NY_PATHS=legacy_macros.ny \
-./target/release/hakorune --backend vm program.hako
+./target/release/hakorune --dump-mir program.hako
 ```
 
 参考: [docs/guides/macro-profiles.md](../guides/macro-profiles.md) / [docs/guides/macro-box.md](../guides/macro-box.md) / [docs/guides/macro-box-nyash.md](../guides/macro-box-nyash.md)
