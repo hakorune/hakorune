@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, ResolvedLexical
 pub(in crate::mir) struct CallableLoopBindingSourceV1 {
     pub(super) owner: FunctionOwnerIdV1,
     pub(super) loop_site: SourceNodeSiteV1,
-    pub(super) rows: Box<[CallableLoopReadyBindingRowV1]>,
+    pub(super) rows: Box<[CallableLoopBindingRowV1]>,
     pub(super) body_only_rows: Box<[CallableLoopOutsideRowV1]>,
     pub(super) local_declarations: BTreeMap<BindingRefV1, SourceBindingSiteV1>,
 }
