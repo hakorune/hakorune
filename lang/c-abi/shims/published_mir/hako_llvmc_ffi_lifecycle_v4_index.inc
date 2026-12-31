@@ -42,7 +42,7 @@ typedef struct hako_lv4_function_index {
   uint32_t return_object;
   int return_object_state;
   int has_text_carriers, has_owned_parameters, has_counted, has_dynamic_carriers;
-  int has_map_support, has_map_views, has_nested_carrier_loans;
+  int has_map_support, has_nested_carrier_loans;
   /* Sibling table and the scalar-leaf fact: a body whose only effects are
      scalar field reads/writes can never mutate a Map slot or any residence. */
   const struct hako_lv4_function_index* peers;
@@ -179,9 +179,7 @@ static int lv4_operation_result(yyjson_val* op) {
       lv4_is(op, "kind", "map_install_text") || lv4_is(op, "kind", "map_install_empty_array") ||
       lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1))
     return LV4_OUTCOME;
-  if (lv4_is(op, "kind", "map_checked_get") || lv4_is(op, "kind", "map_array_length")) return LV4_I64;
-  if (lv4_is(op, "kind", "map_array_index_map")) return LV4_MAP_VIEW;
-  if (lv4_is(op, "kind", "map_get_text")) return LV4_TEXT_VIEW;
+  if (lv4_is(op, "kind", "map_checked_get")) return LV4_I64;
   return LV4_BAD;
 }
 
@@ -400,7 +398,7 @@ static int lv4_index_kinds(const hako_lv4_input* in, hako_lv4_function_index* fn
         !(lv4_transparent_alias_kind(fn, value) && lv4_is(value->instruction, "op", "phi"))) continue;
     if (value->kind == LV4_TEXT_OPERAND || value->kind == LV4_COUNTED) continue;
     if (value->kind == LV4_MAP || value->kind == LV4_KEY || value->kind == LV4_OUTCOME ||
-        value->kind == LV4_MAP_VIEW || value->kind == LV4_TEXT_VIEW || value->kind == LV4_OWNED_STRING)
+        value->kind == LV4_OWNED_STRING)
       return 0;
     if (value->kind == LV4_I64 || value->kind == LV4_BOOL || value->kind == LV4_F64) continue;
     hako_lv4_value* source = value->kind == LV4_DYNAMIC_CARRIER ?

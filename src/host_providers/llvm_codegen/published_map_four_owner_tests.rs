@@ -5,7 +5,6 @@ use std::path::Path;
 use std::process::Command;
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_four_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -14,11 +13,11 @@ fn issued_four_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
         };
         let source = r#"static box Main {
             main() {
-                local first = helper(10)
-                local second = middle(20)
-                local third = later(1)
+                local first = me.helper(10)
+                local second = me.middle(20)
+                local third = me.later(1)
                 local root_map = %{"root" => 2}
-                return other(30)
+                return me.other(30)
             }
             helper(value: i64): i64 { local m = %{"first" => value} return 30 }
             middle(value: i64): i64 { local m = %{"middle" => value} return 30 }
@@ -52,7 +51,7 @@ fn issued_four_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
                 let json = emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.matches("ordinary_i64").count() >= 4);
                 assert!(json.matches("ordinary_call").count() >= 4);
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
@@ -109,9 +108,11 @@ fn assert_four_owner_fault_cleanup(
         "outcome_dispose",
         "checked_new",
         "key_prepare_utf8",
-        "checked_install_indexed",
         "outcome_end",
         "checked_end",
+        "checked_install_borrowed_array",
+        "checked_install_empty_array",
+        "checked_install_indexed_end",
     ] {
         command.arg(format!("-Wl,--wrap=nyash.map.{name}_v1"));
     }
@@ -177,7 +178,6 @@ fn assert_four_owner_fault_cleanup(
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_five_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -186,12 +186,12 @@ fn issued_five_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
         };
         let source = r#"static box Main {
             main() {
-                local first = helper(10)
-                local second = middle(20)
-                local third = later(1)
-                local fourth = extra(2)
+                local first = me.helper(10)
+                local second = me.middle(20)
+                local third = me.later(1)
+                local fourth = me.extra(2)
                 local root_map = %{"root" => 3}
-                return other(30)
+                return me.other(30)
             }
             helper(value: i64): i64 { local m = %{"first" => value} return 30 }
             middle(value: i64): i64 { local m = %{"middle" => value} return 30 }
@@ -226,7 +226,7 @@ fn issued_five_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
                 let json = emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.matches("ordinary_i64").count() >= 5);
                 assert!(json.matches("ordinary_call").count() >= 5);
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
@@ -283,9 +283,11 @@ fn assert_five_owner_fault_cleanup(
         "outcome_dispose",
         "checked_new",
         "key_prepare_utf8",
-        "checked_install_indexed",
         "outcome_end",
         "checked_end",
+        "checked_install_borrowed_array",
+        "checked_install_empty_array",
+        "checked_install_indexed_end",
     ] {
         command.arg(format!("-Wl,--wrap=nyash.map.{name}_v1"));
     }

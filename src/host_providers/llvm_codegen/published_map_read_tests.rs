@@ -12,7 +12,6 @@ use std::path::Path;
 use std::process::Command;
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_map_read_source_exe_probe_observes_get_contract_and_end() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -198,7 +197,7 @@ fn issued_map_read_source_exe_probe_observes_get_contract_and_end() {
                             reads,
                             "{json}"
                         );
-                        let runtime = Path::new("target/lifecycle-kernel/release");
+                        let runtime = Path::new("target/release");
                         let session = LifecycleRuntimeSessionV1::select(
                             runtime.join("libnyash_lifecycle_kernel.a"),
                         )?;
@@ -232,7 +231,7 @@ fn issued_map_read_source_exe_probe_observes_get_contract_and_end() {
 /// borrowed callee only reads. The READ/END sequence must place the
 /// callee's get before the caller's End on Normal and Fault alike.
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
+#[ignore = "no main form: a %{..} actual is refused by me. calls (borrowed-static/source-actual-unavailable) and Box. calls (selected-header-not-exact-i64)"]
 fn issued_map_argument_source_exe_probe_observes_borrowed_read_and_caller_end() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -385,9 +384,6 @@ fn assert_map_read_probe_with_mode(
         "checked_install_empty_array",
         "checked_install_indexed_end",
         "checked_install_value",
-        "checked_array_length",
-        "checked_array_index_map",
-        "checked_get_text",
     ] {
         command.arg(format!("-Wl,--wrap=nyash.map.{name}_v1"));
     }

@@ -38,7 +38,7 @@ fn key() -> SelectedNormalCallableKeyV1 {
 #[test]
 fn selected_loan_retains_canonical_caller_and_exact_source_owner() {
     let mut context = CompilationContext::new();
-    let installed = package().prepare_install_with_consumer(&mut context, None).unwrap().commit();
+    let installed = package().prepare_install(&mut context).unwrap().commit();
     let mut port = installed.begin_lowering(&context).unwrap();
     let mut count = 0;
     let rows = port.take_source_core_method_calls(&key());
@@ -64,7 +64,7 @@ fn selected_loan_retains_canonical_caller_and_exact_source_owner() {
 #[test]
 fn canonical_caller_substitution_is_rejected() {
     let mut context = CompilationContext::new();
-    let installed = package().prepare_install_with_consumer(&mut context, None).unwrap().commit();
+    let installed = package().prepare_install(&mut context).unwrap().commit();
     let mut port = installed.begin_lowering(&context).unwrap();
     let rows = port.take_source_core_method_calls(&key());
     port.with_selected_lowering_input(&key(), |input| {
@@ -87,12 +87,12 @@ fn canonical_caller_substitution_is_rejected() {
 fn same_key_from_another_package_cannot_supply_source_owner() {
     let mut first_context = CompilationContext::new();
     let first = package()
-        .prepare_install_with_consumer(&mut first_context, None)
+        .prepare_install(&mut first_context)
         .unwrap()
         .commit();
     let mut second_context = CompilationContext::new();
     let second = package()
-        .prepare_install_with_consumer(&mut second_context, None)
+        .prepare_install(&mut second_context)
         .unwrap()
         .commit();
     let mut first_port = first.begin_lowering(&first_context).unwrap();
@@ -289,7 +289,7 @@ static box Scan {{
         CanonicalSameModuleCallableKeyV1::test_static_box_method("Scan", "run", arity),
     );
     let mut context = CompilationContext::new();
-    let installed = package.prepare_install_with_consumer(&mut context, None).unwrap().commit();
+    let installed = package.prepare_install(&mut context).unwrap().commit();
     let mut port = installed.begin_lowering(&context).unwrap();
     let mut rows = Vec::new();
     let source_rows = port.take_source_core_method_calls(&key);

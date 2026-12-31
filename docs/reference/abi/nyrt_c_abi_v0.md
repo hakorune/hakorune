@@ -202,9 +202,7 @@ storage/key/outcome lifecycle is:
 2. `nyrt_map_checked_new_v1`, `nyrt_map_checked_install_indexed_v1`,
    `nyrt_map_checked_install_borrowed_array_v1`, and
    `nyrt_map_checked_install_value_v1` install typed entries;
-3. `nyrt_map_checked_get_i64_v1`, `nyrt_map_checked_array_index_map_v1`,
-   `nyrt_map_checked_get_text_v1`, and
-   `nyrt_map_checked_array_length_v1` perform checked reads;
+3. `nyrt_map_checked_get_i64_v1` performs the checked read;
 4. `nyrt_map_checked_end_v1` or the matching outcome/storage dispose entry
    closes the one-shot operation.
 

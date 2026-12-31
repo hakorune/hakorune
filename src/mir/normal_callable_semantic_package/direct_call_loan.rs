@@ -282,11 +282,8 @@ impl DirectCallDispositionLoanV1 {
     /// obligations. Nothing here re-reads the source; the signature's own
     /// sealed ABI is the evidence.
     pub(in crate::mir::normal_callable_semantic_package) fn map_argument_edges(&self) -> Vec<(OwnedExprSiteV1, u32, FunctionOwnerIdV1)> {
-        self.map_edges_v1(true)
-    }
-    pub(super) fn map_edges_v1(&self, lifecycle_only: bool) -> Vec<(OwnedExprSiteV1, u32, FunctionOwnerIdV1)> {
         self.rows.iter().filter_map(|(site, slot)| match slot {
-            DirectCallDispositionSlotV1::Ready(row) if !lifecycle_only || matches!(row.execution, DirectCallExecutionV1::Lifecycle(_)) =>
+            DirectCallDispositionSlotV1::Ready(row) if matches!(row.execution, DirectCallExecutionV1::Lifecycle(_)) =>
                 row.resolver_emission().map(|emission| (site, emission)),
             _ => None,
         }).flat_map(|(site, emission)| emission.target().signature().params().iter().enumerate()

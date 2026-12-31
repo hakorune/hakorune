@@ -80,7 +80,7 @@ fn dynamic_lends_its_original_completion_without_owned_result_row() {
         "ordinary siblings retained"
     );
     let mut context = CompilationContext::new();
-    let installed = package.prepare_install_with_consumer(&mut context, None).unwrap().commit();
+    let installed = package.prepare_install(&mut context).unwrap().commit();
     let key = SelectedNormalCallableKeyV1::Cataloged(
         CanonicalSameModuleCallableKeyV1::test_static_box_method(
             "ParserScanLoopBox",

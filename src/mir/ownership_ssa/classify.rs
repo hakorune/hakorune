@@ -74,8 +74,8 @@ pub(super) fn classify(
                             MirOwnershipKindV1::None,
                         None | Some(
                             ResultKind::NullableHandle | ResultKind::BorrowedNullableHandle | ResultKind::MixedHandle
-                            | ResultKind::Map | ResultKind::MapKey | ResultKind::MapOutcome | ResultKind::MapView
-                            | ResultKind::TextView | ResultKind::OwnedString | ResultKind::DynamicCarrier,
+                            | ResultKind::Map | ResultKind::MapKey | ResultKind::MapOutcome
+                            | ResultKind::OwnedString | ResultKind::DynamicCarrier,
                         ) => return Err(invalid()),
                     };
                     insert_kind(&mut kinds, *dst, kind)?;

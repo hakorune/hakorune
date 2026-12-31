@@ -584,61 +584,6 @@
   },
   {
     "category": "call",
-    "file": "src/mir/builder/map_read_physical_consumer.rs",
-    "fn": "try_lower_map_read_method_call_v1",
-    "owner": "impl RawInvocationChildPortV1<'_, '_>",
-    "line": 214,
-    "definition_justification": "特定のsource/receiver/operation contractを消費し下流writerを選ぶ入口。",
-    "role": "route",
-    "old_group": "11",
-    "has_body": true
-  },
-  {
-    "category": "call",
-    "file": "src/mir/builder/raw_structured_child_scope.rs",
-    "fn": "try_lower_map_read_method_call_v1",
-    "owner": "impl<Port> RecursiveChildLoweringPortV1 for RawStructuredChildScopePortV1<'_, Port> where Port: RecursiveChildLoweringPortV1< BodyInput = Vec<ASTNode>, StatementInput = ASTNode, ExpressionInput = ASTNode, >,",
-    "line": 432,
-    "definition_justification": "既存入口へ転送/付帯contextを準備するwrapper。独立lowerer数には算入しない。",
-    "role": "adapter",
-    "old_group": "11",
-    "has_body": true
-  },
-  {
-    "category": "call",
-    "file": "src/mir/builder/recursive_child_lowering_port.rs",
-    "fn": "try_lower_map_read_method_call_v1",
-    "owner": "trait RecursiveChildLoweringPortV1",
-    "line": 403,
-    "definition_justification": "traitの既定実装。実implと区別し、到達は実測で決める。",
-    "role": "trait_default",
-    "old_group": "11",
-    "has_body": true
-  },
-  {
-    "category": "call",
-    "file": "src/mir/builder/normal_callable_semantic_loan_port.rs",
-    "fn": "try_lower_map_read_method_call_v1",
-    "owner": "impl RecursiveChildLoweringPortV1 for NormalCallableSemanticPackagePortAdapterV1<'_, '_, '_, '_, '_>",
-    "line": 277,
-    "definition_justification": "既存入口へ転送/付帯contextを準備するwrapper。独立lowerer数には算入しない。",
-    "role": "adapter",
-    "old_group": "11",
-    "has_body": true
-  },
-  {
-    "category": "call",
-    "file": "src/mir/builder/raw_invocation_source_transport/child_lowering_impl.rs",
-    "fn": "try_lower_map_read_method_call_v1",
-    "owner": "impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_>",
-    "line": 629,
-    "definition_justification": "既存入口へ転送/付帯contextを準備するwrapper。独立lowerer数には算入しない。",
-    "role": "adapter",
-    "old_group": "11",
-    "has_body": true
-  },
-  {
-    "category": "call",
     "file": "src/mir/builder/resolved_lowering/static_loop_entry_session.rs",
     "fn": "emit_unpublished_static_invoke",
     "owner": null,

@@ -285,7 +285,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           if (want == LV4_MAP) {
             if (!arg_kind || strcmp(arg_kind, "map") ||
                 !lv4_indexed_live(fn, value->id, LV4_MAP, state, 0, 0) ||
-                !lv4_map_support_allowed(fn, state, value->id, NULL, NULL, 0))
+                !lv4_map_support_allowed(fn, state, value->id, NULL, 0))
               return 0;
           } else if (!arg_kind || strcmp(arg_kind, "i64")) return 0;
         }
@@ -554,7 +554,7 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           if (!lv4_is(producer, "kind", "map_new") ||
               lv4_u(lv4_term(lv4_block_at(fn, (size_t)value->origin)), "normal") != lv4_u(block, "id") ||
               lv4_pred_count(fn, lv4_u(block, "id")) != 1) return 0;
-          if (!lv4_map_support_allowed(fn, state, value->id, NULL, NULL, 1)) return 0;
+          if (!lv4_map_support_allowed(fn, state, value->id, NULL, 1)) return 0;
           lv4_map_support_change(fn, normal, value->id, NULL);
           normal[value->origin] = 0; /* Fault still owns the in-flight candidate. */
         } else if (value->kind != LV4_I64) return 0;
@@ -708,30 +708,15 @@ static int lv4_indexed_flow_block(const hako_lv4_input* in, size_t fi, size_t bi
           in->profile != LV4_INDEXED_SAFE_MUTEX ||
           !lv4_indexed_map_readable(fn, lv4_u(op, "map"), state)) return 0;
       normal[bi] = LV4_LIVE;
-    } else if (lv4_is(op, "kind", "map_checked_get") || lv4_is(op, "kind", "map_array_length")) {
+    } else if (lv4_is(op, "kind", "map_checked_get")) {
       hako_lv4_value* receiver = lv4_index_value(fn, lv4_u(op, "map"));
       int immediate_borrow = receiver && receiver->kind == LV4_SLOT_BORROW &&
-          receiver->counted_target == HAKO_COUNTED_MAP && !receiver->counted_nullable && lv4_is(op, "kind", "map_checked_get") &&
+          receiver->counted_target == HAKO_COUNTED_MAP && !receiver->counted_nullable &&
           lv4_slot_borrow_readable(in, fn, receiver, state, lv4_u(block, "id"));
       if ((fi && !ordinary) || faulted || state[bi] ||
           in->profile != LV4_INDEXED_SAFE_MUTEX ||
-          !(immediate_borrow || lv4_map_array_readable(fn, op, state))) return 0;
+          !(immediate_borrow || lv4_map_get_readable(fn, op, state))) return 0;
       normal[bi] = LV4_LIVE;
-    } else if (lv4_is(op, "kind", "map_array_index_map")) {
-      /* ArrayIndex creates one borrowed view; the parent Map remains live. */
-      if ((fi && !ordinary) || faulted || state[bi] ||
-          in->profile != LV4_INDEXED_SAFE_MUTEX ||
-          !lv4_map_array_readable(fn, op, state)) return 0;
-      normal[bi] = LV4_LIVE;
-    } else if (lv4_is(op, "kind", "map_get_text")) {
-      /* Text lookup consumes the immediately-produced view on both Normal
-         and Fault; TextView itself has no cleanup state or escape lane. */
-      hako_lv4_value* view = lv4_index_value(fn, lv4_u(op, "map"));
-      if ((fi && !ordinary) || faulted || state[bi] || !view ||
-          view->kind != LV4_MAP_VIEW || view->origin < 0 ||
-          state[view->origin] != LV4_LIVE ||
-          !lv4_map_array_readable(fn, lv4_map_operation(fn, (size_t)view->origin), state)) return 0;
-      normal[view->origin] = state[view->origin] = 0;
     } else if (lv4_is(op, "kind", "map_end") || lv4_is(op, "kind", "map_end_outcome")) {
       int map_end = lv4_is(op, "kind", "map_end");
       uint32_t id = lv4_u(op, map_end ? "map" : "outcome");

@@ -72,7 +72,6 @@ fn map_argument_edge(
     parameters: &OwnedCallableParameterContractsV1,
     results: &VerifiedCallableResultContractCohortV1,
     root: &OrdinaryNewClaimLedgerV1,
-    map_read_facts: &crate::mir::normal_callable_semantic_package::MapReadFactsV1,
     caller_owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     row: &DirectCallDispositionRowV1,
@@ -139,11 +138,7 @@ fn map_argument_edge(
     let Some(flow) = callee.completion().cleanup().root_flow() else {
         return false;
     };
-    let source_fact_edge = map_read_facts
-        .rows()
-        .iter()
-        .any(|fact| fact.owner() == callee_owner && fact.call_site() == site);
-    if !flow.explicit_exits_only_ready() && !source_fact_edge {
+    if !flow.explicit_exits_only_ready() {
         return false;
     }
     let terminal_receiver =
@@ -196,13 +191,7 @@ fn map_argument_edge(
                                 // The callee must read this exact formal
                                 // under the borrowed contract — an unread
                                 // Map formal is not yet an admitted edge.
-                                let source_fact_read = map_read_facts.has_edge_read(
-                                    callee_owner,
-                                    site,
-                                    index as u32,
-                                    parameter.binding,
-                                );
-                                if terminal_receiver != Some(parameter.binding) && !source_fact_read
+                                if terminal_receiver != Some(parameter.binding)
                                     || arg_site.owner() != caller_owner
                                 {
                                     return false;
@@ -395,7 +384,6 @@ impl DirectCallDispositionLoanV1 {
         parameters: &OwnedCallableParameterContractsV1,
         results: &VerifiedCallableResultContractCohortV1,
         root: &OrdinaryNewClaimLedgerV1,
-        map_read_facts: &crate::mir::normal_callable_semantic_package::MapReadFactsV1,
     ) -> Result<(), DirectCallLoanErrorV1> {
         let reject = DirectCallLoanErrorV1::LifecycleSourceMismatch;
         for (site, slot) in &mut self.rows {
@@ -442,7 +430,6 @@ impl DirectCallDispositionLoanV1 {
                         parameters,
                         results,
                         root,
-                        map_read_facts,
                         self.owner,
                         site,
                         row,

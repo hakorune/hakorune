@@ -8,7 +8,6 @@ static size_t lv4_map_support_stride(hako_lv4_function_index* fn) {
   for (size_t i = 0; i < fn->block_count; i++) {
     hako_lv4_block* block = &fn->blocks[i];
     yyjson_val* op = yyjson_obj_get(lv4_term(block->block), "operation");
-    if (lv4_is(op, "kind", "map_array_index_map")) fn->has_map_views = 1;
     if (!lv4_is(op, "kind", "map_install_borrowed_array")) continue;
     size_t len = yyjson_arr_size(yyjson_obj_get(op, "elements"));
     if (len > SIZE_MAX - stride) return 0;
@@ -42,8 +41,7 @@ static int lv4_map_key_equal(yyjson_val* a, yyjson_val* b) {
  * elements carry the same support and expire together. They never add a lease.
  * A zero slot is absent. Live | Expired still requires rejection at a read. */
 static int lv4_map_support_allowed(hako_lv4_function_index* fn,
-    const hako_lv4_state* state, uint32_t parent, yyjson_val* key,
-    yyjson_val* index, int escapes) {
+    const hako_lv4_state* state, uint32_t parent, yyjson_val* key, int escapes) {
   if (!fn->has_map_support) return 1;
   for (size_t i = 0; i < fn->block_count; i++) {
     size_t slot = fn->blocks[i].map_support;
@@ -53,24 +51,17 @@ static int lv4_map_support_allowed(hako_lv4_function_index* fn,
         (key && !lv4_map_key_equal(key, lv4_map_install_key(fn, install)))) continue;
     if (escapes) return 0;
     size_t len = yyjson_arr_size(yyjson_obj_get(install, "elements"));
-    if (index) {
-      uint64_t element = yyjson_is_sint(index) ?
-          (uint64_t)yyjson_get_sint(index) : yyjson_get_uint(index);
-      if (element < len && (state[slot + (size_t)element] & LV4_MAP_SUPPORT_EXPIRED)) return 0;
-    } else {
-      for (size_t j = 0; j < len; j++)
-        if (state[slot + j] & LV4_MAP_SUPPORT_EXPIRED) return 0;
-    }
+    for (size_t j = 0; j < len; j++)
+      if (state[slot + j] & LV4_MAP_SUPPORT_EXPIRED) return 0;
   }
   return 1;
 }
 
 /* A successful replacement removes only its exact entry. An End or transfer
- * removes the parent and expires any other entry supported by this Map. A view
- * remembers a replacement or a parent End even if its slot is reused later. */
+ * removes the parent and expires any other entry supported by this Map. */
 static void lv4_map_support_change(hako_lv4_function_index* fn, hako_lv4_state* state,
     uint32_t map, yyjson_val* key) {
-  if (!fn->has_map_support && !fn->has_map_views) return;
+  if (!fn->has_map_support) return;
   for (size_t i = 0; i < fn->block_count; i++) {
     size_t slot = fn->blocks[i].map_support;
     yyjson_val* op = lv4_map_operation(fn, fn->blocks[i].ordinal);
@@ -86,10 +77,6 @@ static void lv4_map_support_change(hako_lv4_function_index* fn, hako_lv4_state* 
             state[slot + j] = LV4_MAP_SUPPORT_EXPIRED;
       }
     }
-    size_t origin = fn->blocks[i].ordinal;
-    if (state[origin] == LV4_LIVE && lv4_is(op, "kind", "map_array_index_map") &&
-        lv4_u(op, "map") == map && (!key || lv4_map_key_equal(key, yyjson_obj_get(op, "utf8"))))
-      state[origin] = LV4_MAP_VIEW_EXPIRED;
   }
 }
 
@@ -156,11 +143,9 @@ static int lv4_map_install_apply(hako_lv4_function_index* fn, size_t bi,
   return 1;
 }
 
-static int lv4_map_array_readable(hako_lv4_function_index* fn, yyjson_val* op,
+static int lv4_map_get_readable(hako_lv4_function_index* fn, yyjson_val* op,
     const hako_lv4_state* state) {
   uint32_t parent = lv4_u(op, "map");
   return lv4_indexed_map_readable(fn, parent, state) &&
-      (lv4_index_value(fn, parent)->kind == LV4_MAP || lv4_is(op, "kind", "map_checked_get")) &&
-      lv4_map_support_allowed(fn, state, parent, yyjson_obj_get(op, "utf8"),
-          yyjson_obj_get(op, "index"), 0);
+      lv4_map_support_allowed(fn, state, parent, yyjson_obj_get(op, "utf8"), 0);
 }

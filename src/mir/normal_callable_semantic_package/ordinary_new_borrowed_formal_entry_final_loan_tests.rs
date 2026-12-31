@@ -128,7 +128,7 @@ fn static_entry_loan_requires_original_successful_completion() {
         }
         let ledger = Rc::clone(&package.ordinary_new_claim_ledger);
         let mut context = crate::mir::builder::CompilationContext::new();
-        let installed = package.prepare_install_with_consumer(&mut context, None).unwrap().commit();
+        let installed = package.prepare_install(&mut context).unwrap().commit();
         installed
             .begin_lowering(&context)
             .unwrap()

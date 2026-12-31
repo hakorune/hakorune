@@ -474,32 +474,6 @@ uint32_t nyrt_map_checked_keys_v1(void *, uint64_t, void *, int64_t *)
  * entry and holder live up to the synchronous read or acquisition of a share. */
 uint32_t nyrt_map_checked_borrow_indexed_v1(void *, uint32_t, uint64_t, void *, const uint8_t *, size_t, int64_t, int64_t *)
     __asm__(NYRT_MAP_COUNTED_READ_SYMBOL_V1);
-/* T2-alpha borrowed read descriptors. Storage is caller-owned and fresh; the
- * descriptors carry no End authority and are consumed only by the next read.
- * The selected lifecycle emitter allocates these with the target Map storage
- * size/alignment, which is required to be at least these fixed layouts. */
-typedef struct NyrtMapViewStorageV1 {
-    uint64_t magic;
-    uint32_t state;
-    uint32_t reserved;
-    void *parent_map;
-    const void *child_map;
-} NyrtMapViewStorageV1;
-typedef struct NyrtTextViewStorageV1 {
-    uint64_t magic;
-    uint32_t state;
-    uint32_t reserved;
-    const uint8_t *bytes;
-    size_t len;
-} NyrtTextViewStorageV1;
-/* ArrayIndexMap faults: missing=105, bounds=106, non-array=107, non-map=108. */
-/* MapGetText faults: missing=109, present non-text=110. */
-/* Checked Map scalar read found no entry for the key; details = {0,0}.
- * Check presence with checked_has_v1 first. (Decision 2026-11-13.) */
-/* ArrayLength faults: missing=111, present non-array=112. */
-uint32_t nyrt_map_checked_array_index_map_v1(void *, uint64_t, void *, const uint8_t *, size_t, int64_t, void *) __asm__("nyash.map.checked_array_index_map_v1");
-uint32_t nyrt_map_checked_get_text_v1(void *, uint64_t, void *, const uint8_t *, size_t, void *) __asm__("nyash.map.checked_get_text_v1");
-uint32_t nyrt_map_checked_array_length_v1(void *, uint64_t, void *, const uint8_t *, size_t, int64_t *) __asm__("nyash.map.checked_array_length_v1");
 uint32_t nyrt_map_outcome_end_v1(void *, uint64_t, void *) __asm__("nyash.map.outcome_end_v1");
 uint32_t nyrt_map_outcome_dispose_v1(void *) __asm__("nyash.map.outcome_dispose_v1");
 uint32_t nyrt_map_checked_end_v1(void *, uint64_t, void *) __asm__("nyash.map.checked_end_v1");

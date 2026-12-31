@@ -70,9 +70,6 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
   int install = residence || field_install || scalar || text || empty || borrowed || lv4_is(op, "kind", "map_install_indexed");
   int get_residence = lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1);
   int get = get_residence || lv4_is(op, "kind", "map_checked_get");
-  int array_length = lv4_is(op, "kind", "map_array_length");
-  int array_index = lv4_is(op, "kind", "map_array_index_map");
-  int get_text = lv4_is(op, "kind", "map_get_text");
   int end_map = lv4_is(op, "kind", "map_end");
   if (make_map || end_map) {
     if (hako_physical_counted_map_new(op)) {
@@ -137,21 +134,6 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
     /* Inline sealed key; kernel writes the i64 only on Normal. */
     fprintf(f, "@\"nyash.map.checked_get_i64_v1\"(ptr %%frame, i64 %llu, ptr %s, ptr @map_get_%zu_%u, i64 %zu, ptr %%get_out%u)\n",
         site, map_operand, fi, b, len, b);
-  } else if (array_length) {
-    size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
-    fprintf(f, "@\"nyash.map.checked_array_length_v1\"(ptr %%frame, i64 %llu, ptr %%v%u, ptr @map_array_length_%zu_%u, i64 %zu, ptr %%get_out%u)\n",
-        site, lv4_u(op, "map"), fi, b, len, b);
-  } else if (array_index) {
-    size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
-    long long index = yyjson_is_sint(yyjson_obj_get(op, "index"))
-        ? (long long)yyjson_get_sint(yyjson_obj_get(op, "index"))
-        : (long long)yyjson_get_uint(yyjson_obj_get(op, "index"));
-    fprintf(f, "@\"nyash.map.checked_array_index_map_v1\"(ptr %%frame, i64 %llu, ptr %%v%u, ptr @map_array_key_%zu_%u, i64 %zu, i64 %lld, ptr %%view%u)\n",
-        site, lv4_u(op, "map"), fi, b, len, index, b);
-  } else if (get_text) {
-    size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
-    fprintf(f, "@\"nyash.map.checked_get_text_v1\"(ptr %%frame, i64 %llu, ptr %%v%u, ptr @map_text_get_%zu_%u, i64 %zu, ptr %%text%u)\n",
-        site, lv4_u(op, "map"), fi, b, len, b);
   } else if (make_key) {
     size_t len = yyjson_get_len(yyjson_obj_get(op, "utf8"));
     fprintf(f, "@\"nyash.map.key_prepare_utf8_v1\"(ptr %%frame, i64 %llu, ptr %%key%u, ptr @map_key_%zu_%u, i64 %zu)\n",
@@ -186,7 +168,7 @@ static void lv4_map_emit_operation(FILE* f, const hako_lv4_input* in,
   fprintf(f, "  %%map_status_ok%u = icmp ult i32 %%status%u, " HAKO_IR_DECIMAL(NYRT_FAULT_INVALID_CONTRACT_VALUE_V1) "\n"
       "  br i1 %%map_status_ok%u, label %%map_returned%u, label %%map_invalid\nmap_returned%u:\n",
       b, b, b, b, b);
-  if (field_keys || field_read || get || array_length || array_index || get_text) {
+  if (field_keys || field_read || get) {
     /* No storage was initialized or consumed: dispatch on status only. */
     lv4_map_dispatch(f, b, normal, fault);
     return;
@@ -218,12 +200,6 @@ static void lv4_map_alloca(FILE* f, yyjson_val* op, uint32_t b,
     name = "map"; size = abi->map_size; align = abi->map_align;
   }
   else if (lv4_is(op, "kind", "map_prepare_key")) { name = "key"; size = abi->key_size; align = abi->key_align; }
-  else if (lv4_is(op, "kind", "map_array_index_map")) {
-    name = "view"; size = (uint32_t)sizeof(NyrtMapViewStorageV1); align = (uint32_t)_Alignof(NyrtMapViewStorageV1);
-  }
-  else if (lv4_is(op, "kind", "map_get_text")) {
-    name = "text"; size = (uint32_t)sizeof(NyrtTextViewStorageV1); align = (uint32_t)_Alignof(NyrtTextViewStorageV1);
-  }
   else if (lv4_is(op, "kind", "map_field_install_indexed") || lv4_is(op, "kind", "map_field_delete_indexed") || lv4_is(op, "kind", "map_install_indexed") || lv4_is(op, "kind", "map_install_value") ||
       lv4_is(op, "kind", "map_install_text") || lv4_is(op, "kind", "map_install_empty_array") ||
       lv4_is(op, "kind", "map_install_borrowed_array") || lv4_is(op, "kind", NYRT_MAP_COUNTED_INSTALL_OPERATION_V1)) { name = "outcome"; size = abi->outcome_size; align = abi->outcome_align; }
@@ -233,7 +209,7 @@ static void lv4_map_alloca(FILE* f, yyjson_val* op, uint32_t b,
     fprintf(f, "  %%borrowed_elements%u = alloca [%zu x ptr], align 8\n", b, yyjson_arr_size(elements));
   }
   if (lv4_is(op, "kind", "map_field_keys") || hako_physical_map_field_text_read(op) || lv4_is(op, "kind", "map_checked_get") ||
-      lv4_is(op, "kind", "map_array_length") || lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) {
+      lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1)) {
     /* The kernel writes the slot only on Normal; a Fault read leaves the
      * sentinel so a stray consumer observes -1, never uninitialized stack. */
     fprintf(f, "  %%get_out%u = alloca i64, align 8\n", b);
@@ -296,9 +272,6 @@ static void lv4_map_declarations(FILE* f, const hako_lv4_input* in) {
       "declare i32 @\"nyash.map.outcome_end_v1\"(ptr, i64, ptr)\n"
       "declare i32 @\"nyash.map.checked_end_v1\"(ptr, i64, ptr)\n"
       "declare i32 @\"nyash.map.checked_get_i64_v1\"(ptr, i64, ptr, ptr, i64, ptr)\n"
-      "declare i32 @\"nyash.map.checked_array_length_v1\"(ptr, i64, ptr, ptr, i64, ptr)\n"
-      "declare i32 @\"nyash.map.checked_array_index_map_v1\"(ptr, i64, ptr, ptr, i64, i64, ptr)\n"
-      "declare i32 @\"nyash.map.checked_get_text_v1\"(ptr, i64, ptr, ptr, i64, ptr)\n"
       "declare i32 @\"nyash.map.storage_dispose_v1\"(ptr)\n"
       "declare i32 @\"nyash.map.storage_move_v1\"(ptr, ptr)\n"
       "declare i32 @\"nyash.map.key_dispose_v1\"(ptr)\n"
@@ -313,16 +286,12 @@ static void lv4_map_declarations(FILE* f, const hako_lv4_input* in) {
       int key = lv4_is(op, "kind", "map_prepare_key");
       int text_install = lv4_is(op, "kind", "map_install_text");
       int get = lv4_is(op, "kind", "map_checked_get") || lv4_is(op, "kind", NYRT_MAP_COUNTED_READ_OPERATION_V1);
-      int array_length = lv4_is(op, "kind", "map_array_length");
-      int array_index = lv4_is(op, "kind", "map_array_index_map");
-      int text_get = lv4_is(op, "kind", "map_get_text");
-      if (!key && !text_install && !get && !array_length && !array_index && !text_get) continue;
+      if (!key && !text_install && !get) continue;
       yyjson_val* text = yyjson_obj_get(op, "utf8");
       const unsigned char* bytes = (const unsigned char*)yyjson_get_str(text);
       size_t len = yyjson_get_len(text);
       fprintf(f, "@%s_%zu_%u = private constant [%zu x i8] c\"",
-          key ? "map_key" : get ? "map_get" : array_length ? "map_array_length" : array_index ? "map_array_key" :
-          text_get ? "map_text_get" : "map_text", fi, fn->blocks[bi].id, len);
+          key ? "map_key" : get ? "map_get" : "map_text", fi, fn->blocks[bi].id, len);
       for (size_t i = 0; i < len; i++) fprintf(f, "\\%02X", bytes[i]);
       fprintf(f, "\", align 1\n");
     }

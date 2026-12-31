@@ -9,9 +9,8 @@ use crate::exports::{
 };
 use hakorune_runtime::boxes::{
     map_box::checked::{
-        BorrowedMapArrayResidence, CheckedMap, CheckedMapArrayLengthRead, CheckedMapArrayReadError,
-        CheckedMapError, CheckedMapI64Read, CheckedMapPayload, CheckedMapTextViewRead,
-        MapEndContext, MapEndError,
+        CheckedMap, CheckedMapError, CheckedMapI64Read, CheckedMapPayload, MapEndContext,
+        MapEndError,
     },
     map_key_domain::MapKeyDomain,
 };
@@ -24,14 +23,7 @@ pub(super) use reads::{has, borrow_indexed, keys};
 #[path = "fault_checked_map_storage.rs"]
 pub(in crate::exports::fault) mod storage;
 use storage::*;
-pub(super) use storage::{
-    KeyStorage, MapStorage, MapView, MapViewStorage, OutcomeStorage, TextView, TextViewStorage,
-};
-
-const _: () = {
-    assert!(size_of::<MapStorage>() >= size_of::<MapViewStorage>());
-    assert!(size_of::<MapStorage>() >= size_of::<TextViewStorage>());
-};
+pub(super) use storage::{KeyStorage, MapStorage, OutcomeStorage};
 
 unsafe fn failed(ptr: *mut c_void, site: u64, reason: u32) -> u32 {
     // Called only after callbacks/borrowed operation state have ended.
@@ -244,12 +236,6 @@ const MAP_VALUE_BOOL: u32 = 2;
 const MAP_VALUE_BORROWED_HANDLE: u32 = 3;
 // Scalar-read outcome reasons (mirrored in include/nyrt_fault_v1.h).
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_NON_SCALAR_READ_V1 as MAP_GET_NON_SCALAR_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_MISSING_V1 as MAP_ARRAY_MISSING_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_BOUNDS_V1 as MAP_ARRAY_BOUNDS_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_ARRAY_V1 as MAP_ARRAY_NON_ARRAY_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_NON_MAP_V1 as MAP_ARRAY_NON_MAP_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_MISSING_V1 as MAP_TEXT_MISSING_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_TEXT_NON_TEXT_V1 as MAP_TEXT_NON_TEXT_REASON;
 #[export_name = "nyash.map.checked_install_value_v1"]
 pub unsafe extern "C" fn install_value(
     frame: *mut c_void,
@@ -334,9 +320,9 @@ pub unsafe extern "C" fn install_empty_array(
     }
 }
 
-/// Install a checked Array whose elements borrow caller-owned MapLocal roots.
-/// The element pointer array is read only during this call; the resulting
-/// residence never ends the child Maps, because the caller owns their cleanup.
+/// Install an Array entry whose elements borrow caller-owned MapLocal roots.
+/// Each element must be a live checked Map; the entry keeps no pointer to it
+/// and never ends it, because the caller owns their cleanup.
 #[export_name = "nyash.map.checked_install_borrowed_array_v1"]
 pub unsafe extern "C" fn install_borrowed_array(
     frame: *mut c_void,
@@ -370,21 +356,14 @@ pub unsafe extern "C" fn install_borrowed_array(
     unsafe {
         install_candidate(frame, profile, site, map_ptr, key_ptr, out_ptr, || {
             let raw = std::slice::from_raw_parts(elements_ptr, len);
-            let mut elements = Vec::new();
-            elements
-                .try_reserve(len)
-                .map_err(|_| CheckedStorageError::AllocationOrStorageUnavailable)?;
             for child_ptr in raw {
                 let child = admit::<CheckedMap>(*child_ptr, MAP_TAG)
                     .map_err(|_| CheckedStorageError::ObjectOrFieldMismatch)?;
                 child
                     .require_live()
                     .map_err(|_| CheckedStorageError::ObjectOrFieldMismatch)?;
-                elements.push(child as *const CheckedMap);
             }
-            let residence = BorrowedMapArrayResidence::try_from_elements(elements)
-                .map_err(|_| CheckedStorageError::AllocationOrStorageUnavailable)?;
-            Ok(CheckedMapPayload::Array(Box::new(residence)))
+            Ok(CheckedMapPayload::BorrowedArray)
         })
     }
 }
@@ -534,168 +513,6 @@ pub(super) unsafe fn delete(
                 None => Status::InvalidContract as u32,
             }
         }
-    }
-}
-
-fn array_read_reason(error: CheckedMapArrayReadError) -> Option<u32> {
-    match error {
-        CheckedMapArrayReadError::Missing => Some(MAP_ARRAY_MISSING_REASON),
-        CheckedMapArrayReadError::Bounds => Some(MAP_ARRAY_BOUNDS_REASON),
-        CheckedMapArrayReadError::NonArray => Some(MAP_ARRAY_NON_ARRAY_REASON),
-        CheckedMapArrayReadError::NonMap => Some(MAP_ARRAY_NON_MAP_REASON),
-        CheckedMapArrayReadError::StorageUnavailable => Some(NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1),
-        CheckedMapArrayReadError::InvalidState => None,
-    }
-}
-
-/// Borrow one nested Map from a checked Array. The descriptor owns no Map or
-/// Array root; it only records the parent and child pointers for the next
-/// synchronous MapGetText call.
-#[export_name = "nyash.map.checked_array_index_map_v1"]
-pub unsafe extern "C" fn array_index_map(
-    frame: *mut c_void,
-    site: u64,
-    map_ptr: *mut c_void,
-    bytes: *const u8,
-    len: usize,
-    index: i64,
-    view_ptr: *mut c_void,
-) -> u32 {
-    if len > isize::MAX as usize
-        || !separate(&[
-            (frame as usize, size_of::<FaultFrame>()),
-            (map_ptr as usize, size_of::<MapStorage>()),
-            (view_ptr as usize, size_of::<MapViewStorage>()),
-            (bytes as usize, len),
-        ])
-        || unsafe { FaultFrame::borrow(frame) }.is_err()
-    {
-        return Status::InvalidContract as u32;
-    }
-    let map = match unsafe { admit::<CheckedMap>(map_ptr, MAP_TAG) } {
-        Ok(value) => value,
-        Err(status) => return status as u32,
-    };
-    if map.require_live().is_err() {
-        return Status::InvalidContract as u32;
-    }
-    let slice = if len == 0 {
-        &[]
-    } else {
-        unsafe { std::slice::from_raw_parts(bytes, len) }
-    };
-    let text = match std::str::from_utf8(slice) {
-        Ok(text) => text,
-        Err(_) => return Status::InvalidContract as u32,
-    };
-    let key = match MapKeyDomain::try_from_text(text) {
-        Ok(key) => key,
-        Err(_) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
-    };
-    let child = match map.read_array_map(&key, index) {
-        Ok(view) => view.borrowed_map_ptr(),
-        Err(error) => match array_read_reason(error) {
-            Some(reason) => return unsafe { failed(frame, site, reason) },
-            None => return Status::InvalidContract as u32,
-        },
-    };
-    if child.is_null() {
-        return Status::InvalidContract as u32;
-    }
-    unsafe {
-        init(
-            view_ptr,
-            VIEW_TAG,
-            MapView {
-                state: VIEW_LIVE,
-                reserved: 0,
-                parent_map: map_ptr,
-                child_map: child,
-            },
-        )
-    }
-}
-
-/// Consume a borrowed MapView and expose a borrowed UTF-8 slice. Missing and
-/// non-Text entries are source Faults; Normal writes only the fresh TextView
-/// output slot, and no operation retains a mutable borrow after return.
-#[export_name = "nyash.map.checked_get_text_v1"]
-pub unsafe extern "C" fn get_text(
-    frame: *mut c_void,
-    site: u64,
-    view_ptr: *mut c_void,
-    bytes: *const u8,
-    len: usize,
-    out_ptr: *mut c_void,
-) -> u32 {
-    if len > isize::MAX as usize
-        || !separate(&[
-            (frame as usize, size_of::<FaultFrame>()),
-            (view_ptr as usize, size_of::<MapViewStorage>()),
-            (out_ptr as usize, size_of::<TextViewStorage>()),
-            (bytes as usize, len),
-        ])
-        || unsafe { FaultFrame::borrow(frame) }.is_err()
-    {
-        return Status::InvalidContract as u32;
-    }
-    let view = match unsafe { admit_mut::<MapView>(view_ptr, VIEW_TAG) } {
-        Ok(value) => value,
-        Err(status) => return status as u32,
-    };
-    if view.state != VIEW_LIVE || view.parent_map.is_null() || view.child_map.is_null() {
-        return Status::InvalidContract as u32;
-    }
-    let parent = match unsafe { admit::<CheckedMap>(view.parent_map, MAP_TAG) } {
-        Ok(value) => value,
-        Err(status) => return status as u32,
-    };
-    if parent.require_live().is_err() {
-        return Status::InvalidContract as u32;
-    }
-    view.state = VIEW_CONSUMED;
-    let slice = if len == 0 {
-        &[]
-    } else {
-        unsafe { std::slice::from_raw_parts(bytes, len) }
-    };
-    let text = match std::str::from_utf8(slice) {
-        Ok(text) => text,
-        Err(_) => return Status::InvalidContract as u32,
-    };
-    let key = match MapKeyDomain::try_from_text(text) {
-        Ok(key) => key,
-        Err(_) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
-    };
-    let child = unsafe { &*view.child_map };
-    if child.require_live().is_err() {
-        return Status::InvalidContract as u32;
-    }
-    let (bytes, len) = match child.read_text_view(&key) {
-        Ok(CheckedMapTextViewRead::Value { bytes, len }) => (bytes, len),
-        Ok(CheckedMapTextViewRead::Missing) => {
-            return unsafe { failed(frame, site, MAP_TEXT_MISSING_REASON) }
-        }
-        Ok(CheckedMapTextViewRead::NonText) => {
-            return unsafe { failed(frame, site, MAP_TEXT_NON_TEXT_REASON) }
-        }
-        Err(CheckedMapError::StorageUnavailable) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
-        Err(CheckedMapError::InvalidState) => return Status::InvalidContract as u32,
-        Err(CheckedMapError::CapacityUnavailable)
-        | Err(CheckedMapError::OrderExhausted)
-        | Err(CheckedMapError::ProjectionUnavailable) => return Status::InvalidContract as u32,
-    };
-    unsafe {
-        init(
-            out_ptr,
-            TEXT_VIEW_TAG,
-            TextView {
-                state: VIEW_LIVE,
-                reserved: 0,
-                bytes,
-                len,
-            },
-        )
     }
 }
 

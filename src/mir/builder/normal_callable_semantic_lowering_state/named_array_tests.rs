@@ -55,7 +55,7 @@ struct Fixture {
 fn fixture() -> Fixture {
     let mut context = CompilationContext::new();
     let installed = package()
-        .prepare_install_with_consumer(&mut context, None)
+        .prepare_install(&mut context)
         .expect("package install")
         .commit();
     let mut port = installed.begin_lowering(&context).expect("lowering loan");

@@ -52,19 +52,9 @@ its canonical numeric classifier allocates no temporary String. Source read/esca
 authority and C Map operation emission/source cutover remain open. See the
 [checked storage contract](../../docs/reference/runtime/runtime-data-dispatch.md#checked-map-storage-and-indexed-residence).
 
-The T2-alpha physical owner adds `CheckedMapPayload::Array` through the
-`CanonicalMapArrayResidence` contract. `OwnedMapArrayResidenceBuilder` stages
-checked Map children, releases the acquired prefix in reverse root order on a
-construction fault, and deduplicates repeated roots such as `[main, main]`.
-Every nested End receives the same borrowed `MapEndContext`; runtime errors are
-recorded at encounter time, and complete-End callbacks retain the same FaultFrame.
-Unbound native contexts cannot execute a complete runtime descriptor. Builder
-cancellation uses explicit `abort(context)`; ordinary Drop never invokes child End.
-`ArrayIndex` returns a read-only child view and `MapLookup` validates an owned
-Text payload; neither operation grants End authority or creates a mutable
-`ArrayBox`. Kernel opaque operations and the C consumer reuse this physical
-owner; source production admission and borrowed-result permissions still require
-their original compiler proofs.
+`CheckedMapPayload::BorrowedArray` marks an Array entry over caller-owned Map
+roots. The entry keeps no pointer to them, is never read back and ends
+trivially; the caller's cleanup stays the only End of each root.
 
 ## JSON observation
 

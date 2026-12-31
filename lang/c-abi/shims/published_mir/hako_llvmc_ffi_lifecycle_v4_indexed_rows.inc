@@ -316,7 +316,7 @@ static int lv4_indexed_rows(const hako_lv4_input* in, hako_lv4_function_index* f
               lv4_u(ins, "object_id"), 1)) return 0;
     } else if (lv4_is(ins, "op", "invoke_normal_result")) {
       hako_lv4_value* value = lv4_index_value(fn, lv4_u(ins, "dst"));
-      int result_requires_live = value && value->kind != LV4_TEXT_VIEW && value->kind != LV4_BORROWED_OBJECT && value->kind != LV4_MIXED_OBJECT;
+      int result_requires_live = value && value->kind != LV4_BORROWED_OBJECT && value->kind != LV4_MIXED_OBJECT;
       /* Birth units carry one result projection: the proven provider
          `new ArrayBox()` normal landing. It is the first non-PHI row of a
          block reached only by the invoke's Normal edge. */

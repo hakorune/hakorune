@@ -30,7 +30,7 @@ fn explicit_result_annotation_lends_one_complete_header_view() {
     assert_eq!(header.completion().owner(), header_owner);
     let mut context = CompilationContext::new();
     let installed = package
-        .prepare_install_with_consumer(&mut context, None)
+        .prepare_install(&mut context)
         .expect("vacant catalog slot")
         .commit();
     let mut port = installed.begin_lowering(&context).expect("same catalog");
@@ -68,7 +68,7 @@ fn absent_result_annotation_keeps_ordinary_package_without_physical_header() {
     assert!(package.physical_header.row(slot, &package.result_contracts).is_none());
     let mut context = CompilationContext::new();
     let installed = package
-        .prepare_install_with_consumer(&mut context, None)
+        .prepare_install(&mut context)
         .expect("vacant catalog slot")
         .commit();
     let mut port = installed.begin_lowering(&context).expect("same catalog");
@@ -109,7 +109,7 @@ fn valid_void_siblings_do_not_poison_sparse_physical_header_cohort() {
     }
     let mut context = CompilationContext::new();
     let installed = package
-        .prepare_install_with_consumer(&mut context, None)
+        .prepare_install(&mut context)
         .expect("vacant catalog slot")
         .commit();
     let mut port = installed.begin_lowering(&context).expect("same catalog");
@@ -161,7 +161,7 @@ fn mixed_package_lends_only_the_eligible_physical_header_row() {
     assert_eq!(selected_keys.len(), 4);
     let mut context = CompilationContext::new();
     let installed = package
-        .prepare_install_with_consumer(&mut context, None)
+        .prepare_install(&mut context)
         .expect("vacant catalog slot")
         .commit();
     let mut port = installed.begin_lowering(&context).expect("same catalog");
