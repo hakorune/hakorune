@@ -379,6 +379,44 @@ impl super::MirBuilder {
         Ok(())
     }
 
+    /// The module-wide half of finalization. `root` is the wrapper whose PHI
+    /// inputs are already materialized; a component has none.
+    fn seal_module_declarations_v1(
+        &mut self,
+        module: &mut MirModule,
+        root: Option<&str>,
+        phi_source: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
+    ) -> Result<(), String> {
+        super::module_finalization_declaration_metadata::
+            PreparedModuleFinalizationDeclarationMetadataV1::prepare(&self.comp_ctx)
+            .commit_into(module)?;
+        crate::mir::semantic_refresh::refresh_module_record_and_packed_layout_plans(module);
+        crate::mir::typed_object_plan::refresh_module_typed_object_plans(module)?;
+        for (key, function) in &mut module.functions {
+            if Some(key.as_str()) != root {
+                crate::mir::builder::ssa::phi_input_materializer::materialize_all_phi_inputs_with_source_v1(
+                    function, "finalize_module_all_functions", root, phi_source,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A component's module holds its declared functions only: no wrapper is
+    /// added and no entry is chosen.
+    pub(super) fn finalize_component_module_v1(
+        &mut self,
+        phi_source: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
+    ) -> Result<MirModule, String> {
+        if self.function_state.current_function.is_some() {
+            return Err("[freeze:contract][mir/component/open-wrapper]".to_owned());
+        }
+        let mut module = self.current_module.take().unwrap();
+        self.seal_module_declarations_v1(&mut module, None, phi_source)?;
+        self.function_state = Default::default();
+        Ok(module)
+    }
+
     pub(super) fn finalize_module_with_root_validation(
         &mut self,
         result_value: Option<ValueId>,
@@ -461,7 +499,7 @@ impl super::MirBuilder {
         let draft_root_key = function.signature.name.clone();
         crate::mir::builder::ssa::phi_input_materializer::materialize_all_phi_inputs_with_source_v1(
             &mut function,
-            "finalize_module", &draft_root_key, phi_source,
+            "finalize_module", Some(&draft_root_key), phi_source,
         )?;
         // ===== Step 4: Module Sealing (metadata, birth verification) =====
         // Dev-only verify: NewBox → birth() invariant (warn if missing)
@@ -539,18 +577,7 @@ impl super::MirBuilder {
         // main 関数スコープの SlotRegistry を解放するよ。
         self.comp_ctx.current_slot_registry = None;
 
-        super::module_finalization_declaration_metadata::
-            PreparedModuleFinalizationDeclarationMetadataV1::prepare(&self.comp_ctx)
-            .commit_into(&mut module)?;
-        crate::mir::semantic_refresh::refresh_module_record_and_packed_layout_plans(&mut module);
-        crate::mir::typed_object_plan::refresh_module_typed_object_plans(&mut module)?;
-        for (key, function) in &mut module.functions {
-            if key != &root_function_key {
-                crate::mir::builder::ssa::phi_input_materializer::materialize_all_phi_inputs_with_source_v1(
-                    function, "finalize_module_all_functions", &root_function_key, phi_source,
-                )?;
-            }
-        }
+        self.seal_module_declarations_v1(&mut module, Some(&root_function_key), phi_source)?;
 
         let root = module
             .functions

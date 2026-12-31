@@ -22,8 +22,9 @@ pub(crate) enum FinalizedRootHandoffV1 {
         named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
     },
     /// One exact callable root; `births` is empty when no Birth was selected.
+    /// A component has the same source products and no `root_key`.
     Callable {
-        root_key: String,
+        root_key: Option<String>,
         named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
         callables: Option<VerifiedCallableResultContractCohortV1>,
         root_source: Option<FinalizedRootSourceHandoffV1>,
@@ -70,7 +71,7 @@ impl FinalizedRootHandoffV1 {
     pub(crate) fn root_key(&self) -> Option<&str> {
         match self {
             Self::Module { .. } | Self::Script { .. } => None,
-            Self::Callable { root_key, .. } => Some(root_key),
+            Self::Callable { root_key, .. } => root_key.as_deref(),
         }
     }
 

@@ -53,7 +53,7 @@ pub(super) fn mixed_fresh_null_abi_preserves_source_and_physical_producers() {
                     .unwrap()
             };
             let mut handoff = ledger
-                .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+                .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
                 .unwrap();
             assert_eq!(
                 ledger

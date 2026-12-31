@@ -376,10 +376,10 @@ fn artifact_fixture_checked(
         );
         let second = ledger
             .seal_finalized_root_birth_handoff(
-                root_key,
+                Some(root_key),
                 &module,
                 &std::collections::BTreeSet::new(),
-                None, Vec::new(), false)
+                None, Vec::new())
             .unwrap_err();
         assert!(
             second.contains("artifact-root-already-finalized"),

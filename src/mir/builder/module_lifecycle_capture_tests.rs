@@ -282,6 +282,7 @@ fn lower_compatibility_root(
             &crate::mir::builder::NormalRuntimeInputSnapshotV1::empty(), declaration_facts, port,
         )?;
     Ok(match completion {
+        ProgramRootCompletionV1::Component => unreachable!("the capture seam selects a runtime root"),
         ProgramRootCompletionV1::WrapperBody(value) => value.expect("normal wrapper value"),
         ProgramRootCompletionV1::ScriptBody { wrapper_value, .. } => wrapper_value.expect("normal script value"),
     })

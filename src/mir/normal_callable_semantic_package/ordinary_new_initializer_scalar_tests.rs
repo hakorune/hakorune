@@ -449,7 +449,7 @@ pub(super) fn original_loop_header_body_break_and_backedge_keep_one_basis_and_ex
         if optimize {
             let roots = physical
                 .ordinary_new_claim_ledger
-                .scalar_finishing_liveness_v1(&module, "Main.main/0")
+                .scalar_finishing_liveness_v1(&module, Some("Main.main/0"))
                 .unwrap();
             crate::mir::optimizer::MirOptimizer::new()
                 .optimize_module_with_required_roots(&mut module, &roots);

@@ -355,6 +355,9 @@ pub struct MirBuilder {
     /// - Some(false): Script/Test mode (top-level Program runs sequentially)
     pub(super) root_is_app_mode: Option<bool>,
 
+    /// The root is a component: it has no wrapper body to emit into.
+    pub(super) root_is_component: bool,
+
     /// Phase 288 P2: REPL mode flag - enables implicit local declarations
     /// File mode: false (explicit local required)
     /// REPL mode: true (暗黙 local 許可)
@@ -379,6 +382,7 @@ impl MirBuilder {
                 &self.comp_ctx,
                 self.recursion_depth,
                 self.root_is_app_mode,
+                self.root_is_component,
                 self.repl_mode,
             )
         )

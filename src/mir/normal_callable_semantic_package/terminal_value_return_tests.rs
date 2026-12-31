@@ -199,7 +199,7 @@ fn non_i64_literal_returns_issue_value_relations() {
                 &format!("static box Main {{ main() {{ {body} }} }}"));
             let (key, module, same, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
             assert!(std::rc::Rc::ptr_eq(&same, &ledger));
-            let handoff = ledger.seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new(), false).unwrap();
+            let handoff = ledger.seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new()).unwrap();
             let root = handoff.root_source().unwrap();
             root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(())).unwrap();
             let events = root.finished_initializer_installs_v1(&module, &module.functions[&key]).unwrap();

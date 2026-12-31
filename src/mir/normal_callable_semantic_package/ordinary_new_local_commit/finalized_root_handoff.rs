@@ -53,17 +53,17 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(crate) fn seal_finalized_root_birth_handoff(
         self: &Rc<Self>,
-        root_key: String,
+        root_key: Option<String>,
         module: &crate::mir::MirModule,
         construction_keys: &BTreeSet<CanonicalSameModuleCallableKeyV1>,
         mut callables: Option<
             crate::mir::normal_callable_semantic_package::VerifiedCallableResultContractCohortV1,
         >,
         construction: crate::mir::builder::RetainedConstructionDrafts,
-        declaration_only: bool,
     ) -> Result<FinalizedRootHandoffV1, String> {
-        // A declaration-only entry has no source function, so no root row: the
-        // same checks run over the children.
+        // A component has no entry, so no root row: the same checks run over
+        // the children.
+        let declaration_only = root_key.is_none();
         let root = match &*self.root_validation.borrow() {
             RootNewValidation::FinishingChecked {
                 owner,
@@ -82,7 +82,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 let owner = self
                     .root_owner()
                     .ok_or_else(|| freeze("artifact-root-completion-unavailable"))?;
-                if owner != *validated_owner || root_key != *symbol {
+                if owner != *validated_owner || root_key.as_ref() != Some(symbol) {
                     return Err(freeze("artifact-root-finished-identity"));
                 }
                 Some(owner)

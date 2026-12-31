@@ -18,9 +18,7 @@ use crate::mir::builder::program_declaration_facts::PreparedNormalProgramDeclara
 use crate::mir::builder::program_root_lowering::{
     NormalCallableSemanticPackageMode, NormalScriptRootLoweringMode, ProgramRootCompletionV1,
 };
-use crate::mir::builder::program_root_work_plan::{
-    PreparedProgramRootWorkPlanPartsV1, ProgramRootTerminalScheduleV1,
-};
+use crate::mir::builder::program_root_work_plan::PreparedProgramRootWorkPlanPartsV1;
 use crate::mir::builder::{
     MirBuilder, MirModule, NormalEntryMaterializationSourceReceiptV1, NormalRuntimeInputSnapshotV1,
     UnpublishedCallableLoopRootScopeV1,
@@ -66,7 +64,6 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
         None => None,
     };
 
-    let declaration_only = work.terminal == ProgramRootTerminalScheduleV1::DeclarationOnly;
     let root_new_ledger = match &callable_mode {
         NormalCallableSemanticPackageMode::Installed(port) => {
             Some(port.ordinary_new_claim_ledger())
@@ -126,13 +123,31 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
         .map(|function| function.entry_block);
     let phi_source_ledger = root_new_ledger.clone();
     let mut root_validation = RootValidation::Absent;
-    let (result_value, normal_tail) = match completion {
-        ProgramRootCompletionV1::WrapperBody(value) => (value, None),
+    let (result_value, normal_tail, component) = match completion {
+        ProgramRootCompletionV1::Component => (None, None, true),
+        ProgramRootCompletionV1::WrapperBody(value) => (value, None, false),
         ProgramRootCompletionV1::ScriptBody {
             wrapper_value,
             normal_tail,
-        } => (wrapper_value, normal_tail),
+        } => (wrapper_value, normal_tail, false),
     };
+    if component {
+        if script_source.is_some() {
+            return Err(NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                "[freeze:contract][script-source/component]".into(),
+            ));
+        }
+        let module = builder
+            .finalize_component_module_v1(phi_source_ledger.as_deref())
+            .map_err(|error| {
+                NormalDefaultRootCatalogLifecycleErrorV1::FinalizeModule(error.into())
+            })?;
+        // The ledger still checks every declared function, with no root row.
+        let root_validation = root_new_ledger.map_or(RootValidation::Absent, |ledger| {
+            RootValidation::OrdinaryNew { key: None, ledger }
+        });
+        return Ok((module, root_validation, construction));
+    }
     let module = builder
         .finalize_module_with_root_validation(
             result_value,
@@ -168,9 +183,8 @@ pub(super) fn finish_normal_default_root_after_pre_effect_bind<'source, 'package
                         }
                     }
                     (None, Some(ledger)) => RootValidation::OrdinaryNew {
-                        key: function.signature.name.clone(),
+                        key: Some(function.signature.name.clone()),
                         ledger,
-                        declaration_only,
                     },
                     (None, None) => RootValidation::Absent,
                 };

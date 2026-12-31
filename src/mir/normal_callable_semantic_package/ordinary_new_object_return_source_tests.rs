@@ -179,11 +179,11 @@ fn root_only_pending_object_return_survives_same_owner_empty_index_and_artifact_
     let issue = package
         .ordinary_new_claim_ledger
         .seal_finalized_root_birth_handoff(
-            "pending-source-only".into(),
+            Some("pending-source-only".into()),
             &module,
             &std::collections::BTreeSet::new(),
             None,
-            Vec::new(), false,
+            Vec::new(),
         )
         .err()
         .expect("unfinalized source cannot bypass whole-module handoff");

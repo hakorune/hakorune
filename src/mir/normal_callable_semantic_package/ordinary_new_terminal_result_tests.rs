@@ -278,10 +278,10 @@ fn unreleasable_root_call_receiver_passes_finishing_but_not_the_seal() {
         .insert(function.signature.name.clone(), function);
     let error = ledger
         .seal_finalized_root_birth_handoff(
-            "Main.main/0".into(),
+            Some("Main.main/0".into()),
             &module,
             &std::collections::BTreeSet::new(),
-            None, Vec::new(), false)
+            None, Vec::new())
         .expect_err("document sealing stays the sole rejection authority");
     assert!(error.contains("root-call-entry-unavailable"), "{error}");
 }
@@ -601,7 +601,7 @@ fn owned_field_receiver_home_seals_call_entry_and_residence_release() {
         .functions
         .insert(function.signature.name.clone(), function);
     ledger
-        .seal_finalized_root_birth_handoff("Main.main/1".into(), &module, &birth_keys, None, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some("Main.main/1".into()), &module, &birth_keys, None, Vec::new())
         .unwrap_or_else(|e| panic!("seal must accept the owned-field Call entry: {e}"));
 }
 

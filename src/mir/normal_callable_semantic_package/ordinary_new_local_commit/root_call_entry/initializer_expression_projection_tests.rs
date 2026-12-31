@@ -13,7 +13,7 @@ fn scalar_initializer_inline_scope_keeps_complete_final_sequence() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -95,7 +95,7 @@ fn initializer_core_i64_final_consumer_rechecks_jumps_reads_local_and_cleanup() 
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -221,7 +221,7 @@ fn empty_scalar_rebind_keeps_original_source_and_finished_sequence() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -297,7 +297,7 @@ fn initializer_record_rejects_shared_and_destination_mutations() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))

@@ -54,7 +54,10 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
         ] {
             // Only a top-level statement still makes a Script root.
             let completed = completed_in(session_for_mode(true), "enum Choice { A } local value = 0");
-            let key = completed.root_validation.key().unwrap().to_owned();
+            let RootValidation::Script { ref key, .. } = completed.root_validation else {
+                panic!("script root fixture")
+            };
+            let key = key.clone();
             let error = check(completed, artifact, |module| {
                 if mutation == "missing" {
                     module.functions.remove(&key);
@@ -97,13 +100,20 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
 #[test]
 fn rootless_and_callable_roots_keep_module_callable_contracts() {
     for artifact in [false, true] {
-        // A declaration-only source still has an empty Script wrapper.
+        // A component has no wrapper: its ledger seals with no root key.
+        let component = check(completed("static box Api { run() { return 7 } }"), artifact, |module| {
+            assert!(!module.functions.contains_key("main"));
+        })
+        .unwrap()
+        .unwrap();
+        assert!(matches!(component, FinalizedRootHandoffV1::Callable { root_key: None, .. }));
+        assert!(component.root_source().is_some_and(|source| source.owner().is_none()));
+
         // Exercise the Module seal with the callable cohort and no root.
         let mut rootless = completed("static box Api { run() { return 7 } }");
-        let wrapper = rootless.root_validation.key().unwrap().to_owned();
         rootless.root_validation = RootValidation::Absent;
         let module = check(rootless, artifact, |module| {
-            assert!(module.functions.remove(&wrapper).is_some());
+            assert!(!module.functions.contains_key("main"));
         })
         .unwrap()
         .unwrap();

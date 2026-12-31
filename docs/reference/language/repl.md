@@ -68,7 +68,7 @@ static box Main {
 ```
 
 **File Mode Rules** (this section is the one owner of the file rule; maintainer decision 2026-12-24; the compiler refuses a statement with `decl/top-level-statement`):
-- Top-level allows **declarations only** (`box`, `static box`, `record`, `enum`, `brand`, `type`, `using`, `import`, `static const` tables, and a `gate` that selects among these). A file with declarations only, such as a library, is valid; running it completes with Unit, exit status 0
+- Top-level allows **declarations only** (`box`, `static box`, `record`, `enum`, `brand`, `type`, `using`, `import`, `static const` tables, and a `gate` that selects among these). A file without `Main.main`, such as a library, is valid: it is a component. It can be `using`-ed, verified, dumped and emitted as MIR JSON with its declared functions only, and no executable is made from it — every output that makes one (`--emit-exe`, `--build`, `--backend llvm`, WASM/WAT, `--dump-physical-program`) refuses it with `entry/main-missing` (maintainer decision 2026-12-31). The entry is `static box Main { main() { ... } }` only; a `main` in another box is an ordinary method
 - Top-level **statements are an error**, also inside a top-level `gate`. A program's statements go in `static box Main { main() { ... } }`:
   - Assignment (`x = 1`)
   - `local` declarations (`local x = 1`)

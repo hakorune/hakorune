@@ -13,7 +13,7 @@ fn shared_expression_records_reject_print_and_return_mutations() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))

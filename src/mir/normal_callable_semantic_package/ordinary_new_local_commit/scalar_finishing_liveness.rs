@@ -8,12 +8,14 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn scalar_finishing_liveness_v1(
         &self,
         module: &crate::mir::MirModule,
-        root_symbol: &str,
+        root_symbol: Option<&str>,
     ) -> Result<RequiredLivenessRoots, String> {
         let mut roots = BTreeMap::new();
         match &*self.root_validation.borrow() {
             RootNewValidation::Unregistered => {}
             RootNewValidation::Checked(owner, boundary) => {
+                let root_symbol = root_symbol
+                    .ok_or_else(|| freeze("scalar-finishing/root-without-entry"))?;
                 let projected =
                     self.lend_scalar_roots(module, root_symbol, *owner, boundary, &mut roots)?;
                 for original in self.main_arguments_original_bindings_v1(*owner) {

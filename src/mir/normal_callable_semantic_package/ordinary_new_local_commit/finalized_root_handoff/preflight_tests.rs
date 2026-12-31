@@ -116,7 +116,7 @@ fn original_main_and_real_children_document_handoff_survive_contraction() {
                 let child_owner = child.owner();
                 assert_ne!(Some(child_owner), ledger.root_owner());
                 let handoff = ledger
-                    .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new(), false)
+                    .seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new())
                     .unwrap_or_else(|error| panic!("{label}: {error}"));
                 let expected_kind = if nullable {
                     crate::mir::instruction::InvokeCallResultKind::NullableHandle
@@ -187,7 +187,7 @@ fn original_main_and_real_children_document_handoff_survive_contraction() {
                     .validate_finalized_root_cleanup_v1(&module)
                     .unwrap();
                 assert!(ledger
-                    .seal_finalized_root_birth_handoff(key, &module, &keys, None, Vec::new(), false)
+                    .seal_finalized_root_birth_handoff(Some(key), &module, &keys, None, Vec::new())
                     .unwrap_err()
                     .contains("artifact-root-already-finalized"));
                 assert!(ledger
@@ -219,7 +219,7 @@ fn original_main_and_real_children_document_handoff_survive_contraction() {
         Ok(())
     }).unwrap().unwrap();
     assert!(ledger.checked_object_return_leaf_v1(&target, &witness).unwrap().is_some());
-    let handoff = ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false).unwrap();
+    let handoff = ledger.seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new()).unwrap();
     handoff.root_source().unwrap().validate_finalized_root_cleanup_v1(&module).unwrap();
 }
 
@@ -281,7 +281,7 @@ fn late_child_entry_or_projection_failure_leaves_root_calls_and_local_pool_uncon
             }
             let before = snapshot(&ledger);
             assert!(ledger
-                .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+                .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
                 .is_err());
             assert_eq!(snapshot(&ledger), before);
             assert!(matches!(
@@ -329,7 +329,7 @@ fn late_birth_and_identity_failures_precede_root_batch_take() {
         }
         let before = snapshot(&ledger);
         let error = ledger
-            .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+            .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
             .unwrap_err();
         assert!(
             error.contains(match failure {
@@ -371,7 +371,7 @@ fn received_source_missing_and_unregistered_exit_fail_before_move() {
         }
         let before = snapshot(&ledger);
         let error = ledger
-            .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+            .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
             .unwrap_err();
         assert!(
             error.contains(if foreign {
@@ -432,7 +432,7 @@ fn joint_mir_and_recorded_fault_omission_is_rejected_before_take() {
     });
     let before = snapshot(&ledger);
     assert!(ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .is_err());
     assert_eq!(
         snapshot(&ledger),
@@ -479,7 +479,7 @@ fn named_array_owner_and_coverage_are_checked_on_borrowed_original_rows() {
     assert_eq!(cohort.named_array_emissions().len(), count);
     assert_eq!(snapshot(&ledger), before);
     let error = ledger
-        .seal_finalized_root_birth_handoff(key, &missing, &keys, Some(cohort), Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &missing, &keys, Some(cohort), Vec::new())
         .unwrap_err();
     assert!(error.contains("named-array"), "{error}");
     assert_eq!(snapshot(&ledger), before);

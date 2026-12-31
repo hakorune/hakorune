@@ -10,7 +10,7 @@ use crate::mir::{BasicBlockId, MirFunction, MirInstruction};
 use std::collections::{HashMap, HashSet};
 
 pub(in crate::mir::builder) fn materialize_all_phi_inputs_with_source_v1(
-    func: &mut MirFunction, context: &str, root_key: &str,
+    func: &mut MirFunction, context: &str, root_key: Option<&str>,
     source: Option<&crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>,
 ) -> Result<usize, String> {
     let preserved = match source {

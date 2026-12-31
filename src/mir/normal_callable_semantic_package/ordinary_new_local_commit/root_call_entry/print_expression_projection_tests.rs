@@ -254,7 +254,7 @@ fn original_print_source_reaches_normal_compiler_and_finished_string_lifetimes()
     assert!(Rc::ptr_eq(&same, &ledger));
     let main_key = key.clone();
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -428,7 +428,7 @@ fn original_print_source_reaches_normal_compiler_and_finished_string_lifetimes()
     let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
     let main_key = key.clone();
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     let mut visits = 0;
@@ -639,7 +639,7 @@ fn nested_print_paths_retain_original_fields_and_root_reads_in_final_consumer() 
     let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
     let main_key = key.clone();
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -776,7 +776,7 @@ fn local_new_stored_print_calls_recheck_root_and_physical_receiver_in_final_cons
     let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
     let main_key = key.clone();
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new(), false)
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     let mut visits = 0;

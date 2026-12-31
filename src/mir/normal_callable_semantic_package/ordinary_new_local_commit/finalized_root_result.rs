@@ -11,9 +11,9 @@ impl FinalizedRootSourceHandoffV1 {
         &self,
         module: &crate::mir::MirModule,
     ) -> Result<Option<FinalizedRootResultAbiV1>, String> {
-        // Only a declaration-only entry has no owner: its entry returns Unit.
+        // A component has no entry, so no owner and no entry result.
         let Some(root_owner) = self.owner else {
-            return Ok(Some(FinalizedRootResultAbiV1::DeclarationOnlyUnit));
+            return Ok(None);
         };
         if let Some(descriptor) = self.ledger.checked_root_object_result_v1()? {
             if descriptor.owner != root_owner
@@ -157,8 +157,6 @@ pub(crate) enum FinalizedRootResultAbiV1 {
     /// retain their distinct producer and cleanup evidence.
     I64Return { owner: FunctionOwnerIdV1 },
     UnitReturn { owner: FunctionOwnerIdV1 },
-    /// A declaration-only entry has no source function to own the result.
-    DeclarationOnlyUnit,
     /// Cleanup completes, then the root Faults: the value has no process status.
     UnsupportedReturn { owner: FunctionOwnerIdV1, kind: crate::mir::resolved_control_flow::ProcessResultKindV1 },
 }

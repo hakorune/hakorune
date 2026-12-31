@@ -381,8 +381,8 @@ fn normal_ingress_materializes_required_callable_main_without_changing_script() 
                     .expect("Script request"),
             )
             .expect("Script compile");
-        assert!(script_result.module.functions.contains_key("main"));
-        assert!(!script_result.module.functions.contains_key("Main.main/0"));
+        // Without a `Main` box the file is a component: no entry is made.
+        assert!(script_result.module.functions.is_empty());
     });
 }
 
@@ -551,7 +551,7 @@ fn explicit_bare_return_publishes_a_unit_root() {
 }
 
 #[test]
-fn declaration_only_file_publishes_a_unit_root() {
+fn component_is_checked_without_an_entry_and_refused_as_an_executable() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         // The uncalled method is admitted by the same source handoff as under a `main`.
@@ -559,15 +559,30 @@ fn declaration_only_file_publishes_a_unit_root() {
         // A returned Text beside an exit the Home walk does not cover owes no exit row.
         let narrowed = "static box L { f(x) { if x == null { return \"\" }\n return \"\" + x } }";
         for source in [source, narrowed] {
-        let mut compiler = MirCompiler::with_options(false);
-        compiler.compile_normal_with_published(published_request(source), |view, _| -> Result<(), String> {
-            assert!(view.retained_root_source().is_some_and(|root| root.owner().is_none()));
-            assert_eq!(view.retained_root().map(|root| root.signature.name.as_str()), Some("main"));
-            let input = view.issue_lifecycle_physical_abi_input()?;
-            assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::Unit);
-            view.issue_lifecycle_physical_program()?;
-            Ok(())
-        }).unwrap();
+            let refused = MirCompiler::with_options(false)
+                .compile_normal_with_published(published_request(source), |_, _| -> Result<(), String> {
+                    panic!("a component reaches no executable output")
+                })
+                .err()
+                .expect("a component is not an executable");
+            assert!(refused.starts_with("[entry/main-missing]"), "{refused}");
+            let mut presented = false;
+            let outcome = MirCompiler::with_options(false)
+                .compile_normal_for_mir_json(published_request(source), None, |view, verification| -> Result<(), String> {
+                    assert!(verification.is_ok());
+                    assert!(view.retained_root_source().is_some_and(|root| root.owner().is_none()));
+                    assert!(view.retained_root().is_none());
+                    assert!(!view.module().functions.contains_key("main"));
+                    presented = true;
+                    Ok(())
+                })
+                .unwrap();
+            if let NormalPublishedCompileOutcome::ExplicitCompatibility(result) = outcome {
+                result.verification_result.expect("component verifies");
+                assert!(!result.module.functions.contains_key("main"));
+            } else {
+                assert!(presented);
+            }
         }
     });
 }

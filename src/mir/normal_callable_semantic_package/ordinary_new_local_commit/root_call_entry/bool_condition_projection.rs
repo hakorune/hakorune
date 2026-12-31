@@ -660,9 +660,9 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn original_source_phis_for_repair_v1(
         &self,
         function: &MirFunction,
-        root_key: &str,
+        root_key: Option<&str>,
     ) -> Result<Vec<Binding>, String> {
-        let owner = if function.signature.name == root_key {
+        let owner = if Some(function.signature.name.as_str()) == root_key {
             self.root_owner()
         } else {
             let children = self.child_physical_validation.borrow();
