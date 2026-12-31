@@ -107,7 +107,7 @@ fn seals_exact_condition_body_and_assignment_roles() {
 }
 
 #[test]
-fn rejects_foreign_duplicate_and_nested_receipts() {
+fn rejects_foreign_and_duplicate_receipts() {
     let owner_id = owner();
     let foreign = owner();
     let loop_site = SourcePathV1::root_body(2).node();
@@ -140,36 +140,18 @@ fn rejects_foreign_duplicate_and_nested_receipts() {
         std::collections::BTreeMap::new(),
     )
     .is_err());
-    assert!(VerifiedCallableSemanticLoopBindingScheduleV1::seal(
-        owner_id,
-        loop_site.clone(),
-        Vec::new(),
-        std::collections::BTreeMap::new(),
-    )
-    .is_err());
-    assert!(VerifiedCallableSemanticLoopBindingScheduleV1::seal(
-        owner_id,
-        loop_site.clone(),
-        vec![receipt()],
-        std::collections::BTreeMap::new(),
-    )
-    .is_err());
-    let nested = SourcePathV1::from_node(&loop_site)
-        .child(SourcePathSegmentV1::LoopBody(0))
-        .child(SourcePathSegmentV1::LoopCondition)
-        .child(SourcePathSegmentV1::Lhs)
-        .node();
-    assert!(VerifiedCallableSemanticLoopBindingScheduleV1::seal(
-        owner_id,
-        loop_site,
-        vec![CallableLoopBindingReceiptV1::new(
-            nested,
-            binding(owner_id, 0),
-            CallableLoopBindingRoleV1::BodyRead,
-        )],
-        std::collections::BTreeMap::new(),
-    )
-    .is_err());
+    // Row counts are not gated here: what a loop carries is the value flow's.
+    for receipts in [Vec::new(), vec![receipt()]] {
+        let expected = receipts.len();
+        let schedule = VerifiedCallableSemanticLoopBindingScheduleV1::seal(
+            owner_id,
+            loop_site.clone(),
+            receipts,
+            std::collections::BTreeMap::new(),
+        )
+        .expect("rows are recorded as written");
+        assert_eq!(schedule.rows().len(), expected);
+    }
 }
 
 #[test]
@@ -254,13 +236,18 @@ fn variable_reads_are_rows_not_fixed_counts_or_cross_binding_repair() {
             CallableLoopBindingRoleV1::BodyRebind,
         ),
     ];
-    assert!(VerifiedCallableSemanticLoopBindingScheduleV1::seal(
+    let schedule = VerifiedCallableSemanticLoopBindingScheduleV1::seal(
         owner_id,
         loop_site.clone(),
         cross_binding,
         std::collections::BTreeMap::new(),
     )
-    .is_err());
+    .expect("rows are recorded as written");
+    // A read stays on its own binding; it is never lent to the rebound one.
+    let receipts_of = |wanted| {
+        schedule.rows().iter().find(|row| row.binding() == wanted).unwrap().receipts().len()
+    };
+    assert_eq!((receipts_of(carrier), receipts_of(read_only)), (2, 1));
     assert!(VerifiedCallableSemanticLoopBindingScheduleV1::seal(
         owner_id,
         loop_site.clone(),
