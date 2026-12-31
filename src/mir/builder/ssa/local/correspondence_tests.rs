@@ -279,6 +279,30 @@ fn condition_copy_of_another_comparison_is_refused() {
 }
 
 #[test]
+fn direct_read_of_a_non_dominating_constant_is_refused_by_the_completion_check() {
+    let (mut builder, _) = fixture();
+    let entry = builder.function_state.current_block.unwrap();
+    let side = builder.core_ctx.next_block();
+    let join = builder.core_ctx.next_block();
+    let condition = crate::mir::builder::emission::constant::emit_bool(&mut builder, true).unwrap();
+    crate::mir::builder::emission::branch::emit_conditional(&mut builder, entry, condition, (side, join), (None, None))
+        .unwrap();
+    builder.start_new_block(side).unwrap();
+    let late = crate::mir::builder::emission::constant::emit_integer(&mut builder, 9).unwrap();
+    crate::mir::builder::emission::branch::emit_jump(&mut builder, join).unwrap();
+    builder.start_new_block(join).unwrap();
+    let read = super::super::try_ensure(&mut builder, late, super::super::LocalKind::Arg).unwrap();
+    assert_eq!(read, late, "a constant is never emitted again");
+    assert!(builder.function_state.current_function.as_ref().unwrap().blocks[&join].instructions.is_empty());
+    builder.emit_instruction(MirInstruction::Return { value: Some(read) }).unwrap();
+    let function = builder.function_state.current_function.as_ref().unwrap();
+    let errors = crate::mir::verification::MirVerifier::new_strict().verify_function(function).unwrap_err();
+    assert!(errors.iter().any(|error| matches!(error,
+        crate::mir::VerificationError::DominatorViolation { value, use_block, def_block }
+            if *value == late && *use_block == join && *def_block == side)), "{errors:?}");
+}
+
+#[test]
 fn nested_function_restores_caller_index_and_refuses_child_loans() {
     let (mut builder, raw) = fixture();
     let (_, outer) = super::super::checked_scalar_arg(&mut builder, raw).unwrap();

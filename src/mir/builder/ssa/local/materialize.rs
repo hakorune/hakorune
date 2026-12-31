@@ -218,15 +218,18 @@ fn materialize_local_inner_v1(
         let static_comparison = matches!(def_inst,
             Some(MirInstruction::Compare { op, .. }) if !op.reads_dynamic());
 
-        if def_block == Some(bb)
-            && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
-                && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
-                || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
-                || matches!(def_inst, Some(MirInstruction::Const { .. }))
-                || static_comparison)
+        // A constant is read as its original value from any block. A Copy of it
+        // would hide it from the consumers that look for the constant itself;
+        // the completed function's dominance check covers a foreign read.
+        if matches!(def_inst, Some(MirInstruction::Const { .. }))
+            || def_block == Some(bb)
+                && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
+                    && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
+                    || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
+                    || static_comparison)
         {
-            // A same-block constant or Compare already supplies its SSA value,
-            // and issued scalar arithmetic producers stay affine.
+            // A constant or a same-block Compare already supplies its SSA
+            // value, and issued scalar arithmetic producers stay affine.
             builder.function_state.local_ssa_map.insert(key, v);
             return Ok(v);
         }
