@@ -6,7 +6,6 @@ pub mod callsite_canonicalize;
 pub mod cse;
 pub mod dce;
 pub mod memory_effect;
-pub mod method_id_inject;
 pub mod placement_effect_transform;
 pub mod semantic_simplification;
 pub mod simplify_cfg;

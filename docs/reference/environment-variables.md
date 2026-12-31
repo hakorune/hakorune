@@ -101,11 +101,11 @@ P5 の path-shaping landed slice は
 # VM: 完全なリークレポート
 NYASH_LEAK_LOG=2 ./target/release/hakorune program.hako
 
-# LLVM compat/probe keep lane: 親プロセスのroot snapshotのみ
-NYASH_LEAK_LOG=2 NYASH_LLVM_USE_HARNESS=1 ./target/release/hakorune --backend llvm program.hako
+# LLVM: 親プロセスのroot snapshotのみ
+NYASH_LEAK_LOG=2 ./target/release/hakorune --backend llvm program.hako
 ```
 
-**LLVM制限**: LLVM harness runnerは親プロセス（Rust VM側）のroot snapshotのみ報告。子プロセス（native executable）内部の到達可能性はプロセス境界の制約により見えない。
+**LLVM制限**: `--backend llvm` は親プロセス（runner側）のroot snapshotのみ報告。子プロセス（native executable）内部の到達可能性はプロセス境界の制約により見えない。
 
 ---
 
@@ -339,8 +339,8 @@ NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
 | `NYASH_LLVM_EMIT` | `obj` | 出力タイプ: `obj` または `exe` (crate only) |
 | `NYASH_LLVM_NYRT` | `crates/nyash_kernel/target/release` | Nyash Kernel runtime パス |
 | `NYASH_LLVM_LIBS` | (empty) | 追加リンクライブラリ |
-| `NYASH_LLVM_USE_HARNESS` | explicit keep only | Python llvmlite の explicit compat/probe keep lane を要求する legacy hint。daily object emit の current owner ではない。通常のLLVM runnerでは、primary/alias/defaultの選択を1回の実行policyへ固定し、fallback gateとchild NyRT precheckへ同じsnapshotを渡す（既存のliteral-`1`規則は保持）。 |
-| `NYASH_LLVM_PIPELINE_REPORT_OUT` | unset | LLVM runner の pipeline/executor 診断 kv report 出力先。既定OFF。`LLVM-PIPE-002` の観測専用で、backend 選択や fallback 許可を変更しない |
+| `NYASH_LLVM_USE_HARNESS` | explicit keep only | Python llvmlite の explicit compat/probe keep lane を要求する legacy hint。daily object emit の current owner ではない。`--backend llvm` の動きは変えない（`--emit-exe` と同じ作り方で EXE を作って実行する）。互換 EXE 出力では literal `1` だけが NyRT precheck を飛ばす。 |
+| `NYASH_LLVM_PIPELINE_REPORT_OUT` | unset | `NYASH_LLVM_OBJ_OUT` の object 出力の診断 kv report 出力先。既定OFF。観測専用。EXE を作って実行する時は書かない |
 
 ### LLVM harness debug（Python llvmlite）
 

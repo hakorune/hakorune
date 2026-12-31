@@ -10,9 +10,13 @@ fn hint_ny_llvmc_missing(path: &std::path::Path) -> String {
 }
 
 /// A child `ny-llvmc` opens the FFI library this run resolved, given as an
-/// absolute path, so parent and child never use different libraries.
-fn pin_ffi_library(cmd: &mut std::process::Command, tools: &HostToolsV1) -> Result<(), String> {
+/// absolute path, so parent and child never use different libraries. Its own
+/// lines go where this run reports.
+fn prepare_child_tool(cmd: &mut std::process::Command, tools: &HostToolsV1) -> Result<(), String> {
     cmd.env("HAKO_AOT_FFI_LIB", tools.ffi_library()?);
+    if tools.reports_on_stderr() {
+        cmd.stdout(std::io::stderr());
+    }
     Ok(())
 }
 
@@ -280,7 +284,6 @@ fn run_ny_llvmc_emit_exe(
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
     receipt_json: Option<&std::path::Path>,
-    explicit_skip_precheck: Option<bool>,
     tools: &HostToolsV1,
 ) -> Result<(), String> {
     let ny_llvmc = tools.ny_llvmc()?;
@@ -292,9 +295,9 @@ fn run_ny_llvmc_emit_exe(
         extra_libs,
         receipt_json,
         None,
-        explicit_skip_precheck.unwrap_or_else(ambient_skip_nyrt_precheck),
+        ambient_skip_nyrt_precheck(),
     )?;
-    pin_ffi_library(&mut cmd, tools)?;
+    prepare_child_tool(&mut cmd, tools)?;
     spawn_ny_llvmc_emit_exe_command(&ny_llvmc, &mut cmd)
 }
 
@@ -310,7 +313,7 @@ fn run_ny_llvmc_emit_obj(
             .map_err(|e| format!("[llvmemit/ny-llvmc/out-parent-failed] {}", e))?;
     }
     let mut cmd = build_ny_llvmc_emit_obj_command(&ny_llvmc, json_path, obj_out)?;
-    pin_ffi_library(&mut cmd, tools)?;
+    prepare_child_tool(&mut cmd, tools)?;
     spawn_ny_llvmc_emit_obj_command(&ny_llvmc, &mut cmd, obj_out)
 }
 
@@ -318,38 +321,14 @@ fn with_retained_mir_path(err: String, json_path: &std::path::Path) -> String {
     format!("{}\nretained_mir={}", err, json_path.display())
 }
 
-fn emit_json_and_run_ny_llvmc_emit_exe(
-    emit_json: impl FnOnce(&std::path::Path) -> Result<(), String>,
-    exe_out: &str,
-    nyrt_dir: Option<&str>,
-    extra_libs: Option<&str>,
-    receipt_json: Option<&std::path::Path>,
-    explicit_skip_precheck: Option<bool>,
-    tools: &HostToolsV1,
-) -> Result<(), String> {
-    emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
-        emit_json,
-        exe_out,
-        nyrt_dir,
-        extra_libs,
-        receipt_json,
-        explicit_skip_precheck,
-        tools,
-    )
-    .map(|_| ())
-}
-
 /// Execute one Boundary artifact attempt and return its consumed receipt fence
-/// when the caller supplied a receipt path.  The selected Dynamic runner keeps
-/// that fence alive through process execution; ordinary callers intentionally
-/// discard the optional transport fence at this compatibility boundary.
+/// when the caller supplied a receipt path.
 fn emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
     emit_json: impl FnOnce(&std::path::Path) -> Result<(), String>,
     exe_out: &str,
     nyrt_dir: Option<&str>,
     extra_libs: Option<&str>,
     receipt_json: Option<&std::path::Path>,
-    explicit_skip_precheck: Option<bool>,
     tools: &HostToolsV1,
 ) -> Result<Option<crate::mir::StaticArtifactReceiptConsumedFenceV1>, String> {
     let json_path = prepare_ny_llvmc_emit_json_path();
@@ -360,7 +339,6 @@ fn emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
         nyrt_dir,
         extra_libs,
         receipt_json,
-        explicit_skip_precheck,
         tools,
     );
     match result {
@@ -425,7 +403,7 @@ fn run_ny_llvmc_emit_exe_with_bundle(
         Some(std::path::Path::new(bundle_path)),
         ambient_skip_nyrt_precheck(),
     )?;
-    pin_ffi_library(&mut cmd, tools)?;
+    prepare_child_tool(&mut cmd, tools)?;
     spawn_ny_llvmc_emit_exe_command(&ny_llvmc, &mut cmd)
 }
 
@@ -440,57 +418,16 @@ pub(crate) fn ny_llvmc_emit_proven_exe_lib(
     tools: &HostToolsV1,
     extra_libs: Option<&str>,
 ) -> Result<(), String> {
-    emit_legacy_exe(module, proven, exe_out, nyrt_dir, extra_libs, None, tools)
-}
-
-/// Emit through the ordinary compatibility harness with an already-captured
-/// child NyRT-precheck policy. `runtime` is the runner's one resolution: the
-/// published route takes it as resolved, and the legacy child takes the
-/// directory of its legacy archive, or none when the precheck is bypassed.
-#[cfg(feature = "llvmlite-compat")]
-pub(crate) fn ny_llvmc_emit_exe_lib_with_harness_policy(
-    module: &nyash_rust::mir::MirModule,
-    exe_out: &str,
-    runtime: &crate::host_providers::llvm_codegen::RuntimeDirectoryV1,
-    tools: &HostToolsV1,
-    extra_libs: Option<&str>,
-    skip_precheck: bool,
-) -> Result<(), String> {
-    if crate::host_providers::llvm_codegen::emit_published_static_method_exe(
-        module, exe_out, runtime, tools, extra_libs,
-    )? {
-        return Ok(());
-    }
-    let nyrt_dir = match runtime.directory_with(
-        crate::host_providers::llvm_codegen::LEGACY_RUNTIME_ARCHIVE,
-        crate::mir::backend_capability::RUNTIME_DIRECTORY_REQUIRED_V1,
-    ) {
-        Ok(directory) => Some(directory),
-        Err(_) if skip_precheck => None,
-        Err(error) => return Err(error),
-    };
-    emit_legacy_exe(module, &Default::default(), exe_out, nyrt_dir.as_deref(), extra_libs, Some(skip_precheck), tools)
-}
-
-fn emit_legacy_exe(
-    module: &nyash_rust::mir::MirModule,
-    proven: &crate::mir::finalized_root_handoff::ProvenNullComparisonsV1,
-    exe_out: &str,
-    nyrt_dir: Option<&str>,
-    extra_libs: Option<&str>,
-    explicit_skip_precheck: Option<bool>,
-    tools: &HostToolsV1,
-) -> Result<(), String> {
     let backend_ready = prepare_legacy_exe_program(module)?;
-    emit_json_and_run_ny_llvmc_emit_exe(
+    emit_json_and_run_ny_llvmc_emit_exe_with_receipt(
         |json_path| write_legacy_exe_program(&backend_ready, proven, json_path),
         exe_out,
         nyrt_dir,
         extra_libs,
         None,
-        explicit_skip_precheck,
         tools,
     )
+    .map(|_| ())
 }
 
 /// The compatibility result's physical program. The artifact lane already
@@ -544,24 +481,6 @@ pub(crate) fn ny_llvmc_emit_obj_lib(
     let result = run_ny_llvmc_emit_obj(&json_path, obj_out, tools);
     let _ = std::fs::remove_file(&json_path);
     result
-}
-
-/// Run an executable with arguments and a timeout.
-/// Returns (exit_code, timed_out, stdout_text).
-pub fn run_executable(
-    exe_path: &str,
-    args: &[&str],
-    timeout_ms: u64,
-) -> Result<(i32, bool, String), String> {
-    let mut cmd = std::process::Command::new(exe_path);
-    for a in args {
-        cmd.arg(a);
-    }
-    let out =
-        super::io::spawn_with_timeout(cmd, timeout_ms).map_err(|e| format!("spawn exe: {}", e))?;
-    let code = out.exit_code.unwrap_or(1);
-    let stdout_text = String::from_utf8_lossy(&out.stdout).into_owned();
-    Ok((code, out.timed_out, stdout_text))
 }
 
 #[cfg(test)]
