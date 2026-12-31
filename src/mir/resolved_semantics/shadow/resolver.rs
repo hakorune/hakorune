@@ -441,7 +441,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
     ) {
         match self.assignment_targets.get(target) {
             Some(ShadowAssignmentTargetV0::BindingRebind(binding)) =>
-                self.expression_source.value_flow.initialize(*binding, value),
+                self.expression_source.value_flow.rebind(*binding, value),
             Some(ShadowAssignmentTargetV0::AncestorRebind(_)) => self.expression_source.value_flow.unavailable(),
             _ => {}
         }

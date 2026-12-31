@@ -91,6 +91,7 @@ pub(crate) struct VerifiedSourceValueFlowV1 {
     complete: bool,
     nodes: Box<[SourceValueOriginV1]>,
     reads: BTreeMap<SourceExprSiteV1, SourceValueReadV1<BindingRefV1, SourceValueRefV1>>,
+    loop_body_writes: BTreeMap<SourceExprSiteV1, BTreeSet<BindingRefV1>>,
 }
 impl VerifiedSourceValueFlowV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
@@ -325,6 +326,8 @@ struct LoopFrame {
     head: BTreeMap<Binding, SourceValueSlotV0>,
     has_false_edge: bool,
     condition: SourceFlowStateV0,
+    // Every rebind the body spells, on reachable and dead paths alike.
+    body_writes: BTreeSet<Binding>,
     exits: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
     continues: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
 }
@@ -337,6 +340,7 @@ pub(super) struct SourceValueFlowDraftV1 {
     // Source-owner-local trivial Phi reductions, proved from closed ORIGINAL
     // predecessor snapshots. No type/Home/physical permission is stored here.
     invariant_values: BTreeMap<SourceValueSlotV0, SourceValueSlotV0>,
+    loop_body_writes: BTreeMap<SourceExprSiteV1, BTreeSet<Binding>>,
     complete: bool,
 }
 impl Default for SourceValueFlowDraftV1 {
@@ -347,6 +351,7 @@ impl Default for SourceValueFlowDraftV1 {
             state: Some(BTreeMap::new()),
             loops: Vec::new(),
             invariant_values: BTreeMap::new(),
+            loop_body_writes: BTreeMap::new(),
             complete: true,
         }
     }
@@ -382,6 +387,14 @@ impl SourceValueFlowDraftV1 {
         if let Some(state) = &mut self.state {
             state.insert(binding, value);
         }
+    }
+    /// An assignment statement or expression; a declaration is not one.
+    pub(super) fn rebind(&mut self, binding: Binding, expression: Option<SourceExprSiteV1>) {
+        // A frame has its body region once the walk is inside the body.
+        for frame in self.loops.iter_mut().filter(|frame| frame.region.is_some()) {
+            frame.body_writes.insert(binding);
+        }
+        self.initialize(binding, expression);
     }
     pub(super) fn read(&mut self, site: SourceExprSiteV1, binding: Binding) {
         let value = self
@@ -503,6 +516,7 @@ impl SourceValueFlowDraftV1 {
             head,
             has_false_edge,
             condition: None,
+            body_writes: BTreeSet::new(),
             exits: Vec::new(),
             continues: Vec::new(),
         });
@@ -624,6 +638,7 @@ impl SourceValueFlowDraftV1 {
         if frame.has_false_edge {
             frame.exits.push((SourceValueEdgeV1::ConditionFalse, frame.condition.take()));
         }
+        self.loop_body_writes.insert(frame.site.clone(), std::mem::take(&mut frame.body_writes));
         let invariant = self.invariant_loop_bindings(&frame);
         let after = self.join(
             frame.site,
@@ -738,11 +753,16 @@ impl SourceValueFlowDraftV1 {
         }) {
             return Err("source value local read missing");
         }
+        // Syntax facts: they hold even when the value graph is incomplete.
+        let loop_body_writes = self.loop_body_writes.into_iter()
+            .map(|(site, writes)| (site, writes.into_iter().map(&binding).collect()))
+            .collect();
         Ok(VerifiedSourceValueFlowV1 {
             owner,
             complete: self.complete,
             nodes,
             reads,
+            loop_body_writes,
         })
     }
 }

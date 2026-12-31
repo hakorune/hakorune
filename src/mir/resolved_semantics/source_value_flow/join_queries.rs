@@ -53,6 +53,15 @@ impl VerifiedSourceValueFlowV1 {
         matching.next().is_none().then_some(result)
     }
 
+    /// Every local the loop body can rebind, including on paths that never
+    /// return to the loop.
+    pub(crate) fn loop_body_writes(
+        &self,
+        statement: &SourceStmtSiteV1,
+    ) -> Option<&std::collections::BTreeSet<BindingRefV1>> {
+        self.loop_body_writes.get(&SourceExprSiteV1::from_node(statement.node().clone()))
+    }
+
     /// Corroborate the same original ordered predecessors at an already
     /// issued branch value. The producer still belongs to each consumer.
     pub(crate) fn branch_join_inputs_at(

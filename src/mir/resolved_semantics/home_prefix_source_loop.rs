@@ -500,19 +500,17 @@ impl PrefixLocalFlow<'_> {
     }
 
     fn forget_loop_mutable_narrowing(&mut self, site: &SourceStmtSiteV1) {
-        use crate::mir::resolved_semantics::{ResolvedAssignmentTargetV1, SourcePathSegmentV1};
         if self.nonnull.is_empty() && self.null_exclusions.is_empty() {
             return;
         }
-        let prefix = site.node().segments();
-        let rebound: BTreeSet<_> = self.input.core().assignment_targets().filter_map(|(site, target)| {
-            let relative = site.node().segments().strip_prefix(prefix)?;
-            match (relative.first(), target) {
-                (Some(SourcePathSegmentV1::LoopBody(_)), ResolvedAssignmentTargetV1::BindingRebind(binding)) =>
-                    Some(*binding),
-                _ => None,
-            }
-        }).collect();
+        let Some(rebound) = self.input.core().expression_source().value_flow()
+            .and_then(|flow| flow.loop_body_writes(site))
+        else {
+            // No resolver record for this loop: keep no narrowing at all.
+            self.nonnull.clear();
+            self.null_exclusions.clear();
+            return;
+        };
         let unchanged = |binding: &BindingRefV1| {
             !rebound.contains(binding) && match self.locals.get(binding) {
                 Some(StoredLocal::Handle(root) | StoredLocal::FieldAlias { root, .. }
