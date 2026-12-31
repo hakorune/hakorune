@@ -310,17 +310,6 @@ superseded_by = ""
 retire_when = "owner-family review explicitly replaces this authority"
 
 [[documents]]
-path = "plugin-loadset-linking-ssot.md"
-role = "supporting"
-owner = "hakoruneup-release-distribution-ssot.md"
-precedence_parent = "hakoruneup-release-distribution-ssot.md"
-classification_basis = "C2-singleton-mz: (Active) plugin loadset linking design support (phase-295x)"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review replaces or supersedes this support note"
-
-[[documents]]
 path = "post-store-observer-facts-ssot.md"
 role = "authority"
 owner = "condition-observation-ssot.md"

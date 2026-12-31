@@ -1,52 +1,18 @@
-# ABI Index (Current SSOT)
+# ABI の案内
 
-Updated: 2026-02-13
+外との境目は 2 つだけ。3 つ目を増やさない。
 
-This is the entry point for ABI documents used in current development.
+| 境目 | 正本 | header |
+|---|---|---|
+| kernel と、作った EXE・host の間(Core C ABI) | [nyrt_c_abi_v0.md](nyrt_c_abi_v0.md)、[nyrt_host_surface_v0.md](nyrt_host_surface_v0.md) | `include/nyrt.h`、`include/nyrt_host_api.h` ほか |
+| プラグインの箱の method | [box-method-abi.md](../plugin-abi/box-method-abi.md)(A が目標、B が今動いている形) | `include/nyash_abi.h`(B の間だけ) |
 
-## 1. Decision (fixed)
+どの境目が何を持つかの表は [ABI_BOUNDARY_MATRIX.md](ABI_BOUNDARY_MATRIX.md)。
 
-Canonical ABI surfaces are only:
+## 決まり
 
-1. Core C ABI (NyRT runtime boundary)
-2. TypeBox ABI v2 (plugin Box method boundary)
+1. 起動・終了・host の呼び出しを変える時は、Core C ABI の文書を先に直す。
+2. プラグインの method の呼び方を変える時は、`box-method-abi.md` を先に直す。
+3. 移す間の橋渡しが要る時は、上の 2 つから作る薄い物だけにする。
 
-`hako_abi_v1` is a design-first draft, not a canonical production ABI.
-
-## 2. Canonical Documents
-
-### Core C ABI (NyRT)
-
-- `docs/reference/abi/nyrt_c_abi_v0.md`
-- `include/nyrt.h`
-- `include/nyrt_host_api.h`
-- `docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md`
-
-### TypeBox ABI v2
-
-- `docs/reference/plugin-abi/nyash_abi_v2.md`
-- `include/nyash_abi.h`
-
-### Boundary ownership map
-
-- `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
-
-## 3. Non-canonical / Historical
-
-- `hako_abi_v1.h` (the file is no longer in the tree)
-  - Status: design-only draft from Phase 20.6 line.
-  - Policy: no new production symbol additions.
-- `docs/archive/phases/phase-12/`
-  - Long-term blueprint and historical design discussions.
-
-## 4. Maintainer Rules
-
-1. Runtime lifecycle/hostcall changes must be defined in Core C ABI docs first.
-2. Plugin method call changes must be defined in TypeBox ABI v2 docs first.
-3. Do not introduce a third semantic ABI lane.
-4. If migration facade is needed, keep it thin and generated from the two canonical ABIs.
-
-## 5. Reference Notes
-
-- `docs/reference/abi/PLUGIN_ABI.md` is a snapshot for LLVM-era shims and legacy by-id details.
-- `docs/reference/abi/NYASH_ABI_MIN_CORE.md` is a long-term evolution sketch, not the immediate runtime contract.
+メモリの割り当てを差し替える実験の関数表([provider-abi-v1-ssot.md](../../development/current/main/design/provider-abi-v1-ssot.md))は、箱の method とは別の物。

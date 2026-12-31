@@ -1425,23 +1425,6 @@
       "target_carrier": ""
     },
     {
-      "backend_policy": "reference_only",
-      "classification_source": "reference_relation_default",
-      "current_carrier": "Result::Err",
-      "evidence": "Result::Err(error) => report(error)",
-      "evidence_kind": "result_constructor",
-      "layer": "reference",
-      "migration_action": "relation_only",
-      "owner": "ResultValueOwner",
-      "profile": "canonical",
-      "review_status": "classified",
-      "semantic_class": "recoverable_failure",
-      "site_id": "docs/reference/plugin-system/vm-plugin-integration.md:Result::Err#1",
-      "source_path": "docs/reference/plugin-system/vm-plugin-integration.md",
-      "surface_or_symbol": "Result::Err",
-      "target_carrier": "Result::Err"
-    },
-    {
       "backend_policy": "",
       "classification_source": "pending_review",
       "current_carrier": "weak_to_strong",

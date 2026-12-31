@@ -10,7 +10,7 @@ Related:
   - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
   - docs/development/current/main/design/current-docs-update-policy-ssot.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
-  - docs/development/current/main/design/ring2-provider-link-abi-lifecycle-ssot.md
+  - docs/reference/plugin-abi/box-method-abi.md
   - docs/reference/mir/loop-recipe-contract.md
 ---
 

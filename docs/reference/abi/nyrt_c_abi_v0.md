@@ -6,7 +6,7 @@ This document defines the runtime-side C ABI lane.
 
 Important boundary:
 - Plugin method dispatch is not defined here.
-- Plugin dispatch uses TypeBox ABI v2 (`docs/reference/plugin-abi/nyash_abi_v2.md`).
+- Plugin dispatch uses the plugin Box method ABI (`docs/reference/plugin-abi/box-method-abi.md`).
 
 See also:
 - `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`

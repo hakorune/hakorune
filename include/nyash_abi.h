@@ -3,7 +3,7 @@
 //  - This is the minimal, production-friendly subset used in Phase‑15.
 //  - Forward compatibility: hosts validate struct_size and version; fields may
 //    be extended in future minor revisions without breaking existing plugins.
-//  - See docs/reference/plugin-abi/nyash_abi_v2.md for the spec and roadmap.
+//  - See docs/reference/plugin-abi/box-method-abi.md for the spec and roadmap.
 #ifndef NYASH_ABI_V2_H
 #define NYASH_ABI_V2_H
 

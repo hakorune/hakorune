@@ -453,17 +453,6 @@ superseded_by = ""
 retire_when = "owner-family review explicitly replaces this authority"
 
 [[documents]]
-path = "ring2-provider-link-abi-lifecycle-ssot.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "docs/architecture/RINGS.md"
-classification_basis = "DOCS_LAYOUT:ring2 provider link ABI and provider-image lifecycle authority"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "ring2 provider transport, residency, and lifecycle adopt an explicitly accepted replacement"
-
-[[documents]]
 path = "runtime-decl-manifest-v0.toml"
 role = "status-ledger"
 owner = "value-repr-and-abi-manifest-ssot.md"

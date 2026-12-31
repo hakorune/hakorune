@@ -1,70 +1,30 @@
-# ADR-001: No CoreBox, Everything is Plugin — Provider/Type 分離方針
+# ADR-001: 箱の型名と、実装の提供元を分ける
 
-Status: Accepted (Phase 15.5 設計)  
-Last updated: 2025-09-26
+Status: 書き直し(2026-12-31、ユーザー決定)。2025 年 9 月の「箱は全部プラグインにする」は、ここで終わり。
+Date: 2025-09-26(最初の決定)、2026-12-31(書き直し)
+Scope: どの箱を組み込みにし、どの箱をプラグインにするか。
+
+file 名は、最初の決定の名残り。
 
 ## 決定
 
-- CoreBox（言語ランタイム内の特別な箱実装）は復活させない。
-- 最小カーネル（NyKernel）は GC/Handle/TLV/Extern/PluginRegistry/ABI だけを提供し、箱の実装は一切持たない。
-- 機能はすべて Plugin（TypeBox v2）で提供する（Everything is Plugin）。
-- 型名（Stable Type Name: STN）と実装提供者（Provider ID: PVN）を分離する。
-  - 例: STN = `StringBox`、PVN = `kernel:string@1.0` / `acme:string@2.1`。
-  - コードは常に STN に依存し、どの PVN を使うかは `nyash.toml` で選択する。
-- 起動シーケンスは「Kernel init → plugins.bootstrap（静的束）+ plugins.dynamic（任意）登録 → Verify（必須メソッド等）→ 実行」。
-- 呼び出しは VM/LLVM 共通で `ny_new_box` / `ny_call_method` に一本化（MIR Callee 確定から統一）する。
+1. **箱の型名と、実装の提供元を分ける。** `.hako` は型名(`StringBox` など)だけを書く。型名に提供元を混ぜない。1 つの process の中で、1 つの型の提供元は 1 つ。
+2. **基本の箱は、kernel が組み込みで持つ。** 文字列・配列・Map と、コンパイラが必ず使うファイル・環境変数の操作。
+3. **外の世界に触る箱は、プラグインにする。** 窓・通信・ほかの言語の library など。
+4. **どちらも、同じ型付きの宣言と、同じ寿命の決まりに従う。** `.hako` から見た違いは無い。違うのは、最後の呼び方だけ。
+5. **種はプラグイン無しで成り立つ。** 種を読む口は、プラグインの設定を読む前に、プラグインの宣言を断る。
 
-## 背景 / 文脈
+## 変えた理由
 
-- using の SSOT（唯一の真実）を `nyash.toml` に置き、実体結合は AST マージに一本化した。これにより宣言≻式の曖昧性を排除し、依存は設定で一元管理できる。
-- CoreBox を残すと特別経路や例外が増え、Everything is Plugin と相反する。Kernel/Plugin の責務分離が維持性と置換性を高める。
+- 最初の決定は、特別な道を増やさないためだった。その目的は 4 で守る。
+- 全部をプラグインにすると、文字列や配列の小さい操作の度に境目を越える。2026-12-31 の実測で、数を 1 増やす method の 1 回は、プラグインが約 4,490 命令、普通の `.hako` の箱が約 670 命令。遅さの多くは、呼ぶ度に名前や番号を調べ直す運び方から来る。運び方は [box-method-abi.md](../../reference/plugin-abi/box-method-abi.md) で直す。
+- 今の kernel は、もう文字列・配列・Map・ファイルを組み込みで持っている。文の方を合わせた。
 
-## 設計詳細
+## 引き継がない物
 
-### NyKernel の責務
-- GC / Roots / Safepoint / Write barrier
-- Handle / TLV
-- Extern registry（`env.console.*` 最小）
-- Plugin registry（登録・検索・呼び出し）
-- C ABI: `ny_new_box(type_id, args)`, `ny_call_method(recv, type_id, method_id, args, out)`, `ny_gc_*`
+`ny_new_box` / `ny_call_method` への一本化、起動時の Bootstrap Pack、`policy.factory = "plugin-first"` を既定にする案。元の文は git の履歴にある。
 
-### Bootstrap Pack（静的リンクの基本プラグイン束）
-- String/Integer/Array/Map/Console などの最小実用セット。
-- 静的リンクして起動時に一括登録（特権経路は作らない）。
-- 動的プラグインで override 可能（ポリシーで制御）。
+## 関連
 
-### Provider/Type 分離（TOML スキーマ案・既定OFF）
-```toml
-[types.StringBox]
-provider = "kernel:string@1.0"
-allow_override = true
-
-[providers."kernel:string@1.0"]
-crate = "nyash-plugin-base-string"
-
-[providers."acme:string@2.1"]
-path = "./plugins/libacme_string.so"
-override = true
-
-[policy]
-factory = "plugin-first"   # compat_plugin_first | static_only
-```
-
-### Verify（必須）
-- plugin-tester で Lifecycle/TLV/必須メソッドを検証。欠落時は即エラー。
-
-## 代替案の却下（kernelString 等）
-
-- 型名に provider を織り込む（例: `kernelString`）案は、差し替え不能化・特権化・型ID安定性の破壊リスクが高く不採用。区別は provider 名で行い、型名（STN）は常に不変とする。
-
-## ロードマップ（小さく段階的・既定OFF）
-- K0: ADR/Docs 追加（本書）。
-- K1: TOML スキーマの雛形（types/providers/policy）を docs と設定ローダに受け口だけ追加（挙動不変）。
-- K2: 起動時に provider 解決の受け口をログ出力のみで導入（挙動不変）。
-- K3: Verify フックを preflight_plugins に統合（既定OFF）。
-- K4: Bootstrap Pack の登録導線（prod 限定フラグ・既定OFF）。
-
-## 移行 / 互換
-- 既存コードは型名（STN）のまま変更不要。provider 置換は TOML で完結。
-- VM fallback の暫定個別救済はフラグ付き/短期で撤去。最終形は `ny_call_method` に集約。
-
+- 寿命と失敗: [ADR-007](adr-007-plugin-calls-follow-the-ordinary-lifecycle.md)
+- C の形と照合: [box-method-abi.md](../../reference/plugin-abi/box-method-abi.md)

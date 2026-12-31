@@ -344,10 +344,7 @@ docs/reference/boxes-system/memory-finalization.md
 docs/reference/boxes-system/README.md
 docs/reference/architecture/rust-to-hako-lifecycle-projection.md
 delegate/interface callable reference
-docs/reference/plugin-system/plugin_lifecycle.md
-docs/reference/boxes-system/plugin_lifecycle.md
-docs/reference/plugin-system/vm-plugin-integration.md
-docs/reference/plugin-system/plugin-system.md (deprecated historical stale-claim audit)
+docs/reference/plugin-abi/box-method-abi.md
 plugin/FFI lifecycle ABI reference
 examples and migration guide
 ```

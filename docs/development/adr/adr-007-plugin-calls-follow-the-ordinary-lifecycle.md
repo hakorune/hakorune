@@ -38,13 +38,14 @@ Scope: `.hako` からプラグインの box を使う時の、寿命・値の受
 4. **型と受け渡しの正本は、プラグインの型付きの宣言 1 つ。** 合わない物は、呼ぶ前に断る。C の名前と header をそこから作る仕事は、文字列の形を決めた後。
 5. **1 度の評価で、本体を 2 度呼ばない。** 起きた副作用は戻らないため。長さの変わる結果の受け取り方は、文字列の形と一緒に決める。
 
+C の形と照合の決まりは [box-method-abi.md](../../reference/plugin-abi/box-method-abi.md)、どの箱を組み込みにするかは [ADR-001](adr-001-no-corebox-everything-is-plugin.md)。
+
 ## まだ決めない事
 
 - 文字列・バイト列の C での形、長さの上限、結果の置き場。
 - プラグインが box を持ち続ける形、プラグインから Hakorune を呼び返す形、別の thread。
 - 普通の失敗を `Result` で返す形([ADR-004](adr-004-failure-surface-catch-and-cleanup.md) の実装の後)。
 - 古い TLV と by-id の入口を消す時期。
-- [ADR-001](adr-001-no-corebox-everything-is-plugin.md)(2025 年 9 月。箱は全部プラグインにする)の見直し。今の kernel は、文字列・配列・Map・ファイルを組み込みで持つので、ADR-001 の文とは違っている。
 
 ## 今の code で分かっている違い(2026-12-31)
 

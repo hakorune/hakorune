@@ -1,172 +1,62 @@
-# Hakorune Plugin System Documentation
+# プラグインの入口
 
-## 🎯 Quick Start
+プラグインは、`.hako` から普通の箱として使える、外の library。まず [kernel とプラグインの分け方](../runtime/kernel-and-plugins.md)を読む。
 
-正本の境界は TypeBox ABI v2 です: [nyash_abi_v2.md](../plugin-abi/nyash_abi_v2.md)、[ABI Index](../abi/ABI_INDEX.md)。
-この頁の「VM」は、退役した Rust VM の時代の説明です。
+| 知りたい事 | 読む物 |
+|---|---|
+| C の形(目標と、今動いている形) | [box-method-abi.md](../plugin-abi/box-method-abi.md)(正本) |
+| 寿命、作り手が守る事 | [ADR-007](../../development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md) |
+| どのプラグインを読むかの選び方 | [plugin-loadsets.md](../runtime/plugin-loadsets.md) |
+| 診断の道具 | [plugin-tester.md](plugin-tester.md) |
+| 通信のプラグイン | [net-plugin.md](net-plugin.md) |
 
-**For new developers**: Start with [BID-FFI v1 実装仕様書](./bid-ffi-v1-actual-specification.md)
+**今は、新しいプラグインを増やす時期ではない。** C の形が、これから変わる。下は、今ある物を動かして直すための説明。
 
-## 📚 Documentation Index
+## 今の動く例
 
-### 🟢 **Current & Accurate**
-- **[bid-ffi-v1-actual-specification.md](./bid-ffi-v1-actual-specification.md)** - **主要仕様書**
-  - 実際に動作している実装をベースとした正確な仕様
-  - FileBoxプラグインで実証済み
-  - プラグイン開発者はここから始める
+小さい順に、[`plugins/nyash-counter-plugin/`](../../../plugins/nyash-counter-plugin/)(数えるだけ)、[`plugins/nyash-filebox-plugin/`](../../../plugins/nyash-filebox-plugin/)。`.hako` の側は [`apps/tests/phase29cc_plg03_counterbox_pilot_min.hako`](../../../apps/tests/phase29cc_plg03_counterbox_pilot_min.hako)。閉じた EXE から呼べるのは、引数なしで結果が `i64` の method だけ。
 
-- **[../architecture/dynamic-plugin-flow.md](../architecture/dynamic-plugin-flow.md)** - **動的プラグインシステムの全体フロー** 🆕
-  - 旧 VM の経路の図。Registry と loader の説明だけを参考にする
-  - コンパイル時決め打ちなし、実行時動的判定の仕組み
-  - nyash.tomlによる透過的な切り替え
+## 設定
 
-- **[vm-plugin-integration.md](./vm-plugin-integration.md)** - **VM統合仕様書** 🆕
-  - 旧 VM との統合の記録
-  - BoxRef型による統一アーキテクチャ
-  - パフォーマンス最適化とエラーハンドリング
-
-- **[plugin-tester.md](./plugin-tester.md)** - プラグイン診断ツール
-  - プラグインの動作確認とデバッグに使用
-  - `tools/plugin-tester`ツールの使用方法
-
-- **[plugin_lifecycle.md](./plugin_lifecycle.md)** - ライフサイクル/RAII/シングルトン/ログ
-  - 共有ハンドル、scope終了時の扱い、`shutdown_plugins_v2()` の動作
-  - NetPlugin（HTTP/TCP）の並列E2E時の注意点
-
-- **[../runtime/plugin-loadsets.md](../runtime/plugin-loadsets.md)** - Runtime plugin loadset selection
-  - `root` / `empty` / `all` / reserved `app` / reserved `core`
-  - selected-loadset preflight and no implicit lazy loading
-
-- **[net-plugin.md](./net-plugin.md)** - Netプラグイン（HTTP/TCP PoC）
-  - GET/POST、ヘッダ、Content-Length、環境変数によるログ
-
-- **[returns-result.md](./returns-result.md)** - 可選のResultBox正規化
-  - `returns_result = true` で成功/失敗を `Ok/Err` に統一（段階導入推奨）
-
-### ⚙️ 戻り値のResult化（B案サポート）
-- `nyash.toml` のメソッド定義に `returns_result = true` を付けると、
-  - 成功: `Ok(value)` の `ResultBox` に包んで返す
-  - 失敗（BID負エラー）: `Err(ErrorBox(message))` を返す（例外にはしない）
+プラグインごとに `nyash_box.toml` を置く。型・method・番号を書く([ひな形](nyash_box.toml.template))。
 
 ```toml
-[libraries."libnyash_example.so".ExampleBox.methods]
-dangerousOp = { method_id = 10, returns_result = true }
-```
-
-未指定の場合は従来通り（成功=生値、失敗=例外として伝播）。
-
-- **[filebox-bid-mapping.md](./filebox-bid-mapping.md)** - 参考資料
-  - FileBox APIとプラグイン実装の対応表
-  - API設計の参考として有用
-
-### 🔄 **Migration & Reference**
-- **[migration-guide.md](./migration-guide.md)** - 移行ガイド
-  - 古いドキュメントから現在の実装への移行方法
-  - ドキュメント状況の整理
-
-### ⚠️ **Deprecated - 非推奨**
-- **[ffi-abi-specification.md](./ffi-abi-specification.md)** - ❌ 理想案、未実装
-- **[plugin-system.md](./plugin-system.md)** - ❌ 将来構想
-- **[nyash-toml-v2-spec.md](./nyash-toml-v2-spec.md)** - ⚠️ 部分的に古い
-
-## 🚀 For Plugin Developers
-
-### 1. **Read the Specification**
-```bash
-# 主要仕様書を読む
-cat docs/reference/plugin-system/bid-ffi-v1-actual-specification.md
-```
-
-### 2. **Study Working Example**
-```bash
-# FileBoxプラグインを参考にする
-cd plugins/nyash-filebox-plugin
-cat src/lib.rs
-```
-
-### 3. **Configure Your Plugin**
-```bash
-# 新スタイル（推奨）: 中央=nyash.toml（レジストリ最小） + 各プラグイン=nyash_box.toml（仕様書）
-cat nyash.toml
-cat plugins/<your-plugin>/nyash_box.toml
-```
-
-中央の `nyash.toml` 例（抜粋）
-```toml
-[plugins]
-"libnyash_filebox_plugin" = "./plugins/nyash-filebox-plugin"
-
-[plugin_paths]
-search_paths = ["./plugins/*/target/release", "./plugins/*/target/debug"]
-
-[box_types]
-FileBox = 6
-```
-
-各プラグインの `nyash_box.toml` 例（抜粋）
-```toml
-[box]
-name = "FileBox"
-version = "1.0.0"
-description = "File I/O operations Box"
-
 [provides]
-boxes = ["FileBox"]
+boxes = ["CounterBox"]
 
-[FileBox]
-type_id = 6
+[CounterBox]
+type_id = 7
 
-[FileBox.methods.open]
+[CounterBox.methods.inc]
 id = 1
-args = [ { name = "path", type = "string" }, { name = "mode", type = "string", default = "r" } ]
-returns = { type = "void", error = "string" }
+args = []
+returns = { type = "i64" }
 ```
 
-ロード時は `nyash_box.toml` が優先参照され、OS差（.so/.dll/.dylib、libプリフィックス）は自動吸収されます。従来の `[libraries]` 設定も当面は後方互換で有効です。
+使う側の `hako.toml`(前の名前の `nyash.toml` も読む)に、library を書く。
 
-### 4. **Test Your Plugin**
-```bash
-# プラグインテスターで確認
-cd tools/plugin-tester
-cargo build --release
-./target/release/plugin-tester check path/to/your/plugin.so
+```toml
+[libraries."libnyash_counter_plugin.so"]
+boxes = ["CounterBox"]
+path = "plugins/nyash-counter-plugin/target/release/libnyash_counter_plugin.so"
+
+[libraries."libnyash_counter_plugin.so".CounterBox]
+type_id = 7
+abi_version = 1
+
+[libraries."libnyash_counter_plugin.so".CounterBox.methods]
+birth = { method_id = 0 }
+inc = { method_id = 1 }
+get = { method_id = 2 }
+fini = { method_id = 4294967295 }
 ```
 
-### 5. **nyash_box.toml テンプレ & スモーク（v2）** 🆕
-- テンプレート: `docs/reference/plugin-system/nyash_box.toml.template`
-- スモーク実行:
-```bash
-tools/smokes/v2/run.sh --profile plugins
-```
-  - 未配置の .so は SKIP で進む
-  - 事前条件: `cargo build --release` 済み。必要に応じて `tools/smokes/v2/profiles/plugins/_ensure_fixture.sh` がフィクスチャを自動構築
+2 つの file とプラグインの code で、番号と型が合っていないと動かない。
 
-### 6. **プラグイン優先（ビルトイン上書き）設定** 🆕
-- 既定では、ビルトインの実装が優先されます（安全第一）。
-- プラグインで置き換えたい型（ConsoleBox など）がある場合は環境変数で上書き可能:
-```bash
-export NYASH_USE_PLUGIN_BUILTINS=1
-export NYASH_PLUGIN_OVERRIDE_TYPES="ArrayBox,MapBox,ConsoleBox"
-```
-  - 上記により、`new ConsoleBox()` などの生成がプラグイン経路に切替わります。
-  - 後方互換のため `[libraries]` にも対象プラグインを登録しておくと、解決の一貫性が高まります。
+`singleton = true` と `returns_result = true` は設定として読まれるが、新しいプラグインでは使わない。寿命は普通の箱の決まりに、失敗は [ADR-004](../../development/adr/adr-004-failure-surface-catch-and-cleanup.md) の形に寄せる。
 
-### Collection literal boundary
-The accepted [literal construction contract](../language/block-expressions-and-map-literals.md#4-collection-literal-construction-identity)
-fixes Array/Map literal semantics independently of named provider overrides.
-Named `new ArrayBox()` / `new MapBox()` retain the existing override contract.
-Literal implementation migration is pending; this is not a claim that all current
-VM/compatibility routes already enforce the distinction.
+## コンパイラの側の code
 
-## 🔧 For Hakorune Core Developers
-
-### Implementation Files
-- **[plugin_loader_v2/](../../../crates/hakorune_runtime/src/runtime/plugin_loader_v2/)** - プラグインローダー実装
-- **[nyash_toml_v2.rs](../../../crates/hakorune_runtime/src/config/nyash_toml_v2.rs)** - 設定パーサー
-- **[nyash_tlv/](../../../crates/nyash_tlv/)** - TLVエンコーダー/デコーダー
-
-## 📞 Support & Issues
-
-- **Working Examples**: `plugins/nyash-filebox-plugin/`
-- **Issues**: Report at [GitHub Issues](https://github.com/hakorune/hakorune/issues)
-- **Configuration**: `hako.toml` in project root (`nyash.toml` is still read)
+- 宣言を読む: `crates/hakorune_runtime/src/box_callable/providers/plugin_declarations.rs`
+- 読み込みと呼び出し: `crates/hakorune_runtime/src/runtime/plugin_loader_v2/`
+- 閉じた EXE の入口: `crates/nyash_kernel/src/plugin/checked.rs`

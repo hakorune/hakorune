@@ -124,11 +124,8 @@ work-modeの旧規則を持たない一方、family-local scheduler、worker con
   - naming boundary for TypeBox ABI v2, the runtime ABI skeleton TypeBox,
     runtime type metadata TypeBox, MirBuilder TypeRegistry, historical
     TypeAbi* projections, and future BoxDescriptor naming
-- `design/ring2-provider-link-abi-lifecycle-ssot.md`
-  - separates package API, ProviderSlot selection, ring trust/responsibility,
-    provider residency, TypeBox-TLV/TypedFast binding, semantic/executable
-    plans, C-prime terminal `fini`, structural `destroy`, and provider-image
-    lifetime
+- `docs/reference/plugin-abi/box-method-abi.md`
+  - the only source for the C shape of plugin Box methods (target and today's)
 - `design/typed-object-exact-slot-abi-ssot.md`
   - typed-object exact slot ABI split owner; keeps compat `field_get_hii`
     separate from selected `typed_object.slot_load/store_*` exact routes

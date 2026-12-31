@@ -6,7 +6,7 @@ Scope: Type ABI view boundary, TypeAbiPack snapshot role, and PlanStamp task ord
 Related:
   - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
   - docs/reference/abi/ABI_INDEX.md
-  - docs/reference/plugin-abi/nyash_abi_v2.md
+  - docs/reference/plugin-abi/box-method-abi.md
   - docs/development/current/main/design/type-abi-naming-and-box-descriptor-ssot.md
   - docs/development/current/main/design/type-abi-catalog-planning-spine-ssot.md
   - docs/development/current/main/design/type-abi-box-domain-ssot.md

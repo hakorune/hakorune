@@ -1308,15 +1308,10 @@ Deferred classes:
 
 ```text
 ABI / plugin ABI compatibility:
-  docs/reference/abi/NYASH_ABI_MIN_CORE.md
-  docs/reference/abi/ffi_calling_convention_min.md
-  docs/reference/plugin-abi/nyash_abi_v2.md
+  docs/reference/plugin-abi/box-method-abi.md
 
 historical Box/plugin/parser material:
   docs/reference/boxes-system/**
-  docs/reference/plugin-system/plugin-system.md
-  docs/reference/plugin-system/migration-guide.md
-  docs/reference/architecture/plugin-migration-*.md
   docs/reference/architecture/parser_mvp_stage2.md
   docs/reference/architecture/parser_mvp_stage3.md
   docs/reference/language/LANGUAGE_REFERENCE_2025.md

@@ -568,13 +568,6 @@
       "token": "ConstValue::Null"
     },
     {
-      "evidence": "Result::Err(error) => report(error)",
-      "evidence_id": "docs/reference/plugin-system/vm-plugin-integration.md:Result::Err#1",
-      "evidence_kind": "result_constructor",
-      "source_path": "docs/reference/plugin-system/vm-plugin-integration.md",
-      "token": "Result::Err"
-    },
-    {
       "evidence": "local c = parent.child_weak.weak_to_strong()",
       "evidence_id": "docs/reference/testing-quality/golden-dump-testing.md:weak_to_strong#1",
       "evidence_kind": "weak_upgrade_surface",
@@ -3241,8 +3234,7 @@
         "docs/reference/language/quick-reference.md:Result::Err#2",
         "docs/reference/language/semantic-kernel.md:Result::Err#1",
         "docs/reference/language/semantic-kernel.md:Result::Err#2",
-        "docs/reference/language/semantic-kernel.md:Result::Err#3",
-        "docs/reference/plugin-system/vm-plugin-integration.md:Result::Err#1"
+        "docs/reference/language/semantic-kernel.md:Result::Err#3"
       ],
       "layer": "reference",
       "migration_action": "relation_only",

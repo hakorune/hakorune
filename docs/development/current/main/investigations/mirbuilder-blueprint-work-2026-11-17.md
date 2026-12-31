@@ -814,8 +814,8 @@ W-2 ② の縮約 B・C は、元の initializer に足りない読み取りが�
 | B0 | 承認済み(2026-12-17)。最初の利用者(種類で分ける本体)を選んでから、3〜5 回の見込み。番号の比較と分岐へ下ろし、種に新しい命令は足さない。`enum_match_demand.rs` に成功形を足さず、置き換えた旧判定は同じ回で外す。payload 付きは種の後 |
 | PR-2-U の残り | 決定は、上の表の「PR-2-U」と「SEED-V3」。plugin の root と内部の読み手は、まだ v2。Generic の往復は 237/312(PR-2-U6)。v2 の読みと、保存した 45 本は残す |
 | ADR-004 | 順: 型付きの `Result` と `?` → 単独の `cleanup` → 後ろに付ける `catch`・`cleanup`(初版は、式と `Result` を返す method だけ。新しい語は 0)→ Stage1 の失敗の値(`return null`・`.status()`・`[freeze:contract]`)を、呼び出しごとに移す。最初の確かめは BoxTorrent mini の確保の失敗(`""` を返し、`store.put` の結果を見ない): 途中の登録の片付け、成功時の引き渡し、cleanup 中の Fault でも元の失敗を保つ事を書けるか |
-| PX-2 | 引数と結果を広げる: 文字列を貸す(ptr と len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と、`FileBox.read` の型の食い違いも直す。広げる相手は、Text → FileBox → Map・Array → python の parser |
-| PX-3 | ① `birth → inc/get の反復 → fini` を測る ② 空の TLV を定数に、固定長の結果を 1 回で受け、宣言の照合を prepare に集める ③ 型付きの C の入口を `.so` で ④ 条件を証明できる Box だけ、全体のロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま |
+| PX-2 | **PX-3 の ③(整数だけの型付きの入口)の後にする**(2026-12-31、外の査読 2 つ)。引数と結果を広げる: 文字列を貸す(ptr と len)→ 決まった長さの結果 → 所有の文字列・bytes(token と解放関数)→ handle。「短ければもう一度呼ぶ」は使わない。`CounterBox.inc` の E_SHORT と、`FileBox.read` の型の食い違いも直す。広げる相手は、Text → FileBox → Map・Array → python の parser |
+| PX-3 | 正本は [box-method-abi.md](../../../../reference/plugin-abi/box-method-abi.md) の A。① `birth → inc/get の反復 → fini` を測る ② 宣言の照合を prepare に集める(TLV は直さない)。箱の無い method だけの提供元も照合する ③ 型付きの C の入口を `.so` で ④ 条件を証明できる Box だけ、全体のロックを外す ⑤ 同じ入口を静的リンク・LTO。MIR は `PluginInvoke` 1 種類のまま |
 | PX-4 | 型付きの C の入口だけにする。名前は `hako_<提供元>_<Box>_v<版>_<method>`(承認済み)。header と包みは、型付きの宣言から作る。使う plugin を移す → 使わない plugin を消す → TypeBox の TLV の道と、古い呼び出し口を消す |
 | RC-1 | 意味は [ADR-003](../../../adr/adr-003-counted-box-default.md)。欄は、数 → Bool・enum・入れ子 → `String` の順。最初の 3 歩: 宣言だけの record で `equals`・`toString` が作られて止まる所を直す → 構築・`with`・読み → 等値 |
 | DX-1 | 内部の拒否名と Fault reason は残す。別の層で「どの行の、どの引数が、何の型を要るのに、何を渡したか」を見せる |
