@@ -21,12 +21,13 @@ number), then build it once, in `.hako`.
 
 ## The older Rust windows
 
-`examples/*.rs` holds notepad and drive-explorer windows from 2025, written in
-Rust with egui. They do not call Hakorune. If they are removed one day, they
-can be read again from the first public commit:
+`examples/` once held nine notepad and drive-explorer programs from 2025,
+written in Rust with egui: the first trials on the way to the EguiBox plugin.
+They did not call Hakorune, and were removed on 2026-12-31. To read them again:
 
 ```bash
-git show f30034fe6c:examples/nyash_explorer.rs
+git ls-tree --name-only 69f1abcccb examples/ | grep '\.rs$'
+git show 69f1abcccb:examples/nyash_explorer.rs
 ```
 
 Three of them (`nyash_notepad_jp.rs`, `nyash_explorer.rs`,

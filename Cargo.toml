@@ -23,8 +23,6 @@ vm-legacy = []
 ## remain separate from the retired explicit reference CLI frontdoors.
 phi-legacy = []
 gui = ["hakorune-runtime/gui", "dep:egui", "dep:eframe", "dep:egui_extras", "dep:image"]
-gui-examples = ["gui"]
-all-examples = ["gui-examples"]
 wasm-backend = ["dep:wasmtime", "dep:wabt", "dep:hakorune-backend-aot"]
 # TLV C shim wiring (default OFF): enables optional dependency `nyash-tlv`
 tlv-shim = ["dep:nyash-tlv", "hakorune-runtime/tlv-shim"]
@@ -63,54 +61,6 @@ doctest = false
 [[bin]]
 name = "nyash"
 path = "src/main.rs"
-
-# Examples for development - only available as examples, not bins
-[[example]]
-name = "gui_simple_notepad"
-path = "examples/simple_notepad.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_simple_notepad_v2"
-path = "examples/simple_notepad_v2.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_simple_notepad_ascii"
-path = "examples/simple_notepad_ascii.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_debug_notepad"
-path = "examples/debug_notepad.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_nyash_notepad_jp"
-path = "examples/nyash_notepad_jp.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_nyash_explorer"
-path = "examples/nyash_explorer.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_nyash_explorer_with_icons"
-path = "examples/nyash_explorer_with_icons.rs"
-required-features = ["gui-examples"]
-
-[[example]]
-name = "gui_test_icon_extraction"
-path = "examples/test_icon_extraction.rs"
-required-features = ["gui-examples"]
-
-# [[example]]
-# name = "gui_visual_node_prototype"
-# path = "development/egui_research/experiments/visual_node_prototype.rs"
-# required-features = ["gui-examples"]
-
-
 
 [dependencies]
 hakorune-runtime = { path = "crates/hakorune_runtime", default-features = false }
