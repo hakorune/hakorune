@@ -13,29 +13,17 @@ pub(in crate::mir) struct CallableLoopBindingSourceV1 {
     pub(super) local_declarations: BTreeMap<BindingRefV1, SourceBindingSiteV1>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::mir) enum CallableLoopSourceBindingClassV1 {
-    Carrier,
-    ReadOnlyOperand,
-    IterationLocal,
-}
-
 impl CallableLoopBindingSourceV1 {
     pub(in crate::mir) fn owner(&self) -> FunctionOwnerIdV1 { self.owner }
     pub(in crate::mir) fn loop_site(&self) -> &SourceNodeSiteV1 { &self.loop_site }
 
-    /// The original ready/body-only partition remains available to its strict
-    /// callers. All LoopCond consumers borrow this same normalized role view.
-    pub(in crate::mir) fn bindings(&self)
-        -> impl Iterator<Item = (BindingRefV1, CallableLoopSourceBindingClassV1)> + '_ {
-        use CallableLoopSourceBindingClassV1 as Class;
-        self.rows.iter().map(|row| (row.binding(), match row.class() {
-            CallableLoopReadyBindingClassV1::Carrier => Class::Carrier,
-            CallableLoopReadyBindingClassV1::ReadOnlyOperand => Class::ReadOnlyOperand,
-            CallableLoopReadyBindingClassV1::IterationLocal => Class::IterationLocal,
-        })).chain(self.body_only_rows.iter().map(|row| (row.binding(),
-            if self.local_declarations.contains_key(&row.binding()) { Class::IterationLocal }
-            else { Class::Carrier })))
+    /// Every observed binding, with whether the loop body writes it as an
+    /// outer local. The ready and body-only partitions answer alike.
+    pub(in crate::mir) fn bindings(&self) -> impl Iterator<Item = (BindingRefV1, bool)> + '_ {
+        self.rows.iter().map(|row| (row.binding(), row.receipts().iter()
+                .any(|receipt| receipt.role() == CallableLoopBindingRoleV1::BodyRebind)))
+            .chain(self.body_only_rows.iter().map(|row| (row.binding(), true)))
+            .map(|(binding, writes)| (binding, writes && !self.local_declarations.contains_key(&binding)))
     }
 
     pub(in crate::mir) fn local_declarations(&self) -> &BTreeMap<BindingRefV1, SourceBindingSiteV1> {

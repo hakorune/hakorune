@@ -100,8 +100,8 @@ fn seals_exact_condition_body_and_assignment_roles() {
     assert_eq!(receipt.loop_site(), &loop_site);
     assert_eq!(receipt.rows().len(), 1);
     assert_eq!(
-        receipt.rows()[0].class(),
-        CallableLoopReadyBindingClassV1::Carrier
+        receipt.source().bindings().collect::<Vec<_>>(),
+        [(receipt.rows()[0].binding(), true)]
     );
     assert_eq!(receipt.rows()[0].receipts().len(), 3);
 }
@@ -437,26 +437,17 @@ fn production_skip_while_keeps_one_carrier_and_variable_operand_rows() {
         panic!("expected ready Loop source projection");
     };
 
-    assert_eq!(
-        schedule
-            .rows()
-            .iter()
-            .filter(|row| row.class() == CallableLoopReadyBindingClassV1::Carrier)
-            .count(),
-        1
-    );
+    let locals = schedule.source.local_declarations();
+    let bindings: Vec<_> = schedule.source.bindings().collect();
+    assert_eq!(bindings.iter().filter(|(_, written)| *written).count(), 1);
     assert!(
-        schedule
-            .rows()
+        bindings
             .iter()
-            .filter(|row| row.class() == CallableLoopReadyBindingClassV1::ReadOnlyOperand)
+            .filter(|(binding, written)| !written && !locals.contains_key(binding))
             .count()
             >= 3
     );
-    assert!(schedule
-        .rows()
-        .iter()
-        .any(|row| row.class() == CallableLoopReadyBindingClassV1::IterationLocal));
+    assert!(bindings.iter().any(|(binding, _)| locals.contains_key(binding)));
     assert!(schedule.receipt_count() > 3);
 }
 
@@ -646,11 +637,11 @@ static box Probe {
         expected
     );
     assert_eq!(receipt.body_only_rows().len(), 3);
-    use CallableLoopSourceBindingClassV1 as Class;
-    let roles: Vec<_> = receipt.source().bindings().collect();
-    assert_eq!(roles.iter().filter(|(_, role)| *role == Class::Carrier).count(), 2);
-    assert_eq!(roles.iter().filter(|(_, role)| *role == Class::IterationLocal).count(), 2);
-    assert_eq!(roles.iter().filter(|(_, role)| *role == Class::ReadOnlyOperand).count(), 1);
+    let bindings: Vec<_> = receipt.source().bindings().collect();
+    let local = |binding| receipt.local_declarations().contains_key(binding);
+    assert_eq!(bindings.iter().filter(|(_, written)| *written).count(), 2);
+    assert_eq!(bindings.iter().filter(|(binding, _)| local(binding)).count(), 2);
+    assert_eq!(bindings.iter().filter(|(binding, written)| !written && !local(binding)).count(), 1);
     assert_eq!(receipt.source().local_declarations(), receipt.local_declarations());
 
     // Two rebound locals keep their exact declarations; the pre-loop sum does
@@ -700,7 +691,7 @@ static box Probe {
     let local = receipt
         .rows()
         .iter()
-        .find(|row| row.class() == CallableLoopReadyBindingClassV1::IterationLocal)
+        .find(|row| receipt.local_declarations().contains_key(&row.binding()))
         .unwrap();
     assert_eq!(
         receipt.local_declarations().get(&local.binding()),

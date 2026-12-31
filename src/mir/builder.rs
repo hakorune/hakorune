@@ -37,7 +37,6 @@ mod normal_callable_catalog_owner_link; // exact catalog key/owner/source ingres
 mod normal_callable_dynamic_origin; // source-backed Dynamic -> existing physical receipts
 mod normal_callable_dynamic_source; // source-backed untyped formal/Loop carrier authority
 mod normal_callable_loop_handoff; // callable Loop source/BindingRef S0 handoff
-pub(in crate::mir) use normal_callable_loop_handoff::CallableLoopSourceBindingClassV1;
 mod normal_callable_loop_source_facts; // callable source-aware Facts Ready issuer
 mod normal_callable_loop_source_port; // source-aware callable-loop expression capability
 pub(in crate::mir) use normal_callable_loop_source_facts::{

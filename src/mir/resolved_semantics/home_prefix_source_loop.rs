@@ -2,7 +2,7 @@
 //! Loop, Home After or physical Phi permission. Body frames retain only the
 //! immutable basis, never a mutable exit collector or expression inventory.
 use super::*;
-use crate::mir::builder::{CallableLoopSourceBindingClassV1 as Role, RetainedCallableLoopSourceV1};
+use crate::mir::builder::RetainedCallableLoopSourceV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::source_value_flow::{
     SourceValueEdgeV1 as Edge, SourceValueJoinKindV1 as Join, SourceValueOriginV1,
@@ -424,7 +424,7 @@ impl PrefixLocalFlow<'_> {
         // only corroborate that the body rebinds each of them.
         let carried = flow.loop_carried(source.site())?;
         let rebound: BTreeSet<_> = source.bindings().bindings()
-            .filter_map(|(binding, role)| (role == Role::Carrier).then_some(binding))
+            .filter_map(|(binding, written)| written.then_some(binding))
             .collect();
         if !carried.is_subset(&rebound) {
             return None;

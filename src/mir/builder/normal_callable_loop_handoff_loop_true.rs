@@ -51,37 +51,12 @@ impl<'a> CallableLoopSourceProjectionV1<'a> {
         }
         let local_declarations = self.local_declarations(&loop_site)?;
         Ok(CallableLoopBindingProjectionDispositionV1::Ready(
-            VerifiedCallableSemanticLoopBindingScheduleV1::seal_loop_true(
+            VerifiedCallableSemanticLoopBindingScheduleV1::seal(
                 self.owner,
                 loop_site,
                 receipts,
                 local_declarations,
             )?,
         ))
-    }
-}
-
-impl VerifiedCallableSemanticLoopBindingScheduleV1 {
-    pub(super) fn seal_loop_true(
-        owner: FunctionOwnerIdV1,
-        loop_site: SourceNodeSiteV1,
-        receipts: Vec<CallableLoopBindingReceiptV1>,
-        local_declarations: BTreeMap<BindingRefV1, SourceBindingSiteV1>,
-    ) -> Result<Self, String> {
-        let iteration_locals = declarations::observed_iteration_locals(
-            owner,
-            &loop_site,
-            &receipts,
-            &local_declarations,
-        )?;
-        let receipts_by_binding =
-            validate_projection_rows(owner, &loop_site, &receipts, &iteration_locals)?;
-        let rows: Box<[_]> = receipts_by_binding.into_iter()
-            .map(|(binding, receipts)| build_callable_loop_ready_row(binding, receipts, &iteration_locals))
-            .collect();
-        Ok(Self { source: Rc::new(CallableLoopBindingSourceV1 {
-            owner, loop_site, rows, local_declarations,
-            body_only_rows: Box::new([]),
-        }) })
     }
 }
