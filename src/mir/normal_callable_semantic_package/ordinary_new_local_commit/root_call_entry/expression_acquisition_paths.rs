@@ -1,5 +1,6 @@
 //! Independent expression acquisition paths.
 use super::*;
+use crate::mir::instruction::StringInvokeOperand as Operand;
 use super::super::super::root_cleanup_graph::FaultOrderV1;
 
 impl ExpressionPhysicalProjectionRefV1<'_> {
@@ -10,7 +11,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
-        ordered: &[Binding],
+        ordered: &[(Option<usize>, Vec<Binding>)],
         homes: &[HomeCleanupActionV1],
         fault_frame: ValueId,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
@@ -96,224 +97,160 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 Ok((current, effects, packet))
             })
             .collect::<Result<Vec<_>, String>>()?;
-        for (id, instruction) in ordered {
-            let MirInstruction::Invoke {
-                operation,
-                fault_frame: actual,
-                normal_landing,
-                fault_landing,
-                ..
-            } = instruction
-            else {
-                continue;
-            };
-            if *actual != fault_frame {
-                return Err(freeze("print-expression/frame-drift"));
-            }
-            if let Some((effects, call)) = calls.iter().find(|(effects, _)| {
-                effects
-                    .iter()
-                    .any(|binding| binding == &(*id, instruction.clone()))
-            }) {
-                if validated_calls.insert(call.invoke_binding().0) {
-                    let prefix = ExpressionCallTransientPrefixV1 {
-                        origin: TransientPrefixOriginV1::Emitted {
-                            frame: self.frame,
-                            call,
-                            live: &live,
-                            prior_homes: self.frame.prior_homes(),
-                        },
-                        parent: inherited,
-                    };
-                    covered.extend(call.validate_expression_arguments_with_cancellation_v1(
-                        context,
-                        function,
-                        finishing,
-                        self.original,
-                        None,
-                        Some(&prefix),
-                        None,
-                        &[],
-                    )?);
-                }
-                if !effects.iter().all(|binding| covered.contains(&binding.0)) {
-                    return Err(freeze("argument-expression/call-effect-uncovered"));
-                }
-                let actual_call = match finishing {
-                    Some(boundary) => boundary
-                        .binding(call.invoke_binding().0, &call.invoke_binding().1)?
-                        .ok_or_else(|| freeze("argument-expression/enclosing-invoke-removed"))?,
-                    None => call.invoke_binding().clone(),
+        for (node, rows) in ordered {
+            // The acquisition the source names for this node.
+            let mut acquires = node
+                .filter(|node| self.frame.owned_result_nodes().contains(node))
+                .and_then(|node| self.values[node].as_ref()?.as_operand().ok())
+                .and_then(|operand| match operand {
+                    Operand::OwnedString(value) => Some(ExpressionOwnedTemporaryV1::String(*value)),
+                    Operand::DynamicCarrier(value) => Some(ExpressionOwnedTemporaryV1::DynamicCarrier(*value)),
+                    _ => None,
+                });
+            let mut plain = false;
+            for (id, instruction) in rows {
+                let MirInstruction::Invoke {
+                    operation,
+                    fault_frame: actual,
+                    normal_landing,
+                    fault_landing,
+                    ..
+                } = instruction
+                else {
+                    continue;
                 };
-                if actual_call == (*id, instruction.clone()) {
-                    let current = self
-                        .frame
-                        .ownership_v1()
-                        .after_site(call.call_site())
-                        .ok_or_else(|| freeze("expression/argument-owner-unavailable"))?;
-                    let current = inherited
-                        .map(|prefix| prefix.homes_after_site_v1(call.call_site(), current))
-                        .transpose()?
-                        .unwrap_or(current);
-                    current_homes = project_homes(current)?;
+                if *actual != fault_frame {
+                    return Err(freeze("print-expression/frame-drift"));
                 }
-                if matches!(
-                    operation.normal_result_kind(),
-                    Some(
-                        crate::mir::instruction::InvokeNormalResultKind::OwnedString
-                            | crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier
-                    )
-                ) {
-                    let original = call.invoke_binding();
-                    let main = match finishing {
-                        Some(projection) => projection
-                            .binding(original.0, &original.1)?
-                            .ok_or_else(|| {
-                                freeze("argument-expression/enclosing-invoke-removed")
-                            })?,
-                        None => original.clone(),
-                    };
-                    if main == (*id, instruction.clone()) {
-                        let (_, projection) = call.outer_bindings()?;
-                        let MirInstruction::InvokeNormalResult { dst, .. } = projection.1 else {
-                            return Err(freeze("print-expression/call-value"));
+                if let Some((effects, call)) = calls.iter().find(|(effects, _)| {
+                    effects
+                        .iter()
+                        .any(|binding| binding == &(*id, instruction.clone()))
+                }) {
+                    if validated_calls.insert(call.invoke_binding().0) {
+                        let prefix = ExpressionCallTransientPrefixV1 {
+                            origin: TransientPrefixOriginV1::Emitted {
+                                frame: self.frame,
+                                call,
+                                live: &live,
+                                prior_homes: self.frame.prior_homes(),
+                            },
+                            parent: inherited,
                         };
-                        let temporary = match operation.normal_result_kind() {
-                            Some(crate::mir::instruction::InvokeNormalResultKind::OwnedString) => {
-                                ExpressionOwnedTemporaryV1::String(dst)
-                            }
-                            Some(
-                                crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier,
-                            ) => ExpressionOwnedTemporaryV1::DynamicCarrier(dst),
-                            _ => unreachable!("checked owned call result"),
-                        };
-                        if live.contains(&temporary) {
-                            return Err(freeze("dynamic-expression/result-lifecycle"));
-                        }
-                        live.push(temporary);
-                    }
-                }
-                continue;
-            }
-            if let Some((entry, _, packet)) = dynamic_packets.iter()
-                .find(|(_, effects, _)| effects.contains(&(*id, instruction.clone())))
-            {
-                let source = self.frame.calls().iter().find(|call| call.site() == packet.source().site())
-                    .ok_or_else(|| freeze("dynamic-expression/source-loan"))?;
-                if validated_calls.insert(entry.0) {
-                    let prefix = ExpressionCallTransientPrefixV1::from_emitted_dynamic_v1(
-                        self.frame, source, &live, inherited,
-                    );
-                    for (ordinal, argument) in packet.argument_projections().iter().enumerate() {
-                        let argument_prefix = ExpressionCallTransientPrefixV1::for_prepared_call_argument(
-                            ExpressionCallArgumentSourceV1::from_local(source), ordinal,
-                            &packet.argument_projections()[..ordinal], context, Some(&prefix),
-                        )?;
-                        covered.extend(argument.validate_expression_physical_with_prefix_v1(
-                            context, function, finishing, self.original, None, Some(&argument_prefix),
+                        covered.extend(call.validate_expression_arguments_with_cancellation_v1(
+                            context,
+                            function,
+                            finishing,
+                            self.original,
+                            None,
+                            Some(&prefix),
+                            None,
+                            &[],
                         )?);
                     }
-                }
-                if entry != &(*id, instruction.clone()) {
-                    if !covered.contains(id) { return Err(freeze("dynamic-expression/argument-effect-uncovered")); }
+                    if !effects.iter().all(|binding| covered.contains(&binding.0)) {
+                        return Err(freeze("argument-expression/call-effect-uncovered"));
+                    }
+                    let actual_call = match finishing {
+                        Some(boundary) => boundary
+                            .binding(call.invoke_binding().0, &call.invoke_binding().1)?
+                            .ok_or_else(|| freeze("argument-expression/enclosing-invoke-removed"))?,
+                        None => call.invoke_binding().clone(),
+                    };
+                    if actual_call == (*id, instruction.clone()) {
+                        let current = self
+                            .frame
+                            .ownership_v1()
+                            .after_site(call.call_site())
+                            .ok_or_else(|| freeze("expression/argument-owner-unavailable"))?;
+                        let current = inherited
+                            .map(|prefix| prefix.homes_after_site_v1(call.call_site(), current))
+                            .transpose()?
+                            .unwrap_or(current);
+                        current_homes = project_homes(current)?;
+                    }
+                    if matches!(
+                        operation.normal_result_kind(),
+                        Some(
+                            crate::mir::instruction::InvokeNormalResultKind::OwnedString
+                                | crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier
+                        )
+                    ) {
+                        let original = call.invoke_binding();
+                        let main = match finishing {
+                            Some(projection) => projection
+                                .binding(original.0, &original.1)?
+                                .ok_or_else(|| {
+                                    freeze("argument-expression/enclosing-invoke-removed")
+                                })?,
+                            None => original.clone(),
+                        };
+                        if main == (*id, instruction.clone()) {
+                            let (_, projection) = call.outer_bindings()?;
+                            let MirInstruction::InvokeNormalResult { dst, .. } = projection.1 else {
+                                return Err(freeze("print-expression/call-value"));
+                            };
+                            let temporary = match operation.normal_result_kind() {
+                                Some(crate::mir::instruction::InvokeNormalResultKind::OwnedString) => {
+                                    ExpressionOwnedTemporaryV1::String(dst)
+                                }
+                                Some(
+                                    crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier,
+                                ) => ExpressionOwnedTemporaryV1::DynamicCarrier(dst),
+                                _ => unreachable!("checked owned call result"),
+                            };
+                            if live.contains(&temporary) {
+                                return Err(freeze("dynamic-expression/result-lifecycle"));
+                            }
+                            live.push(temporary);
+                        }
+                    }
                     continue;
                 }
-                let ends = LexicalCallArgumentProjectionV1::deferred_ends_for_arguments_v1(
-                    packet.argument_projections(), context,
-                )?;
-                let suffix = end_sequence(&live, &current_homes);
-                covered.extend(validate_dynamic_invoke_cleanup_v1(
-                    function, finishing, packet, *id, operation, *normal_landing,
-                    *fault_landing, fault_frame, &ends, &text_arrays, &suffix, &fault_exit,
-                )?);
-                let value = match finishing {
-                    Some(boundary) => boundary.binding(packet.projection_binding().0, &packet.projection_binding().1)?
-                        .and_then(|row| row.1.dst_value()).ok_or_else(|| freeze("dynamic-expression/result-removed"))?,
-                    None => packet.value(),
-                };
-                let temporary = ExpressionOwnedTemporaryV1::DynamicCarrier(value);
-                if live.contains(&temporary) { return Err(freeze("dynamic-expression/result-lifecycle")); }
-                live.push(temporary);
-                continue;
-            }
-            // A previously validated Call includes its Normal End sequence.
-            if covered.contains(id) { continue; }
-            let dynamic_result = match operation {
-                InvokeOperation::DynamicMaterializeBorrowed { .. } if self.frame.materializes_dynamic_root_v1() =>
-                    ordered.iter().find_map(|(_, row)| match row {
-                        MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == *id => Some(*dst),
-                        _ => None,
-                    }),
-                InvokeOperation::DynamicArrayGet { .. } => {
-                    let mut values = self.frame.cores().iter().filter_map(|(node, core)| {
-                        let (expected, _) = self.core_operation_v1(core).ok()?;
-                        if expected != std::ops::ControlFlow::Break(operation.clone()) { return None; }
-                        self.values.get(*node).and_then(Option::as_ref)
-                            .and_then(|value| value.as_operand().ok())
-                            .and_then(|value| match value {
-                                crate::mir::instruction::StringInvokeOperand::DynamicCarrier(value) => Some(*value),
-                                _ => None,
-                            })
-                    });
-                    let value = values.next();
-                    if values.next().is_some() {
-                        return Err(freeze("dynamic-expression/core-source-ambiguous"));
-                    }
-                    value
-                }
-                InvokeOperation::DynamicCarrierSubI64 { .. } | InvokeOperation::DynamicAdd { .. } => {
-                    let mut values = self.frame.operations().iter().filter_map(|loan| {
-                        let node = loan.node();
-                        let value = self
-                            .values
-                            .get(node)
-                            .and_then(Option::as_ref)
-                            .and_then(|value| value.as_operand().ok())?;
-                        let crate::mir::instruction::StringInvokeOperand::DynamicCarrier(result) =
-                            value
-                        else {
-                            return None;
-                        };
-                        let [invoke, _] = self.dynamic_operator_original_v1(node, *result).ok()?;
-                        let actual = match finishing {
-                            Some(boundary) => boundary.binding(invoke.0, &invoke.1).ok()??,
-                            None => invoke,
-                        };
-                        (actual.0 == *id && &actual.1 == instruction).then_some(*result)
-                    });
-                    let value = values.next();
-                    if values.next().is_some() {
-                        return Err(freeze("dynamic-expression/operator-source-ambiguous"));
-                    }
-                    value
-                }
-                _ => None,
-            };
-            if matches!(
-                operation,
-                InvokeOperation::DynamicArrayGet { .. }
-                    | InvokeOperation::DynamicCarrierSubI64 { .. }
-                    | InvokeOperation::DynamicAdd { .. }
-                    | InvokeOperation::DynamicMaterializeBorrowed { .. }
-            ) && dynamic_result.is_none()
-            {
-                return Err(freeze("dynamic-expression/owned-source-missing"));
-            }
-            if let Some(value) = dynamic_result {
-                let mut projections = ordered.iter().filter(|(_, row)| {
-                    matches!(row,
-                    MirInstruction::InvokeNormalResult { invoke_block, dst }
-                        if *invoke_block == *id && *dst == value)
-                });
-                let Some((normal_block, _)) = projections.next() else {
-                    return Err(freeze("dynamic-expression/core-result-projection"));
-                };
-                if projections.next().is_some()
-                    || *normal_block != *normal_landing
-                    || live.contains(&ExpressionOwnedTemporaryV1::DynamicCarrier(value))
+                if let Some((entry, _, packet)) = dynamic_packets.iter()
+                    .find(|(_, effects, _)| effects.contains(&(*id, instruction.clone())))
                 {
-                    return Err(freeze("dynamic-expression/core-result-lifecycle"));
+                    let source = self.frame.calls().iter().find(|call| call.site() == packet.source().site())
+                        .ok_or_else(|| freeze("dynamic-expression/source-loan"))?;
+                    if validated_calls.insert(entry.0) {
+                        let prefix = ExpressionCallTransientPrefixV1::from_emitted_dynamic_v1(
+                            self.frame, source, &live, inherited,
+                        );
+                        for (ordinal, argument) in packet.argument_projections().iter().enumerate() {
+                            let argument_prefix = ExpressionCallTransientPrefixV1::for_prepared_call_argument(
+                                ExpressionCallArgumentSourceV1::from_local(source), ordinal,
+                                &packet.argument_projections()[..ordinal], context, Some(&prefix),
+                            )?;
+                            covered.extend(argument.validate_expression_physical_with_prefix_v1(
+                                context, function, finishing, self.original, None, Some(&argument_prefix),
+                            )?);
+                        }
+                    }
+                    if entry != &(*id, instruction.clone()) {
+                        if !covered.contains(id) { return Err(freeze("dynamic-expression/argument-effect-uncovered")); }
+                        continue;
+                    }
+                    let ends = LexicalCallArgumentProjectionV1::deferred_ends_for_arguments_v1(
+                        packet.argument_projections(), context,
+                    )?;
+                    let suffix = end_sequence(&live, &current_homes);
+                    covered.extend(validate_dynamic_invoke_cleanup_v1(
+                        function, finishing, packet, *id, operation, *normal_landing,
+                        *fault_landing, fault_frame, &ends, &text_arrays, &suffix, &fault_exit,
+                    )?);
+                    let value = match finishing {
+                        Some(boundary) => boundary.binding(packet.projection_binding().0, &packet.projection_binding().1)?
+                            .and_then(|row| row.1.dst_value()).ok_or_else(|| freeze("dynamic-expression/result-removed"))?,
+                        None => packet.value(),
+                    };
+                    let temporary = ExpressionOwnedTemporaryV1::DynamicCarrier(value);
+                    if live.contains(&temporary) { return Err(freeze("dynamic-expression/result-lifecycle")); }
+                    live.push(temporary);
+                    continue;
                 }
+                // A previously validated Call includes its Normal End sequence.
+                if covered.contains(id) { continue; }
+                plain = true;
                 covered.insert(*id);
                 covered.extend(paths::pending_operations(
                     function,
@@ -322,35 +259,41 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     Some(fault_frame),
                     &fault_exit.from_invoke(*id),
                 )?);
-                live.push(ExpressionOwnedTemporaryV1::DynamicCarrier(value));
-                continue;
-            }
-            covered.insert(*id);
-            covered.extend(paths::pending_operations(
-                function,
-                *fault_landing,
-                &end_sequence(&live, &current_homes),
-                Some(fault_frame),
-                &fault_exit.from_invoke(*id),
-            )?);
-            if matches!(operation, InvokeOperation::String(operation) if operation.owns_normal_result())
-            {
-                let value = ordered
-                    .iter()
-                    .find_map(|(_, row)| match row {
-                        MirInstruction::InvokeNormalResult { invoke_block, dst }
-                            if invoke_block == id =>
-                        {
-                            Some(*dst)
-                        }
-                        _ => None,
-                    })
-                    .ok_or_else(|| freeze("print-expression/add-result"))?;
-                if live.contains(&ExpressionOwnedTemporaryV1::String(value)) || homes.iter().any(|operation| matches!(operation,
-                    HomeCleanupActionV1::Invoke(InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: prior })) if *prior == value)) {
+                let (carrier, own): (bool, fn(ValueId) -> ExpressionOwnedTemporaryV1) = match operation {
+                    InvokeOperation::DynamicArrayGet { .. } | InvokeOperation::DynamicCarrierSubI64 { .. }
+                    | InvokeOperation::DynamicAdd { .. } | InvokeOperation::DynamicMaterializeBorrowed { .. } =>
+                        (true, ExpressionOwnedTemporaryV1::DynamicCarrier),
+                    InvokeOperation::String(operation) if operation.owns_normal_result() => (false, ExpressionOwnedTemporaryV1::String),
+                    _ => continue,
+                };
+                let mut projections = rows.iter().filter_map(|(block, row)| match row {
+                    MirInstruction::InvokeNormalResult { invoke_block, dst } if invoke_block == id => Some((*block, *dst)),
+                    _ => None,
+                });
+                let Some((landing, value)) = projections.next() else {
+                    return Err(freeze(if carrier { "dynamic-expression/core-result-projection" } else { "print-expression/add-result" }));
+                };
+                let temporary = own(value);
+                // After the nodes only a purpose materializes.
+                let named = match node {
+                    Some(_) => acquires.take() == Some(temporary),
+                    None => !carrier || self.frame.materializes_dynamic_root_v1()
+                        && matches!(operation, InvokeOperation::DynamicMaterializeBorrowed { .. }),
+                };
+                if !named {
+                    return Err(freeze("dynamic-expression/owned-source-missing"));
+                }
+                if carrier && (projections.next().is_some() || landing != *normal_landing || live.contains(&temporary)) {
+                    return Err(freeze("dynamic-expression/core-result-lifecycle"));
+                }
+                if !carrier && (live.contains(&temporary) || homes.iter().any(|operation| matches!(operation,
+                    HomeCleanupActionV1::Invoke(InvokeOperation::String(crate::mir::instruction::StringInvokeOperation::End { value: prior })) if *prior == value))) {
                     return Err(freeze("argument-expression/prefix-duplicate-acquisition"));
                 }
-                live.push(ExpressionOwnedTemporaryV1::String(value));
+                live.push(temporary);
+            }
+            if plain && acquires.is_some() {
+                return Err(freeze("dynamic-expression/owned-source-missing"));
             }
         }
         Ok((live, covered))

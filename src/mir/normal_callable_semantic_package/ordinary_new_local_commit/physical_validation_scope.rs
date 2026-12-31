@@ -67,8 +67,8 @@ impl PhysicalValidationGuard<'_> {
             return Err(freeze("root-cleanup-graph/normal-fault-return"));
         }
         paths.check_incoming(&geometry)?;
+        paths.require_normal_inlets(&geometry, wrapper)?;
         if let Some(table) = self.owner.shared_fault.borrow().get(&owner) {
-            paths.require_normal_inlets(&geometry, wrapper)?;
             // A shared terminal follows a proved inlet or stays unused.
             if table.borrow().terminals().any(|id| !paths.checked_fault_block(id)
                 && geometry.actual_incoming_edges(id).next().is_some())

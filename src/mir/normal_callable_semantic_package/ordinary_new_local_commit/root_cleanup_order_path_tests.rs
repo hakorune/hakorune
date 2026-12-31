@@ -1153,7 +1153,9 @@ fn root_ordered_paths_fc1_rejects_edges_without_a_source_fault_obligation() {
         let ledger = &package.ordinary_new_claim_ledger;
         let scope = ledger.physical_validation_scope.open(&base, None, false);
         let wrapper = Default::default();
-        scope.validate_fault_incoming(owner, &wrapper).unwrap();
+        let issue = scope.validate_fault_incoming(owner, &wrapper)
+            .expect_err("an unrecorded Invoke is refused without a shared table");
+        assert!(issue.contains("unproved-entry"), "{issue}");
         let _table = function_fault_tail_v1(ledger, owner);
         let issue = scope.validate_fault_incoming(owner, &wrapper)
             .expect_err("a shared table requires proof even when no Fault path was recorded");

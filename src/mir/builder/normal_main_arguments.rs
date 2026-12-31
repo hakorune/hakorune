@@ -320,7 +320,8 @@ impl MainArgumentsEmissionV1 {
                 return Err(fault("default-binding"));
             }
         }
-        let expected = usize::from(physical.allocation.is_some());
+        // The source says whether the acquisition exists; the record only places it.
+        let expected = usize::from(self.source.requires_lifecycle());
         let actual = function
             .blocks
             .values()
@@ -335,7 +336,7 @@ impl MainArgumentsEmissionV1 {
                 )
             })
             .count();
-        if actual != expected {
+        if actual != expected || physical.allocation.is_some() != self.source.requires_lifecycle() {
             return Err(fault("allocation-census"));
         }
         let Some((origin, operation, normal, result)) = &physical.allocation else {

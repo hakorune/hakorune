@@ -381,6 +381,9 @@ impl OrdinaryNewClaimLedgerV1 {
 #[cfg(test)]
 #[path = "root_call_entry/tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "root_call_entry/expression_walk_tests.rs"]
+mod expression_walk_tests;
 
 impl RootHomeExitEntry {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn copy_dependencies(
