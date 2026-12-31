@@ -1,9 +1,12 @@
-// Minimal Egui demo via Nyash ABI (TypeBox)
-// WindowsでEGUI（将来: with-egui機能で実ウィンドウ）
-
-app = new EguiBox()
-app.open(400, 300, "Hello Egui from Nyash")
-app.uiLabel("こんにちは、Nyash + egui！")
-app.run()
-app.close()
-
+// A window opened from a .hako program, through the EguiBox plugin.
+// Not runnable yet: see README.md in this directory.
+static box Main {
+    main() {
+        local app = new EguiBox()
+        app.open(400, 300, "Hello Egui from Hakorune")
+        app.uiLabel("こんにちは、Hakorune + egui！")
+        app.run()
+        app.close()
+        return 0
+    }
+}
