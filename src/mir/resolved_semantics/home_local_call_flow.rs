@@ -695,48 +695,6 @@ pub(super) fn issue_borrowed_i64_terminal_call<E>(
 mod receiver;
 pub(crate) use receiver::issue_receiver_local_call;
 
-/// Issue one exact literal-argument local Call from already-resolved source.
-/// The route (package, once per site) already named the call and its result
-/// class; this helper checks the direct-call structure and seals the literal
-/// arguments. It never resolves a target or turns a missing observation into a
-/// default call.
-pub(crate) fn issue_local_call(
-    input: ResolvedOwnerLoweringInputV1<'_>,
-    statement: &SourceStmtSiteV1,
-    site: &OwnedExprSiteV1,
-    declaration: SourceBindingSiteV1,
-    destination: BindingRefV1,
-    prior_homes: &[LiveHomeV1],
-    result: LocalCallResultClassV1,
-) -> Option<LocalCallObservationV1> {
-    let (_, observation) = input
-        .core()
-        .direct_call_observations()
-        .find(|(observed_site, _)| *observed_site == site.site())?;
-    let arguments = observation
-        .argument_sites()
-        .iter()
-        .map(
-            |argument| match input.core().expression_source().literal(argument) {
-                Some(ResolvedLiteralSourceV1::Integer(value)) => {
-                    Some(LocalCallArgumentV1::Integer(*value))
-                }
-                _ => None,
-            },
-        )
-        .collect::<Option<Vec<_>>>()?;
-    Some(LocalCallObservationV1::issue(
-        input.owner(),
-        statement.clone(),
-        site.clone(),
-        declaration,
-        destination,
-        prior_homes.iter().cloned().collect(),
-        arguments.into_boxed_slice(),
-        result,
-    ))
-}
-
 #[path = "home_local_call_borrowed_actuals.rs"]
 mod borrowed_actuals;
 pub(crate) use borrowed_actuals::{

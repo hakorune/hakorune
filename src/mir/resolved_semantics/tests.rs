@@ -141,7 +141,6 @@ pub(super) fn sample_data(owner: FunctionOwnerIdV1, binding: BindingId) -> Resol
             assignment_site,
             ResolvedAssignmentTargetV1::BindingRebind(binding_ref),
         )]).into(),
-        direct_call_targets: BTreeMap::new(),
         direct_call_observations: BTreeMap::new(),
         method_calls: BTreeMap::new(),
         expression_source: ResolvedExpressionSourceInventoryV1::default(),
@@ -173,7 +172,7 @@ fn direct_call_verifier_accepts_observation_without_target() {
         ),
     );
 
-    assert!(super::direct_call_verifier::verify_direct_call_targets(&data).is_ok());
+    assert!(super::direct_call_verifier::verify_direct_call_observations(&data).is_ok());
 }
 
 pub(super) fn sample_verified_for_owner_forest(

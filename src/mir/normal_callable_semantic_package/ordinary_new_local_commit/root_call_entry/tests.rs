@@ -6,13 +6,12 @@ fn package() -> crate::mir::normal_callable_semantic_package::VerifiedNormalCall
     brand_catalog_tests::issue_with_brand_catalog(
         r#"static box Main {
             main() {
-                local first = helper(10)
-                local second = middle(20)
-                return other(30)
+                local first = me.helper(10)
+                local second = me.middle(20)
+                return 30
             }
             helper(value: i64): i64 { local m = %{"first" => value} return 30 }
             middle(value: i64): i64 { local m = %{"middle" => value} return 30 }
-            other(value: i64): i64 { local m = %{"other" => value} return 30 }
         }"#,
     )
     .expect("two source local Call rows")

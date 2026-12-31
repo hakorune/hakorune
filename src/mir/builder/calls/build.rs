@@ -116,7 +116,6 @@ impl MirBuilder {
         // argument descent, so nested calls can use the same affine loan.
         let row = port.take_direct_call_disposition_v1()?;
         let expected_sites = row.argument_sites().to_vec();
-        let is_lifecycle = row.lifecycle_emission().is_ok();
         let arg_values = drive_call_arguments_with_expected_sites_v1(
             self,
             port,
@@ -125,28 +124,8 @@ impl MirBuilder {
             None,
         )?;
         let (row, arg_values) = arg_values.bind_row(row)?;
-        if is_lifecycle {
-            return port
-                .emit_local_lifecycle_call_v1(self, row, arg_values)?
-                .ok_or_else(|| {
-                    "[freeze:contract][direct-call/lifecycle-consumer-missing]".to_owned()
-                });
-        }
-        let emission = row.scalar_emission().map_err(|error| {
-            format!("[freeze:contract][direct-call/lifecycle-consumer-missing] {error:?}")
-        })?;
-        let dst = self.next_value_id();
-        let instruction = emission
-            .clone()
-            .materialize(dst, arg_values.clone())
-            .map_err(|error| format!("[freeze:contract][direct-call/materialization] {error:?}"))?;
-        let block = self
-            .function_state
-            .current_block
-            .ok_or_else(|| "[freeze:contract][direct-call/no-block]".to_owned())?;
-        self.emit_instruction(instruction.clone())?;
-        port.record_scalar_direct_call_v1(self, row, arg_values, (block, instruction))?;
-        Ok(dst)
+        port.emit_local_lifecycle_call_v1(self, row, arg_values)?
+            .ok_or_else(|| "[freeze:contract][direct-call/lifecycle-consumer-missing]".to_owned())
     }
 
     pub(in crate::mir::builder) fn build_method_call_from_input_with_claim_ingress_v1<Port>(

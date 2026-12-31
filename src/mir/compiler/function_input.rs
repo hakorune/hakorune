@@ -2,7 +2,7 @@
 
 use crate::mir::resolved_semantics::{
     FunctionOwnerIdV1,
-    VerifiedCallableIndexV1, VerifiedResolvedBodyShapeInventoryV1,
+    VerifiedResolvedBodyShapeInventoryV1,
     VerifiedResolvedOwnerCoreV1, VerifiedSemanticOwnerForestV1,
 };
 
@@ -19,7 +19,6 @@ pub(crate) struct ResolvedOwnerLoweringInputV1<'a> {
     core: &'a VerifiedResolvedOwnerCoreV1,
     forest: &'a VerifiedSemanticOwnerForestV1,
     body_shape: Option<&'a VerifiedResolvedBodyShapeInventoryV1>,
-    callable_index: Option<&'a VerifiedCallableIndexV1>,
     normal_result:
         Option<&'a crate::mir::callable_result_representation::NormalCarrierResultPlanV1>,
     normal_integer_branches:
@@ -79,22 +78,10 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
             core,
             forest,
             body_shape,
-            callable_index: None,
             normal_result: None,
             normal_integer_branches: None,
             counted_direct_object: None,
         })
-    }
-
-    pub(crate) fn from_exact_parts_with_callable_index(
-        syntax_root: &'a crate::ast::ASTNode,
-        forest: &'a VerifiedSemanticOwnerForestV1,
-        projection: &'a VerifiedSourceProjectionV1,
-        callable_index: &'a VerifiedCallableIndexV1,
-    ) -> Result<Self, CanonicalLoweringErrorV1> {
-        let mut input = Self::from_exact_parts_without_callable(syntax_root, forest, projection)?;
-        input.callable_index = Some(callable_index);
-        Ok(input)
     }
 
     /// Project a retained semantic owner without re-resolving syntax or lending
@@ -117,7 +104,6 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
             owner, source, core: function.core(), forest: self.forest, body_shape: Some(shape),
             local_new_targets: self.local_new_targets.filter(|_| owner == self.owner),
             plugin_calls: self.plugin_calls.filter(|_| owner == self.owner),
-            callable_index: if owner == self.owner { self.callable_index } else { None },
             normal_result: if owner == self.owner { self.normal_result } else { None },
             normal_integer_branches: if owner == self.owner { self.normal_integer_branches } else { None },
             counted_direct_object: self.counted_direct_object,
@@ -257,8 +243,5 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
         .is_some_and(|syntax| syntax.header().return_type_name().is_none())
     }
 
-    pub(crate) const fn callable_index(self) -> Option<&'a VerifiedCallableIndexV1> {
-        self.callable_index
-    }
 
 }

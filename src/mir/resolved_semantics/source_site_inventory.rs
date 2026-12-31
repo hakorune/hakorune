@@ -150,7 +150,6 @@ fn collect_index_validation_requirements(
     for site in data
         .variable_uses
         .keys()
-        .chain(data.direct_call_targets.keys())
         .chain(data.direct_call_observations.keys())
         .chain(data.explicit_extern_calls.keys())
     {

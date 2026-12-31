@@ -54,9 +54,7 @@ pub(crate) fn expression_source_v1<'a>(
         ResolvedExpressionSourceV1::Reference(row)
     } else if let Some(row) = ledger.method_call(site) {
         ResolvedExpressionSourceV1::MethodCall(row)
-    } else if ledger.direct_call_target(site).is_some()
-        || ledger.direct_call_observation(site).is_some()
-    {
+    } else if ledger.direct_call_observation(site).is_some() {
         ResolvedExpressionSourceV1::DirectCall
     } else if let Some(row) = original_receiver_qualification(ledger, site) {
         ResolvedExpressionSourceV1::ReceiverQualification(row)

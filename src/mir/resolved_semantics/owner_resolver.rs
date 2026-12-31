@@ -3,7 +3,6 @@
 use crate::analysis::brand_program_declaration_catalog::VerifiedBrandProgramDeclarationCatalogV1;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::callable_index::{CallableIndexSealErrorV1, VerifiedCallableIndexV1};
 use super::function_view::FunctionSyntaxViewV1;
 use super::ids::{BindingRefV1, FunctionOwnerIdV1, ScopeId};
 use super::owner_construction_tree::{
@@ -61,16 +60,13 @@ pub(crate) enum ResolveSourceBoundSelectedCallableForestsWithBodyShapesOutcomeV1
     Deferred(SelectedCallableResolverDeferredBatchV1),
 }
 
-/// Source-bound owner forests plus the callable index issued by the same
-/// resolver session. The index is deliberately optional: only exact
-/// source-backed FreeStatic roots (and the existing App Main loan) may request
-/// it. Nested owners never inherit the root-scoped index.
+/// Source-bound owner forests sealed by one resolver session, after the file
+/// call check.
 #[derive(Debug)]
 pub(crate) enum ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1 {
     Complete {
         forests: Box<[VerifiedSemanticOwnerForestV1]>,
         body_shapes: BTreeMap<FunctionOwnerIdV1, VerifiedResolvedBodyShapeInventoryV1>,
-        callable_index: Option<VerifiedCallableIndexV1>,
         has_app_main_free_static_candidate: bool,
     },
     Deferred(SelectedCallableResolverDeferredBatchV1),
@@ -79,17 +75,14 @@ pub(crate) enum ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1
 pub(crate) struct SourceBoundSelectedCallableResolverRejectV1 {
     source: SelectedCallableResolverSourceIdentityV1,
     error: ResolveOwnerForestErrorV1,
-    index_seal: Option<(CallableIndexSealErrorV1, Option<crate::ast::Span>)>,
 }
 
 impl std::fmt::Debug for SourceBoundSelectedCallableResolverRejectV1 {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut diagnostic = f.debug_struct("SourceBoundSelectedCallableResolverRejectV1");
-        diagnostic.field("source", &self.source).field("error", &self.error);
-        if let Some((reason, site)) = &self.index_seal {
-            diagnostic.field("index_seal_reason", reason).field("declaration_site", site);
-        }
-        diagnostic.finish()
+        f.debug_struct("SourceBoundSelectedCallableResolverRejectV1")
+            .field("source", &self.source)
+            .field("error", &self.error)
+            .finish()
     }
 }
 
@@ -98,18 +91,10 @@ impl SourceBoundSelectedCallableResolverRejectV1 {
         source: SelectedCallableResolverSourceIdentityV1,
         error: ResolveOwnerForestErrorV1,
     ) -> Self {
-        Self { source, error, index_seal: None }
+        Self { source, error }
     }
 
-    fn with_index_seal_reason(
-        mut self,
-        reason: CallableIndexSealErrorV1,
-        site: Option<crate::ast::Span>,
-    ) -> Self {
-        self.index_seal = Some((reason, site));
-        self
-    }
-
+    #[cfg(test)]
     pub(crate) const fn source(&self) -> &SelectedCallableResolverSourceIdentityV1 {
         &self.source
     }
@@ -346,7 +331,6 @@ impl FunctionSemanticResolverSessionV1 {
                 &BTreeMap::new(),
                 None,
                 None,
-                None,
                 direct_call_policy,
                 &mut draft,
                 Some(&mut body_shapes),
@@ -404,7 +388,6 @@ impl FunctionSemanticResolverSessionV1 {
             &BTreeMap::new(),
             None,
             None,
-            None,
             DirectCallCanonicalizationPolicyV1::RejectUnindexed,
             &mut draft,
             Some(&mut body_shapes),
@@ -422,7 +405,6 @@ impl FunctionSemanticResolverSessionV1 {
         ancestor_bindings: &BTreeMap<Box<str>, AncestorBindingV1>,
         parent: Option<PendingParentV1>,
         reserved: Option<(FunctionOriginV1, FunctionOwnerIdV1)>,
-        callable_index: Option<&VerifiedCallableIndexV1>,
         direct_call_policy: DirectCallCanonicalizationPolicyV1,
         draft: &mut SemanticOwnerForestDraftV1,
         mut body_shapes: Option<
@@ -442,34 +424,14 @@ impl FunctionSemanticResolverSessionV1 {
             scope_ids,
             ordered_capture_demands,
             body_shape,
-        } = match (callable_index, direct_call_policy) {
-            (Some(index), DirectCallCanonicalizationPolicyV1::RequireCallableIndex) => self
-                .seal_owner_with_ancestors_and_callable_index(
-                    owner,
-                    origin,
-                    function,
-                    ancestor_bindings,
-                    index,
-                ),
-            (Some(index), DirectCallCanonicalizationPolicyV1::RequireCallableIndexAtRoot) => self
-                .seal_owner_with_ancestors_and_callable_index(
-                    owner,
-                    origin,
-                    function,
-                    ancestor_bindings,
-                    index,
-                ),
-            (None, policy) => self.seal_owner_with_ancestors_and_direct_call_policy(
+        } = self
+            .seal_owner_with_ancestors_and_direct_call_policy(
                 owner,
                 origin,
                 function,
                 ancestor_bindings,
-                policy,
-            ),
-            (Some(_), _) => Err(ResolveFunctionErrorV1::DraftInvariant(
-                "callable index and direct-call policy mismatch",
-            )),
-        }
+                direct_call_policy,
+            )
         .map_err(ResolveOwnerForestErrorV1::Function)?;
         if let Some(shapes) = body_shapes.as_deref_mut() {
             shapes.insert(owner, body_shape);
@@ -491,18 +453,6 @@ impl FunctionSemanticResolverSessionV1 {
                 (child.tree, child_bindings, child_parent)
             })
             .collect::<Vec<_>>();
-
-        // A callable index is scoped to the selected root.  Nested owners
-        // never inherit it: they stay explicitly unindexed and therefore
-        // reject direct-call publication before any child effects.
-        let (child_callable_index, child_direct_call_policy) = if matches!(
-            direct_call_policy,
-            DirectCallCanonicalizationPolicyV1::RequireCallableIndexAtRoot
-        ) {
-            (None, DirectCallCanonicalizationPolicyV1::RejectUnindexed)
-        } else {
-            (callable_index, direct_call_policy)
-        };
 
         if let Some(parent) = parent {
             draft
@@ -529,8 +479,7 @@ impl FunctionSemanticResolverSessionV1 {
                 &child_bindings,
                 Some(child_parent),
                 None,
-                child_callable_index,
-                child_direct_call_policy,
+                direct_call_policy,
                 draft,
                 body_shapes.as_deref_mut(),
             )?;

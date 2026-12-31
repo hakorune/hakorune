@@ -7,8 +7,6 @@
 
 use std::collections::BTreeMap;
 
-#[cfg(test)]
-use super::direct_call::ResolvedDirectCallTargetV1;
 use super::ids::BindingRefV1;
 use super::ordered_capture::OrderedCaptureDemandV1;
 use super::owner_forest::VerifiedSemanticOwnerForestV1;
@@ -633,14 +631,6 @@ impl<'a> OwnerSourceReadsV1<'a> {
         &self, site: &SourceExprSiteV1,
     ) -> Option<&std::sync::Arc<super::body_shape::VerifiedResolvedMethodCallSourceV1>> {
         self.core.method_call_source_v1(site)
-    }
-
-    /// Borrows the resolver-sealed direct-call target for one exact call site.
-    pub(crate) fn direct_call_target(
-        &self,
-        site: &SourceExprSiteV1,
-    ) -> Option<super::ResolvedDirectCallTargetV1> {
-        self.core.direct_call_target(site)
     }
 
     /// Borrows the resolver-sealed direct-call observation for one exact site.

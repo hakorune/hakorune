@@ -273,7 +273,7 @@ fn ordinary_new_recipe_preserves_exact_birth_source() {
     assert_eq!(
         recipe.physical_effect_mask(),
         crate::mir::canonical_direct_call::materialize_direct_call_effect_v1(
-            crate::mir::canonical_direct_call_contract::VerifiedDirectCallEffectV1::ConservativeBarrier,
+            crate::mir::canonical_direct_call::VerifiedDirectCallEffectV1::ConservativeBarrier,
         ),
         "physical barrier bit policy must not drift; target issuers remain separate"
     );

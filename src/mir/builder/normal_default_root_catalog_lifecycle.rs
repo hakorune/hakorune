@@ -275,7 +275,6 @@ impl ModuleBuilderInvocationSessionV1 {
                 })
             }
         };
-        resolver.require_explicit_file_calls();
         let import_rows = self
             .config()
             .using_import_boxes()

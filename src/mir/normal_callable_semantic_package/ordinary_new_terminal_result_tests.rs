@@ -361,7 +361,7 @@ fn direct_integer_literal_issues_exact_terminal_relation() {
 fn ordinary_child_literal_relation_is_borrowed_by_owner() {
     let package = super::super::brand_catalog_tests::issue_with_brand_catalog(
         "box Page { birth() { } } static box Main {
-            main() { return helper(0) }
+            main() { return me.helper(0) }
             helper(value: i64): i64 { local page = new Page() local m = %{\"v\" => value} return 30 }
         }",
     )

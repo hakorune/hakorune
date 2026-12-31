@@ -312,12 +312,6 @@ impl crate::mir::normal_callable_semantic_package::RootCallDispositionV1 {
         visit: &mut crate::mir::normal_callable_semantic_package::I64OriginVisitorV1<'_>,
     ) -> Result<(), String> {
         match self {
-            Self::Direct(row) => {
-                for argument in row.argument_projections_v1().unwrap_or(&[]) {
-                    argument.visit_i64_origins_v1(visit)?;
-                }
-                Ok(())
-            }
             Self::Instance(_) => Ok(()), // this lane stores Integer literals only
             Self::Lexical(packet) => packet.visit_i64_origins_v1(visit),
         }

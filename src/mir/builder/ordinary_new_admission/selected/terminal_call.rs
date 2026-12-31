@@ -132,84 +132,6 @@ fn emit_call_normal_start(
     Ok((origin, invoke))
 }
 
-pub(in crate::mir::builder) fn emit(
-    builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    owner: FunctionOwnerIdV1,
-    site: &crate::mir::resolved_semantics::SourceStmtSiteV1,
-    row: DirectCallDispositionRowV1,
-) -> Result<ValueId, String> {
-    let emission = row.physical_emission().map_err(|_| freeze("direct-source-required"))?;
-    let result = row.result().ok_or_else(|| freeze("direct-call-result-missing"))?;
-    let block = builder
-        .function_state
-        .current_block
-        .ok_or_else(|| freeze("no-block"))?;
-    let mut arguments = Vec::new();
-    let mut values = Vec::new();
-    for argument in ledger
-        .terminal_call_arguments_for_owner_at(owner, site)
-        .ok_or_else(|| freeze("call-source-missing"))?
-    {
-        use crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1;
-        match argument {
-            TerminalCallArgumentV1::I64(literal) => {
-                let value =
-                    crate::mir::builder::emission::constant::emit_integer(builder, *literal)?;
-                arguments.push((
-                    block,
-                    MirInstruction::Const {
-                        dst: value,
-                        value: crate::mir::ConstValue::Integer(*literal),
-                    },
-                ));
-                values.push((
-                    value,
-                    crate::mir::resolved_semantics::ExactCallableParamAbiV1::I64,
-                ));
-            }
-            TerminalCallArgumentV1::Map(site) => {
-                // The sealed CallArgument flow row drives construction;
-                // the caller keeps the lease — the callee borrows the
-                // storage pointer and the caller's exit chain Ends it.
-                let (value, projection) = super::map::emit_argument(builder, state, ledger, site)?;
-                arguments.push(projection);
-                values.push((
-                    value,
-                    crate::mir::resolved_semantics::ExactCallableParamAbiV1::Map,
-                ));
-            }
-            TerminalCallArgumentV1::Lexical(_) => {
-                return Err(freeze("direct-call-lexical-argument"))
-            }
-        }
-    }
-    let call = emission
-        .materialize_call_typed(None, values)
-        .map_err(|_| freeze("call-projection-failed"))?;
-    let value = builder.next_value_id();
-    builder
-        .function_state
-        .type_ctx
-        .value_types
-        .insert(value, result_type(result, None)?);
-    emit_root_home_exit_payload(
-        builder,
-        state,
-        ledger,
-        owner,
-        site,
-        Some(value),
-        value,
-        Some(RootExitIngress::Call(Emission {
-            source: Source::Existing(RootCallDispositionV1::Direct(row)),
-            arguments,
-            call,
-            result,
-        })), None)
-}
-
 pub(in crate::mir::builder) fn emit_instance(
     builder: &mut MirBuilder,
     state: &mut CallableSemanticLoweringState,
@@ -336,14 +258,12 @@ pub(in crate::mir::builder) fn emit_local(
     }) {
         return Err(freeze("local-call-prior-homes-unsupported"));
     }
-    let result_kind = row.result().ok_or_else(|| freeze("direct-call-result-missing"))?;
+    let result_kind = row.result();
     let owned_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, site.clone());
-    let lifecycle = row
-        .lifecycle_emission()
-        .map_err(|_| freeze("local-call-source-mismatch"))?;
+    let lifecycle = row.lifecycle_emission();
     match result_kind {
         InvokeCallResultKind::Map => ledger.begin_map_call_emission(&owned_site)?,
-        InvokeCallResultKind::NullableHandle => ledger.begin_nullable_call_emission(&owned_site, row.published_key_v1().ok_or_else(|| freeze("nullable-result-key-missing"))?)?,
+        InvokeCallResultKind::NullableHandle => ledger.begin_nullable_call_emission(&owned_site, row.published_key_v1())?,
         // The callee's canonical object moves to this owner at the Return
         // edge; begin records it so terminal cleanup owes one HomeRelease.
         InvokeCallResultKind::Handle => {
@@ -373,13 +293,11 @@ pub(in crate::mir::builder) fn emit_local(
         builder, call, result_kind, frame, normal_landing, fault_landing, result, || {
             let result_class = match result_kind {
                 InvokeCallResultKind::NullableHandle => Some(
-                    row.published_key_v1()
-                        .and_then(|key| ledger.nullable_result_class(key))
+                    ledger.nullable_result_class(row.published_key_v1())
                         .ok_or_else(|| freeze("nullable-result-class-missing"))?,
                 ),
                 InvokeCallResultKind::Handle => Some(
-                    row.published_key_v1()
-                        .and_then(|key| ledger.callable_result_class(key))
+                    ledger.callable_result_class(row.published_key_v1())
                         .ok_or_else(|| freeze("handle-result-class-missing"))?,
                 ),
                 _ => None,

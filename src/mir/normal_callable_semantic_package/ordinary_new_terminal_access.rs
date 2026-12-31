@@ -165,20 +165,6 @@ impl OrdinaryNewClaimLedgerV1 {
         }
     }
 
-    /// Test-only sole-row shorthands over `terminal_relations_for_owner`.
-    #[cfg(test)]
-    pub(crate) fn terminal_call_arguments_for_owner(
-        &self,
-        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    ) -> Option<&[crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1]> {
-        match self.call_relations_for_owner(owner).as_slice() {
-            [call] => Some(call.arguments()),
-            _ => None,
-        }
-    }
-
-
-
     #[cfg(test)]
     pub(crate) fn terminal_integer_literal_return_for_owner(
         &self,
@@ -219,23 +205,6 @@ impl OrdinaryNewClaimLedgerV1 {
             return None;
         };
         Some((completion.as_ref(), call))
-    }
-
-    /// Test-only sole-exit shorthand — `None` when `owner` keeps zero or
-    /// several Call relations, never an arbitrary first pick.
-    #[cfg(test)]
-    pub(in crate::mir::normal_callable_semantic_package) fn call_source_completion_for_owner(
-        &self,
-        owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    ) -> Option<(
-        &crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1,
-        &crate::mir::resolved_semantics::home_new_prefix::TerminalI64CallReturnV1,
-    )> {
-        let completion = self.completion_for_owner(owner)?;
-        match self.call_relations_for_owner(owner).as_slice() {
-            [call] => Some((completion, call)),
-            _ => None,
-        }
     }
 
     /// The caller completion plus the Call terminal seated at this exact

@@ -1,203 +1,60 @@
-//! Per-owner direct-call loans: scoped issuance, install preflight, and drain.
+//! The per-owner call inventory is affine: one take per site, by its own owner,
+//! and no residual row.
 use super::brand_catalog_tests::issue_with_brand_catalog as issue;
 use super::direct_call_loan::DirectCallLoanErrorV1;
 
-#[test]
-fn non_app_main_map_receive_issues_owner_scoped_loans() {
-    // `use_map` — not AppMain — is the owner that receives and releases the
-    // Map: the sealed loan and the lifecycle classification follow the exact
-    // owner, not the package root.
+/// Two local-bound static calls: `main` holds one loan with two rows.
+fn two_row_main_loan() -> (
+    super::direct_call_loan::DirectCallDispositionLoansV1,
+    crate::mir::resolved_semantics::FunctionOwnerIdV1,
+    crate::mir::resolved_semantics::SourceExprSiteV1,
+) {
     let mut package = issue(
-        r#"static box Main {
-            main() { local r = use_map(10) return 30 }
-            use_map(seed: i64): i64 { local m = make_map() return 42 }
-            make_map() { return %{"a" => 1} }
-        }"#,
+        "static box Main { main() { local a = me.h(1) local b = me.h(2) return 0 }
+         h(value: i64): i64 { return value } }",
     )
-    .expect("non-AppMain map-receive package");
-    let ledger = &package.ordinary_new_claim_ledger;
-    let mut receive = None;
-    let mut lifecycle_call = None;
-    for declaration in package.batch().declarations() {
-        let owner = declaration.owner();
-        let Some(flow) = ledger
-            .completion_for_owner(owner)
-            .and_then(|completion| completion.cleanup().root_flow())
-        else {
-            continue;
-        };
-        for call in flow.local_calls() {
-            if call.result()
-                == crate::mir::resolved_semantics::home_new_prefix::LocalCallResultClassV1::Map
-            {
-                receive = Some((owner, call.site().site().clone()));
-            } else {
-                lifecycle_call = Some((owner, call.site().site().clone()));
-            }
-        }
-    }
-    let (receive_owner, receive_site) = receive.expect("use_map Map-result call");
-    let (callee_owner, callee_site) = lifecycle_call.expect("main local call");
-    assert_ne!(receive_owner, callee_owner);
-    let loans = package.direct_call_loans.as_mut().expect("owner loans");
-    assert_eq!(loans.iter().count(), 2, "main and use_map loans");
-    let row = loans
-        .get_mut(receive_owner)
-        .expect("use_map loan")
-        .take_once(receive_owner, receive_site)
-        .expect("receive row");
-    assert_eq!(
-        row.result(),
-        Some(crate::mir::instruction::InvokeCallResultKind::Map)
-    );
-    assert!(row.lifecycle_emission().is_ok());
-    assert_eq!(
-        row.scalar_emission().err(),
-        Some(DirectCallLoanErrorV1::LifecycleConsumerMissing)
-    );
-    // `use_map` returns i64, but its sealed body already carries lifecycle
-    // local calls — the edge must stay on the Invoke route so the artifact
-    // can reach the lifecycle-bearing callee. Scalar `Call` is rejected.
-    let callee = loans
-        .get_mut(callee_owner)
-        .expect("main loan")
-        .take_once(callee_owner, callee_site)
-        .expect("lifecycle row");
-    assert_eq!(
-        callee.result(),
-        Some(crate::mir::instruction::InvokeCallResultKind::I64)
-    );
-    assert!(callee.lifecycle_emission().is_ok());
-    assert_eq!(
-        callee.scalar_emission().err(),
-        Some(DirectCallLoanErrorV1::LifecycleConsumerMissing)
-    );
-    package
-        .direct_call_loans
-        .take()
+    .expect("two local static calls");
+    let completion = package.ordinary_new_claim_ledger.root_completion_for_test();
+    let owner = completion.owner();
+    let site = completion.cleanup().root_flow().unwrap().local_calls()[0]
+        .site()
+        .site()
+        .clone();
+    let loans = package.direct_call_loans.take().expect("owner loans");
+    (loans, owner, site)
+}
+
+#[test]
+fn a_call_row_is_taken_once_by_its_own_owner() {
+    let (mut loans, owner, site) = two_row_main_loan();
+    let other = crate::mir::resolved_semantics::FunctionOwnerIssuerV1::new_for_compilation()
         .unwrap()
-        .finish_empty()
-        .expect("all owner rows consumed");
-}
-
-#[test]
-fn non_app_main_map_receive_installs_through_preflight() {
-    let package = issue(
-        r#"static box Main {
-            main() { local r = use_map(10) return 30 }
-            use_map(seed: i64): i64 { local m = make_map() return 42 }
-            make_map() { return %{"a" => 1} }
-        }"#,
-    )
-    .expect("non-AppMain map-receive package");
-    let mut context = crate::mir::builder::CompilationContext::new();
-    assert!(package.prepare_install(&mut context).is_ok());
-}
-
-#[test]
-fn non_app_main_map_receive_with_prior_home_rejects_before_catalog_mutation() {
-    // The second `make_map()` call still has a live prior Map home: the
-    // bounded consumer owns no prior-home cleanup path, so the undertaking
-    // rejects it before install instead of at physical emission.
-    let package = issue(
-        r#"static box Main {
-            main() { local r = use_map(10) return 30 }
-            use_map(seed: i64): i64 { local a = make_map() local b = make_map() return 42 }
-            make_map() { return %{"a" => 1} }
-        }"#,
-    )
-    .expect("source facts remain issuable for the bounded rejection");
-    let mut context = crate::mir::builder::CompilationContext::new();
-    assert!(matches!(
-        package.prepare_install(&mut context),
-        Err((
-            _,
-            super::NormalCallableSemanticPackageInstallIssueV1::MapObligationDescribe(
-                super::map_lifecycle_undertaking::MapObligationDescribeIssueV1::CallPriorHomesUnsupported { .. }
-            )
-        ))
-    ));
-    assert!(context.callable_declaration_catalog_vacant());
-}
-
-#[test]
-fn partially_consumed_owner_loan_rejects_at_finish() {
-    let mut package = issue(
-        r#"static box Main {
-            main() { local r = use_map(10) local s = echo(1) return 30 }
-            use_map(seed: i64): i64 { local m = make_map() return 42 }
-            make_map() { return %{"a" => 1} }
-            echo(value: i64): i64 { return value }
-        }"#,
-    )
-    .expect("two-row main loan package");
-    let main = package
-        .declaration_catalog()
-        .source_backed_app_main()
+        .issue()
         .unwrap();
-    let owner = package
-        .batch()
-        .declarations()
-        .find(|row| row.identity().same_as(main.parser_identity()))
-        .unwrap()
-        .owner();
-    let flow = package
-        .ordinary_new_claim_ledger
-        .completion_for_owner(owner)
-        .unwrap()
-        .cleanup()
-        .root_flow()
-        .unwrap();
-    let site = flow.local_calls()[0].site().site().clone();
-    let mut loans = package.direct_call_loans.take().expect("owner loans");
+    let loan = loans.get_mut(owner).expect("main loan");
+    assert_eq!(
+        loan.take_once(other, site.clone()).err(),
+        Some(DirectCallLoanErrorV1::OwnerMismatch)
+    );
+    loan.take_once(owner, site.clone())
+        .expect("the foreign take consumed nothing");
+    assert_eq!(
+        loan.take_once(owner, site).err(),
+        Some(DirectCallLoanErrorV1::SiteAlreadyTaken)
+    );
+}
+
+#[test]
+fn a_residual_call_row_rejects_at_finish() {
+    let (loans, ..) = two_row_main_loan();
+    assert_eq!(loans.finish_empty(), Err(DirectCallLoanErrorV1::ResidualRows));
+    let (mut loans, owner, site) = two_row_main_loan();
     loans
         .get_mut(owner)
         .unwrap()
         .take_once(owner, site)
         .expect("first row");
-    assert_eq!(
-        loans.finish_empty(),
-        Err(DirectCallLoanErrorV1::ResidualRows)
-    );
-}
-
-#[test]
-fn untouched_owner_loans_reject_without_bypass_evidence() {
-    // An untouched owner loan still owns its unconsumed rows.
-    let mut package = issue(
-        r#"static box Main {
-            main() { local r = use_map(10) return 30 }
-            use_map(seed: i64): i64 { local m = make_map() return 42 }
-            make_map() { return %{"a" => 1} }
-        }"#,
-    )
-    .expect("non-AppMain map-receive package");
-    let loans = package.direct_call_loans.take().expect("owner loans");
-    assert_eq!(
-        loans.finish_empty(),
-        Err(DirectCallLoanErrorV1::ResidualRows)
-    );
-}
-
-#[test]
-fn unrelated_map_owner_with_plain_return_stays_admitted() {
-    // `bystander` makes a Map and returns a non-map `Value` terminal: the
-    // removed all-owner terminal whitelist rejected `Value` rows that did
-    // not return a map, but the undertaking only asks for describable
-    // obligations and exit evidence.
-    let package = issue(
-        r#"static box Main {
-            main() { local r = use_map(10) return 30 }
-            use_map(seed: i64): i64 { local m = make_map() return 42 }
-            make_map() { return %{"a" => 1} }
-            bystander() { local m = %{"b" => 2} return "x" }
-        }"#,
-    )
-    .expect("unrelated map owner stays admitted");
-    let mut context = crate::mir::builder::CompilationContext::new();
-    package
-        .prepare_install(&mut context)
-        .expect("unrelated map owner install");
+    assert_eq!(loans.finish_empty(), Err(DirectCallLoanErrorV1::ResidualRows));
 }
 
 #[test]

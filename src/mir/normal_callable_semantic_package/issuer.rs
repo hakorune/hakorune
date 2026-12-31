@@ -15,7 +15,7 @@ use crate::mir::callable_semantic_batch::{
     ResolvedCallableSemanticBatchLoanErrorV1, VerifiedResolvedCallableSemanticBatchV1,
 };
 use crate::mir::resolved_semantics::{
-    CallableHomeAbiIssuerV1, CallableLookupErrorV1, FunctionSemanticResolverSessionV1,
+    CallableHomeAbiIssuerV1, FunctionSemanticResolverSessionV1,
 };
 #[cfg(test)]
 use crate::parser::VerifiedFinalCallableProgramSourceV1;
@@ -60,31 +60,6 @@ use super::selected_mapping::{
     VerifiedSelectedCallableBatchMapV1,
 };
 
-/// Typed failure boundary for the selected direct-call handoff.
-/// Every cause remains observable; none is collapsed into `()` or a generic
-/// package batch rejection before the affine loan is issued.
-#[derive(Debug)]
-pub(crate) enum DirectCallDispositionIssueV1 {
-    SourceCoverage,
-    NestedOwnerObservation,
-    TargetMissing,
-    HeaderLookup(CallableLookupErrorV1),
-    TargetOwnerMismatch,
-    PublishedTargetMissing,
-    PublishedTargetDuplicate,
-    PublishedTargetNamespaceMismatch,
-    PublishedTargetNameMismatch,
-    PublishedTargetArityMismatch,
-    TargetNameMismatch,
-    ArityMismatch,
-    BatchLoan(ResolvedCallableSemanticBatchLoanErrorV1),
-    Loan(super::direct_call_loan::DirectCallLoanErrorV1),
-}
-
-#[path = "issuer_direct_call_loans.rs"]
-mod direct_call_loans;
-use direct_call_loans::issue_direct_call_loans_v1;
-
 #[derive(Debug)]
 pub(in crate::mir) enum NormalCallableSemanticPackageIssueV1 {
     #[cfg(test)]
@@ -125,9 +100,6 @@ pub(in crate::mir) enum NormalCallableSemanticPackageIssueV1 {
     },
     BatchLoan {
         _error: ResolvedCallableSemanticBatchLoanErrorV1,
-    },
-    DirectCall {
-        _error: DirectCallDispositionIssueV1,
     },
     RootInstanceCall {
         _error: String,
@@ -269,7 +241,7 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
         super::qualified_static_call_claim::QualifiedStaticCallClaimIndexV1::issue(
             catalog.catalog(),
             import_rows.iter().cloned(),
-            brand_catalog.filter(|_| resolver.requires_explicit_file_calls()),
+            brand_catalog,
         )
         .map_err(
             |error| NormalCallableSemanticPackageIssueV1::QualifiedStaticClaim { _error: error },
@@ -385,15 +357,10 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
             .map(|calls| (calls, Default::default())),
     }
     .map_err(|error| NormalCallableSemanticPackageIssueV1::CoreMethodSource { _error: error })?;
-    let omitted_static_callers = validate_cataloged_source_co_seal_v1(&catalog, &batch, &selected, static_claim_index.result_catalog())
+    let omitted_static_callers = validate_cataloged_source_co_seal_v1(&catalog, &batch, &selected)
         .map_err(|error| NormalCallableSemanticPackageIssueV1::Batch { _error: error })?;
     let app_main_root = app_main_relation::validate_app_main_root_owner_relation_v1(&catalog, &batch)
         .map_err(|error| NormalCallableSemanticPackageIssueV1::AppMainRoot { _error: error })?;
-    let mut direct_call_loans = match app_main_identity.as_ref() {
-        Some(identity) => issue_direct_call_loans_v1(&catalog, &batch, &selected, identity)
-            .map_err(|error| NormalCallableSemanticPackageIssueV1::DirectCall { _error: error })?,
-        None => None,
-    };
     let parameter_contract_catalog =
         issue_callable_parameter_contract_v1(&batch).map_err(|error| {
             NormalCallableSemanticPackageIssueV1::ParameterContract { _error: error }
@@ -514,7 +481,6 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
         &selected,
         &omitted_static_callers,
         catalog.catalog().source_backed_app_main(),
-        direct_call_loans.as_ref(),
         &parameter_contracts,
         &entry_home_loans,
         &mut dynamic,
@@ -552,19 +518,6 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
     let result_contracts = completion_seeds
         .seal()
         .map_err(|error| NormalCallableSemanticPackageIssueV1::ResultContract { _error: error })?;
-    if let Some(loans) = &mut direct_call_loans {
-        for loan in loans.iter_mut() {
-            loan.co_seal_lifecycle(
-                &batch,
-                &parameter_contracts,
-                &result_contracts,
-                &ordinary_new_claim_ledger,
-            )
-            .map_err(|error| NormalCallableSemanticPackageIssueV1::DirectCall {
-                _error: DirectCallDispositionIssueV1::Loan(error),
-            })?;
-        }
-    }
     let physical_header = issue_callable_physical_header_from_result_contract_v1(&result_contracts);
     ordinary_new_claim_ledger.stage_provider_static_actuals_v1(
         &instance_constructors, &static_claim_index, &selected, &parameter_contracts,
@@ -579,9 +532,10 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
         &result_contracts,
         &mut ordinary_new_claim_ledger,
     )?;
+    let mut direct_call_loans = None;
     super::direct_call_loan::DirectCallDispositionLoansV1::join_static_execution_v1(
         &mut direct_call_loans, &batch, &selected, catalog.catalog().source_backed_app_main(),
-        &parameter_contracts, &ordinary_new_claim_ledger, &physical_signature, &result_contracts,
+        &ordinary_new_claim_ledger, &physical_signature, &result_contracts,
     ).map_err(|_error| NormalCallableSemanticPackageIssueV1::LexicalInstanceCall { _error })?;
     if let Some(root) = &app_main_root {
         let root_batch_slot = root.batch_slot();

@@ -19,9 +19,8 @@ mod brand_source_relation;
 #[cfg(test)]
 mod brand_source_relation_tests;
 mod callable_header_view;
-mod callable_index;
+mod callable_header_profile;
 mod callable_source_ledger;
-mod callable_symbol;
 mod core_method_instance_target;
 mod declared_instance_call_effect;
 mod declared_instance_call_relation;
@@ -98,15 +97,9 @@ pub(crate) use brand_source_relation::{
     BrandCallSourceRelationKindV1, VerifiedBrandCallSourceRelationV1,
 };
 pub(crate) use callable_header_view::{CallableFunctionSyntaxViewV1, CallableHeaderSyntaxViewV1};
-pub(crate) use callable_index::{
-    CallableIndexSealErrorV1, CallableLookupErrorV1, CallableNamespaceV1, CanonicalCallableKeyV1,
-    ExactCallableParamAbiV1, ExactTrivialCallableSignatureV1, ResolvedCallableRefV1,
-    VerifiedCallableHeaderV1, VerifiedCallableIndexV1, VerifiedOwnerFreeCallableHeaderV1,
-};
 pub(crate) use callable_source_ledger::{
     CallableSemanticSourceLedgerView, CallableSourceLedgerRejectV1, OwnerSourceReadsV1, CallableValueResultSourcesV1, VerifiedCallableLoopMembershipV1, CallableScalarKindV1,
 };
-pub(crate) use callable_symbol::CanonicalCallableSymbolV1;
 pub(crate) use core_method_instance_target::{
     CoreMethodHomeAbiProfileV1, CoreMethodHomeExecutionPolicyV1, CoreMethodHomeParameterRelationV1,
     CoreMethodHomeReceiverRelationV1, CoreMethodHomeResultRelationV1, CoreMethodHomeSchemaV1,
@@ -125,7 +118,7 @@ pub(crate) use declared_instance_call_relation::{
 };
 pub(crate) use declared_instance_contract::DeclaredInstanceMethodIdentityV1;
 pub(crate) use direct_call::{
-    ResolvedDirectCallObservationV1, ResolvedDirectCallTargetV1,
+    ResolvedDirectCallObservationV1,
     ResolvedDirectCallVerificationErrorV1,
 };
 pub(crate) use direct_call_inventory_gate::forest_has_unissued_direct_call_observation_v1;
@@ -188,8 +181,6 @@ pub use records::{
     ResolvedControlTransferV1, ResolvedExitOriginV1, ResolvedExitRecordV1,
     ResolvedLexicalRefV1, ScopeKindV1, ScopeOriginV1,
 };
-#[cfg(test)]
-pub(crate) use resolver::BareFileCallsPermittedForTestV1;
 pub(crate) use resolver::{
     AppMainFreeStaticResolverIssueV1, FunctionSemanticResolverSessionV1, ResolveFunctionErrorV1,
 };
@@ -265,13 +256,4 @@ mod source_value_flow_tests;
 /// A resolved static namespace has no instance to construct.
 pub(in crate::mir) fn new_static_box_diagnostic(class: &str) -> String {
     format!("[freeze:contract][call/new-static-box] call methods on {class} by name or construct an ordinary box")
-}
-
-#[cfg(test)]
-pub(crate) fn seal_test_callable_header(function: &crate::ast::ASTNode) -> VerifiedCallableHeaderV1 {
-    let syntax = CallableHeaderSyntaxViewV1::from_function_ast(function).expect("function syntax");
-    let mut owners = FunctionOwnerIssuerV1::new_for_compilation().expect("owner issuer");
-    VerifiedOwnerFreeCallableHeaderV1::seal(syntax)
-        .expect("callable header")
-        .attach_owner(owners.issue().expect("function owner"))
 }

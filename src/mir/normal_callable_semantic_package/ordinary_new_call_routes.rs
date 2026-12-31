@@ -14,7 +14,6 @@ pub(crate) enum LocalRouteWriterV1 {
     UnitResult,
     LexicalInstance,
     DirectStatic,
-    DirectLifecycle,
     ObjectSlot,
     StaticPacket,
 }

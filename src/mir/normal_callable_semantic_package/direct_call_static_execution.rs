@@ -8,8 +8,6 @@ use crate::mir::builder::{AppMainCatalogCoSealV1, CanonicalSameModuleCallableKey
 use crate::mir::callable_semantic_batch::{ResolvedCallableDeclarationModeV1, VerifiedResolvedCallableSemanticBatchV1};
 use crate::mir::normal_callable_semantic_package::{ordinary_new_coseal::OrdinaryNewClaimLedgerV1, selected_mapping::VerifiedSelectedCallableBatchMapV1};
 use crate::mir::resolved_semantics::home_new_prefix::{LifecyclePrefixSourceV1, LocalCallResultClassV1};
-use crate::mir::exact_trivial_scalar_abi::ExactTrivialScalarAbiV1;
-use crate::mir::resolved_semantics::ExactCallableParamAbiV1;
 use std::{collections::BTreeSet, rc::Rc};
 
 /// Original Static source and the SAME package-issued physical lane product.
@@ -70,7 +68,7 @@ impl StaticExecutionEmissionV1 {
         let target = self.original.target().canonical_global_target_v1().map_err(|_| reject("target"))?;
         let mut call = crate::mir::definitions::MirCall::new(dst, crate::mir::Callee::Global(target), args);
         call.effects = crate::mir::canonical_direct_call::materialize_direct_call_effect_v1(
-            crate::mir::canonical_direct_call_contract::VerifiedDirectCallEffectV1::ConservativeBarrier);
+            crate::mir::canonical_direct_call::VerifiedDirectCallEffectV1::ConservativeBarrier);
         Ok(call)
     }
 }
@@ -96,22 +94,13 @@ fn result_agrees_v1(
     Ok(Some(object.kind) == original.qualified_carried_result_v1().and_then(|class| class.invoke_result())
         && completion.function_exit_contract().declared_result().agrees_with_object_result(object.class, object.kind == crate::mir::instruction::InvokeCallResultKind::NullableHandle))
 }
-fn exact_i64(row: &DirectCallDispositionRowV1) -> bool {
-    match &row.emission {
-        DirectCallEmissionV1::Static(emission) => emission.validate().is_ok(),
-        DirectCallEmissionV1::ResolverDirect(emission) => emission.target().signature().result() == Some(ExactTrivialScalarAbiV1::I64)
-            && emission.target().signature().params().iter().all(|kind| *kind == ExactCallableParamAbiV1::I64),
-    }
-}
 fn seal_local(
-    batch: &VerifiedResolvedCallableSemanticBatchV1,
-    parameters: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1, ledger: &OrdinaryNewClaimLedgerV1,
+    ledger: &OrdinaryNewClaimLedgerV1,
     site: &OwnedExprSiteV1, row: &mut DirectCallDispositionRowV1,
 ) -> Result<(), String> {
     let local = ledger.local_call_for_owner(site.owner(), site.site()).ok_or_else(|| reject("local-source"))?;
     lifecycle::local_call_gate(local, site, row.argument_sites.len()).map_err(reject)?;
-    if !exact_i64(row) { return Err(reject("signature-not-exact-i64")); }
-    if row.static_source_v1().is_none() && !lifecycle::exact_formals(batch, parameters, row) { return Err(reject("formals-not-exact")); }
+    if row.emission.validate().is_err() { return Err(reject("signature-not-exact-i64")); }
     for owner in [site.owner(), row.callee_owner_v1()] {
         let completion = ledger.completion_for_owner(owner).ok_or_else(|| reject("completion"))?;
         if !lifecycle::completion_ready(completion) {
@@ -121,9 +110,6 @@ fn seal_local(
                 "dynamic-result-use-unsupported" } else { "completion-not-ready" });
             return Err(crate::mir::resolved_semantics::home_new_prefix::refusal_with_cause_v1(refusal, issue.as_ref().and_then(Issue::prefix_reason_v1)));
         }
-    }
-    if matches!(row.execution, DirectCallExecutionV1::Scalar) {
-        row.execution = DirectCallExecutionV1::Lifecycle(row.result().ok_or_else(|| reject("result-source"))?);
     }
     // A received Handle is owned by its own commit row (`CallReceived`), which holds the
     // emitted bindings; only a scalar result owes a call-prefix binding group.
@@ -137,7 +123,7 @@ impl DirectCallDispositionLoansV1 {
     pub(in crate::mir::normal_callable_semantic_package) fn join_static_execution_v1(
         loans: &mut Option<Self>, batch: &VerifiedResolvedCallableSemanticBatchV1,
         selected: &VerifiedSelectedCallableBatchMapV1, main: Option<&AppMainCatalogCoSealV1>,
-        parameters: &crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1, ledger: &OrdinaryNewClaimLedgerV1,
+        ledger: &OrdinaryNewClaimLedgerV1,
         signatures: &Rc<crate::mir::normal_callable_semantic_package::physical_signature::VerifiedCallablePhysicalSignatureCohortV1>,
         results: &crate::mir::normal_callable_semantic_package::result_contract::VerifiedCallableResultContractCohortV1,
     ) -> Result<(), String> {
@@ -206,8 +192,8 @@ impl DirectCallDispositionLoansV1 {
                     }
                     let row = DirectCallDispositionRowV1 {
                         argument_sites: original.argument_sites().to_vec().into_boxed_slice(), taken_site: None,
-                        observed_arguments: None, argument_projections: None, emission: DirectCallEmissionV1::Static(emission),
-                        execution: DirectCallExecutionV1::Lifecycle(call_result),
+                        observed_arguments: None, argument_projections: None, emission,
+                        result: call_result,
                     };
                     additions.push((site, row));
                 }
@@ -218,21 +204,7 @@ impl DirectCallDispositionLoansV1 {
         // carries has left the plain route, so it is in the context. The reason does not depend
         // on whether the owner is `main`.
         context.extend(additions.iter().map(|(site, _)| site.owner()));
-        let mut edges: Vec<_> = additions.iter().map(|(site, row)| (site.owner(), row.callee_owner_v1())).collect();
-        let mut direct_sites = BTreeSet::new();
-        if let Some(loans) = loans.as_ref() {
-            for loan in loans.iter() {
-                for (site, slot) in &loan.rows {
-                    if let DirectCallDispositionSlotV1::Ready(row) = slot {
-                        if exact_i64(row) && owners.contains_key(&site.owner()) && owners.contains_key(&row.callee_owner_v1())
-                            && ledger.local_call_for_owner(site.owner(), site.site()).is_some_and(|local| local.local_binding().is_some()) {
-                            direct_sites.insert(site.clone());
-                            edges.push((site.owner(), row.callee_owner_v1()));
-                        }
-                    }
-                }
-            }
-        }
+        let edges: Vec<_> = additions.iter().map(|(site, row)| (site.owner(), row.callee_owner_v1())).collect();
         loop {
             let mut changed = false;
             for &(caller, callee) in &edges {
@@ -242,22 +214,12 @@ impl DirectCallDispositionLoansV1 {
             }
             if !changed { break; }
         }
-        if loans.is_none() && !additions.iter().any(|(site, row)| context.contains(&site.owner())
+        if !additions.iter().any(|(site, row)| context.contains(&site.owner())
             || context.contains(&row.callee_owner_v1())) { return Ok(()); }
         let inventory = loans.get_or_insert_with(|| Self { loans: BTreeMap::new() });
-        for loan in inventory.iter_mut() {
-            for (site, slot) in &mut loan.rows {
-                if let DirectCallDispositionSlotV1::Ready(row) = slot {
-                    if direct_sites.contains(site) && matches!(row.execution, DirectCallExecutionV1::Scalar)
-                        && (context.contains(&site.owner()) || context.contains(&row.callee_owner_v1())) {
-                        seal_local(batch, parameters, ledger, site, row)?;
-                    }
-                }
-            }
-        }
         for (site, mut row) in additions {
             if !context.contains(&site.owner()) && !context.contains(&row.callee_owner_v1()) { continue; }
-            seal_local(batch, parameters, ledger, &site, &mut row)?;
+            seal_local(ledger, &site, &mut row)?;
             let loan = inventory.loans.entry(site.owner()).or_insert_with(|| DirectCallDispositionLoanV1 {
                 owner: site.owner(), rows: BTreeMap::new(),
             });

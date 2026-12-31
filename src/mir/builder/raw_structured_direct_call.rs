@@ -47,13 +47,6 @@ where
         self.child.record_source_required_static_scalar_call_v1(builder, source, observations, projections, operand_bindings, binding)
     }
 
-    fn record_scalar_direct_call_v1(&mut self, builder: &mut crate::mir::MirBuilder,
-        row: crate::mir::normal_callable_semantic_package::DirectCallDispositionRowV1,
-        arguments: Vec<crate::mir::ValueId>, binding: (crate::mir::BasicBlockId, crate::mir::MirInstruction),
-    ) -> Result<(), String> {
-        self.child.record_scalar_direct_call_v1(builder, row, arguments, binding)
-    }
-
     fn emit_local_lifecycle_call_v1(
         &mut self,
         builder: &mut MirBuilder,

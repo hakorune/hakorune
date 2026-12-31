@@ -3,7 +3,7 @@
 //! This module owns only the existing validation helper. It issues no semantic
 //! product and does not create a second direct-call authority.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::mir::builder::{
     CanonicalSameModuleCallableKeyV1, SameModuleCallableNamespaceV1, SelectedNormalCallableKeyV1,
@@ -25,7 +25,6 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
     catalog: &VerifiedSourceBackedSameModuleCallableCatalogV1,
     batch: &VerifiedResolvedCallableSemanticBatchV1,
     selected: &VerifiedSelectedCallableBatchMapV1,
-    result_sources: &super::super::callee_result_kind::CalleeResultKindCatalogV1,
 ) -> Result<BTreeMap<FunctionOwnerIdV1, CanonicalSameModuleCallableKeyV1>, ResolvedCallableSemanticBatchIssueV1> {
     let declaration_catalog = catalog.catalog();
     if !declaration_catalog
@@ -36,7 +35,6 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
         return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
     }
 
-    let mut owned_sites = BTreeSet::new();
     let mut omitted_callers = BTreeMap::new();
     let app_main_identity = declaration_catalog
         .source_backed_app_main()
@@ -94,19 +92,6 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
             }
             _ => None,
         }) else {
-            // A non-Cataloged row has no expected source-backed provenance.
-            // It is accepted only when its forest contains no observation.
-            let has_observation = batch
-                .with_lowering_input(slot, |input| {
-                    input
-                        .forest()
-                        .owners()
-                        .any(|(_, function)| function.direct_call_observations().next().is_some())
-                })
-                .map_err(|_| ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation)?;
-            if has_observation {
-                return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
-            }
             continue;
         };
         let Some(declaration_row) = declaration_catalog.declaration(catalog_key) else {
@@ -120,61 +105,6 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
             return Err(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation);
         }
 
-        let callable_index = batch.callable_index();
-        batch
-            .with_lowering_input(slot, |input| {
-                let forest = input.forest();
-                if forest.semantic_owners().any(|(owner, product)| {
-                    product.owner() != owner
-                }) {
-                    return None;
-                }
-                let compilation = input.owner().compilation_brand();
-                for (owner, function) in forest.owners() {
-                    if owner.compilation_brand() != compilation
-                        || function.owner() != owner
-                        || function.source_site_inventory().owner() != owner
-                        || function.source_site_inventory().function_origin()
-                            != function.function_origin()
-                    {
-                        return None;
-                    }
-                    for (site, _observation) in function.direct_call_observations() {
-                        let Some(target) = function.direct_call_target(site) else {
-                            return None;
-                        };
-                        let Some(callable_index) = callable_index else {
-                            return None;
-                        };
-                        let Ok(header) = callable_index.header_for_callable(target.callable())
-                        else {
-                            return None;
-                        };
-                        // An unannotated target is callable only through
-                        // the map-result lane; the callee's sealed
-                        // terminal must prove a Map result, otherwise
-                        // the observation has no admissible route.
-                        if header.signature().result().is_none()
-                            && !result_sources.has_map_literal_exits_v1(batch, target.callable().owner())
-                        {
-                            return None;
-                        }
-                        if !function.source_site_inventory().contains_expression(site)
-                            || !owned_sites.insert(
-                                crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                                    owner,
-                                    site.clone(),
-                                ),
-                            )
-                        {
-                            return None;
-                        }
-                    }
-                }
-                Some(())
-            })
-            .map_err(|_| ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation)?
-            .ok_or(ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation)?;
     }
     Ok(omitted_callers)
 }

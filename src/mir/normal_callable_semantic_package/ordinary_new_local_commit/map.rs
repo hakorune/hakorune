@@ -286,28 +286,6 @@ impl OrdinaryNewClaimLedgerV1 {
             || freeze("map-duplicate-emission"),
         )
     }
-    /// Begin emission for a `%{...}` literal in call-argument position.
-    /// The sealed `CallArgument` flow row is the sole membership evidence:
-    /// its parent call site and ordinal must match the recorded slot, and
-    /// the caller retains release responsibility — the callee receives a
-    /// borrowed storage pointer and never Ends it.
-    pub(crate) fn begin_map_argument_emission(&self, site: &OwnedExprSiteV1) -> Result<(), String> {
-        let flow = self.map_flow(site)?;
-        let crate::mir::resolved_semantics::home_new_prefix::MapDestinationV1::CallArgument {
-            call,
-            ..
-        } = flow.destination()
-        else {
-            return Err(freeze("map-argument-source-drift"));
-        };
-        if call.owner() != site.owner() {
-            return Err(freeze("map-argument-source-drift"));
-        }
-        self.begin_map_literal(site, flow, None, |entry| {
-            matches!(entry.store_class(), Store::Scalar | Store::Text | Store::EmptyArray | Store::BorrowedArray)
-        })
-    }
-
     /// Begin emission for a `return %{...}` literal. The sealed flow row's
     /// `ReturnBoundary` statement must be this owner's explicit terminal
     /// exit; there is no binding or declaration to install into.

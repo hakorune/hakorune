@@ -17,22 +17,6 @@ pub(in crate::mir::builder) fn emit(
     emit_flow(builder, state, ledger, site).map(|(result, _)| result)
 }
 
-/// Emit a `%{...}` literal in call-argument position. The sealed
-/// `CallArgument` flow row is the sole membership evidence; the emitted
-/// lease stays caller-owned — the callee borrows the storage pointer for
-/// the call's duration and the caller's own exit chain Ends it. Returns
-/// the lease value and the `NewMap` projection pair as argument evidence.
-pub(in crate::mir::builder) fn emit_argument(
-    builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    site: &OwnedExprSiteV1,
-) -> Result<(ValueId, (BasicBlockId, MirInstruction)), String> {
-    ledger.begin_map_argument_emission(site)?;
-    let (result, projection) = emit_flow(builder, state, ledger, site)?;
-    Ok((result, projection.expect("Map New records its projection")))
-}
-
 /// Emit a `return %{...}` literal. The sealed ReturnBoundary flow row is
 /// the sole membership evidence; there is no initializer relation and no
 /// local to install into — the emitted lease is consumed by `Return`.

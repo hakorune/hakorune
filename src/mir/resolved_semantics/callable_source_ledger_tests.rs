@@ -169,10 +169,6 @@ fn ledger_exposes_typed_rows_and_resolver_identity_without_a_copy() {
             .collect::<std::collections::BTreeSet<_>>()
             .len()
     );
-    assert!(view
-        .source_site_inventory()
-        .expression_sites()
-        .all(|site| view.direct_call_target(site).is_none()));
     assert!(view.method_calls().next().is_none());
 
 }

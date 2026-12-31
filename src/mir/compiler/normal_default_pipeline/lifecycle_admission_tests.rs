@@ -92,59 +92,6 @@ fn scalar_local_then_terminal_call_reaches_published_lifecycle() {
 }
 
 #[test]
-fn scalar_local_then_plain_return_preserves_ordinary_call_through_publication() {
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
-        for optimize in [false, true] {
-            // This checks the retained Plain direct-call protocol, including
-            // its absence of a Fault successor.
-            let mut compiler = MirCompiler::with_options(optimize);
-            let result = compiler.compile_normal(published_request(
-                "static box Main { main() { local first = helper(10) return 0 }
-                 helper(value: i64): i64 { return value } }",
-            ))
-                .expect("Plain source still finishes and publishes");
-            assert!(
-                result.verification_result.is_ok(),
-                "{:?}",
-                result.verification_result
-            );
-            let instructions: Vec<_> = result
-                .module
-                .functions
-                .values()
-                .flat_map(|function| function.blocks.values())
-                .flat_map(|block| block.all_instructions())
-                .collect();
-            assert_eq!(
-                instructions
-                    .iter()
-                    .filter(|instruction| matches!(instruction, MirInstruction::Call(_)))
-                    .count(),
-                1
-            );
-            assert!(
-                !instructions.iter().any(|instruction| matches!(
-                    instruction,
-                    MirInstruction::Invoke {
-                        operation: crate::mir::instruction::InvokeOperation::Call { .. },
-                        ..
-                    }
-                )),
-                "Plain must not acquire lifecycle local Call bindings"
-            );
-            assert!(
-                !instructions
-                    .iter()
-                    .any(|instruction| matches!(instruction, MirInstruction::ReturnFault { .. })),
-                "empty-Home Plain must not publish an orphan Fault terminal"
-            );
-        }
-    });
-}
-
-#[test]
 fn lifecycle_admission_preserves_foreign_return_only_and_birth_call_rejections() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {

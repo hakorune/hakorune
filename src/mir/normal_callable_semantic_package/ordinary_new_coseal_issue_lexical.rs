@@ -157,7 +157,7 @@ pub(super) fn lexical_local_route(
     let (key, callee_owner, arity) =
         lexical_claim_local_target(selected, batch, candidates, Some(prepared), input, site)?;
     let catalog = callable_result_classes.result_catalog_v1()?;
-    use crate::mir::resolved_semantics::home_new_prefix::{CallLaneV1, LocalCallResultClassV1 as Class};
+    use crate::mir::resolved_semantics::home_new_prefix::{LocalCallResultClassV1 as Class};
     let class = match catalog.kind(&key) {
         Some(Class::Nullable) if catalog.direct_nullable(&key) => Class::Nullable,
         Some(Class::Handle) => {
@@ -172,7 +172,7 @@ pub(super) fn lexical_local_route(
         }
         _ => return None,
     };
-    LocalCallRouteV1::for_result(CallLaneV1::Lexical, class)
+    LocalCallRouteV1::for_lexical_result(class)
 }
 
 #[path = "ordinary_new_nullable_received_class.rs"]

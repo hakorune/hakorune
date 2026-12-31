@@ -25,13 +25,13 @@ resolver_text = resolver.read_text()
 tests_text = tests.read_text()
 manifest_text = manifest.read_text()
 
-unindexed = """(None, DirectCallCanonicalizationPolicyV1::RejectUnindexed) => {
+unindexed = """DirectCallCanonicalizationPolicyV1::RejectUnindexed => {
             if !draft.direct_calls.is_empty() {
                 return Err(ResolveFunctionErrorV1::DraftInvariant(
                     "direct calls require a callable index",
                 ));
             }
-            (BTreeMap::new(), BTreeMap::new())
+            BTreeMap::new()
         }"""
 if unindexed not in resolver_text:
     raise SystemExit("index-none must reject direct calls and keep empty maps on the no-call path")

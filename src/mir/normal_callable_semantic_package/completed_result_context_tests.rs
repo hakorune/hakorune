@@ -5,7 +5,7 @@ use crate::mir::normal_callable_semantic_package::{
 };
 
 const SOURCE: &str =
-    "static box Main { main() { return helper(30) } helper(value: i64): i64 { return value } }";
+    "static box Main { main() { return me.helper(30) } helper(value: i64): i64 { return value } }";
 
 #[test]
 fn completed_context_rejects_missing_foreign_and_duplicate_formals() {

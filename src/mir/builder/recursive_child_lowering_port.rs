@@ -365,11 +365,6 @@ pub(in crate::mir::builder) trait DirectCallDispositionPortV1 {
         _binding: (crate::mir::BasicBlockId, crate::mir::MirInstruction),
     ) -> Result<(), String> { Err("[freeze:contract][static-scalar/proof-consumer-unavailable]".into()) }
 
-    fn record_scalar_direct_call_v1(&mut self, _builder: &mut MirBuilder,
-        _row: DirectCallDispositionRowV1, _arguments: Vec<ValueId>,
-        _binding: (crate::mir::BasicBlockId, crate::mir::MirInstruction),
-    ) -> Result<(), String> { Ok(()) }
-
     fn emit_local_lifecycle_call_v1(
         &mut self,
         _builder: &mut MirBuilder,

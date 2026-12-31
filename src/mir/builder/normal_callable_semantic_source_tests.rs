@@ -134,7 +134,6 @@ fn callable_loop_handoff_issues_exact_resolver_sites_before_lowering() {
     assert_eq!(ingress.owner(), ingress.input().owner());
     assert_eq!(ingress.owner(), ingress.input().source().owner());
     assert_eq!(ingress.owner(), ingress.ledger().owner());
-    assert!(ingress.input().callable_index().is_none());
 
     // The source rows remain reusable: issuing a fresh loan creates a
     // fresh receipt without rewalking or mutating the resolver forest.

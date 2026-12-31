@@ -11,93 +11,29 @@ pub(super) fn canonicalize_draft(
     function_origin: FunctionOriginV1,
     mut draft: ShadowResolvedFunctionV0,
     ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
-    callable_index: Option<&VerifiedCallableIndexV1>,
     direct_call_policy: DirectCallCanonicalizationPolicyV1,
 ) -> Result<CanonicalizedDraftV1, ResolveFunctionErrorV1> {
-    let (direct_call_targets, direct_call_observations) = match (callable_index, direct_call_policy)
-    {
-        (Some(index), DirectCallCanonicalizationPolicyV1::RequireCallableIndex) => {
-            let mut targets = BTreeMap::new();
-            let mut observations = BTreeMap::new();
-            // File-mode Resolve has already excluded ordinary bare names
-            // and value invocations from these compatibility observations.
-            for (site, call) in std::mem::take(&mut draft.direct_calls) {
-                let header = index
-                    .resolve_free_static_source_call(&call.name, call.arity)
-                    .map_err(ResolveFunctionErrorV1::CallableLookup)?;
-                let target = ResolvedDirectCallTargetV1::from_resolved(header.callable());
-                let observation = ResolvedDirectCallObservationV1::from_parts(
-                    call.name,
-                    call.arity,
-                    call.argument_sites,
-                );
-                if targets.insert(site.clone(), target).is_some()
-                    || observations.insert(site, observation).is_some()
-                {
-                    return Err(ResolveFunctionErrorV1::DraftInvariant(
-                        "direct-call site was issued twice",
-                    ));
-                }
-            }
-            if targets.keys().ne(observations.keys()) {
-                return Err(ResolveFunctionErrorV1::DraftInvariant(
-                    "direct-call target and observation sites differ",
-                ));
-            }
-            (targets, observations)
-        }
-        (Some(index), DirectCallCanonicalizationPolicyV1::RequireCallableIndexAtRoot) => {
-            // The root-only policy is lowered to `RequireCallableIndex` by
-            // the recursive owner resolver.  Reaching this canonicalizer
-            // directly would mean a child/root boundary was lost.
-            let _ = index;
-            return Err(ResolveFunctionErrorV1::DraftInvariant(
-                "root-only direct-call policy must be handled by the owner resolver",
-            ));
-        }
-        (None, DirectCallCanonicalizationPolicyV1::ObserveOnly) => (
-            BTreeMap::new(),
-            std::mem::take(&mut draft.direct_calls)
-                .into_iter()
-                .map(|(site, call)| {
-                    (
-                        site,
-                        ResolvedDirectCallObservationV1::from_parts(
-                            call.name,
-                            call.arity,
-                            call.argument_sites,
-                        ),
-                    )
-                })
-                .collect(),
-        ),
-        (None, DirectCallCanonicalizationPolicyV1::RejectUnindexed) => {
+    let direct_call_observations: BTreeMap<_, _> = match direct_call_policy {
+        DirectCallCanonicalizationPolicyV1::ObserveOnly => std::mem::take(&mut draft.direct_calls)
+            .into_iter()
+            .map(|(site, call)| {
+                (
+                    site,
+                    ResolvedDirectCallObservationV1::from_parts(
+                        call.name,
+                        call.arity,
+                        call.argument_sites,
+                    ),
+                )
+            })
+            .collect(),
+        DirectCallCanonicalizationPolicyV1::RejectUnindexed => {
             if !draft.direct_calls.is_empty() {
                 return Err(ResolveFunctionErrorV1::DraftInvariant(
                     "direct calls require a callable index",
                 ));
             }
-            (BTreeMap::new(), BTreeMap::new())
-        }
-        (None, DirectCallCanonicalizationPolicyV1::RequireCallableIndex) => {
-            return Err(ResolveFunctionErrorV1::DraftInvariant(
-                "callable index is required by direct-call policy",
-            ));
-        }
-        (None, DirectCallCanonicalizationPolicyV1::RequireCallableIndexAtRoot) => {
-            return Err(ResolveFunctionErrorV1::DraftInvariant(
-                "root-only direct-call policy requires a callable index",
-            ));
-        }
-        (Some(_), DirectCallCanonicalizationPolicyV1::ObserveOnly) => {
-            return Err(ResolveFunctionErrorV1::DraftInvariant(
-                "observer-only direct-call policy cannot use a callable index",
-            ));
-        }
-        (Some(_), DirectCallCanonicalizationPolicyV1::RejectUnindexed) => {
-            return Err(ResolveFunctionErrorV1::DraftInvariant(
-                "reject-unindexed direct-call policy cannot use a callable index",
-            ));
+            BTreeMap::new()
         }
     };
     let binding_ids = draft
@@ -348,7 +284,6 @@ pub(super) fn canonicalize_draft(
         declarations,
         variable_uses: variable_uses.into(),
         assignment_targets: assignment_targets.into(),
-        direct_call_targets,
         direct_call_observations,
         brand_call_relations,
         explicit_extern_calls,

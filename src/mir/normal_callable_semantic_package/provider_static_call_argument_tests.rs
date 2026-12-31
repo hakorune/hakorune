@@ -304,8 +304,6 @@ fn provider_static_call_argument_stays_fail_closed() {
         // `class_id` returns its parameter, so ordinal 0 is a required-i64
         // position — Bool evidence refuses the seal.
         ("bool-at-required-i64", "0, LayoutBox.class_id(true)"),
-        // A bare call is not the qualified-static receiver shape.
-        ("unqualified-call", "0, class_size(0)"),
     ] {
         expect_field_contract_unsupported(label, args);
     }

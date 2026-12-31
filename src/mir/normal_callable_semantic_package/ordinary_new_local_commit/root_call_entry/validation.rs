@@ -131,7 +131,6 @@ impl OrdinaryNewClaimLedgerV1 {
                     .legacy_terminal()
                     .ok_or_else(|| freeze("direct-result-legacy-row"))?;
                 let row_argument_count = match row {
-                    RootCallDispositionV1::Direct(row) => row.argument_sites().len(),
                     RootCallDispositionV1::Instance(row) => row.argument_sites().len(),
                     RootCallDispositionV1::Lexical(_) => {
                         return Err(freeze("lexical-terminal/strict-row"))
@@ -143,9 +142,7 @@ impl OrdinaryNewClaimLedgerV1 {
                     return Err(freeze("call-argument-count"));
                 }
                 let mut values = Vec::with_capacity(arguments.len());
-                for (ordinal, ((_, instruction), argument)) in
-                    arguments.iter().zip(terminal.arguments()).enumerate()
-                {
+                for ((_, instruction), argument) in arguments.iter().zip(terminal.arguments()) {
                     match (instruction, argument) {
                 (
                     MirInstruction::Const {
@@ -156,76 +153,24 @@ impl OrdinaryNewClaimLedgerV1 {
                         literal,
                     ),
                 ) if value == literal => values.push(*dst),
-                (
-                    MirInstruction::InvokeNormalResult { dst, .. },
-                    crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1::Map(
-                        site,
-                    ),
-                ) => {
-                    // The recorded projection must produce the exact lease
-                    // the sealed CallArgument flow row emitted into this
-                    // argument slot — never a re-read of the map site.
-                    let rows = self.local_commits.borrow();
-                    let Some(LocalCommitV1::Map(row)) = rows.get(site) else {
-                        return Err(freeze("call-argument-drift"));
-                    };
-                    let flow = self.map_flow(site)?;
-                    if site.owner() != owner
-                        || row.binding.is_some()
-                        || row.emitted_value() != Some(*dst)
-                        || !matches!(
-                            flow.destination(),
-                            crate::mir::resolved_semantics::home_new_prefix::MapDestinationV1::CallArgument {
-                                call,
-                                ordinal: expected,
-                            } if call.site() == terminal.call_site() && *expected == ordinal as u32
-                        )
-                    {
-                        return Err(freeze("call-argument-drift"));
-                    }
-                    values.push(*dst);
-                }
                 _ => return Err(freeze("call-argument-drift")),
             }
                 }
-                let typed: Vec<_> = values
-            .into_iter()
-            .zip(terminal.arguments())
-            .map(|(value, argument)| {
-                let class = match argument {
-                    crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1::I64(_) => {
-                        crate::mir::resolved_semantics::ExactCallableParamAbiV1::I64
-                    }
-                    crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1::Map(_) => {
-                        crate::mir::resolved_semantics::ExactCallableParamAbiV1::Map
-                    }
-                    crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1::Lexical(_) => return Err(freeze("call-lexical-argument")),
-                };
-                Ok((value, class))
-            })
-            .collect::<Result<_, String>>()?;
                 match row {
-                    RootCallDispositionV1::Direct(row) => row
-                        .physical_emission()
-                        .map_err(|_| freeze("direct-source-required"))?
-                        .materialize_call_typed(None, typed)
-                        .map_err(|_| freeze("call-projection-failed"))?,
                     RootCallDispositionV1::Lexical(_) => {
                         return Err(freeze("lexical-terminal/strict-row"))
                     }
                     RootCallDispositionV1::Instance(row) => {
-                        // Literal actuals only: each typed argument is an I64 constant
+                        // Literal actuals only: each argument is an I64 constant
                         // equal to the row's sealed literal, in source order.
-                        if typed.len() != row.argument_literals().len()
-                            || row.argument_sites().len() != typed.len()
+                        if values.len() != row.argument_literals().len()
+                            || row.argument_sites().len() != values.len()
                             || arguments.iter().zip(row.argument_literals()).any(|((_, instruction), literal)| {
                                 !matches!(instruction, MirInstruction::Const { value: ConstValue::Integer(value), .. } if value == literal)
                             })
-                            || typed.iter().any(|(_, class)| *class != crate::mir::resolved_semantics::ExactCallableParamAbiV1::I64)
                         {
                             return Err(freeze("instance-call-arguments"));
                         }
-                        let argument_ids: Vec<_> = typed.iter().map(|(value, _)| *value).collect();
                         let receiver = self.resolve_instance_receiver(owner, row)?;
                         let MirInstruction::Invoke {
                             operation:
@@ -254,7 +199,7 @@ impl OrdinaryNewClaimLedgerV1 {
                                     key: row.target().clone(),
                                     receiver,
                                 },
-                                argument_ids,
+                                values,
                             )
                         {
                             return Err(freeze("instance-call-target"));
@@ -603,16 +548,6 @@ impl OrdinaryNewClaimLedgerV1 {
             }
         }
         Ok(())
-    }
-
-    /// Test-only sole-exit shorthand — production resolves through
-    /// `terminal_call_arguments_for_owner_at`.
-    #[cfg(test)]
-    pub(crate) fn terminal_call_arguments(
-        &self,
-    ) -> Option<&[crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1]> {
-        self.call_source_completion()
-            .map(|(_, terminal)| terminal.arguments())
     }
 
     /// Borrow the terminal Call seated at this exact exit site. A sibling

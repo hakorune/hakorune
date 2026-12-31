@@ -80,7 +80,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
         crate::mir::builder::CanonicalSameModuleCallableKeyV1,
     >,
     app_main_source: Option<&crate::mir::builder::AppMainCatalogCoSealV1>,
-    direct_call_loans: Option<&super::super::direct_call_loan::DirectCallDispositionLoansV1>,
     parameter_contracts: &Rc<super::super::model::OwnedCallableParameterContractsV1>,
     entry_home_loans: &crate::mir::resolved_semantics::VerifiedInstanceEntryHomeCatalogV1,
     dynamic: &mut super::super::model::NormalCallableDynamicProjectionV1,
@@ -272,7 +271,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
             result_prefixes,
         ) = batch
             .with_lowering_input(batch_slot, |input| -> Result<_, OrdinaryNewCoSealIssueV1> {
-                let owner_loan = direct_call_loans.and_then(|loans| loans.get(owner));
                 let entry_home = entry_home_loans.for_batch_slot(batch_slot);
                 let batch_contract_rows: Vec<_> = parameter_contracts.for_batch_slot(batch_slot)
                     .collect();
@@ -482,7 +480,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     requires_array_borrow || source_core_calls.is_some_and(|rows| rows.values()
                         .any(|row| row.contract().named_array_requirement().is_some_and(|requirement|
                             app_main.is_some() || requirement.residence().is_some()))));
-                requests.require(ScanRequestV1::DirectCallOwnerLoan, owner_loan.is_some());
                 requests.require(ScanRequestV1::ObjectCallReturn, callable_result_classes.has_object_call_return(owner) || walk_triggers::has_nullable_result_v1(&callable_result_classes, selected, batch_slot));
                 requests.require(ScanRequestV1::ImplicitBodyEnd, is_app_main
                     && walk_triggers::falls_off_unit_body_v1(input));
@@ -497,8 +494,8 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         readiness,
                         has_counted_arrays: !counted_array_sources.is_empty(),
                     },
-                    |no_sites, no_map_or_owner_loan| walk_triggers::plain_main_integer_result_v1(
-                        input, is_app_main, no_sites, no_map_or_owner_loan, &static_source_sites,
+                    |no_sites, no_map| walk_triggers::plain_main_integer_result_v1(
+                        input, is_app_main, no_sites, no_map, &static_source_sites,
                     ),
                 );
                 let retained_home_prefixes = || {
@@ -557,7 +554,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                     let mut local_staged_reads = BTreeMap::new();
                     let base_completion = crate::mir::resolved_control_flow::verify_function_completion_v1(input);
                     let local_route_sources = local_route::LocalRouteSourcesV1 {
-                        owner_loan, selected, batch, parameter_contracts,
+                        selected, batch, parameter_contracts,
                         callable_result_classes: &callable_result_classes,
                         candidates: &candidates,
                         lexical_source_targets: &lexical_source_targets,
@@ -575,8 +572,6 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                         &mut |site, binding| {
                             source_claims::ordinary_candidate_compatible_v1(&candidates, site, binding)
                         }, &mut |site| {
-                            let direct = owner_loan
-                                .is_some_and(|loan| loan.has_i64_call_abi(input, site));
                             let instance = is_app_main
                                 && input.core().method_calls().any(|(call_site, call)| {
                                     call_site == site.site()
@@ -588,7 +583,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn issue_ordinary_source_co
                                             )
                                         )
                                 });
-                            Ok(direct || instance)
+                            Ok(instance)
                         }, &mut |site| {
                             // One question per Local call initializer: kind from name
                             // resolution, result class from the callee's own class source.

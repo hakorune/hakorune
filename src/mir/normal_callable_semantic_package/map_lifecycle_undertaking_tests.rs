@@ -600,7 +600,7 @@ fn borrowed_array_argument_co_seals_map_local_roots() {
         static box Main {
             main() {
                 local main = %{"name" => "main"}
-                return read_name(%{"functions" => [main]})
+                return Helpers.read_name(%{"functions" => [main]})
             }
         }
         "#,
