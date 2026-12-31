@@ -302,6 +302,9 @@ pub(in crate::mir::normal_callable_semantic_package) fn lend_dynamic_entry_read_
     });
     match plan.root() {
         ExpressionPlanRootV1::LocalInitializer { .. } | ExpressionPlanRootV1::CallArgument { .. } => {}
+        // A loop condition is lent no Dynamic entry read; the loop's own
+        // planner decides what it can evaluate.
+        ExpressionPlanRootV1::LoopCondition { .. } => return Ok(None),
         ExpressionPlanRootV1::IfCondition { .. } => {
             if !provider && !scalar_equality && integer_order.is_none()
                 && plan.string_add_rhs_v1(read).is_none()
