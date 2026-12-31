@@ -5,7 +5,7 @@
 
 ## 現在の責務
 
-- `special.rs` の `toString` / `stringify` / `str` early route。
+- `special.rs` の `toString` early route。表示の特別な method はこれだけ(`stringify`・`str` は普通の method)。
 - early route は既存の `RuntimeDataBox` method terminal を一度だけ発行する。
 - それ以外の method は unified emitter の既存 resolver/materializer/terminal に渡す。
 
@@ -29,5 +29,5 @@ suffix、`StaticMethodId`、env、trace、fixture から target を再構築し�
 ## 保持する不変条件
 
 - exact receiver を持つ typed `Method(Some(receiver))` が method の唯一の通常経路。
-- `toString` 系の early route と ArrayWrite / BoxCall の既存 alternate は維持する。
+- `toString` の early route と ArrayWrite / BoxCall の既存 alternate は維持する。
 - rewrite 退役で新しい resolver、fallback、retry、Global issuer、MIR schema は作らない。
