@@ -172,7 +172,7 @@ fn materialize_local_inner_v1(
 
         // Removed: [local-sa:ensure:GHOST_v36_input] observation (PHI issue resolved)
 
-        // Find a definition for `v` so we can rematerialize it (pure) or validate dominance (non-pure).
+        // Find the definition of `v`: it decides whether `v` is read as is, copied, or refused.
         // Keep the scan local to avoid additional indexing and reuse the existing walk.
         let mut def_inst: Option<MirInstruction> = None;
         let mut def_block: Option<crate::mir::BasicBlockId> = None;
@@ -218,14 +218,22 @@ fn materialize_local_inner_v1(
         let static_comparison = matches!(def_inst,
             Some(MirInstruction::Compare { op, .. }) if !op.reads_dynamic());
 
-        if def_block == Some(bb)
-            && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
-                && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
-                || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
-                || static_comparison)
+        // Arithmetic and selections are evaluated once: a later read takes the
+        // original value, or a Copy of it, never a second operation.
+        let computed = matches!(def_inst,
+            Some(MirInstruction::BinOp { .. } | MirInstruction::Select { .. }));
+
+        // A constant is read as its original value from any block. A Copy of it
+        // would hide it from the consumers that look for the constant itself;
+        // the completed function's dominance check covers a foreign read.
+        if matches!(def_inst, Some(MirInstruction::Const { .. }))
+            || def_block == Some(bb)
+                && (computed
+                    || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
+                    || static_comparison)
         {
-            // A same-block Compare already supplies its SSA condition, and
-            // issued scalar arithmetic producers stay affine.
+            // A constant, or a same-block operation, already supplies its SSA
+            // value.
             builder.function_state.local_ssa_map.insert(key, v);
             return Ok(v);
         }
@@ -242,7 +250,7 @@ fn materialize_local_inner_v1(
             })
             .is_some();
         let selected_scalar_copy = def_block != Some(bb)
-            && (static_comparison || checked_comparison
+            && (computed || static_comparison || checked_comparison
                 || builder.function_state.local_ssa_correspondence.reuses_producer_v1(v));
         if selected_scalar_copy {
             let function = builder
@@ -500,28 +508,16 @@ fn materialize_local_inner_v1(
             }
         }
 
-        let materialization = if selected_scalar_copy {
-            post_success::LocalSsaMaterializationKindV1::PhysicalCopy(
-                post_success::LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-            )
-        } else {
-            post_success::PreparedLocalSsaPostSuccessV1::classify_materialization(def_inst.as_ref())
-        };
-        let prepared_physical_copy_type = match materialization {
-            post_success::LocalSsaMaterializationKindV1::PhysicalCopy(_) => Some(
-                copy_type::PreparedLocalSsaPhysicalCopyTypeV1::prepare(
-                    &source_type_entry,
-                    materialization,
-                    builder.function_state.type_ctx.value_types.get(&loc),
-                )
-                .map_err(|error| LocalSsaMaterializationErrorV1::Contract(error.to_string()))?,
-            ),
-            _ => None,
-        };
+        // Every road from here emits a Copy, so the exact type is published
+        // with it.
+        let prepared_physical_copy_type = copy_type::PreparedLocalSsaPhysicalCopyTypeV1::prepare(
+            &source_type_entry,
+            builder.function_state.type_ctx.value_types.get(&loc),
+        )
+        .map_err(|error| LocalSsaMaterializationErrorV1::Contract(error.to_string()))?;
         let prepared_post_success = post_success::PreparedLocalSsaPostSuccessV1::prepare(
             &source_type_entry,
             source_origin.as_deref(),
-            materialization,
             kind,
         );
 
@@ -532,52 +528,6 @@ fn materialize_local_inner_v1(
         let emit_res = if selected_scalar_copy {
             builder.emit_instruction(MirInstruction::Copy { dst: loc, src: v })
         } else { match def_inst {
-            Some(MirInstruction::Const { value, .. }) => {
-                builder.emit_instruction(MirInstruction::Const { dst: loc, value })
-            }
-            Some(MirInstruction::BinOp { op, lhs, rhs, .. }) => {
-                let (lhs_local, rhs_local) = if matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar) {
-                    let lhs_local = materialize_local_v1(builder, lhs, LocalKind::Arg, forbid_non_pure, failure_policy)?;
-                    let rhs_local = materialize_local_v1(builder, rhs, LocalKind::Arg, forbid_non_pure, failure_policy)?;
-                    (lhs_local, rhs_local)
-                } else {
-                    (
-                        super::try_arg(builder, lhs).map_err(LocalSsaMaterializationErrorV1::Contract)?,
-                        super::try_arg(builder, rhs).map_err(LocalSsaMaterializationErrorV1::Contract)?,
-                    )
-                };
-                ordered_operands = Some(vec![(lhs, lhs_local), (rhs, rhs_local)]);
-                builder.emit_instruction(MirInstruction::BinOp {
-                    dst: loc,
-                    op,
-                    lhs: lhs_local,
-                    rhs: rhs_local,
-                })
-            }
-            Some(MirInstruction::Select {
-                cond,
-                then_val,
-                else_val,
-                ..
-            }) => {
-                let cond_local = materialize_local_v1(
-                    builder,
-                    cond,
-                    LocalKind::Cond,
-                    forbid_non_pure,
-                    failure_policy,
-                )?;
-                let then_local =
-                    materialize_local_v1(builder, then_val, kind, forbid_non_pure, failure_policy)?;
-                let else_local =
-                    materialize_local_v1(builder, else_val, kind, forbid_non_pure, failure_policy)?;
-                builder.emit_instruction(MirInstruction::Select {
-                    dst: loc,
-                    cond: cond_local,
-                    then_val: then_local,
-                    else_val: else_local,
-                })
-            }
             Some(MirInstruction::Copy { src, .. }) => {
                 let src_local = if src == v {
                     src
@@ -667,9 +617,7 @@ fn materialize_local_inner_v1(
         }
         // Success: COPY0 owns physical-Copy exact facts; C-prime retains
         // StoredUnknown, origin, receiver fallback, and non-Copy exact facts.
-        if let Some(prepared_physical_copy_type) = prepared_physical_copy_type {
-            prepared_physical_copy_type.commit(loc, &mut builder.function_state.type_ctx);
-        }
+        prepared_physical_copy_type.commit(loc, &mut builder.function_state.type_ctx);
         prepared_post_success.commit(loc, &mut builder.function_state.type_ctx);
         if let Some(text) = builder
             .function_state

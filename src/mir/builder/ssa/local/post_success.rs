@@ -5,7 +5,7 @@
 //! caller's materialization instruction has succeeded.
 
 use crate::mir::builder::type_context::TypeContext;
-use crate::mir::{MirInstruction, MirType, ValueId};
+use crate::mir::{MirType, ValueId};
 
 use super::LocalKind;
 
@@ -30,25 +30,6 @@ impl LocalSsaSourceTypeEntryV1 {
     }
 }
 
-/// The successful instruction family that materialized a LocalSSA value.
-///
-/// This is an observation-only classification.  COPY0 will later consume only
-/// `PhysicalCopy`; non-Copy rematerializations intentionally remain outside
-/// that exact-fact publisher.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum LocalSsaMaterializationKindV1 {
-    RematerializedConst,
-    RematerializedBinOp,
-    RematerializedSelect,
-    PhysicalCopy(LocalSsaPhysicalCopyReasonV1),
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum LocalSsaPhysicalCopyReasonV1 {
-    RematerializedCopy,
-    DominatingFallbackCopy,
-}
-
 /// The receiver-only compatibility result for a copied origin.
 ///
 /// It makes the existing stored-`Unknown` suppression explicit rather than
@@ -64,12 +45,10 @@ pub(crate) enum ReceiverOriginCompatibilityV1 {
 /// A map-free decision prepared before LocalSSA materialization.
 ///
 /// The later lifecycle row may commit this only after its instruction has
-/// succeeded.  `exact_type` and `legacy_unknown` are intentionally mutually
-/// exclusive so the future exact FACT0 lane cannot absorb the sentinel.
+/// succeeded.  Exact types belong to the physical Copy publication in
+/// `copy_type`; only the stored-`Unknown` sentinel is carried here.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct PreparedLocalSsaPostSuccessV1 {
-    materialization: LocalSsaMaterializationKindV1,
-    exact_type: Option<MirType>,
     legacy_unknown: bool,
     origin: Option<String>,
     receiver_compat: ReceiverOriginCompatibilityV1,
@@ -79,14 +58,9 @@ impl PreparedLocalSsaPostSuccessV1 {
     pub(super) fn prepare(
         source_type: &LocalSsaSourceTypeEntryV1,
         source_origin: Option<&str>,
-        materialization: LocalSsaMaterializationKindV1,
         local_kind: LocalKind,
     ) -> Self {
-        let (exact_type, legacy_unknown) = match source_type {
-            LocalSsaSourceTypeEntryV1::Missing => (None, false),
-            LocalSsaSourceTypeEntryV1::StoredUnknown => (None, true),
-            LocalSsaSourceTypeEntryV1::Exact(ty) => (Some(ty.clone()), false),
-        };
+        let legacy_unknown = matches!(source_type, LocalSsaSourceTypeEntryV1::StoredUnknown);
         let origin = source_origin.map(str::to_owned);
         let receiver_compat = match (source_origin, local_kind, source_type) {
             (Some(owner), LocalKind::Recv, LocalSsaSourceTypeEntryV1::Missing) => {
@@ -108,33 +82,9 @@ impl PreparedLocalSsaPostSuccessV1 {
         };
 
         Self {
-            materialization,
-            exact_type,
             legacy_unknown,
             origin,
             receiver_compat,
-        }
-    }
-
-    pub(super) fn classify_materialization(
-        definition: Option<&MirInstruction>,
-    ) -> LocalSsaMaterializationKindV1 {
-        match definition {
-            Some(MirInstruction::Const { .. }) => {
-                LocalSsaMaterializationKindV1::RematerializedConst
-            }
-            Some(MirInstruction::BinOp { .. }) => {
-                LocalSsaMaterializationKindV1::RematerializedBinOp
-            }
-            Some(MirInstruction::Select { .. }) => {
-                LocalSsaMaterializationKindV1::RematerializedSelect
-            }
-            Some(MirInstruction::Copy { .. }) => LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::RematerializedCopy,
-            ),
-            _ => LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-            ),
         }
     }
 
@@ -144,14 +94,6 @@ impl PreparedLocalSsaPostSuccessV1 {
     /// commit is intentionally non-fallible. String/map/record compatibility
     /// transfer and cache insertion remain owned by their existing callers.
     pub(super) fn commit(self, destination: ValueId, type_ctx: &mut TypeContext) {
-        if !matches!(
-            self.materialization,
-            LocalSsaMaterializationKindV1::PhysicalCopy(_)
-        ) {
-            if let Some(ty) = self.exact_type {
-                type_ctx.set_type(destination, ty);
-            }
-        }
         if self.legacy_unknown {
             type_ctx.set_type(destination, MirType::Unknown);
         }
@@ -163,16 +105,6 @@ impl PreparedLocalSsaPostSuccessV1 {
         {
             type_ctx.set_type(destination, MirType::Box(owner));
         }
-    }
-
-    #[cfg(test)]
-    fn materialization(&self) -> LocalSsaMaterializationKindV1 {
-        self.materialization
-    }
-
-    #[cfg(test)]
-    fn exact_type(&self) -> Option<&MirType> {
-        self.exact_type.as_ref()
     }
 
     #[cfg(test)]
@@ -194,8 +126,7 @@ impl PreparedLocalSsaPostSuccessV1 {
 #[cfg(test)]
 mod tests {
     use super::{
-        LocalSsaMaterializationKindV1, LocalSsaPhysicalCopyReasonV1, LocalSsaSourceTypeEntryV1,
-        PreparedLocalSsaPostSuccessV1, ReceiverOriginCompatibilityV1,
+        LocalSsaSourceTypeEntryV1, PreparedLocalSsaPostSuccessV1, ReceiverOriginCompatibilityV1,
     };
     use crate::mir::builder::ssa::local::LocalKind;
     use crate::mir::builder::type_context::TypeContext;
@@ -216,9 +147,6 @@ mod tests {
         PreparedLocalSsaPostSuccessV1::prepare(
             &LocalSsaSourceTypeEntryV1::classify(source_type),
             source_origin,
-            LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-            ),
             local_kind,
         )
     }
@@ -232,9 +160,6 @@ mod tests {
             return false;
         }
 
-        if let Some(ty) = prepared.exact_type() {
-            state.type_entry = Some(ty.clone());
-        }
         if prepared.has_legacy_unknown() {
             state.type_entry = Some(MirType::Unknown);
         }
@@ -279,7 +204,6 @@ mod tests {
     fn stored_unknown_receiver_origin_keeps_the_legacy_sentinel_and_suppresses_box() {
         let prepared = prepare(Some(&MirType::Unknown), Some("Owner"), LocalKind::Recv);
 
-        assert_eq!(prepared.exact_type(), None);
         assert!(prepared.has_legacy_unknown());
         assert_eq!(prepared.origin(), Some("Owner"));
         assert_eq!(
@@ -294,7 +218,6 @@ mod tests {
     fn missing_receiver_origin_prepares_only_the_receiver_box_fallback() {
         let prepared = prepare(None, Some("Owner"), LocalKind::Recv);
 
-        assert_eq!(prepared.exact_type(), None);
         assert!(!prepared.has_legacy_unknown());
         assert_eq!(prepared.origin(), Some("Owner"));
         assert_eq!(
@@ -306,10 +229,9 @@ mod tests {
     }
 
     #[test]
-    fn exact_receiver_origin_suppresses_fallback_without_losing_the_exact_type() {
+    fn exact_receiver_origin_suppresses_the_receiver_box_fallback() {
         let prepared = prepare(Some(&MirType::Integer), Some("Owner"), LocalKind::Recv);
 
-        assert_eq!(prepared.exact_type(), Some(&MirType::Integer));
         assert!(!prepared.has_legacy_unknown());
         assert_eq!(prepared.origin(), Some("Owner"));
         assert_eq!(
@@ -324,7 +246,6 @@ mod tests {
     fn field_base_never_inherits_receiver_box_synthesis() {
         let prepared = prepare(None, Some("Owner"), LocalKind::FieldBase);
 
-        assert_eq!(prepared.exact_type(), None);
         assert!(!prepared.has_legacy_unknown());
         assert_eq!(prepared.origin(), Some("Owner"));
         assert_eq!(
@@ -336,7 +257,6 @@ mod tests {
     #[test]
     fn ordinary_consumers_preserve_missing_unknown_and_exact_entry_distinctions() {
         let missing = prepare(None, None, LocalKind::Arg);
-        assert_eq!(missing.exact_type(), None);
         assert!(!missing.has_legacy_unknown());
         assert_eq!(missing.origin(), None);
         assert_eq!(
@@ -345,7 +265,6 @@ mod tests {
         );
 
         let unknown = prepare(Some(&MirType::Unknown), Some("Owner"), LocalKind::Arg);
-        assert_eq!(unknown.exact_type(), None);
         assert!(unknown.has_legacy_unknown());
         assert_eq!(unknown.origin(), Some("Owner"));
         assert_eq!(
@@ -354,29 +273,11 @@ mod tests {
         );
 
         let exact = prepare(Some(&MirType::Void), Some("Owner"), LocalKind::Arg);
-        assert_eq!(exact.exact_type(), Some(&MirType::Void));
         assert!(!exact.has_legacy_unknown());
         assert_eq!(exact.origin(), Some("Owner"));
         assert_eq!(
             exact.receiver_compat(),
             &ReceiverOriginCompatibilityV1::Inactive
-        );
-    }
-
-    #[test]
-    fn materialization_classification_keeps_copy_and_non_copy_surfaces_distinct() {
-        let copy = prepare(None, None, LocalKind::Arg);
-        assert_eq!(
-            copy.materialization(),
-            LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy
-            )
-        );
-        assert_ne!(
-            LocalSsaMaterializationKindV1::RematerializedSelect,
-            LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::RematerializedCopy
-            )
         );
     }
 
@@ -402,7 +303,7 @@ mod tests {
                 source_type: Some(MirType::Integer),
                 origin: None,
                 kind: LocalKind::Arg,
-                expected_type: Some(MirType::Integer),
+                expected_type: None,
                 expected_origin: None,
             },
             Case {
@@ -430,7 +331,7 @@ mod tests {
                 source_type: Some(MirType::Integer),
                 origin: Some("Owner"),
                 kind: LocalKind::Recv,
-                expected_type: Some(MirType::Integer),
+                expected_type: None,
                 expected_origin: Some("Owner"),
             },
             Case {
@@ -458,12 +359,11 @@ mod tests {
     }
 
     #[test]
-    fn production_commit_preserves_non_copy_exact_and_physical_compatibility_lanes() {
+    fn production_commit_preserves_physical_compatibility_lanes() {
         struct Case {
             source_type: Option<MirType>,
             origin: Option<&'static str>,
             kind: LocalKind,
-            materialization: LocalSsaMaterializationKindV1,
             expected_type: Option<MirType>,
             expected_origin: Option<&'static str>,
         }
@@ -473,9 +373,6 @@ mod tests {
                 source_type: None,
                 origin: None,
                 kind: LocalKind::Arg,
-                materialization: LocalSsaMaterializationKindV1::PhysicalCopy(
-                    LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-                ),
                 expected_type: None,
                 expected_origin: None,
             },
@@ -483,17 +380,13 @@ mod tests {
                 source_type: Some(MirType::Integer),
                 origin: None,
                 kind: LocalKind::Arg,
-                materialization: LocalSsaMaterializationKindV1::RematerializedConst,
-                expected_type: Some(MirType::Integer),
+                expected_type: None,
                 expected_origin: None,
             },
             Case {
                 source_type: Some(MirType::Unknown),
                 origin: Some("Owner"),
                 kind: LocalKind::Recv,
-                materialization: LocalSsaMaterializationKindV1::PhysicalCopy(
-                    LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-                ),
                 expected_type: Some(MirType::Unknown),
                 expected_origin: Some("Owner"),
             },
@@ -501,9 +394,6 @@ mod tests {
                 source_type: None,
                 origin: Some("Owner"),
                 kind: LocalKind::Recv,
-                materialization: LocalSsaMaterializationKindV1::PhysicalCopy(
-                    LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-                ),
                 expected_type: Some(MirType::Box("Owner".to_string())),
                 expected_origin: Some("Owner"),
             },
@@ -511,17 +401,13 @@ mod tests {
                 source_type: Some(MirType::Integer),
                 origin: Some("Owner"),
                 kind: LocalKind::Recv,
-                materialization: LocalSsaMaterializationKindV1::RematerializedSelect,
-                expected_type: Some(MirType::Integer),
+                expected_type: None,
                 expected_origin: Some("Owner"),
             },
             Case {
                 source_type: None,
                 origin: Some("Owner"),
                 kind: LocalKind::FieldBase,
-                materialization: LocalSsaMaterializationKindV1::PhysicalCopy(
-                    LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-                ),
                 expected_type: None,
                 expected_origin: Some("Owner"),
             },
@@ -531,7 +417,6 @@ mod tests {
             let prepared = PreparedLocalSsaPostSuccessV1::prepare(
                 &LocalSsaSourceTypeEntryV1::classify(case.source_type.as_ref()),
                 case.origin,
-                case.materialization,
                 case.kind,
             );
             let destination = ValueId::new(100 + index as u32);
@@ -586,38 +471,5 @@ mod tests {
             &mut committed
         ));
         assert_eq!(committed, before);
-    }
-
-    #[test]
-    fn every_materialization_kind_uses_the_same_prepared_legacy_unknown_state() {
-        let kinds = [
-            LocalSsaMaterializationKindV1::RematerializedConst,
-            LocalSsaMaterializationKindV1::RematerializedBinOp,
-            LocalSsaMaterializationKindV1::RematerializedSelect,
-            LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::RematerializedCopy,
-            ),
-            LocalSsaMaterializationKindV1::PhysicalCopy(
-                LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-            ),
-        ];
-
-        for materialization in kinds {
-            let prepared = PreparedLocalSsaPostSuccessV1::prepare(
-                &LocalSsaSourceTypeEntryV1::StoredUnknown,
-                Some("Owner"),
-                materialization,
-                LocalKind::Recv,
-            );
-            let mut committed = SyntheticCommittedPostSuccessV1::default();
-
-            assert!(commit_on_synthetic_cache_miss(
-                &prepared,
-                false,
-                &mut committed
-            ));
-            assert_eq!(committed.type_entry, Some(MirType::Unknown));
-            assert_eq!(committed.origin.as_deref(), Some("Owner"));
-        }
     }
 }

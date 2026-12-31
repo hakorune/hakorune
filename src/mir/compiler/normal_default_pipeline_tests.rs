@@ -612,3 +612,51 @@ fn current_outbox_acceptance_reaches_verified_mir() {
         })
     }));
 }
+
+/// The minimal, stage1 and wat mouths and the dump compile through
+/// `finish_diagnostic`, which decides with this one function.
+#[test]
+fn a_module_with_a_read_no_definition_reaches_does_not_go_out() {
+    use crate::mir::{BasicBlock, BasicBlockId, ConstValue, EffectMask, FunctionSignature,
+        MirFunction, MirInstruction, MirType, MirVerifier, ValueId, VerificationError};
+    // bb0 branches to bb1 and bb2; the constant of bb1 does not dominate bb2.
+    let returning = |value: ValueId| {
+        let signature = FunctionSignature {
+            name: "broken/0".into(), params: Vec::new(),
+            return_type: MirType::Integer, effects: EffectMask::PURE,
+        };
+        let mut function = MirFunction::new(signature, BasicBlockId(0));
+        let entry = function.blocks.get_mut(&BasicBlockId(0)).unwrap();
+        entry.add_instruction(MirInstruction::Const { dst: ValueId(1), value: ConstValue::Bool(true) });
+        entry.add_instruction(MirInstruction::Branch {
+            condition: ValueId(1), then_bb: BasicBlockId(1), else_bb: BasicBlockId(2),
+            then_edge_args: None, else_edge_args: None,
+        });
+        let mut side = BasicBlock::new(BasicBlockId(1));
+        side.add_instruction(MirInstruction::Const { dst: ValueId(2), value: ConstValue::Integer(9) });
+        side.add_instruction(MirInstruction::Jump { target: BasicBlockId(2), edge_args: None });
+        function.add_block(side);
+        let mut join = BasicBlock::new(BasicBlockId(2));
+        join.add_instruction(MirInstruction::Return { value: Some(value) });
+        function.add_block(join);
+        let mut module = MirModule::new("broken".into());
+        module.add_function(function);
+        module
+    };
+    for (value, refusal) in [
+        (ValueId(2), "but defined in non-dominating block"),
+        (ValueId(7), "Undefined value"),
+    ] {
+        let module = returning(value);
+        let verdict = MirVerifier::new_strict().verify_module(&module);
+        let mut shown = Vec::new();
+        let mut present = |_: &MirModule, errors: &[VerificationError]| shown = errors.to_vec();
+        let mut failed: Option<FailedVerificationPresenterV1<'_>> = Some(&mut present);
+        let error = reject_broken_module(&module, &verdict, Ok(()), &mut failed).unwrap_err();
+        assert!(error.contains(refusal), "{error}");
+        assert_eq!(Err(shown), verdict, "the failed presenter reads the whole verdict");
+    }
+    // Another check's failure alone stays with the verdict.
+    let other = Err(vec![VerificationError::UnreachableBlock { block: BasicBlockId(0) }]);
+    reject_broken_module(&returning(ValueId(1)), &other, Ok(()), &mut None).unwrap();
+}

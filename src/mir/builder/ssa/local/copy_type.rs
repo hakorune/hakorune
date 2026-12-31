@@ -7,7 +7,7 @@ use hakorune_mir_builder::lowering_facts::{
     PreparedTypeFactPublicationV1, TypeFactDecisionErrorV1, TypeFactDecisionV1,
 };
 
-use super::post_success::{LocalSsaMaterializationKindV1, LocalSsaSourceTypeEntryV1};
+use super::post_success::LocalSsaSourceTypeEntryV1;
 use crate::mir::builder::type_context::TypeContext;
 use crate::mir::{MirType, ValueId};
 
@@ -17,49 +17,18 @@ pub(crate) struct PreparedLocalSsaPhysicalCopyTypeV1 {
     publication: PreparedTypeFactPublicationV1,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum LocalSsaPhysicalCopyTypeErrorV1 {
-    NotPhysicalCopy(LocalSsaMaterializationKindV1),
-    FactDecision(TypeFactDecisionErrorV1),
-}
-
-impl std::fmt::Display for LocalSsaPhysicalCopyTypeErrorV1 {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotPhysicalCopy(materialization) => write!(
-                formatter,
-                "[freeze:contract][local_ssa/copy_type/not_physical_copy] materialization={materialization:?}"
-            ),
-            Self::FactDecision(error) => error.fmt(formatter),
-        }
-    }
-}
-
-impl std::error::Error for LocalSsaPhysicalCopyTypeErrorV1 {}
-
 impl PreparedLocalSsaPhysicalCopyTypeV1 {
-    /// Prepares an exact type fact only for the two already-classified physical
-    /// Copy materializations. Missing and StoredUnknown make no proposal.
+    /// Prepares an exact type fact for a physical Copy. Missing and
+    /// StoredUnknown make no proposal.
     pub(super) fn prepare(
         source_type: &LocalSsaSourceTypeEntryV1,
-        materialization: LocalSsaMaterializationKindV1,
         existing_destination: Option<&MirType>,
-    ) -> Result<Self, LocalSsaPhysicalCopyTypeErrorV1> {
-        if !matches!(
-            materialization,
-            LocalSsaMaterializationKindV1::PhysicalCopy(_)
-        ) {
-            return Err(LocalSsaPhysicalCopyTypeErrorV1::NotPhysicalCopy(
-                materialization,
-            ));
-        }
-
+    ) -> Result<Self, TypeFactDecisionErrorV1> {
         let candidate = match source_type {
             LocalSsaSourceTypeEntryV1::Missing | LocalSsaSourceTypeEntryV1::StoredUnknown => None,
             LocalSsaSourceTypeEntryV1::Exact(ty) => Some(ty),
         };
-        let publication = TypeFactDecisionV1::prepare(existing_destination, candidate)
-            .map_err(LocalSsaPhysicalCopyTypeErrorV1::FactDecision)?;
+        let publication = TypeFactDecisionV1::prepare(existing_destination, candidate)?;
         Ok(Self { publication })
     }
 
@@ -82,43 +51,28 @@ impl PreparedLocalSsaPhysicalCopyTypeV1 {
 
 #[cfg(test)]
 mod tests {
-    use super::{LocalSsaPhysicalCopyTypeErrorV1, PreparedLocalSsaPhysicalCopyTypeV1};
-    use crate::mir::builder::ssa::local::post_success::{
-        LocalSsaMaterializationKindV1, LocalSsaPhysicalCopyReasonV1, LocalSsaSourceTypeEntryV1,
-    };
+    use super::PreparedLocalSsaPhysicalCopyTypeV1;
+    use crate::mir::builder::ssa::local::post_success::LocalSsaSourceTypeEntryV1;
     use crate::mir::builder::type_context::TypeContext;
     use crate::mir::{MirType, ValueId};
     use hakorune_mir_builder::lowering_facts::{
         PreparedTypeFactPublicationV1, TypeFactDecisionErrorV1,
     };
 
-    const FALLBACK_COPY: LocalSsaMaterializationKindV1 =
-        LocalSsaMaterializationKindV1::PhysicalCopy(
-            LocalSsaPhysicalCopyReasonV1::DominatingFallbackCopy,
-        );
-    const REMATERIALIZED_COPY: LocalSsaMaterializationKindV1 =
-        LocalSsaMaterializationKindV1::PhysicalCopy(
-            LocalSsaPhysicalCopyReasonV1::RematerializedCopy,
-        );
-
     #[test]
-    fn both_physical_copy_reasons_delegate_exact_types_to_the_existing_decision() {
-        for materialization in [FALLBACK_COPY, REMATERIALIZED_COPY] {
-            let prepared = PreparedLocalSsaPhysicalCopyTypeV1::prepare(
-                &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
-                materialization,
-                None,
-            )
-            .unwrap();
-            assert_eq!(
-                prepared.publication(),
-                &PreparedTypeFactPublicationV1::Publish(MirType::Integer)
-            );
-        }
+    fn physical_copy_delegates_exact_types_to_the_existing_decision() {
+        let prepared = PreparedLocalSsaPhysicalCopyTypeV1::prepare(
+            &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            prepared.publication(),
+            &PreparedTypeFactPublicationV1::Publish(MirType::Integer)
+        );
 
         let idempotent = PreparedLocalSsaPhysicalCopyTypeV1::prepare(
             &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
-            FALLBACK_COPY,
             Some(&MirType::Integer),
         )
         .unwrap();
@@ -130,63 +84,28 @@ mod tests {
 
     #[test]
     fn missing_and_stored_unknown_do_not_propose_exact_type_facts() {
-        for materialization in [FALLBACK_COPY, REMATERIALIZED_COPY] {
-            for source in [
-                LocalSsaSourceTypeEntryV1::Missing,
-                LocalSsaSourceTypeEntryV1::StoredUnknown,
-            ] {
-                let prepared =
-                    PreparedLocalSsaPhysicalCopyTypeV1::prepare(&source, materialization, None)
-                        .unwrap();
-                assert_eq!(
-                    prepared.publication(),
-                    &PreparedTypeFactPublicationV1::NoPublication
-                );
-            }
+        for source in [
+            LocalSsaSourceTypeEntryV1::Missing,
+            LocalSsaSourceTypeEntryV1::StoredUnknown,
+        ] {
+            let prepared = PreparedLocalSsaPhysicalCopyTypeV1::prepare(&source, None).unwrap();
+            assert_eq!(
+                prepared.publication(),
+                &PreparedTypeFactPublicationV1::NoPublication
+            );
         }
-    }
-
-    #[test]
-    fn non_copy_and_concrete_conflict_reject_before_any_commit() {
-        assert_eq!(
-            PreparedLocalSsaPhysicalCopyTypeV1::prepare(
-                &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
-                LocalSsaMaterializationKindV1::RematerializedSelect,
-                None,
-            ),
-            Err(LocalSsaPhysicalCopyTypeErrorV1::NotPhysicalCopy(
-                LocalSsaMaterializationKindV1::RematerializedSelect
-            ))
-        );
-
-        assert_eq!(
-            PreparedLocalSsaPhysicalCopyTypeV1::prepare(
-                &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
-                FALLBACK_COPY,
-                Some(&MirType::String),
-            ),
-            Err(LocalSsaPhysicalCopyTypeErrorV1::FactDecision(
-                TypeFactDecisionErrorV1::ConcreteFactConflict {
-                    existing: MirType::String,
-                    proposed: MirType::Integer,
-                }
-            ))
-        );
     }
 
     #[test]
     fn failed_decision_has_no_publication_product() {
         let result = PreparedLocalSsaPhysicalCopyTypeV1::prepare(
             &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
-            REMATERIALIZED_COPY,
             Some(&MirType::String),
         );
 
         assert!(matches!(
             result,
-            Err(LocalSsaPhysicalCopyTypeErrorV1::FactDecision(
-                TypeFactDecisionErrorV1::ConcreteFactConflict { .. }
-            ))
+            Err(TypeFactDecisionErrorV1::ConcreteFactConflict { .. })
         ));
     }
 
@@ -198,7 +117,6 @@ mod tests {
 
         PreparedLocalSsaPhysicalCopyTypeV1::prepare(
             &LocalSsaSourceTypeEntryV1::Exact(MirType::Integer),
-            FALLBACK_COPY,
             type_ctx.get_type(destination),
         )
         .unwrap()
@@ -207,7 +125,6 @@ mod tests {
 
         PreparedLocalSsaPhysicalCopyTypeV1::prepare(
             &LocalSsaSourceTypeEntryV1::StoredUnknown,
-            REMATERIALIZED_COPY,
             type_ctx.get_type(destination),
         )
         .unwrap()

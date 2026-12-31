@@ -73,8 +73,8 @@ mod analysis;
 use analysis::format_value_ids;
 pub(crate) use analysis::strict_planner_required;
 
-/// Ensure a value has an in-block definition and cache it per (bb, orig, kind).
-/// Always emits a Copy in the current block when not cached.
+/// Read a value in the current block and cache it per (bb, orig, kind). A value
+/// is never computed again: it is returned as is or through a Copy.
 pub fn ensure(builder: &mut MirBuilder, v: ValueId, kind: LocalKind) -> ValueId {
     ensure_inner(builder, v, kind, false).unwrap_or(v)
 }

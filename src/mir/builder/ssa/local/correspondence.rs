@@ -293,36 +293,6 @@ impl LocalSsaPhysicalRelationV1 {
                 };
                 match (&source, target) {
                     (
-                        Definition::Instruction((
-                            _,
-                            MirInstruction::Const {
-                                value: original, ..
-                            },
-                        )),
-                        MirInstruction::Const {
-                            value: returned, ..
-                        },
-                    ) if original == returned && children.is_empty() => Ok(()),
-                    (
-                        Definition::Instruction((
-                            _,
-                            MirInstruction::BinOp {
-                                op: original_op,
-                                lhs: original_lhs,
-                                rhs: original_rhs,
-                                ..
-                            },
-                        )),
-                        MirInstruction::BinOp { op, lhs, rhs, .. },
-                    ) if original_op == op && children.len() == 2 => {
-                        if children[0].values() != (*original_lhs, *lhs)
-                            || children[1].values() != (*original_rhs, *rhs)
-                        {
-                            return Err(reject("ordered-operands"));
-                        }
-                        Ok(())
-                    }
-                    (
                         Definition::Instruction((_, MirInstruction::Copy { src: original, .. })),
                         MirInstruction::Copy { src, .. },
                     ) if children.len() == 1 => {
