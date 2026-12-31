@@ -21,10 +21,10 @@ instance_actual_identity_payloads	1
 returned_field_actual_identity_owners	1
 object_actual_phase_owners	1
 # RULES.md §8 shape ratchet (G-1): branches on a list's shape instead of an upstream answer.
-shape_len_literal_compares	183
+shape_len_literal_compares	181
 shape_len_matches	0
 shape_exact_slice_patterns	182
-shape_nested_matches	84
+shape_nested_matches	82
 builder_branch_terminator_writers	1
 static_incoming_source_entries	1
 branch_binding_join_entries	1
@@ -69,7 +69,7 @@ ordinary_branch_carrier_join_owners	1
 dynamic_materialize_borrowed_writers	1
 # DL-17a shares the original constructor and emission owners.
 borrowed_formal_ingress_issue_writers	2
-map_read_fact_writers	1
+map_read_fact_writers	0
 retained_local_emission_progress_owners	1
 source_loop_branch_phi_writers	0
 # DL-17b shares static actual, expression leaf and branch snapshot decisions.
@@ -78,7 +78,7 @@ original_expression_copy_writers	1
 if_arm_snapshot_reads	3
 loop_carrier_snapshot_scans	0
 # DL-17c shares the source Map read walker.
-map_read_chain_walkers	1
+map_read_chain_walkers	0
 # DL-17d-g: normal lexical receiver class selection reads the original SUM.
 lexical_receiver_class_owners	1
 # DL-17e-b uses one original receiver acquisition check for scalar result demand.
@@ -100,11 +100,11 @@ comparison_refusal_pickers	1
 # ordinary_new_claim_ledger_fields: named fields of the OrdinaryNewClaimLedgerV1 struct.
 ordinary_new_claim_ledger_fields	54
 # ordinary_new_claim_ledger_methods: fns of non-trait impls of OrdinaryNewClaimLedgerV1 in src/mir production files, cfg(test)/#[test] items excluded.
-ordinary_new_claim_ledger_methods	813
+ordinary_new_claim_ledger_methods	812
 # ordinary_new_claim_ledger_writer_files: src/mir production files that write a ledger field inside normal_callable_semantic_package, or call a ledger method that writes a field (directly or through other ledger methods; names no other src/mir fn shares); test code excluded.
-ordinary_new_claim_ledger_writer_files	113
+ordinary_new_claim_ledger_writer_files	112
 # src_largest_dependency_cycle_files: largest strongly connected component of the src/ file graph from the module tree, use trees and paths, following pub use (tools/checks/lib/src_file_dependency_scc.py).
-src_largest_dependency_cycle_files	1103
+src_largest_dependency_cycle_files	1100
 # resolve_instruction_constructor_files: production files under resolved_semantics, resolved_control_flow and normal_callable_semantic_package that build a MirInstruction::X value in expression position (patterns and matches! patterns excluded).
 resolve_instruction_constructor_files	15
 # lowering_entries_expression: src/mir/builder matches whose arms lower at least three value-expression ASTNode kinds (blueprint §22).

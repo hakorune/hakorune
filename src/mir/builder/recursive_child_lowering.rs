@@ -232,8 +232,6 @@ pub(in crate::mir::builder) struct RawInvocationChildPortV1<'port, 'collector> {
     >>>,
     pub(in crate::mir::builder) ordinary_new_claim_ledger:
         Option<Rc<crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1>>,
-    pub(in crate::mir::builder) map_read_consumer:
-        Option<Rc<RefCell<super::map_read_physical_consumer::MapReadPhysicalConsumerV1>>>,
     pub(in crate::mir::builder) bool_condition_emission: Option<
         Rc<
             RefCell<
@@ -328,7 +326,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             recursive_source_loop_edges: None,
             owned_array_source: None,
             ordinary_new_claim_ledger: None,
-            map_read_consumer: None,
             bool_condition_emission: None,
             field_write_rhs_emission: None,
             generic_loop_diagnostic: GenericLoopAdmissionDiagnosticStateV1::default(),
@@ -352,7 +349,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
             recursive_source_loop_edges: self.recursive_source_loop_edges.clone(),
             owned_array_source: self.owned_array_source,
             ordinary_new_claim_ledger: self.ordinary_new_claim_ledger.clone(),
-            map_read_consumer: self.map_read_consumer.clone(),
             bool_condition_emission: self.bool_condition_emission.clone(),
             field_write_rhs_emission: self.field_write_rhs_emission.clone(),
             generic_loop_diagnostic: self.generic_loop_diagnostic.clone(),
@@ -364,21 +360,6 @@ impl<'port, 'collector> RawInvocationChildPortV1<'port, 'collector> {
                 .map(|locator| locator.reborrow()),
             _seal: RawInvocationChildPortSealV1,
         }
-    }
-
-    pub(in crate::mir::builder) fn install_map_read_consumer(
-        &mut self,
-        consumer: Rc<RefCell<super::map_read_physical_consumer::MapReadPhysicalConsumerV1>>,
-    ) -> Result<(), String> {
-        if self.map_read_consumer.is_some() {
-            return Err("[freeze:contract][map-read/consumer-duplicate]".to_owned());
-        }
-        self.map_read_consumer = Some(consumer);
-        Ok(())
-    }
-
-    pub(in crate::mir::builder) fn clear_map_read_consumer(&mut self) {
-        self.map_read_consumer = None;
     }
 
     /// Run one selected DeclaredInstance body with a package-owned locator

@@ -29,9 +29,7 @@ static int hako_physical_map_kind(const char* kind) {
       (!strcmp(kind, "map_install_indexed") || !strcmp(kind, "map_install_value")) ||
       !strcmp(kind, "map_install_text") || !strcmp(kind, "map_install_empty_array") ||
       !strcmp(kind, "map_install_borrowed_array") || !strcmp(kind, NYRT_MAP_COUNTED_INSTALL_OPERATION_V1) ||
-      !strcmp(kind, "map_checked_get") || !strcmp(kind, NYRT_MAP_COUNTED_READ_OPERATION_V1) || !strcmp(kind, "map_array_length") ||
-      !strcmp(kind, "map_array_index_map") ||
-      !strcmp(kind, "map_get_text") || !strcmp(kind, "map_end_outcome") ||
+      !strcmp(kind, "map_checked_get") || !strcmp(kind, NYRT_MAP_COUNTED_READ_OPERATION_V1) || !strcmp(kind, "map_end_outcome") ||
       !strcmp(kind, "map_end"));
 }
 
@@ -47,7 +45,6 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
   static const char* const borrowed_array_keys[] = {"kind", "site", "map", "key", "elements"};
   static const char* const end_keys[] = {"kind", "site", "map"};
   static const char* const get_keys[] = {"kind", "site", "map", "utf8"};
-  static const char* const array_index_keys[] = {"kind", "site", "map", "utf8", "index"};
   static const char* const outcome_keys[] = {"kind", "site", "outcome"};
   uint32_t value, object;
   if (!hako_physical_u64(yyjson_obj_get(op, "site"), NULL)) return 0;
@@ -96,15 +93,9 @@ static int hako_physical_map_operation(yyjson_val* function, yyjson_val* layouts
   if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_end"))
     return hako_physical_exact_keys(op, end_keys, 3);
   if (hako_physical_string(yyjson_obj_get(op, "kind"), NYRT_MAP_COUNTED_READ_OPERATION_V1) ||
-      hako_physical_string(yyjson_obj_get(op, "kind"), "map_checked_get") ||
-      hako_physical_string(yyjson_obj_get(op, "kind"), "map_array_length") ||
-      hako_physical_string(yyjson_obj_get(op, "kind"), "map_get_text"))
+      hako_physical_string(yyjson_obj_get(op, "kind"), "map_checked_get"))
     return hako_physical_exact_keys(op, get_keys, 4) &&
         yyjson_is_str(yyjson_obj_get(op, "utf8"));
-  if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_array_index_map"))
-    return hako_physical_exact_keys(op, array_index_keys, 5) &&
-        yyjson_is_str(yyjson_obj_get(op, "utf8")) &&
-        hako_physical_i64(yyjson_obj_get(op, "index"));
   if (hako_physical_string(yyjson_obj_get(op, "kind"), "map_install_value"))
     return hako_physical_exact_keys(op, value_keys, 6) &&
         hako_physical_u32(yyjson_obj_get(op, "value_kind"), &object) &&

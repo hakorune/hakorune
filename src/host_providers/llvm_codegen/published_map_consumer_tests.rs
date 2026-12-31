@@ -11,7 +11,7 @@ use std::path::Path;
 use std::process::Command;
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
+#[ignore = "no main form: a local receiving a Map from a me. call stops at MapObligationDescribe(OwnerTerminalHomesUnavailable)"]
 fn issued_map_consumer_exe_probe_observes_returned_map_and_fault_release() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {

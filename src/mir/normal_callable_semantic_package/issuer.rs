@@ -129,9 +129,6 @@ pub(in crate::mir) enum NormalCallableSemanticPackageIssueV1 {
     DirectCall {
         _error: DirectCallDispositionIssueV1,
     },
-    MapReadFact {
-        _error: super::map_read_fact::MapReadFactIssueV1,
-    },
     RootInstanceCall {
         _error: String,
     },
@@ -552,13 +549,6 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
         .map_err(|_error| NormalCallableSemanticPackageIssueV1::OrdinaryNew { _error })?;
     ordinary_new_claim_ledger.validate_expression_ownership_uses_v1()
         .map_err(|_error| NormalCallableSemanticPackageIssueV1::LexicalInstanceCall { _error })?;
-    let map_read_facts = super::map_read_fact::issue_map_read_facts_v1(
-        &batch,
-        direct_call_loans.as_ref(),
-        &parameter_contracts,
-        &ordinary_new_claim_ledger,
-    )
-    .map_err(|error| NormalCallableSemanticPackageIssueV1::MapReadFact { _error: error })?;
     let result_contracts = completion_seeds
         .seal()
         .map_err(|error| NormalCallableSemanticPackageIssueV1::ResultContract { _error: error })?;
@@ -569,7 +559,6 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
                 &parameter_contracts,
                 &result_contracts,
                 &ordinary_new_claim_ledger,
-                &map_read_facts,
             )
             .map_err(|error| NormalCallableSemanticPackageIssueV1::DirectCall {
                 _error: DirectCallDispositionIssueV1::Loan(error),
@@ -643,7 +632,6 @@ pub(in crate::mir) fn issue_normal_callable_semantic_package_for_artifact_v1(
         app_main_root,
         batch,
         direct_call_loans,
-        map_read_facts,
         ordinary_new_claim_ledger: Rc::new(ordinary_new_claim_ledger),
         instance_constructors,
         selected,

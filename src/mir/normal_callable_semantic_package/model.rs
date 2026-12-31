@@ -374,7 +374,6 @@ pub(crate) struct VerifiedNormalCallableSemanticPackageV1 {
     pub(super) app_main_root: Option<super::app_main_relation::VerifiedAppMainRootRelationV1>,
     pub(super) batch: VerifiedResolvedCallableSemanticBatchV1,
     pub(super) direct_call_loans: Option<super::direct_call_loan::DirectCallDispositionLoansV1>,
-    pub(super) map_read_facts: super::map_read_fact::MapReadFactsV1,
     pub(super) ordinary_new_claim_ledger:
         std::rc::Rc<super::ordinary_new_coseal::OrdinaryNewClaimLedgerV1>,
     pub(super) instance_constructors:
@@ -617,11 +616,6 @@ impl VerifiedNormalCallableSemanticPackageV1 {
             return Err("[freeze:contract][mir/main-import-view/duplicate-relation]".into());
         }
         Ok(())
-    }
-
-    #[cfg(test)]
-    pub(crate) fn map_read_facts(&self) -> &super::map_read_fact::MapReadFactsV1 {
-        &self.map_read_facts
     }
 
     pub(in crate::mir) fn take_root_execution(

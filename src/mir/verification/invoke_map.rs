@@ -105,13 +105,8 @@ pub(super) fn check(
                 direct_maps.insert(*dst);
                 continue;
             }
-            if let Some(
-                kind @ (Kind::Map
-                | Kind::MapKey
-                | Kind::MapOutcome
-                | Kind::MapView
-                | Kind::TextView),
-            ) = operation.normal_result_kind()
+            if let Some(kind @ (Kind::Map | Kind::MapKey | Kind::MapOutcome)) =
+                operation.normal_result_kind()
             {
                 if results.insert(*dst, (kind, *invoke_block)).is_some() {
                     return Err("map-duplicate-result");
@@ -214,13 +209,6 @@ pub(super) fn check(
                     }
                     Map::CheckedGetI64 { map, .. } =>
                         has_kind(map, Kind::Map) || is_map_param(function, map) || direct_maps.contains(map),
-                    Map::ArrayLength { map, .. } => {
-                        has_kind(map, Kind::Map) || is_map_param(function, map)
-                    }
-                    Map::ArrayIndexMap { map, .. } => {
-                        has_kind(map, Kind::Map) || is_map_param(function, map)
-                    }
-                    Map::MapGetText { map, .. } => has_kind(map, Kind::MapView),
                     Map::EndOutcome { outcome } => has_kind(outcome, Kind::MapOutcome),
                     Map::End { map } => has_kind(map, Kind::Map),
                 };
@@ -276,9 +264,7 @@ pub(super) fn check(
                     || matches!(instruction,
                     MirInstruction::Invoke { operation: InvokeOperation::Map(Map::End { map }), .. } if value == *map)
                     || matches!(instruction,
-                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. } | Map::ArrayLength { map, .. }), .. } if value == *map)
-                    || matches!(instruction,
-                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::ArrayIndexMap { map, .. } | Map::MapGetText { map, .. }), .. } if value == *map)
+                    MirInstruction::Invoke { operation: InvokeOperation::Map(Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. }), .. } if value == *map)
                     || matches!(instruction,
                     MirInstruction::Invoke { operation: InvokeOperation::Map(Map::EndOutcome { outcome }), .. } if value == *outcome)
                     // A Map lease may cross the return boundary exactly once:
@@ -322,7 +308,7 @@ pub(super) fn check(
     // These temporaries have one immediate consumer in this source cohort.
     // Fresh/nested child evaluation and its cancellation edges are not admitted.
     for (value, (kind, producer)) in &results {
-        if *kind == Kind::Map || *kind == Kind::TextView || *kind == Kind::Handle {
+        if *kind == Kind::Map || *kind == Kind::Handle {
             continue;
         }
         let Some(MirInstruction::Invoke { normal_landing, .. }) =
@@ -340,15 +326,6 @@ pub(super) fn check(
             || matches!(normal.terminator.as_ref(),
             Some(MirInstruction::Invoke { operation: InvokeOperation::Map(Map::EndOutcome { outcome }), .. })
                 if *kind == Kind::MapOutcome && outcome == value);
-        let view_immediate = matches!(normal.terminator.as_ref(),
-            Some(MirInstruction::Invoke { operation: InvokeOperation::Map(Map::MapGetText { map, .. }), .. })
-                if *kind == Kind::MapView && map == value);
-        if *kind == Kind::MapView {
-            if normal.instructions.len() != 1 || !view_immediate || uses.get(value) != Some(&1) {
-                return Err("map-view-not-immediate");
-            }
-            continue;
-        }
         if normal.instructions.len() != 1 || !immediate || uses.get(value) != Some(&1) {
             return Err("map-temporary-consumption");
         }
@@ -422,18 +399,10 @@ fn visit(
         {
             match operation {
                 Map::End { map } if !live.remove(map) => return Err("map-end-not-live"),
-                Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. } | Map::ArrayLength { map, .. }
+                Map::CheckedGetI64 { map, .. } | Map::BorrowCounted { map, .. }
                     if !live.contains(map) && !is_map_param(function, map) && !direct_maps.contains(map) =>
                 {
                     return Err("map-get-not-live")
-                }
-                Map::ArrayIndexMap { map, .. } => {
-                    if !live.contains(map) && !is_map_param(function, map) {
-                        return Err("map-array-index-not-live");
-                    }
-                }
-                Map::MapGetText { map, .. } if !live.remove(map) => {
-                    return Err("map-text-view-not-live")
                 }
                 Map::InstallIndexed { map, .. }
                 | Map::InstallCounted { map, .. }
@@ -488,11 +457,11 @@ fn visit(
                 operation, normal_landing, ..
             } if *normal_landing == target
                 && !matches!(operation, InvokeOperation::Map(Map::New { placement: MapPlacementV1::DirectCounted }))
-                && (matches!(operation.normal_result_kind(), Some(Kind::Map | Kind::MapView))
+                && (matches!(operation.normal_result_kind(), Some(Kind::Map))
                 || matches!(operation, InvokeOperation::Map(Map::FieldKeys { .. }))))
             {
                 let mut values = results.iter().filter(|(_, (kind, producer))| {
-                    matches!(*kind, Kind::Map | Kind::MapView | Kind::Handle) && *producer == id
+                    matches!(*kind, Kind::Map | Kind::Handle) && *producer == id
                 });
                 let (&value, _) = values.next().ok_or("map-result-missing")?;
                 if values.next().is_some() || !next.insert(value) {

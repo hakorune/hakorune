@@ -248,32 +248,13 @@ def mixed_program():
     return data
 
 
-def array_text_fault_program():
-    """MapView -> TextView wiring; an empty Map takes the named missing fault."""
-    graph = Graph()
-    map_value = graph.invoke(dict(kind="map_new"), [], True)
-    end = dict(kind="map_end", map=map_value)
-    view = graph.invoke(dict(kind="map_array_index_map", map=map_value,
-                             utf8="functions", index=0), [end], True)
-    graph.invoke(dict(kind="map_get_text", map=view, utf8="name"), [end], True)
-    graph.invoke(end, [])
-    graph.term(graph.current, dict(op="return", value=1))
-    data = program(["unused"])
-    data["functions"][0]["blocks"] = graph.blocks
-    data["process_result_site"] = graph.site
-    return data
-
-
-def borrowed_array_program(read_child=False):
+def borrowed_array_program():
     """Install duplicate borrowed MapLocal roots, then end the caller roots."""
     graph = Graph()
     parent = graph.invoke(dict(kind="map_new"), [], True)
     parent_end = dict(kind="map_end", map=parent)
     child = graph.invoke(dict(kind="map_new"), [parent_end], True)
     child_end = dict(kind="map_end", map=child)
-    if read_child:
-        install_entry(graph, child, "name", [child_end, parent_end],
-                      dict(kind="map_install_text", utf8="main"))
     key = graph.invoke(dict(kind="map_prepare_key", utf8="functions"),
                        [child_end, parent_end], True)
     outcome = graph.invoke(
@@ -282,28 +263,12 @@ def borrowed_array_program(read_child=False):
         [child_end, parent_end], True)
     graph.invoke(dict(kind="map_end_outcome", outcome=outcome),
                  [child_end, parent_end])
-    if read_child:
-        graph.invoke(dict(kind="ordinary_call", result="i64",
-                          call=dict(target=1, dst=None, args=[dict(kind="map", value=parent)])),
-                     [child_end, parent_end], True)
     graph.invoke(parent_end, [child_end])
     graph.invoke(child_end, [])
     graph.term(graph.current, dict(op="return", value=1))
     data = program(["unused"])
     data["functions"][0]["blocks"] = graph.blocks
     data["process_result_site"] = graph.site
-    if read_child:
-        callee = Graph()
-        callee.site = graph.site
-        callee.current["instructions"][0]["instruction"]["mode"] = "borrowed"
-        formal = 10
-        view = callee.invoke(dict(kind="map_array_index_map", map=formal, utf8="functions", index=1), [], True)
-        callee.invoke(dict(kind="map_get_text", map=view, utf8="name"), [], True)
-        callee.term(callee.current, dict(op="return", value=1))
-        data["functions"].append(dict(name="Work.read_child/1", role="ordinary_i64", entry=0,
-                                      receiver=None, receiver_object=None, blocks=callee.blocks,
-                                      params=[dict(value=formal, representation="map")]))
-        data["process_result_site"] = callee.site
     return data
 
 
@@ -352,31 +317,6 @@ def borrowed_return_case(reject):
     return data
 
 
-def borrowed_view_case(reject):
-    graph = Graph()
-    parent, child, parent_end, child_end = map_case_roots(graph)
-    cleanup = [child_end, parent_end]
-    install_entry(graph, child, "name", cleanup, dict(kind="map_install_text", utf8="main"))
-    install_entry(graph, parent, "functions", cleanup,
-                  dict(kind="map_install_borrowed_array", elements=[child, child]))
-    for side, block in enumerate(support_case_branch(graph)):
-        graph.current = block
-        view = graph.invoke(dict(kind="map_array_index_map", map=parent, utf8="functions", index=side),
-                            cleanup, True)
-        if reject and side:
-            graph.invoke(child_end, [parent_end])
-        graph.invoke(dict(kind="map_get_text", map=view, utf8="name"),
-                     [parent_end] if reject and side else cleanup, True)
-        if not (reject and side):
-            graph.invoke(child_end, [parent_end])
-        graph.invoke(parent_end, [])
-        graph.term(graph.current, dict(op="return", value=1))
-    data = program(["unused"])
-    data["functions"][0]["blocks"] = graph.blocks
-    data["process_result_site"] = graph.site
-    return data
-
-
 def borrowed_join_case(reject):
     graph = Graph()
     parent, child, parent_end, child_end = map_case_roots(graph)
@@ -392,7 +332,7 @@ def borrowed_join_case(reject):
         graph.term(graph.current, dict(op="jump", target=join["id"], args=None))
         graph.current["edges"] = [dict(target=join["id"], args=None)]
     graph.current = join
-    graph.invoke(dict(kind="map_array_length", map=parent, utf8="functions"), [parent_end], True)
+    graph.invoke(dict(kind="map_checked_get", map=parent, utf8="functions"), [parent_end], True)
     graph.invoke(parent_end, [])
     graph.term(graph.current, dict(op="return", value=1))
     data = program(["unused"])
@@ -574,8 +514,8 @@ with tempfile.TemporaryDirectory(prefix="hako map physical ") as directory:
         return result
 
     # A rejection must be the common physical flow check before publication.
-    support_cases = (borrowed_return_case, borrowed_view_case, borrowed_join_case)
-    for case in support_cases:
+    support_cases = ((borrowed_return_case, 30), (borrowed_join_case, 70))
+    for case, expected in support_cases:
         outputs = []
         for level in (0, 1):
             good, bad = [work / f"{case.__name__}-{level}-{status}.json" for status in ("good", "bad")]
@@ -585,7 +525,7 @@ with tempfile.TemporaryDirectory(prefix="hako map physical ") as directory:
             checked([driver, good, candidate, "--opt-level", level], env=env)
             checked(["cc", main, candidate, ARCHIVE, "-ldl", "-lpthread", "-lm", "-o", exe])
             result = run([exe], env=env)
-            assert result.returncode == 30, (case.__name__, level, result.stdout, result.stderr)
+            assert result.returncode == expected, (case.__name__, level, result.stdout, result.stderr)
             outputs.append((result.stdout, result.stderr, result.returncode))
             rejected = bad.with_suffix(".o")
             result = run([driver, bad, rejected, "--opt-level", level], env=env)
@@ -593,7 +533,7 @@ with tempfile.TemporaryDirectory(prefix="hako map physical ") as directory:
             assert "[freeze:contract][published-lifecycle-v4/unsupported-cohort]" in result.stderr, result.stderr
             assert "phase=flow" in result.stderr, result.stderr
             assert not rejected.exists() and not list(work.glob(rejected.name + ".*"))
-            print(f"{case.__name__}: O{level} EXE30, flow rejection without object", flush=True)
+            print(f"{case.__name__}: O{level} EXE{expected}, flow rejection without object", flush=True)
         assert outputs[0] == outputs[1], (case.__name__, outputs)
 
     # The same nullable Map Get selects the correct branch, and only the
@@ -701,22 +641,15 @@ int main(void) { return (int)ny_main(); }
     assert run([exe], env=env).returncode == 30
     print("two live Maps with later ordinary allocations -> linked EXE30")
 
-    compile_input(array_text_fault_program())
-    checked(["cc", main, obj, ARCHIVE, "-ldl", "-lpthread", "-lm", "-o", exe])
-    assert run([exe], env=env).returncode == 70
-    print("ArrayIndexMap -> MapGetText on missing entry -> named Fault105 -> EXE70")
-
-    for read_child in (False, True):
-        duplicate_results = []
-        for level in (0, 1):
-            compile_input(borrowed_array_program(read_child), opt_level=level)
-            checked(["cc", main, obj, ARCHIVE, "-ldl", "-lpthread", "-lm", "-o", exe])
-            result = run([exe], env=env)
-            assert result.returncode == 30
-            duplicate_results.append((result.stdout, result.stderr))
-            operation = "borrowed formal reads child" if read_child else "caller-owned cleanup"
-            print(f"O{level} duplicate MapLocal roots -> {operation} -> EXE30")
-        assert duplicate_results[0] == duplicate_results[1]
+    duplicate_results = []
+    for level in (0, 1):
+        compile_input(borrowed_array_program(), opt_level=level)
+        checked(["cc", main, obj, ARCHIVE, "-ldl", "-lpthread", "-lm", "-o", exe])
+        result = run([exe], env=env)
+        assert result.returncode == 30
+        duplicate_results.append((result.stdout, result.stderr))
+        print(f"O{level} duplicate MapLocal roots -> caller-owned cleanup -> EXE30")
+    assert duplicate_results[0] == duplicate_results[1]
 
     # The actual transaction must consume the candidate once on precommit
     # Fault and must leave a committed candidate with the slot on old-End Fault.

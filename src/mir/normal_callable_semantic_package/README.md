@@ -559,7 +559,7 @@ ambiguous, repaired or coverage-drifted identity rejects before Builder effects.
 The HRTB syntax loan is the sole AST-borrowing boundary; no public batch slot,
 owner number, raw CallSlot getter or independent target catalog may bypass it.
 
-[Installation](install.rs) is one consuming `prepare_install_with_consumer`/`commit` transition.
+[Installation](install.rs) is one consuming `prepare_install`/`commit` transition.
 The package is non-Clone and non-splittable. `with_normal_callable_install_once`
 returns a Builder-private bundle, then a private lowering scope; no bare installed
 package escapes. That scope borrows the parser Program and opens the package
@@ -1065,7 +1065,7 @@ AppMain uses InstallValue for known scalar kinds and InstallIndexed for Home
 transfer. Ordinary callable install remains stopped until its Call/cleanup ABI
 and physical consumer are connected.
 Completion owns one root flow, including successful or unavailable Map sites and
-their cleanup successors. `prepare_install_with_consumer` describes every sealed member's Map
+their cleanup successors. `prepare_install` describes every sealed member's Map
 obligations from batch membership and verifies them against the selected
 consumer's declared capability before catalog mutation — the sealed
 undertaking, never AppMain reachability, is the coverage criterion.
@@ -1167,76 +1167,9 @@ map-result callees remain gated at the i64 call-admission seam. `new MapBox()` c
 operation vocabulary through OrdinaryNew claim evidence, not `MapHomeFlow`
 rows — that describe arm is a separate bounded row.
 
-The first source read Fact slice is now issued by the same semantic package.
-`MapReadFactV1` joins the resolver-exact direct-call edge, the callee's
-`m.get("functions").get(0).get("name")` method-call rows, and the caller's
-sealed `MapHomeFlow`. It records the owner, caller edge and formal binding,
-receiver/operand sites, typed operation/result class, containment path, and
-borrow-root occurrences without issuing a Recipe key, physical ID, or MIR
-type. The existing direct-call co-seal accepts this Fact as the callee read
-evidence; an unrelated `m.get("k")` remains unchanged. Direct
-`prepare_install_with_consumer` callers still stop with the named
-`MapReadPhysicalConsumerMissing` issue before catalog mutation. The selected
-normal builder caller now supplies its existing `BuilderInstallConsumerV1`
-capability and attaches one scoped `MapReadPhysicalConsumerV1` to the existing
-recursive lowering port. That consumer matches the exact Fact site and emits
-the already-verified `ArrayIndexMap -> MapGetText` pair; it records bindings
-through the existing ordinary-new ledger and must consume every Fact before
-the package scope completes. The bounded `functions[0].name` source-to-OBJ
-fixture is accepted through Normal=30 and injected prepare-Fault=70 with
-`REPORT 100`; this is a bounded receipt, not a production cutover or whole-T2
-claim.
-
-T2-alpha now has a physical owner for the first nested-map Array shape:
-`CheckedMapPayload::Array` carries `CanonicalMapArrayResidence`, and
-`OwnedMapArrayResidenceBuilder` owns staged checked-map roots until the parent
-Map install commits. Construction faults release the acquired prefix in reverse
-order; duplicate element references share one release root. The owner exposes
-only a borrowed ArrayIndex Map view followed by a typed Text lookup, with no
-fresh mutable `ArrayBox` and no child End authority. This owner contract is
-covered independently. The MIR vocabulary now represents this as
-`ArrayIndexMap -> MapView -> MapGetText -> TextView`; the verifier rejects
-chaining or escaping the view, and the published JSON/diagnostic projections
-carry the typed key/index. Kernel/C ABI emission and the selected source-to-OBJ
-Normal/Fault receipt are landed for the bounded shape; production caller
-cutover remains outside this card.
-
-The T2-beta extension reuses the same physical consumer for
-`blocks[0].get("kind")`. Its source issuer admits only a non-empty
-`BorrowedArray` whose direct elements are all `MapLocal` bindings, then emits
-the existing `ArrayIndexMap -> MapGetText` rows. Scalar, empty, mixed, nested,
-nonzero-index, nonliteral-key, and non-text-child shapes reject at the Fact
-boundary. The selected source-to-OBJ fixture passes Normal=30 and injected
-prepare-Fault=70 with `REPORT 100`. The same bounded issuer now admits
-`blocks.length()` as `ArrayLength -> I64`; empty, scalar, mixed, and nested
-entries remain named rejects. Its source-to-OBJ fixture passes Normal=1 and
-injected prepare-Fault=70 with `REPORT 100`. These are bounded receipts only;
-the full T2 acceptance and production caller cutover remain separate.
-The aggregate fixture now combines `functions[0].name`, `params.length()`,
-`blocks[0].get("kind")`, and `blocks.length()` in one source-backed callable.
-It emits ten source Fact rows and reaches the selected physical owner with two
-borrowed-array installs, one empty-array install, two index reads, two length
-reads, and two text reads. Its linked object returns `0` in Normal and exits
-`70` with the named `REPORT` reason under construction, install, callee-read,
-and cleanup fault injection. The probe also confirms `checked_end` precedes
-fault-frame disposal; the full T2 negative inventory remains separate.
-
-The aggregate-family negative inventory is now closed at the source Fact
-boundary. The focused guard rejects scalar, opaque, nested, and mixed array
-storage, foreign `params`/`blocks` entries, and duplicate `blocks.length()` sites
-with named `MapReadFactIssueV1` variants before package/catalog installation.
-`map_read_fact_tests` passes 19/19, including the accepted aggregate rows and
-these nine rejects. The next bounded row is selected-consumer closeout; this
-receipt does not claim qualified Invoke, whole-T2 completion, `to_json`, a
-production cutover, or legacy retirement.
-
-The selected physical consumer closeout is also witnessed by the aggregate
-source-to-OBJ receipt. Its ten source Facts reach exactly the existing JSON
-inventory (two borrowed-array installs, one empty-array install, two index
-reads, two length reads, and two text reads), while the adapter's
-`MapReadPhysicalConsumerV1::finish` rejects pending, duplicate, or unconsumed
-rows. The eight-case Normal/Fault receipt passes 1/1 on the current tree; the
-next T3 feature census remains design-only.
+A borrowed Map formal has no nested read road: `get` of a scalar entry is the
+only Map read, and an `Array` entry borrowed from caller-owned Map roots is
+installed and ended but never read back.
 
 The bounded readable-Map argument lane admits a `: MapBox` formal as a
 borrowed read-only contract (`CallableParameterContractKindV1::Map`,

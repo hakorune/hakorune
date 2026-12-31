@@ -122,46 +122,6 @@ pub unsafe extern "C" fn get_i64(
 
 // Scalar-read outcome reasons (mirrored in include/nyrt_fault_v1.h).
 use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_SCALAR_MISSING_V1 as MAP_SCALAR_MISSING_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_MISSING_V1 as MAP_ARRAY_LENGTH_MISSING_REASON;
-use hakorune_runtime::abi::fault_abi_v1::NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_NON_ARRAY_V1 as MAP_ARRAY_LENGTH_NON_ARRAY_REASON;
-
-/// Read the length of an exact checked Array entry. Empty-array markers return
-/// zero without allocating a residence; non-empty arrays return their sealed
-/// residence length. Missing and non-array entries are named Faults.
-#[export_name = "nyash.map.checked_array_length_v1"]
-pub unsafe extern "C" fn array_length(
-    frame: *mut c_void,
-    site: u64,
-    map_ptr: *mut c_void,
-    bytes: *const u8,
-    len: usize,
-    out: *mut i64,
-) -> u32 {
-    let (map, key) = match unsafe { admit_read(frame, site, map_ptr, bytes, len, out) } {
-        Ok(value) => value,
-        Err(status) => return status,
-    };
-    match map.read_array_length(&key) {
-        Ok(CheckedMapArrayLengthRead::Value(value)) => {
-            let value = match i64::try_from(value) {
-                Ok(value) => value,
-                Err(_) => return unsafe { failed(frame, site, NYRT_FAULT_REASON_STORAGE_UNAVAILABLE_V1) },
-            };
-            unsafe { out.write(value) };
-            Status::Normal as u32
-        }
-        Ok(CheckedMapArrayLengthRead::Missing) => unsafe {
-            failed(frame, site, MAP_ARRAY_LENGTH_MISSING_REASON)
-        },
-        Ok(CheckedMapArrayLengthRead::NonArray) => unsafe {
-            failed(frame, site, MAP_ARRAY_LENGTH_NON_ARRAY_REASON)
-        },
-        Err(error) => match root_reason(error) {
-            Some(reason) => unsafe { failed(frame, site, reason) },
-            None => Status::InvalidContract as u32,
-        },
-    }
-}
 
 /// Kind-independent presence. The result is exactly zero or one on Normal.
 #[export_name = "nyash.map.checked_has_v1"]

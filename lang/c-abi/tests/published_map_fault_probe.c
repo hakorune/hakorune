@@ -90,39 +90,6 @@ uint32_t wrap_empty_install(void* frame, uint32_t profile, uint64_t site, void* 
   if (is_mode("empty-install-fault")) return fault(frame, site);
   return real_empty_install(frame, profile, site, map, key, out);
 }
-
-extern uint32_t real_array_length(void*, uint64_t, void*, const uint8_t*, size_t, int64_t*)
-    __asm__("__real_nyash.map.checked_array_length_v1");
-uint32_t wrap_array_length(void*, uint64_t, void*, const uint8_t*, size_t, int64_t*)
-    __asm__("__wrap_nyash.map.checked_array_length_v1");
-uint32_t wrap_array_length(void* frame, uint64_t site, void* map,
-    const uint8_t* bytes, size_t length, int64_t* out) {
-  if (is_mode("array-length-fault"))
-    return fault_reason(frame, NYRT_FAULT_REASON_MAP_ARRAY_LENGTH_NON_ARRAY_V1, site);
-  return real_array_length(frame, site, map, bytes, length, out);
-}
-
-extern uint32_t real_array_index(void*, uint64_t, void*, const uint8_t*, size_t, int64_t, void*)
-    __asm__("__real_nyash.map.checked_array_index_map_v1");
-uint32_t wrap_array_index(void*, uint64_t, void*, const uint8_t*, size_t, int64_t, void*)
-    __asm__("__wrap_nyash.map.checked_array_index_map_v1");
-uint32_t wrap_array_index(void* frame, uint64_t site, void* map,
-    const uint8_t* bytes, size_t length, int64_t index, void* out) {
-  if (is_mode("array-index-fault"))
-    return fault_reason(frame, NYRT_FAULT_REASON_MAP_ARRAY_BOUNDS_V1, site);
-  return real_array_index(frame, site, map, bytes, length, index, out);
-}
-
-extern uint32_t real_get_text(void*, uint64_t, void*, const uint8_t*, size_t, void*)
-    __asm__("__real_nyash.map.checked_get_text_v1");
-uint32_t wrap_get_text(void*, uint64_t, void*, const uint8_t*, size_t, void*)
-    __asm__("__wrap_nyash.map.checked_get_text_v1");
-uint32_t wrap_get_text(void* frame, uint64_t site, void* map,
-    const uint8_t* bytes, size_t length, void* out) {
-  if (is_mode("text-read-fault"))
-    return fault_reason(frame, NYRT_FAULT_REASON_MAP_TEXT_MISSING_V1, site);
-  return real_get_text(frame, site, map, bytes, length, out);
-}
 #endif
 
 extern uint32_t real_new(void*, uint32_t, uint64_t, void*) __asm__("__real_nyash.map.checked_new_v1");

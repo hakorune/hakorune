@@ -594,8 +594,7 @@ fn borrowed_array_argument_co_seals_map_local_roots() {
         r#"
         static box Helpers {
             read_name(m: MapBox): i64 {
-                local name = m.get("functions").get(0).get("name")
-                return 30
+                return m.get("functions")
             }
         }
         static box Main {

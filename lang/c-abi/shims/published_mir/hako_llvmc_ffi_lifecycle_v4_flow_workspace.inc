@@ -239,11 +239,6 @@ static int lv4_indexed_deliver(hako_lv4_worklist* work, size_t target,
         changed |= joined != saved[i]; saved[i] = joined;
         continue;
       }
-      if ((saved[i] == LV4_MAP_VIEW_EXPIRED && state[i] == LV4_LIVE) ||
-          (state[i] == LV4_MAP_VIEW_EXPIRED && saved[i] == LV4_LIVE)) {
-        changed |= saved[i] != LV4_MAP_VIEW_EXPIRED; saved[i] = LV4_MAP_VIEW_EXPIRED;
-        continue;
-      }
       if (i >= work->count &&
           ((saved[i] == LV4_DYNAMIC_CARRIER_LIVE || saved[i] == LV4_DYNAMIC_CARRIER_BORROWED ||
             saved[i] == LV4_DYNAMIC_CARRIER_JOINED) &&

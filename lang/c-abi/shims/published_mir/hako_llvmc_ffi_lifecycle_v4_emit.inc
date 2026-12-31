@@ -334,8 +334,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         yyjson_val* producer_op = producer ? yyjson_obj_get(lv4_term(producer->block), "operation") :
             in->native ? yyjson_obj_get(lv4_term(hako_physical_block_by_id(fn, lv4_u(ins, "invoke_block"))), "operation") : NULL;
         const char* storage = kind == LV4_MAP ? "map" : kind == LV4_KEY ? "key" :
-            kind == LV4_OUTCOME ? "outcome" : kind == LV4_MAP_VIEW ? "view" :
-            kind == LV4_TEXT_VIEW ? "text" : NULL;
+            kind == LV4_OUTCOME ? "outcome" : NULL;
         if (hako_physical_counted_map_new(producer_op)) {
           fprintf(f, "  %%v%u = load i64, ptr %%direct_map%u, align 8\n", dst, lv4_u(ins, "invoke_block"));
         } else if (lv4_is(producer_op, "kind", "plugin_invoke")) {
@@ -383,8 +382,7 @@ static int lv4_emit_function(FILE* f, const hako_lv4_input* in,
         else if (storage) fprintf(f, "  %%v%u = getelementptr i8, ptr %%%s%u, i64 0\n", dst, storage, lv4_u(ins, "invoke_block"));
         else if ((kind == LV4_HANDLE && lv4_is(producer_op, "kind", "map_field_keys")) ||
             (kind == LV4_BOOL && lv4_is(producer_op, "kind", "map_field_has")) ||
-            (kind == LV4_I64 && (lv4_is(producer_op, "kind", "map_checked_get") ||
-            lv4_is(producer_op, "kind", "map_array_length"))))
+            (kind == LV4_I64 && lv4_is(producer_op, "kind", "map_checked_get")))
           fprintf(f, "  %%v%u = load i64, ptr %%get_out%u, align 8\n", dst, lv4_u(ins, "invoke_block"));
         else if (producer_op && lv4_is(producer_op, "kind", "field_get"))
           fprintf(f, "  %%v%u = load i64, ptr %%field_read%u, align 8\n", dst, lv4_u(ins, "invoke_block"));

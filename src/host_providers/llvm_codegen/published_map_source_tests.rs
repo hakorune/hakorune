@@ -4,7 +4,6 @@ use crate::mir::{MirCompiler, NormalCompileRequestV1};
 use std::process::Command;
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_map_source_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -30,6 +29,8 @@ fn issued_map_source_direct_exe_and_linked_object_exit_30() {
             sources.push(format!("box Page {{}} static box Main {{ main() {{ {body} }} }}"));
         }
         for (case, source) in sources.into_iter().enumerate() {
+            // An aliased Map is counted: its owners release the box instead.
+            let aliased = source.contains("local alias = m ");
             use crate::runner::modes::common_util::normal_callable::{
                 materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
             };
@@ -61,10 +62,11 @@ fn issued_map_source_direct_exe_and_linked_object_exit_30() {
                         }
                         let json = emit_lifecycle_physical_abi_json(&input)?;
                         assert!(json.contains("map_new"));
-                        assert!(json.contains("map_end"));
+                        assert_eq!(json.contains("map_end"), !aliased, "case {case}");
+                        assert_eq!(json.contains("counted_box_release"), aliased, "case {case}");
                         assert!(!json.contains("MapBox"), "no selected legacy Map name");
                         std::fs::write(dir.join("issued.json"), json).map_err(|e| e.to_string())?;
-                        let runtime = Path::new("target/lifecycle-kernel/release");
+                        let runtime = Path::new("target/release");
                         let direct = dir.join("direct");
                         assert!(emit_published_view_exe(
                             view,
@@ -131,7 +133,6 @@ fn issued_map_source_direct_exe_and_linked_object_exit_30() {
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -139,7 +140,7 @@ fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
         let source = r#"static box Main {
-            main() { return helper(30) }
+            main() { return me.helper(30) }
             helper(value: i64): i64 { local m = %{"x" => value} return 30 }
         }"#;
         let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
@@ -172,7 +173,7 @@ fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
                 let json = emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.contains("ordinary_i64"));
                 assert!(json.contains("map_install_value"));
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 assert!(emit_published_view_exe(
                     view,
@@ -212,7 +213,6 @@ fn issued_ordinary_child_map_value_direct_exe_and_linked_object_exit_30() {
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -221,7 +221,7 @@ fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
         };
         let source = r#"box Page { birth() {} }
         static box Main {
-            main() { return helper(30) }
+            main() { return me.helper(30) }
             helper(value: i64): i64 {
                 local page = new Page()
                 local m = %{"page" => page}
@@ -260,7 +260,7 @@ fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
                 assert!(json.contains("new_box"));
                 assert!(json.contains("birth_call"));
                 assert!(json.contains("home_release"));
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
@@ -294,7 +294,6 @@ fn issued_ordinary_child_new_birth_map_direct_exe_and_linked_object_exit_30() {
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -302,7 +301,7 @@ fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_3
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
         let source = r#"static box Main {
-            main() { local root_map = %{"root" => 1} return helper(30) }
+            main() { local root_map = %{"root" => 1} return me.helper(30) }
             helper(value: i64): i64 { local child_map = %{"child" => value} return 30 }
         }"#;
         let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
@@ -334,7 +333,7 @@ fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_3
                 let json = emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.contains("ordinary_i64"));
                 assert!(json.contains("map_install_value"));
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 assert!(emit_published_view_exe(
                     view,
@@ -374,7 +373,6 @@ fn issued_root_and_ordinary_child_map_values_direct_exe_and_linked_object_exit_3
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -382,7 +380,7 @@ fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
             materialize_normal_callable_program_v1, NormalCallableMaterializationOutcomeV1,
         };
         let source = r#"static box Main {
-            main() { local first = helper(10) return helper(10) }
+            main() { local first = me.helper(10) return me.helper(10) }
             helper(value: i64): i64 { local m = %{"first" => value} return 30 }
         }"#;
         let NormalCallableMaterializationOutcomeV1::SourceBacked(source) =
@@ -415,7 +413,7 @@ fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
                 assert!(json.contains("ordinary_i64"));
                 assert!(json.matches("ordinary_i64").count() >= 1);
                 assert!(json.matches("ordinary_call").count() >= 2);
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
@@ -449,7 +447,6 @@ fn issued_local_and_terminal_map_calls_direct_exe_and_linked_object_exit_30() {
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -458,9 +455,9 @@ fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
         };
         let source = r#"static box Main {
             main() {
-                local first = helper(10)
+                local first = me.helper(10)
                 local root_map = %{"root" => 1}
-                return other(20)
+                return me.other(20)
             }
             helper(value: i64): i64 { local m = %{"first" => value} return 30 }
             other(value: i64): i64 { local m = %{"second" => value} return 30 }
@@ -492,7 +489,7 @@ fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
                 let json = emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.matches("ordinary_i64").count() >= 2);
                 assert!(json.matches("ordinary_call").count() >= 2);
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
@@ -526,7 +523,6 @@ fn issued_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
 }
 
 #[test]
-#[ignore = "requires selected C FFI, LLVM18 and lifecycle runtime"]
 fn issued_three_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
@@ -535,10 +531,10 @@ fn issued_three_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() 
         };
         let source = r#"static box Main {
             main() {
-                local first = helper(10)
-                local second = middle(20)
+                local first = me.helper(10)
+                local second = me.middle(20)
                 local root_map = %{"root" => 1}
-                return other(30)
+                return me.other(30)
             }
             helper(value: i64): i64 { local m = %{"first" => value} return 30 }
             middle(value: i64): i64 { local m = %{"middle" => value} return 30 }
@@ -571,7 +567,7 @@ fn issued_three_distinct_map_call_owners_direct_exe_and_linked_object_exit_30() 
                 let json = emit_lifecycle_physical_abi_json(&input)?;
                 assert!(json.matches("ordinary_i64").count() >= 3);
                 assert!(json.matches("ordinary_call").count() >= 3);
-                let runtime = Path::new("target/lifecycle-kernel/release");
+                let runtime = Path::new("target/release");
                 let direct = dir.join("direct");
                 emit_published_view_exe(view, direct.to_str().unwrap(), &crate::host_providers::llvm_codegen::RuntimeDirectoryV1::for_test(runtime.to_str()), &crate::host_providers::llvm_codegen::HostToolsV1::repository_for_test(), None)
                     .map_err(|error| format!("direct: {error}"))?;
@@ -633,9 +629,11 @@ fn assert_source_fault_cleanup(
         "outcome_dispose",
         "checked_new",
         "key_prepare_utf8",
-        "checked_install_indexed",
         "outcome_end",
         "checked_end",
+        "checked_install_borrowed_array",
+        "checked_install_empty_array",
+        "checked_install_indexed_end",
     ] {
         command.arg(format!("-Wl,--wrap=nyash.map.{name}_v1"));
     }
@@ -656,31 +654,22 @@ fn assert_source_fault_cleanup(
         "{}",
         String::from_utf8_lossy(&linked.stderr)
     );
+    let entries = if value_mixed { 4 } else { 2 };
     let mut modes = vec![
-        (
-            "normal",
-            if value_mixed { 4 } else { 2 },
-            if value_mixed { 4 } else { 2 },
-            0,
-        ),
-        ("new-fault", 0, 0, 2),
-        ("prepare-fault", 1, 0, 2),
-        ("install-fault", 1, 1, 2),
-        ("outcome-fault", 1, 1, 1),
-        (
-            "end-fault",
-            if value_mixed { 4 } else { 2 },
-            if value_mixed { 4 } else { 2 },
-            0,
-        ),
+        ("normal", entries, entries),
+        ("new-fault", 0, 0),
+        ("prepare-fault", 1, 0),
+        ("install-fault", 1, 1),
+        ("outcome-fault", 1, 1),
+        ("end-fault", entries, entries),
     ];
     if value_mixed {
-        modes.extend([
-            ("value-install-fault", 2, 2, 1),
-            ("value-outcome-fault", 2, 2, 1),
-        ]);
+        modes.extend([("value-install-fault", 2, 2), ("value-outcome-fault", 2, 2)]);
     }
-    for (mode, keys, outcomes, outer) in modes {
+    // Both Page locals keep their own owner beside the Map's count, so each is
+    // released once on every path, the clean one included.
+    let outer = 2;
+    for (mode, keys, outcomes) in modes {
         let result = Command::new(&exe)
             .arg(mode)
             .env("NYASH_NYRT_SILENT_RESULT", "1")
@@ -744,9 +733,11 @@ fn assert_three_owner_fault_cleanup(
         "outcome_dispose",
         "checked_new",
         "key_prepare_utf8",
-        "checked_install_indexed",
         "outcome_end",
         "checked_end",
+        "checked_install_borrowed_array",
+        "checked_install_empty_array",
+        "checked_install_indexed_end",
     ] {
         command.arg(format!("-Wl,--wrap=nyash.map.{name}_v1"));
     }

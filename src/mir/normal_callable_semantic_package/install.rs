@@ -57,9 +57,6 @@ pub(in crate::mir) use types::SelectedCallableSemanticRefV1;
 pub(crate) enum NormalCallableSemanticPackageInstallIssueV1 {
     ForeignCatalog,
     MapLifecycleConsumerMissing,
-    MapReadPhysicalConsumerMissing {
-        site: crate::mir::resolved_semantics::OwnedExprSiteV1,
-    },
     /// The sealed obligation describe failed before capability matching:
     /// keep the typed owner/site cause instead of flattening it.
     MapObligationDescribe(super::map_lifecycle_undertaking::MapObligationDescribeIssueV1),
@@ -103,7 +100,6 @@ pub(crate) struct InstalledNormalCallableSemanticPackageV1 {
     app_main_root: Option<super::app_main_relation::VerifiedAppMainRootRelationV1>,
     batch: crate::mir::callable_semantic_batch::VerifiedResolvedCallableSemanticBatchV1,
     direct_call_loans: Option<super::direct_call_loan::DirectCallDispositionLoansV1>,
-    map_read_facts: super::map_read_fact::MapReadFactsV1,
     ordinary_new_claim_ledger: Rc<OrdinaryNewClaimLedgerV1>,
     instance_constructors:
         super::instance_constructor_semantic::VerifiedInstanceConstructorSemanticBatchV1,
@@ -218,10 +214,6 @@ pub(crate) struct NormalCallableSemanticPackagePortV1<'package> {
 }
 
 impl NormalCallableSemanticPackagePortV1<'_> {
-    pub(in crate::mir) fn map_read_facts_snapshot(&self) -> super::map_read_fact::MapReadFactsV1 {
-        self.installed.map_read_facts().clone()
-    }
-
     pub(in crate::mir) fn take_object_definitions(
         &mut self,
         context: &CompilationContext,
@@ -274,21 +266,20 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         NormalCallableSemanticPackageInstallIssueV1,
     > {
         let prepared = self
-            .prepare_install_with_consumer(context, Some(&consumer))
+            .prepare_install(context)
             .map_err(|(_, issue)| issue)?;
         let installed = prepared.commit();
         Ok(consumer.seal(installed, BuilderInstallTokenV1::issue()))
     }
 
-    pub(in crate::mir) fn prepare_install_with_consumer<'context>(
+    pub(in crate::mir) fn prepare_install<'context>(
         self,
         context: &'context mut CompilationContext,
-        consumer: Option<&BuilderInstallConsumerV1>,
     ) -> Result<
         PreparedNormalCallableSemanticPackageInstallV1<'context>,
         (Self, NormalCallableSemanticPackageInstallIssueV1),
     > {
-        if let Err(issue) = self.preflight_map_install(consumer) {
+        if let Err(issue) = self.preflight_map_install() {
             return Err((self, issue));
         }
         if !context.callable_declaration_catalog_vacant() {
@@ -315,7 +306,6 @@ impl PreparedNormalCallableSemanticPackageInstallV1<'_> {
             app_main_root,
             batch,
             direct_call_loans,
-            map_read_facts,
             ordinary_new_claim_ledger,
             instance_constructors,
             selected,
@@ -362,7 +352,6 @@ impl PreparedNormalCallableSemanticPackageInstallV1<'_> {
             app_main_root,
             batch,
             direct_call_loans,
-            map_read_facts,
             ordinary_new_claim_ledger,
             instance_constructors,
             selected,
@@ -422,10 +411,6 @@ impl InstalledNormalCallableSemanticPackageV1 {
             .borrow_mut()
             .remove(key)
             .unwrap_or_default()
-    }
-
-    pub(in crate::mir) fn map_read_facts(&self) -> &super::map_read_fact::MapReadFactsV1 {
-        &self.map_read_facts
     }
 
     pub(in crate::mir) fn finish_lowering(

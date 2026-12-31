@@ -145,7 +145,7 @@ for key, count in sorted(view_actual.items()):
 # "no new meaning, kind, ownership or cleanup decision in C": equal-size swaps
 # pass here, so read the diff. Lower the ceiling when C shrinks. LLVM emission or
 # ABI protection that needs more lines states its reason and gets a maintainer OK.
-PUBLISHED_MIR_LINE_CEILING = 15850
+PUBLISHED_MIR_LINE_CEILING = 15769
 published_mir_lines = sum(
     len(path.read_text(errors="ignore").splitlines())
     for path in (shims_dir / "published_mir").rglob("*")

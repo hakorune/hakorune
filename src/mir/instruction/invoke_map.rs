@@ -23,12 +23,6 @@ pub enum InvokeNormalResultKind {
     Array,
     MapKey,
     MapOutcome,
-    /// Borrowed Map view produced by a checked ArrayIndex. The view has no
-    /// End authority and must be consumed by the next typed read.
-    MapView,
-    /// Borrowed Text view produced by a checked MapGetText. The view has no
-    /// End authority and cannot cross a return or call boundary.
-    TextView,
     /// Fresh immutable String handle plus generation-branded one-shot End token.
     OwnedString,
 }
@@ -142,25 +136,6 @@ pub enum MapInvokeOperation {
         map: ValueId,
         utf8: String,
     },
-    /// Read the length of an exact checked Array entry. The map remains live;
-    /// the result is an i64 and the operation never publishes an Array view.
-    ArrayLength {
-        map: ValueId,
-        utf8: String,
-    },
-    /// Read one Map element from an owned Array entry. The parent Map remains
-    /// live; the result is a borrowed Map view with no independent cleanup.
-    ArrayIndexMap {
-        map: ValueId,
-        utf8: String,
-        index: i64,
-    },
-    /// Read an owned Text entry from a borrowed Map view. The result is a
-    /// borrowed Text view and cannot be returned or stored by this lane.
-    MapGetText {
-        map: ValueId,
-        utf8: String,
-    },
     EndOutcome {
         outcome: ValueId,
     },
@@ -185,11 +160,9 @@ impl MapInvokeOperation {
             | Self::InstallText { .. }
             | Self::InstallEmptyArray { .. }
             | Self::InstallBorrowedArray { .. } => Some(InvokeNormalResultKind::MapOutcome),
-            Self::CheckedGetI64 { .. } | Self::BorrowCounted { .. } | Self::ArrayLength { .. } => {
+            Self::CheckedGetI64 { .. } | Self::BorrowCounted { .. } => {
                 Some(InvokeNormalResultKind::I64)
             }
-            Self::ArrayIndexMap { .. } => Some(InvokeNormalResultKind::MapView),
-            Self::MapGetText { .. } => Some(InvokeNormalResultKind::TextView),
             Self::EndOutcome { .. } | Self::End { .. } => None,
         }
     }
@@ -208,10 +181,7 @@ impl MapInvokeOperation {
                 EffectMask::WRITE.add(Effect::Alloc).add(Effect::Control)
             }
             Self::FieldDeleteIndexed { .. } => EffectMask::WRITE.add(Effect::Control),
-            Self::CheckedGetI64 { .. } | Self::BorrowCounted { .. } | Self::ArrayLength { .. } => {
-                EffectMask::READ.add(Effect::Control)
-            }
-            Self::ArrayIndexMap { .. } | Self::MapGetText { .. } => {
+            Self::CheckedGetI64 { .. } | Self::BorrowCounted { .. } => {
                 EffectMask::READ.add(Effect::Control)
             }
             Self::EndOutcome { .. } | Self::End { .. } => EffectMask::WRITE
@@ -242,8 +212,7 @@ impl MapInvokeOperation {
                 .chain(std::iter::once(*key))
                 .chain(elements.iter().copied())
                 .collect(),
-            Self::CheckedGetI64 { map, .. } | Self::BorrowCounted { map, .. } | Self::ArrayLength { map, .. } => vec![*map],
-            Self::ArrayIndexMap { map, .. } | Self::MapGetText { map, .. } => vec![*map],
+            Self::CheckedGetI64 { map, .. } | Self::BorrowCounted { map, .. } => vec![*map],
             Self::EndOutcome { outcome } => vec![*outcome],
             Self::End { map } => vec![*map],
         }
@@ -281,8 +250,7 @@ impl MapInvokeOperation {
                     rewrite(element);
                 }
             }
-            Self::CheckedGetI64 { map, .. } | Self::BorrowCounted { map, .. } | Self::ArrayLength { map, .. } => rewrite(map),
-            Self::ArrayIndexMap { map, .. } | Self::MapGetText { map, .. } => rewrite(map),
+            Self::CheckedGetI64 { map, .. } | Self::BorrowCounted { map, .. } => rewrite(map),
             Self::EndOutcome { outcome } => rewrite(outcome),
             Self::End { map } => rewrite(map),
         }
