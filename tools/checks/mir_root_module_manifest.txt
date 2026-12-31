@@ -22,7 +22,6 @@ callable_parameter_contract	pub(crate)	none
 callable_result_representation	pub(crate)	none
 callable_semantic_batch	pub(crate)	none
 canonical_direct_call	pub(crate)	none
-canonical_direct_call_contract	pub(crate)	none
 cfg_extractor	pub	none
 checked_callout	pub(crate)	none
 compile_target_capability	pub	none

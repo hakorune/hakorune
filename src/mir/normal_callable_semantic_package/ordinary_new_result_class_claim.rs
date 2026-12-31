@@ -1,7 +1,7 @@
 //! Callable result-class claims for the bounded ordinary-`New` cohort.
 //!
 //! Source authority: the resolver's sealed `BodyStatementShapeV1::Return`
-//! rows and `constructions()`/`literal()`/`direct_call_target()`/
+//! rows and `constructions()`/`literal()`/
 //! `method_call()`/`variable_ref()` membership — the same passive facts
 //! the birth-site index and field-write claims already walk. Canonical
 //! issuer: this module's draft, driven from
@@ -381,34 +381,6 @@ fn resolve_call_key_source(
     CanonicalSameModuleCallableKeyV1,
     Box<[ResultActualSourceV1]>,
 )> {
-    if let Some(target) = function.direct_call_target(site) {
-        let callee_owner = target.callable().owner();
-        let mut declarations = batch
-            .declarations()
-            .filter(|declaration| declaration.owner() == callee_owner);
-        let declaration = declarations.next()?;
-        if declarations.next().is_some() {
-            return None;
-        }
-        let actuals = function
-            .direct_call_observation(site)
-            .map(|observation| call_actual_bindings(observation.argument_sites(), function))
-            .unwrap_or_default();
-        return match selected.key_for_batch_slot(declaration.batch_slot()) {
-            Some(SelectedNormalCallableKeyV1::Cataloged(key)) => Some((key.clone(), actuals)),
-            Some(SelectedNormalCallableKeyV1::TopLevel(top_level)) => {
-                let arity = u32::try_from(top_level.declared_arity()).ok()?;
-                Some((
-                    CanonicalSameModuleCallableKeyV1::free_function(
-                        top_level.declared_name(),
-                        arity,
-                    ),
-                    actuals,
-                ))
-            }
-            None => None,
-        };
-    }
     let call = function.method_call(site)?;
     let actuals: Box<[ResultActualSourceV1]> = call
         .arguments()
@@ -593,9 +565,7 @@ impl OrdinaryNewResultClassClaimDraftV1 {
                 ResultClassExitDraftV1::Null
             } else if let Some(construction) = function.expression_source().construction(&site) {
                 ResultClassExitDraftV1::New(construction.class().into())
-            } else if function.direct_call_target(&site).is_some()
-                || function.method_call(&site).is_some()
-            {
+            } else if function.method_call(&site).is_some() {
                 ResultClassExitDraftV1::ForwardCall(site.clone())
             } else if let Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::Me {
                 receiver: crate::mir::resolved_semantics::BodyMeReceiverV1::Lexical(binding), ..

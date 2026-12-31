@@ -342,7 +342,7 @@ impl CallableSemanticLoweringState {
                                         crate::mir::Callee::Global(global),
                                         call_args,
                                         crate::mir::canonical_direct_call::materialize_direct_call_effect_v1(
-                                            crate::mir::canonical_direct_call_contract::VerifiedDirectCallEffectV1::ConservativeBarrier,
+                                            crate::mir::canonical_direct_call::VerifiedDirectCallEffectV1::ConservativeBarrier,
                                         ),
                                     ) else {
                                         unreachable!("canonical Call constructor")

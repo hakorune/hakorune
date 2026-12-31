@@ -134,7 +134,6 @@ fn callable_loop_handoff_issues_exact_resolver_sites_before_lowering() {
     assert_eq!(ingress.owner(), ingress.input().owner());
     assert_eq!(ingress.owner(), ingress.input().source().owner());
     assert_eq!(ingress.owner(), ingress.ledger().owner());
-    assert!(ingress.input().callable_index().is_none());
 
     // The source rows remain reusable: issuing a fresh loan creates a
     // fresh receipt without rewalking or mutating the resolver forest.
@@ -196,23 +195,20 @@ fn function_call_defers_before_unresolved_argument_child() {
 }
 
 #[test]
-fn selected_direct_call_observation_is_a_typed_package_terminal() {
+fn selected_file_call_is_refused_before_admission() {
     let program =
         NyashParser::parse_from_string("static box Fixture { caller() { return helper() } }")
             .unwrap();
     let catalog = VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(&program).unwrap();
     let mut resolver = FunctionSemanticResolverSessionV1::new(813).unwrap();
-    assert!(matches!(
-        VerifiedNormalCallableSemanticSourceV1::seal(
-            &program,
-            catalog.selected_source_inventory(),
-            &mut resolver,
-        )
-        .unwrap(),
-        NormalCallableSemanticAdmissionV1::Rejected(
-            super::NormalCallableSemanticAdmissionRejectV1::UnissuedDirectCallObservation
-        )
-    ));
+    let error = VerifiedNormalCallableSemanticSourceV1::seal(
+        &program,
+        catalog.selected_source_inventory(),
+        &mut resolver,
+    )
+    .err()
+    .expect("a file-level call never reaches admission");
+    assert!(error.contains("BareCallTargetMissing"), "{error}");
 }
 
 #[test]

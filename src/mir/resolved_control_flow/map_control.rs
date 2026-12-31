@@ -120,7 +120,7 @@ pub(crate) fn map_entry_outward(
 /// `Argument(ordinal)` slot: the site is itself a `MapLiteral` row whose
 /// node path is `call.node + Argument(ordinal)`, whose sealed relation
 /// matches exactly, and whose parent call carries a sealed call row
-/// (method-call or direct-call observation) linking the same ordinal to
+/// (a method-call row) linking the same ordinal to
 /// this site. The row records destination evidence only; argument
 /// transfer semantics stay the consumer's concern.
 pub(crate) fn map_argument_outward(
@@ -160,9 +160,7 @@ pub(crate) fn map_argument_outward(
         row.arguments()
             .iter()
             .any(|argument| argument.ordinal() == ordinal && argument.site() == site.site())
-    }) || function
-        .direct_call_observation(call.site())
-        .is_some_and(|row| row.argument_sites().get(ordinal as usize) == Some(site.site()));
+    });
     if !linked {
         return Err("map-argument-call-missing");
     }

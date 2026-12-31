@@ -7,7 +7,7 @@ use crate::mir::compiler::source_projection::{
     SourceNavigationErrorV1, VerifiedSourceProjectionV1,
 };
 use crate::mir::resolved_semantics::{
-    forest_has_unissued_direct_call_observation_v1, issue_resolved_block_expr_expectation_v1,
+    issue_resolved_block_expr_expectation_v1,
     CallableHeaderSyntaxViewV1, DeclaredInstanceCallEffectIssueV1,
     DeclaredInstanceCallEffectIssuerV1, DeclaredInstanceCallRelationIssueV1,
     DeclaredInstanceCallRelationIssuerV1, DeclaredInstanceCallSourceRefV1,
@@ -36,7 +36,7 @@ pub(crate) enum ResolvedCallableSemanticBatchIssueV1 {
         _error: FinalCallableSemanticSyntaxLoanErrorV1,
     },
     SourceCoverage,
-    UnissuedDirectCallObservation,
+    CatalogedSourceCoSealMismatch,
     Resolver(SourceBoundSelectedCallableResolverRejectV1),
     ResolverDeferred(SelectedCallableResolverDeferredBatchV1),
     MissingRoot,
@@ -65,40 +65,24 @@ pub(crate) enum ResolvedCallableSemanticBatchIssueV1 {
     },
 }
 
-/// Controls whether unissued direct-call observations remain available to a
-/// package-owned validation boundary.  The default public batch entry keeps
-/// rejecting them; only the Cataloged validation row opts into observation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DirectCallObservationBatchPolicyV1 {
-    RejectUnissued,
-    ObserveForCatalogedValidation,
-}
-
 #[cfg(test)]
 pub(crate) fn issue_resolved_callable_semantic_batch_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
 ) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
-    issue_resolved_callable_semantic_batch_with_policy_v1(
-        resolver,
-        source,
-        None,
-        DirectCallObservationBatchPolicyV1::RejectUnissued,
-    )
+    issue_resolved_callable_semantic_batch_with_brand_catalog_v1(resolver, source, None)
 }
 
 #[cfg(test)]
-pub(crate) fn issue_resolved_callable_semantic_batch_with_policy_v1(
+pub(crate) fn issue_resolved_callable_semantic_batch_with_brand_catalog_v1(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-    direct_call_policy: DirectCallObservationBatchPolicyV1,
 ) -> Result<VerifiedResolvedCallableSemanticBatchV1, ResolvedCallableSemanticBatchIssueV1> {
-    issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
+    issue_resolved_callable_semantic_batch_with_main_v1(
         resolver,
         source,
         brand_catalog,
-        direct_call_policy,
         None,
         false,
         |_| Ok(((), Default::default())),
@@ -128,28 +112,26 @@ pub(crate) fn issue_resolved_callable_semantic_batch_for_package_v1<R>(
     select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
         -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
 ) -> Result<(VerifiedResolvedCallableSemanticBatchV1, R), ResolvedCallableSemanticBatchIssueV1> {
-    issue_resolved_callable_semantic_batch_with_policy_and_main_v1(
+    issue_resolved_callable_semantic_batch_with_main_v1(
         resolver,
         source,
         brand_catalog,
-        DirectCallObservationBatchPolicyV1::ObserveForCatalogedValidation,
         app_main_identity,
         true,
         select,
     )
 }
 
-fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
+fn issue_resolved_callable_semantic_batch_with_main_v1<R>(
     resolver: &mut FunctionSemanticResolverSessionV1,
     source: VerifiedFinalCallableProgramSourceV1,
     brand_catalog: Option<&VerifiedBrandProgramDeclarationCatalogV1>,
-    direct_call_policy: DirectCallObservationBatchPolicyV1,
     app_main_identity: Option<&crate::parser::CallableDeclarationIdentityV1>,
     issue_freestatic_targets: bool,
     select: impl FnOnce(&[VerifiedResolvedCallableSemanticDeclarationRefV1<'_>])
         -> Result<(R, std::collections::BTreeSet<u32>), ResolvedCallableSemanticBatchIssueV1>,
 ) -> Result<(VerifiedResolvedCallableSemanticBatchV1, R), ResolvedCallableSemanticBatchIssueV1> {
-    let (rows, declaration_slots, callable_index, has_app_main_free_static_candidate, declared_instance_call_source, declared_instance_call_effect_source) = source
+    let (rows, declaration_slots, has_app_main_free_static_candidate, declared_instance_call_source, declared_instance_call_effect_source) = source
         .with_callable_semantic_syntax(|loan| {
             let mut candidates = Vec::with_capacity(loan.rows().len());
             let mut resolver_inputs = Vec::with_capacity(loan.rows().len());
@@ -199,7 +181,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                 ));
             }
 
-            let (forests, mut body_shapes, callable_index, has_app_main_free_static_candidate) = if let Some(app_main_identity) =
+            let (forests, mut body_shapes, has_app_main_free_static_candidate) = if let Some(app_main_identity) =
                 app_main_identity
             {
                 match resolver
@@ -213,9 +195,8 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Complete {
                         forests,
                         body_shapes,
-                        callable_index,
                         has_app_main_free_static_candidate,
-                    } => (forests, body_shapes, callable_index, has_app_main_free_static_candidate),
+                    } => (forests, body_shapes, has_app_main_free_static_candidate),
                     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Deferred(
                         deferred,
                     ) => {
@@ -235,9 +216,8 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Complete {
                         forests,
                         body_shapes,
-                        callable_index,
                         has_app_main_free_static_candidate,
-                    } => (forests, body_shapes, callable_index, has_app_main_free_static_candidate),
+                    } => (forests, body_shapes, has_app_main_free_static_candidate),
                     ResolveSourceBoundSelectedCallableForestsWithFreeStaticOutcomeV1::Deferred(
                         deferred,
                     ) => {
@@ -257,7 +237,7 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                     ResolveSourceBoundSelectedCallableForestsWithBodyShapesOutcomeV1::Complete {
                         forests,
                         body_shapes,
-                    } => (forests, body_shapes, None, false),
+                    } => (forests, body_shapes, false),
                     ResolveSourceBoundSelectedCallableForestsWithBodyShapesOutcomeV1::Deferred(
                         deferred,
                     ) => {
@@ -290,15 +270,6 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
                 let function = forest
                     .owner(*owner)
                     .ok_or(ResolvedCallableSemanticBatchIssueV1::MissingRoot)?;
-                if matches!(
-                    direct_call_policy,
-                    DirectCallObservationBatchPolicyV1::RejectUnissued
-                ) && forest_has_unissued_direct_call_observation_v1(&forest)
-                {
-                    return Err(
-                        ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation,
-                    );
-                }
                 let body_shape = body_shapes
                     .remove(owner)
                     .ok_or(ResolvedCallableSemanticBatchIssueV1::BodyShapeMissing)?;
@@ -496,7 +467,6 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
             Ok((
                 resolved.into_boxed_slice(),
                 declaration_slots,
-                callable_index,
                 has_app_main_free_static_candidate,
                 declared_instance_call_source,
                 declared_instance_call_effect_source,
@@ -504,35 +474,10 @@ fn issue_resolved_callable_semantic_batch_with_policy_and_main_v1<R>(
         })
         .map_err(|error| ResolvedCallableSemanticBatchIssueV1::ParserSyntax { _error: error })??;
 
-    let main_callable_slot = match (app_main_identity, callable_index.as_ref()) {
-        (Some(identity), Some(_)) => {
-            let mut matching = rows.iter().filter(|row| row.identity.same_as(identity));
-            let Some(main) = matching.next() else {
-                return Err(ResolvedCallableSemanticBatchIssueV1::SourceCoverage);
-            };
-            if matching.next().is_some()
-                || main.mode != ResolvedCallableDeclarationModeV1::StaticBoxMethod
-            {
-                return Err(ResolvedCallableSemanticBatchIssueV1::SourceCoverage);
-            }
-            Some(main.batch_slot)
-        }
-        (None, _) => None,
-        // A specialized App Main batch with no exact-i64 free-static headers
-        // simply has no index to lend; direct observations still fail closed
-        // at the package gate. The generic batch must never gain one.
-        (Some(_), None) => None,
-    };
-    if !issue_freestatic_targets && app_main_identity.is_none() && callable_index.is_some() {
-        return Err(ResolvedCallableSemanticBatchIssueV1::SourceCoverage);
-    }
-
     let mut batch = VerifiedResolvedCallableSemanticBatchV1 {
         source,
         rows,
         declaration_slots,
-        callable_index,
-        main_callable_slot,
         local_new_targets: Default::default(),
         plugin_calls: Default::default(),
         has_app_main_free_static_candidate,

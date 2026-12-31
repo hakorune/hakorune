@@ -132,7 +132,6 @@ fn lowering_loan_preserves_exact_row_shape_and_map_entry_relations() {
                                 assert_eq!(child.body_shape().unwrap().owner(), nested);
                                 assert!(matches!(child.source().root(), crate::ast::ASTNode::Lambda { .. }));
                                 assert_eq!(child.core().expression_source().constructions().count(), 1);
-                                assert!(child.callable_index().is_none());
                                 assert!(input.for_owner(nested, shape).is_err());
                             }).unwrap();
                         }
@@ -295,11 +294,10 @@ fn construction_reject_keeps_the_exact_callable_identity() {
     )
     .expect("brand catalog");
     let mut resolver = FunctionSemanticResolverSessionV1::new(75).unwrap();
-    let reject = match super::issuer::issue_resolved_callable_semantic_batch_with_policy_v1(
+    let reject = match super::issuer::issue_resolved_callable_semantic_batch_with_brand_catalog_v1(
         &mut resolver,
         source,
         Some(&catalog),
-        super::issuer::DirectCallObservationBatchPolicyV1::RejectUnissued,
     ) {
         Err(super::ResolvedCallableSemanticBatchIssueV1::Resolver(reject)) => reject,
         other => panic!("expected source-bound construction reject, got {other:?}"),

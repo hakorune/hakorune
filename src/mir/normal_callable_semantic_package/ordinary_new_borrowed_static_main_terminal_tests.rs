@@ -508,7 +508,6 @@ fn local_route_admits_only_its_lane_continuation() {
         (LocalRouteWriterV1::DirectStatic, LocalRouteWriterV1::ObjectSlot, false),
         (LocalRouteWriterV1::LexicalInstance, LocalRouteWriterV1::StaticPacket, false),
         (LocalRouteWriterV1::UnitResult, LocalRouteWriterV1::UnitResult, false),
-        (LocalRouteWriterV1::DirectLifecycle, LocalRouteWriterV1::ObjectSlot, false),
     ] {
         let mut routes = table.clone();
         routes.route_local(site.clone(), origin).unwrap();

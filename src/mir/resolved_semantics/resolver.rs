@@ -13,8 +13,6 @@ use super::body_shape::{
 use super::brand_source_relation::{
     seal_brand_call_source_relations_v1, BrandCallSourceRelationSealErrorV1,
 };
-use super::callable_index::{CallableLookupErrorV1, VerifiedCallableIndexV1};
-use super::direct_call::{ResolvedDirectCallObservationV1, ResolvedDirectCallTargetV1};
 use super::expression_source::seal_shadow_expression_source_v1;
 #[cfg(test)]
 use super::function_view::FunctionSyntaxViewV1;
@@ -54,27 +52,21 @@ pub(crate) enum ResolveFunctionErrorV1 {
     DraftInvariant(&'static str),
     MethodCallSource(ResolvedMethodCallSourceIssueV1),
     Verification(ResolvedFunctionVerificationErrorV1),
-    CallableLookup(CallableLookupErrorV1),
     BrandSourceRelation(BrandCallSourceRelationSealErrorV1),
     AppMainDirectCall(AppMainFreeStaticResolverIssueV1),
 }
 
-/// Typed failures for the bounded App Main FreeStatic co-issue.  These stay
-/// in the resolver layer so the source forest can reject an incomplete or
-/// mismatched relation without collapsing the cause into `()` or a string.
+/// Typed failures for the bounded App Main FreeStatic header check. These stay
+/// in the resolver layer so the source forest can reject an incomplete
+/// relation without collapsing the cause into `()` or a string.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AppMainFreeStaticResolverIssueV1 {
-    NestedOwnerObservation,
-    TargetMissing,
     HeaderMissing,
-    IndexSeal,
-    ArityMismatch,
 }
 
 /// One resolver session per compilation input.
 #[derive(Debug)]
 pub(crate) struct FunctionSemanticResolverSessionV1 {
-    requires_explicit_file_calls: bool,
     compilation_unit_ordinal: u32,
     next_function_ordinal: u32,
     owners: FunctionOwnerIssuerV1,
@@ -94,20 +86,6 @@ pub(super) struct AncestorBindingV1 {
 }
 
 /// Explicitly selects how the one shared shadow direct-call row is sealed.
-/// Selected observation retains source facts without issuing a target;
-/// indexed full-function sealing resolves the existing target; every other
-/// unindexed path keeps its typed rejection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum DirectCallCanonicalizationPolicyV1 {
-    ObserveOnly,
-    RequireCallableIndex,
-    /// Resolve direct calls only for the current root; nested owners remain
-    /// explicitly unindexed so a root relation cannot be inherited by a
-    /// lambda or another recursive owner.
-    RequireCallableIndexAtRoot,
-    RejectUnindexed,
-}
-
 struct CanonicalizedDraftV1 {
     data: ResolvedFunctionDataV1,
     source_sites: ResolvedSourceSiteInventoryDraftV1,
@@ -117,49 +95,9 @@ struct CanonicalizedDraftV1 {
     body_shape: VerifiedResolvedBodyShapeInventoryV1,
 }
 
-// Temporary. No file reaches the lowering of a bare own-method call: every
-// production compile requires an explicit receiver. Seven publication and
-// lifecycle tests are still written with bare calls; this lets those seven
-// through. Do not add users. Delete this marker and the seven tests together
-// when the code which lowers bare calls is deleted.
-#[cfg(test)]
-thread_local! {
-    static BARE_FILE_CALLS_PERMITTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-#[cfg(test)]
-pub(crate) struct BareFileCallsPermittedForTestV1(bool);
-
-#[cfg(test)]
-impl BareFileCallsPermittedForTestV1 {
-    pub(crate) fn permit() -> Self {
-        Self(BARE_FILE_CALLS_PERMITTED.replace(true))
-    }
-}
-
-#[cfg(test)]
-impl Drop for BareFileCallsPermittedForTestV1 {
-    fn drop(&mut self) {
-        BARE_FILE_CALLS_PERMITTED.set(self.0);
-    }
-}
-
 impl FunctionSemanticResolverSessionV1 {
-    pub(crate) fn require_explicit_file_calls(&mut self) {
-        #[cfg(test)]
-        if BARE_FILE_CALLS_PERMITTED.get() {
-            return;
-        }
-        self.requires_explicit_file_calls = true;
-    }
-
-    pub(crate) fn requires_explicit_file_calls(&self) -> bool {
-        self.requires_explicit_file_calls
-    }
-
     pub(crate) fn new(compilation_unit_ordinal: u32) -> Result<Self, ResolveFunctionErrorV1> {
         Ok(Self {
-            requires_explicit_file_calls: false,
             compilation_unit_ordinal,
             next_function_ordinal: 0,
             owners: FunctionOwnerIssuerV1::new_for_compilation()
@@ -215,7 +153,6 @@ impl FunctionSemanticResolverSessionV1 {
         self.seal_owner_with_ancestors(owner, origin, draft, &BTreeMap::new())
     }
 
-    #[cfg(test)]
     pub(super) fn seal_owner_with_ancestors(
         &mut self,
         owner: super::FunctionOwnerIdV1,
@@ -223,44 +160,7 @@ impl FunctionSemanticResolverSessionV1 {
         draft: ShadowResolvedFunctionV0,
         ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
     ) -> Result<SealedOwnerConstructionV1, ResolveFunctionErrorV1> {
-        self.seal_owner_with_ancestors_and_direct_call_policy(
-            owner,
-            origin,
-            draft,
-            ancestors,
-            DirectCallCanonicalizationPolicyV1::RejectUnindexed,
-        )
-    }
-
-    pub(super) fn seal_owner_with_ancestors_and_direct_call_policy(
-        &mut self,
-        owner: super::FunctionOwnerIdV1,
-        origin: FunctionOriginV1,
-        draft: ShadowResolvedFunctionV0,
-        ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
-        direct_call_policy: DirectCallCanonicalizationPolicyV1,
-    ) -> Result<SealedOwnerConstructionV1, ResolveFunctionErrorV1> {
-        let canonical =
-            canonicalize_draft(owner, origin, draft, ancestors, None, direct_call_policy)?;
-        self.seal_canonical_owner(canonical)
-    }
-
-    pub(super) fn seal_owner_with_ancestors_and_callable_index(
-        &mut self,
-        owner: super::FunctionOwnerIdV1,
-        origin: FunctionOriginV1,
-        draft: ShadowResolvedFunctionV0,
-        ancestors: &BTreeMap<Box<str>, AncestorBindingV1>,
-        callable_index: &VerifiedCallableIndexV1,
-    ) -> Result<SealedOwnerConstructionV1, ResolveFunctionErrorV1> {
-        let canonical = canonicalize_draft(
-            owner,
-            origin,
-            draft,
-            ancestors,
-            Some(callable_index),
-            DirectCallCanonicalizationPolicyV1::RequireCallableIndex,
-        )?;
+        let canonical = canonicalize_draft(owner, origin, draft, ancestors)?;
         self.seal_canonical_owner(canonical)
     }
 

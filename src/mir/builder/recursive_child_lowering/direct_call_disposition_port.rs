@@ -97,7 +97,7 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
     }
     fn static_execution_argument_source_v1(&self, row: &crate::mir::normal_callable_semantic_package::DirectCallDispositionRowV1)
         -> Result<crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1, String> {
-        let original = row.static_source_v1().ok_or("[freeze:contract][static-execution/argument-source-origin]")?;
+        let original = row.static_source_v1();
         let ledger = self.ordinary_new_claim_ledger.as_ref().ok_or("[freeze:contract][static-execution/argument-ledger]")?;
         self.validate_current_call_argument_site_v1(original.call_site().site())?;
         if self.callable_owner_v1() != Some(original.call_site().owner()) || row.taken_site() != Some(original.call_site()) {
@@ -151,15 +151,6 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
                 .ok_or_else(|| "[freeze:contract][static-scalar/argument-correspondence]".to_owned()))
             .collect::<Result<Vec<_>, _>>()?;
         ledger.record_source_required_static_scalar_call_v1(source, observations, projections, transport, operand_bindings, binding, function)
-    }
-
-    fn record_scalar_direct_call_v1(&mut self, builder: &mut MirBuilder,
-        row: crate::mir::normal_callable_semantic_package::DirectCallDispositionRowV1,
-        arguments: Vec<ValueId>, binding: (crate::mir::BasicBlockId, crate::mir::MirInstruction),
-    ) -> Result<(), String> {
-        let Some(ledger) = &self.ordinary_new_claim_ledger else { return Ok(()) };
-        ledger.record_source_required_plain_call_v1(row, arguments, binding,
-            builder.function_state.current_function.as_ref().ok_or_else(|| "[freeze:contract][direct-call/no-function]".to_owned())?)
     }
 
     fn emit_local_lifecycle_call_v1(

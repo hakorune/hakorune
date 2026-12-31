@@ -417,14 +417,6 @@ impl OrdinaryNewClaimLedgerV1 {
         self.take_claim(site, class, arity)
     }
 
-    /// Whether the callee's result-position claim either still awaits
-    /// take or already committed — the co-seal coverage arm for a
-    /// `Construction` call result uses it as the transfer proof. The
-    /// claim row itself stays affine; this peek consumes nothing.
-    pub(crate) fn result_transfer_proven(&self, site: &OwnedExprSiteV1) -> bool {
-        self.unacquired_new.result.has(site) || self.has_result_new_commit(site)
-    }
-
     pub(crate) fn has_local_new_commit_v1(&self, site: &OwnedExprSiteV1) -> bool {
         matches!(self.local_commits.borrow().get(site), Some(local_commit::LocalCommitV1::Ordinary(_)))
     }

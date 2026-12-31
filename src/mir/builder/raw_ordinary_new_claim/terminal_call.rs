@@ -121,32 +121,16 @@ pub(super) fn emit_terminal_i64_call_exit(
     {
         return Ok(None);
     }
-    let Some(loan) = port
+    // A loan carries Static rows, sealed only for local-bound calls; a
+    // terminal Call which reaches a loaned owner has no row of its own.
+    if port
         .direct_call_loans
-        .as_deref_mut()
-        .and_then(|loans| loans.get_mut(owner))
-    else {
-        // A source terminal Call without the exact direct or instance
-        // disposition remains unavailable; do not coerce it into the
-        // direct-call loan or synthesize a target.
-        return Ok(None);
-    };
-    let Some(row) = loan
-        .take_terminal(ledger, owner, &site)
-        .map_err(|error| format!("[freeze:contract][terminal-call/{error:?}]"))?
-    else {
-        return Ok(None);
-    };
-    let state = port
-        .source_ledger.callable()
-        .ok_or("[freeze:contract][terminal-call/state-missing]")?;
-    crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit(
-        builder,
-        &mut state.borrow_mut(),
-        ledger,
-        owner,
-        &stmt_site,
-        row,
-    )
-    .map(Some)
+        .as_deref()
+        .is_some_and(|loans| loans.get(owner).is_some())
+    {
+        return Err("[freeze:contract][terminal-call/SiteMissing]".into());
+    }
+    // A source terminal Call without the exact direct or instance
+    // disposition remains unavailable; never synthesize a target.
+    Ok(None)
 }

@@ -13,9 +13,6 @@ use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LocalCallRouteV1 {
-    DirectI64,
-    DirectMap,
-    DirectHandle,
     Static(StaticScalarCallClaimV1),
     LexicalI64,
     LexicalNullable,
@@ -24,35 +21,24 @@ pub(crate) enum LocalCallRouteV1 {
     ReceiverHandle,
 }
 
-/// K2: which call lane asks the route table.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CallLaneV1 {
-    Lexical,
-    Direct,
-}
-
 impl LocalCallRouteV1 {
-    /// K2/K3: the one table from a result class to the route of each lane. The instance
-    /// (lexical) and bare (direct) lanes read this table; a class a lane cannot carry is `None`.
-    pub(crate) const fn for_result(lane: CallLaneV1, class: LocalCallResultClassV1) -> Option<Self> {
-        match (lane, class) {
-            (CallLaneV1::Lexical, LocalCallResultClassV1::I64) => Some(Self::LexicalI64),
-            (CallLaneV1::Lexical, LocalCallResultClassV1::Handle) => Some(Self::LexicalHandle),
-            (CallLaneV1::Lexical, LocalCallResultClassV1::Nullable) => Some(Self::LexicalNullable),
-            (CallLaneV1::Direct, LocalCallResultClassV1::I64) => Some(Self::DirectI64),
-            (CallLaneV1::Direct, LocalCallResultClassV1::Map) => Some(Self::DirectMap),
-            (CallLaneV1::Direct, LocalCallResultClassV1::Handle) => Some(Self::DirectHandle),
+    /// K2/K3: the one table from a result class to the instance (lexical) route. A class the
+    /// lane cannot carry is `None`.
+    pub(crate) const fn for_lexical_result(class: LocalCallResultClassV1) -> Option<Self> {
+        match class {
+            LocalCallResultClassV1::I64 => Some(Self::LexicalI64),
+            LocalCallResultClassV1::Handle => Some(Self::LexicalHandle),
+            LocalCallResultClassV1::Nullable => Some(Self::LexicalNullable),
             _ => None,
         }
     }
 
     pub(crate) const fn result(&self) -> LocalCallResultClassV1 {
         match self {
-            Self::DirectI64 | Self::LexicalI64 => LocalCallResultClassV1::I64,
+            Self::LexicalI64 => LocalCallResultClassV1::I64,
             // R12: a static call's kind is its claim's, read from the callee's contract row.
             Self::Static(claim) => claim.result(),
-            Self::DirectMap => LocalCallResultClassV1::Map,
-            Self::DirectHandle | Self::LexicalHandle | Self::ReceiverHandle => {
+            Self::LexicalHandle | Self::ReceiverHandle => {
                 LocalCallResultClassV1::Handle
             }
             Self::LexicalNullable | Self::ReceiverNullable => LocalCallResultClassV1::Nullable,
@@ -96,9 +82,6 @@ pub(super) fn issue_routed_local_call<E>(
 ) -> Result<Option<LocalCallObservationV1>, E> {
     let result = route.result();
     match route {
-        LocalCallRouteV1::DirectI64 | LocalCallRouteV1::DirectMap | LocalCallRouteV1::DirectHandle => {
-            Ok(flow::issue_local_call(input, statement, site, declaration, destination, prior_homes, result))
-        }
         LocalCallRouteV1::Static(claim) => flow::issue_static_scalar_local_call(
             input, statement, site, declaration, destination, prior_homes, locals, claim, borrowed_arguments,
         ),

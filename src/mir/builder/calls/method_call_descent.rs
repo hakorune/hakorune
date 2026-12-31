@@ -177,9 +177,9 @@ where
         use super::super::static_result_publication_ingress::StaticResultPublicationIngressV1 as Ingress;
         use crate::mir::callable_result_representation::StaticCallResultPublicationTakeV1 as Publication;
         let Some(mut row) = self.port.take_optional_static_execution_row_v1()? else { return Ok(None) };
-        let original = row.static_source_v1().ok_or("[freeze:contract][static-execution/origin-missing]")?;
+        let original = row.static_source_v1();
         if original.target().owner() != owner || original.target().name() != method
-            || original.target().arity() as usize != arity || row.lifecycle_emission().is_err() {
+            || original.target().arity() as usize != arity {
             return Err("[freeze:contract][static-execution/target-drift]".into());
         }
         let publication = self.port.take_static_result_publication_ingress_v1(

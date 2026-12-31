@@ -32,7 +32,6 @@ impl RootHomeCleanupOrderV1 {
             RootHomeExitEntry::MapGet { stored: None, .. } => Some(InvokeCallResultKind::I64),
             RootHomeExitEntry::Call { row, .. } => {
                 match row {
-                    Call::Direct(row) => row.result(),
                     Call::Instance(row) => Some(row.result()),
                     Call::Lexical(packet) => packet.original_source().result(),
                 }.filter(|kind| *kind == InvokeCallResultKind::I64)

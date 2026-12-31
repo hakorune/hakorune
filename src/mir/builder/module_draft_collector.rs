@@ -11,8 +11,6 @@ use super::module_invocation_identity::ModuleInvocationBrandV1;
 use super::module_invocation_owner_chain::InvocationBranded;
 use super::normal_callable_semantic_lowering_state::construction::RetainedConstructionValidation;
 use crate::mir::builder::CanonicalSameModuleCallableKeyV1;
-#[cfg(test)]
-use crate::mir::resolved_semantics::CanonicalCallableKeyV1;
 use crate::mir::resolved_semantics::FunctionOwnerIdV1;
 use crate::mir::{FunctionSignature, MirFunction};
 
@@ -32,10 +30,8 @@ pub(in crate::mir) enum FunctionDraftKeyV1 {
     Main,
     LegacySymbol(String),
     CanonicalResolvedOwner(FunctionOwnerIdV1),
-    #[cfg(test)]
-    CanonicalCallable(CanonicalCallableKeyV1),
-    /// Cataloged Box-method identity; unlike `CanonicalCallable`, this keeps
-    /// the same-module namespace and owner/name/arity together.
+    /// Cataloged Box-method identity; keeps the same-module namespace and
+    /// owner/name/arity together.
     CatalogedBoxMethod(CanonicalSameModuleCallableKeyV1),
     CatalogedConstructor(CanonicalSameModuleCallableKeyV1),
 }

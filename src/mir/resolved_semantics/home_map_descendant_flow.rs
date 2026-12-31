@@ -66,8 +66,7 @@ pub(super) fn observe_descendant_maps<E>(
                 }
             }
             SourcePathSegmentV1::Argument(ordinal)
-                if function.method_call(&parent_site).is_some()
-                    || function.direct_call_observation(&parent_site).is_some() =>
+                if function.method_call(&parent_site).is_some() =>
             {
                 MapDestinationV1::CallArgument {
                     call: parent,

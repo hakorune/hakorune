@@ -183,11 +183,9 @@ impl OrdinaryNewClaimLedgerV1 {
         self.prepare_prefix_at_destination_v2(owner, group)
     }
 
-    /// `co_seal_lifecycle` is the routing authority: it marks exactly the
-    /// sealed local-call sites whose affine rows take the lifecycle Invoke
-    /// lane. The binding-group expectation is that marked subset — a sealed
-    /// I64 local call that keeps the scalar Call route emits a plain `Call`
-    /// instruction and owes no lifecycle bindings.
+    /// The route writers are the authority: they mark exactly the sealed
+    /// local-call sites which take the lifecycle Invoke lane. The
+    /// binding-group expectation is that marked subset.
     pub(crate) fn record_lifecycle_local_call_site(
         &self,
         site: OwnedExprSiteV1,
@@ -259,13 +257,6 @@ impl OrdinaryNewClaimLedgerV1 {
         origins: Vec<(RootHomeReleaseOriginV1, BasicBlockId, MirInstruction)>,
         bindings: Vec<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
-        if matches!(&row, RootCallDispositionV1::Direct(_)) {
-            if let RootCallDispositionV1::Direct(direct) = &row {
-                direct
-                    .physical_emission()
-                    .map_err(|_| freeze("direct-source-required"))?;
-            }
-        }
         if let RootCallDispositionV1::Lexical(packet) = &row {
             self.validate_lexical_terminal_packet(owner, site, packet)?;
             let (original_invoke, original_projection) = packet.outer_bindings()?;
@@ -385,16 +376,6 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(taken)
     }
 
-}
-
-impl RootHomeExitEntry {
-    #[cfg(test)]
-    pub(crate) fn call_invoke(&self) -> Option<&(BasicBlockId, MirInstruction)> {
-        match self {
-            Self::Call { invoke, .. } => Some(invoke),
-            Self::Plain { .. } | Self::MapGet { .. } => None,
-        }
-    }
 }
 
 #[cfg(test)]

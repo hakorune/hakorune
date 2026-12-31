@@ -143,7 +143,6 @@ impl LexicalReceiverClassSourceV1<'_> {
                             && effect.kind == Effect::NonLocalControl && shape.statements().iter().any(|row|
                                 matches!(row, crate::mir::resolved_semantics::BodyStatementShapeV1::Return { site, .. }
                                     if site.node() == effect.site.node())))
-                && !ledger.direct_call_observations().any(|(site, _)| inside(site))
                 && ledger.method_calls().filter(|(site, _)| inside(site)).all(|(site, _)| boundary(site))
                 && !input.core().expression_source().constructions().any(|new| inside(new.site()))
                 && ledger.capture_demands().is_empty()
@@ -152,7 +151,7 @@ impl LexicalReceiverClassSourceV1<'_> {
         batch.with_lowering_input(callee_slot, |input| {
             let Some(shape) = input.body_shape() else { return false; };
             let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else { return false; };
-            if ledger.method_calls().next().is_some() || ledger.direct_call_observations().next().is_some()
+            if ledger.method_calls().next().is_some()
                 || !ledger.capture_demands().is_empty()
                 || input.core().expression_source().constructions().next().is_some()
                 || shape.effects().iter().any(|effect| effect.kind != Effect::Write

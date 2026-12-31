@@ -27,7 +27,6 @@ pub(crate) mod callable_parameter_contract;
 pub(crate) mod callable_result_representation;
 pub(crate) mod callable_semantic_batch;
 pub(crate) mod canonical_direct_call;
-pub(crate) mod canonical_direct_call_contract;
 pub(crate) mod compile_timing;
 mod compiler;
 

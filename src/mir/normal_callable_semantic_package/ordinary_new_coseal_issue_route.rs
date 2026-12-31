@@ -44,8 +44,6 @@ pub(super) enum ScanRequestV1 {
     TextReturn,
     /// A named array residence contract.
     NamedArrayResidence,
-    /// A direct call that holds an owner loan.
-    DirectCallOwnerLoan,
     /// A call that returns an object.
     ObjectCallReturn,
     /// App Main falls off its body; the walk issues that exit's Home flow.
@@ -109,7 +107,7 @@ pub(super) struct OwnershipRouteV1 {
 impl OwnershipRouteV1 {
     /// S3b-R2: the one place that decides the route of a function.
     /// `main_integer` answers the app main's plain integer result from the two shape facts
-    /// `(no_sites, no_map_or_owner_loan)`.
+    /// `(no_sites, no_map)`.
     pub(super) fn decide(
         requests: &ScanRequestsV1,
         facts: RouteFactsV1,
@@ -121,7 +119,7 @@ impl OwnershipRouteV1 {
         let map_literal = requests.has(R::MapLiteral);
         let seed = facts.seed_eligible
             && !facts.has_counted_arrays
-            && !requests.0.iter().any(|request| !matches!(request, ScanRequestV1::DirectCallOwnerLoan) || !facts.is_app_main)
+            && requests.0.is_empty()
             && !child_new_ready
             && !child_result_ready;
         let app_main_integer = main_integer(
@@ -132,7 +130,7 @@ impl OwnershipRouteV1 {
                 && !requests.has(R::ValueExpression)
                 && !requests.has(R::TextReturn)
                 && !requests.has(R::TypedStaticCall),
-            !map_literal && !requests.has(R::DirectCallOwnerLoan),
+            !map_literal,
         );
         let required_walk = requests.0.iter().any(|request| !matches!(request, ScanRequestV1::MapLiteral))
             || (facts.is_app_main && (facts.has_new_sites || map_literal || facts.has_result_sites))

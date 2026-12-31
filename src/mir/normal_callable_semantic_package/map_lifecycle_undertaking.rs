@@ -132,37 +132,6 @@ impl MapOwnerObligationsV1 {
     }
 }
 
-/// One call edge where a Map crosses a callable boundary. The callee side
-/// is resolved at admission (C5b) from the sealed call-target rows; this
-/// definition records which obligation pair the edge must satisfy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct MapCallEdgeContractV1 {
-    /// The call expression site inside the caller.
-    call_site: OwnedExprSiteV1,
-    kind: MapCallEdgeKindV1,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum MapCallEdgeKindV1 {
-    /// The caller's `%{...}` flows into `Argument(ordinal)`: the callee
-    /// convention must accept the handoff (transfer or borrow per the
-    /// argument contract), and the caller loses release responsibility for
-    /// what it transferred.
-    Argument { ordinal: u32 },
-}
-
-impl MapCallEdgeContractV1 {
-    pub(crate) fn new(call_site: OwnedExprSiteV1, kind: MapCallEdgeKindV1) -> Self {
-        Self { call_site, kind }
-    }
-    pub(crate) fn call_site(&self) -> &OwnedExprSiteV1 {
-        &self.call_site
-    }
-    pub(crate) fn kind(&self) -> &MapCallEdgeKindV1 {
-        &self.kind
-    }
-}
-
 /// The operation set a selected lowering consumer declares it can execute.
 /// A one-shot install token is not capability evidence — this is declared
 /// and matched explicitly.

@@ -213,12 +213,12 @@ pub(super) fn plain_main_integer_result_v1(
     input: ResolvedOwnerLoweringInputV1<'_>,
     is_main: bool,
     no_sites: bool,
-    no_map_or_owner_loan: bool,
+    no_map: bool,
     source: &Result<std::collections::BTreeSet<OwnedExprSiteV1>, String>,
 ) -> bool {
     is_main
         && no_sites
-        && no_map_or_owner_loan
+        && no_map
         && !has_static_source_local_v1(input, source)
         && !input.core().declaration_sites().any(|site| {
             matches!(

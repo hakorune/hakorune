@@ -481,16 +481,15 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         &mut self,
         site: SourceExprSiteV1,
         name: &str,
-        argument_sites: Box<[SourceExprSiteV1]>,
+        argument_count: usize,
     ) -> Result<(), ShadowResolveErrorV0> {
-        let arity = u32::try_from(argument_sites.len())
+        let arity = u32::try_from(argument_count)
             .map_err(|_| ShadowResolveErrorV0::FunctionCallArityOverflow { site: site.clone() })?;
         let has_lexical_binding = self.lookup(name).is_some() || self.ancestor_is_visible(name);
         let record = ShadowDirectCallUseV0 {
             name: name.into(),
             has_lexical_binding,
             arity,
-            argument_sites,
         };
         if self.direct_calls.insert(site.clone(), record).is_some() {
             return Err(ShadowResolveErrorV0::DuplicateDirectCallSite { site });

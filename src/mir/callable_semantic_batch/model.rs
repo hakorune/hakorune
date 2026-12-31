@@ -71,12 +71,6 @@ pub(crate) struct VerifiedResolvedCallableSemanticBatchV1 {
     pub(super) source: VerifiedFinalCallableProgramSourceV1,
     pub(super) rows: Box<[VerifiedResolvedCallableSemanticRowV1]>,
     pub(super) declaration_slots: std::collections::BTreeMap<FunctionOwnerIdV1, u32>,
-    /// One resolver-issued source-unit index may be lent to eligible selected
-    /// roots. The optional slot preserves the existing App Main direct-call
-    /// loan without copying the index into a second field. Nested owners never
-    /// receive this product.
-    pub(super) callable_index: Option<crate::mir::resolved_semantics::VerifiedCallableIndexV1>,
-    pub(super) main_callable_slot: Option<u32>,
     pub(super) local_new_targets: std::collections::BTreeMap<u32, crate::mir::plugin_source_calls::NewSourceTargetsV1>,
     pub(super) plugin_calls: std::collections::BTreeMap<u32, crate::mir::plugin_source_calls::PluginSourceCallsV1>,
     pub(super) has_app_main_free_static_candidate: bool,
@@ -191,28 +185,10 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::MissingSourceRow)
     }
 
-    /// The original Main import check was scoped by the presence of an exact
-    /// header anywhere in the batch. File mode retains that scope independently
-    /// of whether it can issue the bare FreeStatic index.
+    /// The original Main import check is scoped by the presence of an exact
+    /// header anywhere in the batch.
     pub(crate) fn has_app_main_free_static_candidate(&self) -> bool {
         self.has_app_main_free_static_candidate
-    }
-
-    pub(crate) fn main_callable_index(
-        &self,
-    ) -> Option<(
-        u32,
-        &crate::mir::resolved_semantics::VerifiedCallableIndexV1,
-    )> {
-        self.main_callable_slot.zip(self.callable_index.as_ref())
-    }
-
-    /// Borrow the resolver-issued source-unit index shared by eligible
-    /// selected roots. No row can mint or replace this product.
-    pub(crate) fn callable_index(
-        &self,
-    ) -> Option<&crate::mir::resolved_semantics::VerifiedCallableIndexV1> {
-        self.callable_index.as_ref()
     }
 
     pub(crate) fn declarations(
@@ -343,18 +319,9 @@ impl VerifiedResolvedCallableSemanticBatchV1 {
             .source
             .callable_declaration(semantic.batch_slot)
             .ok_or(ResolvedCallableSemanticBatchLoanErrorV1::SourceCoverage)?;
-        let callable_index = self.callable_index.as_ref().filter(|index| {
-            self.main_callable_slot == Some(semantic.batch_slot)
-                || index.header_for_owner(semantic.owner).is_some()
-        });
-        let input = match callable_index {
-            Some(index) => ResolvedOwnerLoweringInputV1::from_exact_parts_with_callable_index(
-                declaration, &semantic.forest, &semantic.projection, index,
-            ),
-            None => ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
-                declaration, &semantic.forest, &semantic.projection,
-            ),
-        }
+        let input = ResolvedOwnerLoweringInputV1::from_exact_parts_without_callable(
+            declaration, &semantic.forest, &semantic.projection,
+        )
         .map_err(|error| ResolvedCallableSemanticBatchLoanErrorV1::LoweringInput { _error: error })?;
         if input.owner() != semantic.owner {
             return Err(ResolvedCallableSemanticBatchLoanErrorV1::OwnerMismatch);

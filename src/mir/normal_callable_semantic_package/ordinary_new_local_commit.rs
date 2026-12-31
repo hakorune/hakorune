@@ -299,30 +299,6 @@ impl FinalizedRootSourceHandoffV1 {
     }
 
     #[cfg(test)]
-    /// The sole Call payload — `None` when zero or several exits carry Call
-    /// entries. Callers that need a specific exit must index
-    /// `call_entries()` by its site instead.
-    pub(crate) fn call_entry(&self) -> Option<&RootHomeExitEntry> {
-        (self.call_entries.len() == 1)
-            .then(|| self.call_entries.values().next().map(|(entry, _)| entry))
-            .flatten()
-    }
-
-    #[cfg(test)]
-    /// Cleanup bindings of the sole Call payload. `None` for zero or
-    /// several Call exits — never a silently picked row.
-    pub(crate) fn call_cleanup(&self) -> Option<&[(BasicBlockId, MirInstruction)]> {
-        (self.call_entries.len() == 1)
-            .then(|| {
-                self.call_entries
-                    .values()
-                    .next()
-                    .map(|(_, cleanup)| cleanup.as_slice())
-            })
-            .flatten()
-    }
-
-    #[cfg(test)]
     pub(crate) fn terminal_unit_return(&self) -> Option<&TerminalUnitReturnV1> {
         match self.sole_terminal() {
             Some(TerminalRelationV1::Unit(row)) => Some(row),

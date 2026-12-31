@@ -327,7 +327,7 @@ mod static_scalar_call_claim;
 pub(crate) use static_scalar_call_claim::StaticScalarCallClaimV1;
 #[path = "home_local_call_route.rs"]
 mod local_call_route;
-pub(crate) use local_call_route::{CallLaneV1, LocalCallRouteV1};
+pub(crate) use local_call_route::LocalCallRouteV1;
 #[path = "home_map_descendant_flow.rs"]
 mod map_descendant_flow;
 #[path = "home_map_flow.rs"]
@@ -344,10 +344,12 @@ use terminal_relation::{
     finite_entry_return, map_literal_keys, return_scalar,
     terminal_map_get, terminal_returned_source, ReturnScalar,
 };
+#[cfg(test)]
+pub(crate) use terminal_relation::TerminalMapGetReceiverClassV1;
 pub(crate) use terminal_relation::{
     BorrowedNullableReturnV1, TerminalBoolLiteralReturnV1, TerminalCallArgumentV1,
     TerminalI64CallReturnV1,  TerminalScalarReturnV1,
-    TerminalIntegerLiteralReturnV1, TerminalMapGetReceiverClassV1, TerminalMapGetReturnV1,
+    TerminalIntegerLiteralReturnV1, TerminalMapGetReturnV1,
     TerminalOpaqueCallReturnV1, TerminalRelationV1, TerminalReturnedSourceV1, TerminalUnitReturnV1,
     TerminalValueReturnV1,
 };

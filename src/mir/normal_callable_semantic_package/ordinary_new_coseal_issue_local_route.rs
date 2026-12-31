@@ -1,17 +1,15 @@
 //! The Local-initializer call route, decided once per site.
 //!
-//! Kind comes from name resolution only (direct-call inventory, or the
-//! method-call receiver); the result class comes from the callee's own class
+//! Kind comes from name resolution only (the method-call receiver); the result class comes from the callee's own class
 //! source for that kind. A kind never asks another kind's class source, and no
 //! answer for one kind falls through to another.
 use super::*;
-use crate::mir::resolved_semantics::home_new_prefix::{CallLaneV1, LocalCallRouteV1, StaticScalarCallClaimV1};
+use crate::mir::resolved_semantics::home_new_prefix::{LocalCallRouteV1, StaticScalarCallClaimV1};
 use crate::mir::resolved_semantics::{
     BindingKindV1, ResolvedLexicalRefV1, ResolvedMethodCallReceiverSourceV1,
 };
 
 pub(super) struct LocalRouteSourcesV1<'a> {
-    pub(super) owner_loan: Option<&'a crate::mir::normal_callable_semantic_package::direct_call_loan::DirectCallDispositionLoanV1>,
     pub(super) selected: &'a VerifiedSelectedCallableBatchMapV1,
     pub(super) batch: &'a VerifiedResolvedCallableSemanticBatchV1,
     pub(super) parameter_contracts: &'a crate::mir::normal_callable_semantic_package::model::OwnedCallableParameterContractsV1,
@@ -31,14 +29,6 @@ impl LocalRouteSourcesV1<'_> {
         let function = self.input.core();
         if site.owner() != self.input.owner() {
             return Ok(None);
-        }
-        if function.direct_call_observation(site.site()).is_some() {
-            return Ok(self
-                .owner_loan
-                .and_then(|loan| {
-                    loan.local_result_class_v1(self.batch, self.parameter_contracts, self.callable_result_classes, self.input, site)
-                })
-                .and_then(|class| LocalCallRouteV1::for_result(CallLaneV1::Direct, class)));
         }
         let Some(call) = function.method_call(site.site()) else {
             return Ok(None);

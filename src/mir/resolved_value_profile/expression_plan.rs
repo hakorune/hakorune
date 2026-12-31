@@ -127,7 +127,6 @@ pub(crate) enum ExpressionNodeSourceV1 {
     Conditional,
     /// Exact original sites remain requests to the existing call/input issuer.
     MethodCall,
-    DirectCall,
     ReceiverQualification {
         call: SourceExprSiteV1,
         receiver: ResolvedMethodCallReceiverSourceV1,
@@ -252,7 +251,7 @@ impl ExpressionSourcePlanV1 {
     pub(crate) fn contains_call_site_v1(&self, site: &crate::mir::resolved_semantics::OwnedExprSiteV1) -> bool {
         site.owner() == self.owner && self.nodes.iter().any(|node|
             node.site() == site.site() && matches!(node.source(),
-                ExpressionNodeSourceV1::MethodCall | ExpressionNodeSourceV1::DirectCall))
+                ExpressionNodeSourceV1::MethodCall))
     }
     /// Structural identity only: an empty-prelude BlockExpr lends its exact
     /// unique always-evaluated tail, without adding an operation or owner.
@@ -308,7 +307,7 @@ impl ExpressionSourcePlanV1 {
     /// This structural query grants no transfer or execution permission.
     pub(crate) fn nodes_outside_calls(&self) -> impl Iterator<Item = (usize, &ExpressionSourceNodeV1)> {
         self.nodes.iter().enumerate().filter(|(_, leaf)| !self.nodes.iter().any(|node|
-            matches!(node.source(), ExpressionNodeSourceV1::MethodCall | ExpressionNodeSourceV1::DirectCall)
+            matches!(node.source(), ExpressionNodeSourceV1::MethodCall)
                 && leaf.site().node().segments().starts_with(node.site().node().segments())))
     }
     /// Children precede their parent in declared LHS/RHS/argument order.
@@ -707,7 +706,6 @@ fn build_plan(
             ResolvedExpressionSourceV1::Unary(row) => ExpressionNodeSourceV1::Unary(row.clone()),
             ResolvedExpressionSourceV1::Conditional(_) => ExpressionNodeSourceV1::Conditional,
             ResolvedExpressionSourceV1::MethodCall(_) => ExpressionNodeSourceV1::MethodCall,
-            ResolvedExpressionSourceV1::DirectCall => ExpressionNodeSourceV1::DirectCall,
             ResolvedExpressionSourceV1::ReceiverQualification(row) => {
                 ExpressionNodeSourceV1::ReceiverQualification {
                     call: row.site().clone(),

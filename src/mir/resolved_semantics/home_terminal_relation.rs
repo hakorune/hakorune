@@ -385,6 +385,7 @@ impl TerminalMapGetReturnV1 {
     pub(crate) const fn receiver(&self) -> BindingRefV1 {
         self.receiver
     }
+    #[cfg(test)]
     pub(crate) const fn receiver_class(&self) -> TerminalMapGetReceiverClassV1 {
         self.receiver_class
     }

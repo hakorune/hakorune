@@ -60,51 +60,49 @@ impl DirectScalarCallProjectionV1 {
             ScalarCallSourceV1::Direct(row) => {
                 row.validate_static_source_v1(context.ledger())?;
                 if row.taken_site() != Some(self.source.site())
-                    || row.result() != result
+                    || Some(row.result()) != result
                 {
                     return Err(freeze("direct-scalar/taken-source"));
                 }
-                if row.static_source_v1().is_some() {
-                    let projections = row
-                        .argument_projections_v1()
-                        .ok_or_else(|| freeze("direct-scalar/argument-projections-missing"))?;
-                    if projections.len() != self.source.arguments().len() {
-                        return Err(freeze("direct-scalar/argument-projections-cardinality"));
+                let projections = row
+                    .argument_projections_v1()
+                    .ok_or_else(|| freeze("direct-scalar/argument-projections-missing"))?;
+                if projections.len() != self.source.arguments().len() {
+                    return Err(freeze("direct-scalar/argument-projections-cardinality"));
+                }
+                for (index, ((projection, source), site)) in projections
+                    .iter()
+                    .zip(self.source.arguments())
+                    .zip(row.argument_sites())
+                    .enumerate()
+                {
+                    let value = projection.value_for_source_v1(
+                        source,
+                        self.source.owner(),
+                        site,
+                        None,
+                        Some(context),
+                    )?;
+                    if self.arguments.get(index) != Some(&value) {
+                        return Err(freeze("direct-scalar/argument-source-value"));
                     }
-                    for (index, ((projection, source), site)) in projections
-                        .iter()
-                        .zip(self.source.arguments())
-                        .zip(row.argument_sites())
-                        .enumerate()
-                    {
-                        let value = projection.value_for_source_v1(
-                            source,
-                            self.source.owner(),
-                            site,
-                            None,
-                            Some(context),
-                        )?;
-                        if self.arguments.get(index) != Some(&value) {
-                            return Err(freeze("direct-scalar/argument-source-value"));
-                        }
-                        match projection {
-                            LexicalCallArgumentProjectionV1::Scalar(read) => {
-                                if read
-                                    .original_copy_dependencies_v1()?
-                                    .iter()
-                                    .any(|copy| !self.dependencies.contains(copy))
-                                {
-                                    return Err(freeze("direct-scalar/original-argument-copy"));
-                                }
-                            }
-                            LexicalCallArgumentProjectionV1::Integer(binding)
-                                if self.dependencies.contains(binding) =>
+                    match projection {
+                        LexicalCallArgumentProjectionV1::Scalar(read) => {
+                            if read
+                                .original_copy_dependencies_v1()?
+                                .iter()
+                                .any(|copy| !self.dependencies.contains(copy))
                             {
-                                ()
+                                return Err(freeze("direct-scalar/original-argument-copy"));
                             }
-                            LexicalCallArgumentProjectionV1::Expression(_) => (),
-                            _ => return Err(freeze("direct-scalar/argument-source-producer")),
                         }
+                        LexicalCallArgumentProjectionV1::Integer(binding)
+                            if self.dependencies.contains(binding) =>
+                        {
+                            ()
+                        }
+                        LexicalCallArgumentProjectionV1::Expression(_) => (),
+                        _ => return Err(freeze("direct-scalar/argument-source-producer")),
                     }
                 }
                 (
@@ -181,31 +179,17 @@ impl DirectScalarCallProjectionV1 {
                 let dst = actual
                     .dst
                     .ok_or_else(|| freeze("direct-scalar/plain-result"))?;
-                let expected = match &self.origin {
-                    ScalarCallSourceV1::Direct(row) => row
-                        .scalar_emission()
-                        .map_err(|_| freeze("direct-scalar/scalar-source"))?
-                        .materialize_call(Some(dst), self.arguments.clone())
-                        .map_err(|_| freeze("direct-scalar/materialization"))?,
-                    ScalarCallSourceV1::Static { original, .. } => {
-                        let target = original
-                            .target()
-                            .canonical_global_target_v1()
-                            .map_err(|_| freeze("static-scalar/target"))?;
-                        let mut expected = actual.clone();
-                        expected.callee = crate::mir::Callee::Global(target);
-                        expected.args = self.arguments.clone();
-                        expected
-                    }
+                let ScalarCallSourceV1::Static { original, .. } = &self.origin else {
+                    return Err(freeze("direct-scalar/scalar-source"));
                 };
-                if actual != &expected
-                    || match &self.origin {
-                        ScalarCallSourceV1::Direct(_) => {
-                            self.original.as_slice() != [binding.clone()]
-                        }
-                        ScalarCallSourceV1::Static { .. } => !self.original.contains(binding),
-                    }
-                {
+                let target = original
+                    .target()
+                    .canonical_global_target_v1()
+                    .map_err(|_| freeze("static-scalar/target"))?;
+                let mut expected = actual.clone();
+                expected.callee = crate::mir::Callee::Global(target);
+                expected.args = self.arguments.clone();
+                if actual != &expected || !self.original.contains(binding) {
                     return Err(format!(
                         "{}: site={:?} actual={actual:?} expected={expected:?}",
                         freeze("direct-scalar/plain-materialization"),
@@ -220,7 +204,6 @@ impl DirectScalarCallProjectionV1 {
                 };
                 let call = row
                     .lifecycle_emission()
-                    .map_err(|_| freeze("direct-scalar/lifecycle-source"))?
                     .materialize_call(None, self.arguments.clone())
                     .map_err(|_| freeze("direct-scalar/materialization"))?;
                 let MirInstruction::Invoke {
@@ -495,36 +478,6 @@ impl OrdinaryNewClaimLedgerV1 {
         self.commit_direct_scalar_call(
             ScalarCallSourceV1::Static { original, observations, projections, transport },
             source, dependencies, arguments, DirectScalarPhysicalV1::Plain(binding), bindings, function,
-        )
-    }
-    pub(crate) fn record_source_required_plain_call_v1(
-        &self,
-        row: DirectCallDispositionRowV1,
-        arguments: Vec<ValueId>,
-        binding: Binding,
-        function: &MirFunction,
-    ) -> Result<(), String> {
-        let site = row
-            .taken_site()
-            .ok_or_else(|| freeze("direct-scalar/taken-site"))?;
-        let Some(flow) = self
-            .completion_for_owner(site.owner())
-            .and_then(|completion| completion.cleanup().root_flow())
-        else {
-            return Ok(());
-        };
-        if !flow.initializer_scalar_call_dependency_v1(site) {
-            return Ok(());
-        }
-        let source = self
-            .lexical_i64_call_source(site)
-            .ok_or_else(|| freeze("direct-scalar/required-call-source"))?
-            .clone();
-        let bindings = vec![binding.clone()];
-        let dependencies = argument_dependencies(function, &arguments)?;
-        self.commit_direct_scalar_call(
-            ScalarCallSourceV1::Direct(row), source, dependencies, arguments,
-            DirectScalarPhysicalV1::Plain(binding), bindings, function,
         )
     }
     pub(crate) fn record_root_direct_scalar_call_bindings_v1(

@@ -501,7 +501,6 @@ pub(super) fn map_stored_result_source_v1(
                     }) { return None; }
                 let in_interval = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| matches!(site.node().segments().first(),
                     Some(Part::Body(index)) if *set_index < *index && *index < *return_index);
-                if ledger.direct_call_observations().any(|(site, _)| in_interval(site)) { return None; }
                 // Construction or opaque expression effects inside the interval
                 // are not erased by the field-only call census.
                 if input.core().expression_source().constructions().any(|new| in_interval(new.site())) { return None; }

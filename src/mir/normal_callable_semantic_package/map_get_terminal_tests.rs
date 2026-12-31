@@ -37,116 +37,6 @@ fn contract_for<'a>(
 }
 
 #[test]
-fn borrowed_map_argument_handoff_co_seals_call_edge() {
-    // `%{...}` in terminal-call argument position is the T1-β handoff:
-    // the caller owns construction plus Normal/Fault cleanup, the callee
-    // borrows the storage, and `preflight_map_install` co-seals the edge
-    // contract — nothing is reconstructed downstream. The bare spelling
-    // `read_k(...)` resolves program-wide by exact name+arity to
-    // `Helpers.read_k`; the qualified `Helpers.read_k(...)` spelling
-    // stays on the parked OpaqueCall lane (pinned below).
-    let package = issue(
-        "static box Helpers { read_k(m: MapBox): i64 { return m.get(\"k\") } } \
-         static box Main { main() { return read_k(%{\"k\" => 7}) } }",
-    )
-    .expect("map-argument package");
-    let obligations = package.describe_map_lifecycle_obligations().unwrap();
-    let call_obligations = obligations
-        .iter()
-        .flat_map(|owner| owner.sites())
-        .filter_map(|row| match row.destination() {
-            crate::mir::resolved_semantics::home_new_prefix::MapDestinationV1::CallArgument {
-                call,
-                ordinal,
-            } => Some((call, ordinal)),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    let [(call, ordinal)] = call_obligations.as_slice() else {
-        panic!("exactly one Map argument obligation");
-    };
-    assert_eq!(**ordinal, 0);
-    let mut context = crate::mir::builder::CompilationContext::new();
-    let installed = package
-        .prepare_install(&mut context)
-        .map_err(|(_, issue)| issue)
-        .expect("covered handoff installs")
-        .commit();
-    let ledger = installed.ordinary_new_claim_ledger();
-    let (completion, terminal) = ledger
-        .call_source_completion_for_owner(call.owner())
-        .expect("caller terminal call");
-    assert_eq!(terminal.call_site(), call.site());
-    assert_eq!(completion.explicit_site(), Some(terminal.return_site()));
-    let [crate::mir::resolved_semantics::home_new_prefix::TerminalCallArgumentV1::Map(actual)] =
-        terminal.arguments()
-    else {
-        panic!("one Map-classed actual");
-    };
-    assert_eq!(actual.owner(), call.owner());
-}
-
-/// A borrowed `Handle` entry on a non-terminal call argument still fails
-/// closed at the loan layer: the co-sealed `Map` edge exists only for
-/// lifecycle-admitted terminal calls, so `local r = read_a(%{...})` has
-/// no corroborated edge to carry the handoff — the package never reaches
-/// the undertaking's shape admission.
-#[test]
-fn borrowed_handle_entry_on_a_non_terminal_argument_stays_edge_gated() {
-    let result = issue(
-        "static box Work { read_a(m: MapBox): i64 { return m.get(\"a\") } }
-         static box Main { main() { return 0 } drive(h) { local r = read_a(%{\"k\" => h, \"a\" => 9}) return r } }",
-    );
-    assert!(matches!(
-        result,
-        Err(super::NormalCallableSemanticPackageIssueV1::DirectCall {
-            _error: super::issuer::DirectCallDispositionIssueV1::Loan(
-                super::direct_call_loan::DirectCallLoanErrorV1::LifecycleSourceMismatch
-            ),
-        })
-    ));
-}
-
-/// A borrowed `Handle` entry on a *terminal* call argument stays
-/// edge-gated too: `map_argument_edge` co-seals only actuals whose
-/// entries are all owned — the `Borrowed` store class has no
-/// catalogable call-edge source yet, so the unproven edge rejects at
-/// the loan layer rather than riding the handoff.
-#[test]
-fn borrowed_handle_entry_on_a_terminal_argument_stays_edge_gated() {
-    let result = issue(
-        "static box Work { read_a(m: MapBox): i64 { return m.get(\"a\") } }
-         static box Main { main() { return 0 } drive(h) { return read_a(%{\"k\" => h, \"a\" => 9}) } }",
-    );
-    assert!(matches!(
-        result,
-        Err(super::NormalCallableSemanticPackageIssueV1::DirectCall {
-            _error: super::issuer::DirectCallDispositionIssueV1::Loan(
-                super::direct_call_loan::DirectCallLoanErrorV1::LifecycleSourceMismatch
-            ),
-        })
-    ));
-}
-
-#[test]
-fn map_argument_to_unread_formal_rejects_at_co_seal() {
-    // The edge requires the callee's `BorrowedParameter` read evidence —
-    // a Map formal the callee never reads is not an admitted handoff.
-    let result = issue(
-        "static box Helpers { read_k(m: MapBox): i64 { return 7 } } \
-         static box Main { main() { return read_k(%{\"k\" => 7}) } }",
-    );
-    assert!(matches!(
-        result,
-        Err(super::NormalCallableSemanticPackageIssueV1::DirectCall {
-            _error: super::issuer::DirectCallDispositionIssueV1::Loan(
-                super::direct_call_loan::DirectCallLoanErrorV1::LifecycleSourceMismatch
-            ),
-        })
-    ));
-}
-
-#[test]
 fn qualified_static_call_argument_stays_on_parked_opaque_lane() {
     // `Helpers.read_k(...)` spells a qualified call: OpaqueCall terminal,
     // no loan edge, no Invoke lane — the OpaqueCall Decision's parked
@@ -322,24 +212,29 @@ fn owned_local_map_get_with_borrowed_handle_entry_reads_as_tagged_fault() {
     assert_install_admits(package);
 }
 
-/// A call-returned map local (`local m = make_map()`) is readable: the
-/// callee could only have installed tagged payloads (borrowed entries
-/// cannot ride `ReturnHandoff`), so the seal admits the read and the
-/// checked get dispatches on the tag at runtime — `I64` value, Fault 114
-/// for a missing key, Fault 104 for every other payload kind.
 #[test]
-fn call_returned_map_get_issues_relation_and_installs() {
-    let package = issue(
-        "static box Main { main() { local r = use_map(10) return 30 } use_map(seed: i64): i64 { local m = make_map() return m.get(\"k\") } make_map() { return %{\"a\" => 1} } }",
-    )
-    .expect("call-returned map-get package");
-    let contract = contract_for(&package, 1);
-    let Some(TerminalRelationV1::MapGet(relation)) = contract.sole_terminal_relation() else {
-        panic!("call-returned map issues the MapGet relation");
-    };
-    assert_eq!(
-        relation.receiver_class(),
-        TerminalMapGetReceiverClassV1::OwnedLocal
-    );
-    assert_install_admits(package);
+fn borrowed_handle_entry_in_a_map_argument_stays_refused() {
+    // A Map literal that holds a borrowed handle has no call edge that can
+    // carry it, whether the call is a local initializer or the terminal.
+    for body in [
+        "local r = Work.read_a(%{\"k\" => h, \"a\" => 9}) return r",
+        "return Work.read_a(%{\"k\" => h, \"a\" => 9})",
+    ] {
+        let source = format!(
+            "static box Work {{ read_a(m: MapBox): i64 {{ return m.get(\"a\") }} }}
+             static box Main {{ main() {{ return 0 }} drive(h) {{ {body} }} }}"
+        );
+        let result = issue(&source).map(|package| {
+            let mut context = crate::mir::builder::CompilationContext::new();
+            package.prepare_install(&mut context).map(|_| ()).map_err(|(_, issue)| issue)
+        });
+        use super::NormalCallableSemanticPackageInstallIssueV1 as Issue;
+        assert!(
+            matches!(
+                result,
+                Ok(Err(Issue::MapLifecycleConsumerMissing | Issue::MapObligationDescribe(_)))
+            ),
+            "{source}: {result:?}"
+        );
+    }
 }

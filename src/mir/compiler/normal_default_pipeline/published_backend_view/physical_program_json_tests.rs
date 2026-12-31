@@ -11,65 +11,6 @@ pub(super) fn request(source: &str) -> NormalCompileRequestV1 {
     NormalCompileRequestV1::for_mir_mode_callable_source(source, None, HashMap::new())
 }
 
-#[test]
-fn map_argument_edge_serializes_corroborated_map_pair() {
-    // The caller's `%{...}` actual, the callee's `Map` formal, and the
-    // borrowed read all agree at the sealed edge — the wire spells
-    // `"kind": "map"` on the actual and `"representation": "map"` on the
-    // formal, and the caller keeps `map_end` on Normal and Fault.
-    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
-        let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
-        let mut compiler = MirCompiler::with_options(false);
-        compiler
-            .compile_normal_with_published(
-                request(
-                    "static box Helpers { read_k(m: MapBox): i64 { return m.get(\"k\") } }
-                     static box Main { main() { return read_k(%{\"k\" => 7}) } }",
-                ),
-                |view, verification| -> Result<(), String> {
-                    assert!(verification.is_ok(), "{verification:?}");
-                    let input = view.issue_lifecycle_physical_abi_input()?;
-                    let json = emit_lifecycle_physical_abi_json(&input)?;
-                    let decoded: serde_json::Value = serde_json::from_str(&json).unwrap();
-                    let functions = decoded["functions"].as_array().unwrap();
-                    let caller = crate::mir::test_support::published_function(functions, "main")
-                        .expect("caller row");
-                    let callee = crate::mir::test_support::published_function(functions, "Helpers.read_k/1")
-                        .expect("callee row");
-                    assert_eq!(callee["params"][0]["representation"], "map");
-                    let instructions: Vec<&serde_json::Value> = caller["blocks"]
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .flat_map(|block| {
-                            block["instructions"].as_array().unwrap().iter().chain(
-                                std::iter::once(&block["terminator"]["instruction"]),
-                            )
-                        })
-                        .collect();
-                    let call = instructions
-                        .iter()
-                        .find(|row| row["operation"]["kind"] == "ordinary_call")
-                        .expect("ordinary call edge");
-                    assert_eq!(call["operation"]["call"]["args"][0]["kind"], "map");
-                    assert_eq!(call["operation"]["result"], "i64");
-                    let ends: Vec<&serde_json::Value> = instructions
-                        .iter()
-                        .filter(|row| row["operation"]["kind"] == "map_end")
-                        .copied()
-                        .collect();
-                    assert!(
-                        ends.len() >= 2,
-                        "caller cleans the arg map on Normal and Fault: {ends:?}"
-                    );
-                    Ok(())
-                },
-            )
-            .unwrap();
-    });
-}
-
 /// The provider `new Inner()` inside `Holder.birth` publishes the full
 /// physical chain: `new_box`, the nested `birth_call`, the checked
 /// `object_field_set`, plus `reclaim_unpublished`/`home_release` discharge

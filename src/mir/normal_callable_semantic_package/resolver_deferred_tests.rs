@@ -106,80 +106,6 @@ fn constructor_construction_reject_keeps_the_exact_parser_source_id() {
 }
 
 #[test]
-fn unissued_direct_call_observations_reject_before_publication() {
-    for (case_name, source_text, compilation_id, description) in [
-("unissued_direct_call_observation_rejects_package_before_install", "static box Fixture { caller() { return helper() } }", 96, "expected unissued direct-call package terminal"),
-("root_and_nested_direct_call_observations_share_one_package_gate", "static box Fixture { caller() { local f = fn() { return helper() } return helper() } }", 98, "expected mixed-owner package terminal"),
-] {
-println!("case: {case_name}");
-let source = final_source(source_text);
-let mut resolver = FunctionSemanticResolverSessionV1::new(compilation_id).unwrap();
-let reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
-    Err(NormalCallableSemanticPackageIssueV1::Batch {
-        _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject),
-    }) => reject,
-    other => panic!("{description}, got {other:?}"),
-};
-assert!(matches!(
-    reject.error(),
-    ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::CallableLookup(
-        crate::mir::resolved_semantics::CallableLookupErrorV1::MissingExactSourceKey
-    ))
-));
-}
-}
-
-#[test]
-fn nested_lambda_direct_call_observations_reject_before_publication() {
-    for (case_name, source_text, compilation_id, description) in [
-("nested_lambda_direct_call_observation_rejects_package_before_install", "static box Fixture { caller() { local f = fn() { return helper() } return 0 } }", 97, "expected nested unissued direct-call package terminal"),
-("cataloged_nested_lambda_direct_call_observation_rejects_before_install", "static box Api { caller() { local f = fn() { return helper() } return 0 } helper() { return 0 } }", 100, "expected nested cataloged direct-call terminal"),
-] {
-println!("case: {case_name}");
-let source = final_source(
-    source_text,
-);
-let mut resolver = FunctionSemanticResolverSessionV1::new(compilation_id).unwrap();
-let reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
-    Err(NormalCallableSemanticPackageIssueV1::Batch {
-        _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject),
-    }) => reject,
-    other => panic!("{description}, got {other:?}"),
-};
-assert!(matches!(
-    reject.error(),
-    ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::DraftInvariant(
-        "direct calls require a callable index"
-    ))
-));
-}
-}
-
-#[test]
-fn cataloged_static_direct_call_observation_rejects_before_install() {
-    let source =
-        final_source("static box Api { caller() { return helper() } helper() { return 0 } }");
-    let mut resolver = FunctionSemanticResolverSessionV1::new(99).unwrap();
-    let reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
-        Err(NormalCallableSemanticPackageIssueV1::Batch {
-            _error: ResolvedCallableSemanticBatchIssueV1::UnissuedDirectCallObservation,
-        }) => (),
-        other => panic!("expected cataloged unissued direct-call terminal, got {other:?}"),
-    };
-    assert_eq!(reject, ());
-}
-
-#[test]
-fn cataloged_typed_static_direct_call_uses_source_index_target() {
-    let source = final_source(
-        "static box Api { caller(value: i64): i64 { return helper(value) } helper(value: i64): i64 { return value } }",
-    );
-    let mut resolver = FunctionSemanticResolverSessionV1::new(1001).unwrap();
-    issue_normal_callable_semantic_package_v1(&mut resolver, source)
-        .expect("typed cataloged direct call has an exact source target");
-}
-
-#[test]
 fn app_main_owner_forest_relation_is_validated_before_install() {
     let source = final_source(
         "static box Main { main() { local f = fn() { return 1 } return 0 } helper(value: i64): i64 { return value } }",
@@ -228,17 +154,6 @@ fn app_main_owner_forest_relation_is_validated_before_install() {
         })
         .expect("Main owner/forest relation");
     assert!(coherent);
-}
-
-#[test]
-fn app_main_direct_call_observation_issues_one_affine_loan() {
-    let source = final_source(
-        "static box Main { main() { return helper(2) } helper(value: i64): i64 { return value } }",
-    );
-    let mut resolver = FunctionSemanticResolverSessionV1::new(102).unwrap();
-    let package = issue_normal_callable_semantic_package_v1(&mut resolver, source)
-        .expect("exact App Main direct-call package");
-    assert!(package.has_direct_call_loan());
 }
 
 #[test]
@@ -333,7 +248,6 @@ fn app_main_qualified_receiver_relation_resolves_imported_alias_in_shared_view()
          static box Main { main() { return HelpersAlias.run(2) } }",
     );
     let mut resolver = FunctionSemanticResolverSessionV1::new(111).unwrap();
-    resolver.require_explicit_file_calls();
     let package = issue_normal_callable_semantic_package_v1(&mut resolver, source)
         .expect("qualified alias App Main package");
     let imports = crate::mir::source_call_target::VerifiedStaticImportAliasViewV1::seal(
@@ -516,64 +430,45 @@ fn app_main_source_rejects_top_level_function_before_package() {
 }
 
 #[test]
-fn app_main_direct_call_wrong_arity_rejects_before_install() {
-    let source = final_source(
+fn bare_file_calls_reject_before_publication_in_every_owner_shape() {
+    use super::instance_constructor_semantic::InstanceConstructorSemanticBatchIssueV1;
+    for (compilation_id, source_text) in [
+        "static box Fixture { caller() { return helper() } }",
+        "static box Fixture { caller() { local f = fn() { return helper() } return 0 } }",
+        "static box Api { caller() { return helper() } helper() { return 0 } }",
+        "static box Api { caller(value: i64): i64 { return helper(value) } helper(value: i64): i64 { return value } }",
+        "static box Api { caller() { local f = fn() { return helper() } return 0 } helper() { return 0 } }",
+        "static box Main { main() { return helper(2) } helper(value: i64): i64 { return value } }",
         "static box Main { main() { return helper() } helper(value: i64): i64 { return value } }",
-    );
-    let mut resolver = FunctionSemanticResolverSessionV1::new(105).unwrap();
-    let reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
-        Err(NormalCallableSemanticPackageIssueV1::Batch {
-            _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject),
-        }) => reject,
-        other => panic!("expected wrong-arity App Main direct-call terminal, got {other:?}"),
-    };
-    assert!(matches!(
-        reject.error(),
-        ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::AppMainDirectCall(
-            crate::mir::resolved_semantics::AppMainFreeStaticResolverIssueV1::ArityMismatch
-        ))
-    ));
-}
-
-#[test]
-fn app_main_non_freestatic_direct_call_rejects_before_install() {
-    let source =
-        final_source("static box Main { main() { return helper() } helper() { return 1 } }");
-    let mut resolver = FunctionSemanticResolverSessionV1::new(106).unwrap();
-    // An unannotated callee seals into the index now; the App Main loan
-    // rejects the scalar call lane when the target has no `:i64` header
-    // and no sealed Map result.
-    assert!(matches!(
-        issue_normal_callable_semantic_package_v1(&mut resolver, source),
-        Err(NormalCallableSemanticPackageIssueV1::DirectCall {
-            _error: super::issuer::DirectCallDispositionIssueV1::Loan(
-                super::direct_call_loan::DirectCallLoanErrorV1::LifecycleSourceMismatch
+        "static box Main { main() { return helper() } helper() { return 1 } }",
+        "static box Main { main() { local f = fn() { return helper(2) } return 0 } helper(value: i64): i64 { return value } }",
+        "static box Main { main() { local f = fn() { return helper(2) } return helper(2) } helper(value: i64): i64 { return value } }",
+        "box B { birth() { helper(1) } } static box Main { main() { local b = new B() return 0 } }",
+        "box B { birth() { print(1) helper() } } static box Main { main() { return 0 } }",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let source = final_source(source_text);
+        let mut resolver =
+            FunctionSemanticResolverSessionV1::new(96 + compilation_id as u32).unwrap();
+        let reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
+            Err(NormalCallableSemanticPackageIssueV1::Batch {
+                _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject),
+            }) => reject,
+            Err(NormalCallableSemanticPackageIssueV1::InstanceConstructors {
+                _error: InstanceConstructorSemanticBatchIssueV1::Resolver(reject),
+            }) => reject,
+            other => panic!("{source_text}: expected a bare-call refusal, got {other:?}"),
+        };
+        assert!(
+            matches!(
+                reject.error(),
+                ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::Syntax(
+                    ShadowResolveErrorV0::BareCallTargetMissing { .. }
+                ))
             ),
-        })
-    ));
-}
-
-#[test]
-fn app_main_nested_direct_call_observations_reject_before_publication() {
-    for (case_name, source_text, compilation_id, description) in [
-("app_main_nested_direct_call_observation_rejects_before_install", "static box Main { main() { local f = fn() { return helper(2) } return 0 } helper(value: i64): i64 { return value } }", 103, "expected nested App Main direct-call terminal"),
-("app_main_root_and_nested_direct_call_observations_reject_before_install", "static box Main { main() { local f = fn() { return helper(2) } return helper(2) } helper(value: i64): i64 { return value } }", 104, "expected mixed App Main direct-call terminal"),
-] {
-println!("case: {case_name}");
-let source = final_source(
-    source_text,
-);
-let mut resolver = FunctionSemanticResolverSessionV1::new(compilation_id).unwrap();
-let _reject = match issue_normal_callable_semantic_package_v1(&mut resolver, source) {
-    Err(NormalCallableSemanticPackageIssueV1::Batch {
-        _error: ResolvedCallableSemanticBatchIssueV1::Resolver(reject),
-    }) => assert!(matches!(
-        reject.error(),
-        ResolveOwnerForestErrorV1::Function(ResolveFunctionErrorV1::AppMainDirectCall(
-            crate::mir::resolved_semantics::AppMainFreeStaticResolverIssueV1::NestedOwnerObservation
-        ))
-    )),
-    other => panic!("{description}, got {other:?}"),
-};
-}
+            "{source_text}: {reject:?}"
+        );
+    }
 }

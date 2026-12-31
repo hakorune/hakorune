@@ -677,11 +677,6 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         &self.batch
     }
 
-    #[cfg(test)]
-    pub(crate) fn has_direct_call_loan(&self) -> bool {
-        self.direct_call_loans.is_some()
-    }
-
     pub(crate) fn selected_callable_sources(
         &self,
     ) -> &crate::mir::builder::VerifiedSelectedNormalCallableSourceInventoryV1 {

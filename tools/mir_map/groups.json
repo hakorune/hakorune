@@ -752,7 +752,6 @@
   "src/mir/normal_callable_semantic_package/instance_entry_home_tests.rs": "normal_callable_semantic_package/instance_construct*/constructor*/entry_home + birth_abi",
   "src/mir/normal_callable_semantic_package/issuance_order_tests.rs": "normal_callable_semantic_package/package core (mod, model, issuer*, install*, selected_*)",
   "src/mir/normal_callable_semantic_package/issuer.rs": "normal_callable_semantic_package/package core (mod, model, issuer*, install*, selected_*)",
-  "src/mir/normal_callable_semantic_package/issuer_direct_call_loans.rs": "normal_callable_semantic_package/package core (mod, model, issuer*, install*, selected_*)",
   "src/mir/normal_callable_semantic_package/issuer_object_input_finish.rs": "normal_callable_semantic_package/package core (mod, model, issuer*, install*, selected_*)",
   "src/mir/normal_callable_semantic_package/lexical_i64_local_call_tests.rs": "normal_callable_semantic_package/misc top-level (locator, loop_break, app_main, array_i64, container/field children, call_actual, loose tests)",
   "src/mir/normal_callable_semantic_package/local_field_read_claim_tests.rs": "normal_callable_semantic_package/misc top-level (locator, loop_break, app_main, array_i64, container/field children, call_actual, loose tests)",

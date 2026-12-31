@@ -59,15 +59,6 @@ impl PrefixLocalFlow<'_> {
                 }
             }
         }
-        for (_, call) in function.direct_call_observations().filter(|(site, _)| {
-            function.source_site_inventory().containing_statement(site) == Some(statement.site())
-        }) {
-            for argument in call.argument_sites() {
-                if let Some(root) = self.field_support_root(argument, false) {
-                    exposed.insert(root);
-                }
-            }
-        }
         let alias_write = self
             .input
             .body_shape()
