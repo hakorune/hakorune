@@ -548,8 +548,7 @@ if rg -n -F \
   "$REFERENCE_MIR_INSTRUCTION_SET" "$REFERENCE_RUNTIME_GC"; then
   guard_fail "$TAG" "reference MIR/GC docs must use Hakorune-first title/intro wording"
 fi
-require_fixed "# Hakorune Plugin System Documentation" "$REFERENCE_PLUGIN_SYSTEM_README"
-require_fixed "## 🔧 For Hakorune Core Developers" "$REFERENCE_PLUGIN_SYSTEM_README"
+require_fixed "# プラグインの入口" "$REFERENCE_PLUGIN_SYSTEM_README"
 if rg -n -F \
   -e "# Nyash Plugin System Documentation" \
   -e "## 🔧 For Nyash Core Developers" \
