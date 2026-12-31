@@ -108,7 +108,7 @@ Expressions and Calls
 
 Display & Conversion
 - Human‑readable display: `x.toString()`（推奨）
-  - ユーザーBoxで表示をカスタムしたい場合は `str()` または `stringify()`（互換）を実装する。`toString()` を `str()/stringify()` に再ルーティングしていたのは、退役した Rust VM（2026-12-09 に削除）である。
+  - ユーザーBoxで表示を変えたい時は `toString()` を書く。特別な表示の method は `toString()` だけで、書かない時は `<Box名>()` と出る。`str()` と `stringify()` は普通の method。
 - Debug表示（構造的・安定）: `repr(x)`（将来導入、devのみ）
 - JSONシリアライズ: `toJson(x)`（文字列）/ `toJsonNode(x)`（構造）
 
