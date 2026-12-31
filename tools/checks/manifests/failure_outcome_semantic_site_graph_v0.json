@@ -967,13 +967,6 @@
       "token": "ConstValue::Null"
     },
     {
-      "evidence": "value: ConstValue::Void,",
-      "evidence_id": "src/mir/builder/normal_default_root_final_validation.rs:ConstValue::Void#1",
-      "evidence_kind": "mir_constant_carrier",
-      "source_path": "src/mir/builder/normal_default_root_final_validation.rs",
-      "token": "ConstValue::Void"
-    },
-    {
       "evidence": "value: crate::mir::ConstValue::Void,",
       "evidence_id": "src/mir/builder/normal_main_arguments.rs:ConstValue::Void#1",
       "evidence_kind": "mir_constant_carrier",
@@ -1681,7 +1674,7 @@
       "token": "ConstValue::Null"
     },
     {
-      "evidence": "MirInstruction::Const { dst, value: crate::mir::ConstValue::Void }) => *dst,",
+      "evidence": "let MirInstruction::Const { dst, value: crate::mir::ConstValue::Void } = &producer.1 else {",
       "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home/implicit.rs:ConstValue::Void#1",
       "evidence_kind": "mir_constant_carrier",
       "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home/implicit.rs",
@@ -2765,7 +2758,6 @@
         "src/mir/builder/emission/constant_type.rs:ConstValue::Void#2",
         "src/mir/builder/emission/constant_type.rs:ConstValue::Void#3",
         "src/mir/builder/normal_callable_construction_state/validation.rs:ConstValue::Null#1",
-        "src/mir/builder/normal_default_root_final_validation.rs:ConstValue::Void#1",
         "src/mir/builder/normal_main_arguments.rs:ConstValue::Void#1",
         "src/mir/builder/ordinary_new_admission/selected/expression_value.rs:ConstValue::Null#1",
         "src/mir/builder/ordinary_new_admission/selected/owned_array.rs:ConstValue::Null#1",
@@ -2864,7 +2856,6 @@
         "src/mir/builder/emission/constant_type.rs:ConstValue::Void#1",
         "src/mir/builder/emission/constant_type.rs:ConstValue::Void#2",
         "src/mir/builder/emission/constant_type.rs:ConstValue::Void#3",
-        "src/mir/builder/normal_default_root_final_validation.rs:ConstValue::Void#1",
         "src/mir/builder/normal_main_arguments.rs:ConstValue::Void#1",
         "src/mir/compiler/normal_default_pipeline/published_backend_view.rs:ConstValue::Void#1",
         "src/mir/compiler/normal_default_pipeline/published_backend_view/map_projection.rs:ConstValue::Void#1",
