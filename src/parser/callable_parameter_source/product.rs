@@ -8,7 +8,7 @@ use super::normal_root_execution::{
 use super::normal_source_plan_surface::ParserNormalSourcePlanSurfaceIssuerV1;
 #[cfg(test)]
 use super::retained::RetainedParserCallableSemanticSourceV1;
-use super::script_source_authority::{
+use super::normal_program_source_authority::{
     issue_parser_normal_program_source_authority_v1,
     ParserNormalProgramSourceAuthorityDispositionV1,
 };

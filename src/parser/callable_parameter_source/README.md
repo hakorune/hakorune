@@ -35,7 +35,7 @@ Current I0 boundary:
 
 ## Ordinary module source-row I0
 
-`script_source_authority/module_rows.rs` owns the bounded parser-only module
+`normal_program_source_authority/module_rows.rs` owns the bounded parser-only module
 row product. `ParserNormalModuleSourceAuthorityIssuerV1::issue_once` is its
 sole issuer and is called once from the existing normal-program source
 authority boundary. It co-seals the already-issued parser invocation, one

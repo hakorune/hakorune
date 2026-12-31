@@ -6,7 +6,7 @@
 
 use super::catalog::ParserCallableParameterSourceCatalogV1;
 use super::normal_root_execution::ParserNormalRootExecutionSourceDispositionV1;
-use super::script_source_authority::ParserNormalProgramSourceAuthorityDispositionV1;
+use super::normal_program_source_authority::ParserNormalProgramSourceAuthorityDispositionV1;
 #[cfg(test)]
 use super::syntax_loan::{borrow_callable_declaration_syntax_v1, ParserCallableSyntaxLoanErrorV1};
 use crate::parser::postpass_envelope::CompletedParserPostpassV1;

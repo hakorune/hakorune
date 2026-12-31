@@ -16,7 +16,7 @@ mod parser_invocation_witness;
 mod product;
 #[cfg(test)]
 mod retained;
-mod script_source_authority;
+mod normal_program_source_authority;
 mod session;
 pub(in crate::parser) mod static_box_source;
 #[cfg(test)]
@@ -51,7 +51,7 @@ pub(crate) use composite_source::{
 #[cfg(test)]
 pub(crate) use product::ParserCallableSourceRetentionErrorV1;
 pub(crate) use product::ParsedProgramWithCallableParameterSourceV1;
-pub(crate) use script_source_authority::{
+pub(crate) use normal_program_source_authority::{
     validate_parser_normal_program_source_transform_v1,
     with_parser_normal_program_source_loan, ParserNormalProgramBodySourceRowV1,
     ParserNormalProgramBodySyntaxKindV1, ParserNormalProgramSourceAuthorityDispositionV1,
