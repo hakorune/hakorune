@@ -45,16 +45,21 @@ pub(crate) type FailedVerificationPresenterV1<'caller> =
 pub(crate) type FinishedMirPresenterV1<'caller> =
     &'caller mut dyn FnMut(&FinalVerificationV1<'_>, &OwnershipCoverageV1);
 
-/// The ownership judgment every output applies to the final module it uses.
-/// A proven violation stops the lane before any success callback,
-/// publication, compatibility preparation or execution.
-fn reject_proven_ownership_violation(
+/// The one decision that a finished module known to be broken does not go out:
+/// a read with no definition or one its definition does not dominate, or a
+/// proven ownership violation. Only `failed` may read that module.
+fn reject_broken_module(
     module: &MirModule,
-    violations: Result<(), Vec<crate::mir::VerificationError>>,
+    verdict: &Result<(), Vec<crate::mir::VerificationError>>,
+    ownership: Result<(), Vec<crate::mir::VerificationError>>,
     failed: &mut Option<FailedVerificationPresenterV1<'_>>,
 ) -> Result<(), String> {
-    let Err(errors) = violations else {
-        return Ok(());
+    use crate::mir::VerificationError as Error;
+    let errors = match (verdict, ownership) {
+        (Err(errors), _) if errors.iter().any(|error| matches!(error,
+            Error::DominatorViolation { .. } | Error::UndefinedValue { .. })) => errors.clone(),
+        (_, Err(errors)) => errors,
+        _ => return Ok(()),
     };
     if let Some(present) = failed.as_mut() {
         present(module, &errors);
@@ -70,7 +75,7 @@ fn require_published_pass(
     verified.result().as_ref().map_err(|errors| {
         errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
     })?;
-    reject_proven_ownership_violation(verified.module(), verified.proven_violations(), failed)
+    reject_broken_module(verified.module(), verified.result(), verified.proven_violations(), failed)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -596,7 +601,7 @@ fn finish_diagnostic(
     // verdict; it is never a final pass.
     let pre = std::mem::replace(&mut result.verification_result, Ok(()));
     let verified = FinalVerificationV1::diagnostic(&result.module, retained_root.as_ref(), &exit_rows, pre);
-    reject_proven_ownership_violation(verified.module(), verified.proven_violations(), failed)?;
+    reject_broken_module(verified.module(), verified.result(), verified.proven_violations(), failed)?;
     let coverage = verified.coverage();
     let prepared = session.prepare_external_commit().map_err(|error| error.to_string())?;
     if let Some(present) = present.as_mut() {
@@ -615,7 +620,7 @@ impl MirCompiler {
         self.compile_normal_presenting(request, None, None)
     }
 
-    /// The same compile; a proven ownership violation is an error, and only
+    /// The same compile; a module known to be broken is an error, and only
     /// `failed` may read that module.
     pub(crate) fn compile_normal_presenting(
         &mut self,
@@ -824,7 +829,8 @@ impl MirCompiler {
                     crate::mir::named_array_obligation::reject_unretained_module(&result.module)?;
                     // No final verify ran for this module: the walk is not lent it.
                     let violations = crate::mir::verification::proven_object_exit_violations(&result.module, &exit_rows, false);
-                    reject_proven_ownership_violation(&result.module, violations, &mut failed)?;
+                    // Its verdict stays with the consumer of the compile result.
+                    reject_broken_module(&result.module, &Ok(()), violations, &mut failed)?;
                     let prepared = session
                         .prepare_external_commit()
                         .map_err(|error| error.to_string())?;
