@@ -222,10 +222,11 @@ fn materialize_local_inner_v1(
             && ((matches!(failure_policy, LocalSsaFailurePolicyV1::CheckedScalar)
                 && matches!(def_inst, Some(MirInstruction::BinOp { .. })))
                 || (kind == LocalKind::Cond && matches!(def_inst, Some(MirInstruction::Compare { .. } | MirInstruction::NullCompare { .. })))
+                || matches!(def_inst, Some(MirInstruction::Const { .. }))
                 || static_comparison)
         {
-            // A same-block Compare already supplies its SSA condition, and
-            // issued scalar arithmetic producers stay affine.
+            // A same-block constant or Compare already supplies its SSA value,
+            // and issued scalar arithmetic producers stay affine.
             builder.function_state.local_ssa_map.insert(key, v);
             return Ok(v);
         }
