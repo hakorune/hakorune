@@ -186,6 +186,7 @@ impl PendingSourceLoopScanV1 {
 }
 
 pub(crate) struct SourceLoopScanSummaryV1 {
+    pub(crate) flow: Arc<VerifiedSourceValueFlowV1>,
     /// Control fact of the source condition. It holds with any number of
     /// carried values, so no reader derives it from a value row.
     pub(super) condition_false: bool,
@@ -480,20 +481,17 @@ pub(crate) fn verify_incoming(
     if let Some(issue) = first_path_issue(ports, first) {
         return Err(issue);
     }
-    let carriers: BTreeSet<_> = source
-        .bindings()
-        .bindings()
-        .filter_map(|(binding, role)| (role == Role::Carrier).then_some(binding))
-        .collect();
-    if carriers.is_empty() || headers.keys().copied().collect::<BTreeSet<_>>() != carriers {
-        return Err("source Loop carrier census mismatch".into());
-    }
     let flow = locals
         .input
         .core()
         .expression_source()
         .value_flow()
         .ok_or("source Loop value flow missing")?;
+    if flow.loop_carried(source.site())
+        .is_none_or(|carried| carried.is_empty() || !carried.iter().eq(headers.keys()))
+    {
+        return Err("source Loop carrier census mismatch".into());
+    }
     let mut header_edges = vec![Edge::LoopEntry];
     let mut after_edges: Vec<_> = condition_false.then_some(Edge::ConditionFalse)
         .into_iter().collect();

@@ -4,7 +4,7 @@ use crate::mir::builder::emission::phi_lifecycle::PhiTxn;
 use crate::mir::builder::MirBuilder;
 use crate::mir::{BasicBlockId, ValueId};
 use std::cell::RefCell;
-use std::collections::{BTreeSet, BTreeMap};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use crate::mir::builder::{BindingValueObservationV2, LocalSsaPhysicalRelationV1};
 use crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2 as Product;
@@ -229,10 +229,9 @@ impl SourceLoopPhiSessionV1 {
         if Some(header) == after || self.state.borrow().scope.is_some() { return Err(freeze("checked-scope-or-repeat")); }
         let claims = ledger.ordinary_new_claim_ledger().ok_or_else(|| freeze("checked-claims-missing"))?;
         let context = crate::mir::normal_callable_semantic_package::CallValidationContextV1::Lowering(claims);
-        let expected: BTreeSet<_> = product.source.source.bindings().bindings().filter_map(|(binding, role)|
-            (role == crate::mir::builder::CallableLoopSourceBindingClassV1::Carrier).then_some(binding)).collect();
         if ledger.owner() != product.source.source.owner()
-            || expected != product.source.headers.keys().copied().collect() {
+            || product.source.flow.loop_carried(product.source.source.site())
+                .is_none_or(|carried| !carried.iter().eq(product.source.headers.keys())) {
             return Err(freeze("checked-source-carrier-census"));
         }
         let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("function-missing"))?;

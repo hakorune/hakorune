@@ -420,11 +420,17 @@ impl PrefixLocalFlow<'_> {
             return None;
         }
         let flow = self.input.core().expression_source().value_flow()?;
+        // The value flow says which locals the loop carries. The source rows
+        // only corroborate that the body rebinds each of them.
+        let carried = flow.loop_carried(source.site())?;
+        let rebound: BTreeSet<_> = source.bindings().bindings()
+            .filter_map(|(binding, role)| (role == Role::Carrier).then_some(binding))
+            .collect();
+        if !carried.is_subset(&rebound) {
+            return None;
+        }
         let mut headers = BTreeMap::new();
-        for (binding, role) in source.bindings().bindings() {
-            if role != Role::Carrier {
-                continue;
-            }
+        for &binding in carried {
             let (header, incoming) = flow.loop_join(source.site(), binding, Join::LoopHeader)?;
             let mut entries = incoming
                 .iter()
@@ -604,6 +610,7 @@ impl PrefixLocalFlow<'_> {
             ordered
         };
         let summary = SourceLoopScanSummaryV1 {
+            flow: Arc::clone(self.input.core().expression_source().value_flow()?),
             condition_false,
             entry_homes: checkpoint.entry_homes,
             split_static_entries,

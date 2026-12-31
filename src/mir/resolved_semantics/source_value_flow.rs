@@ -85,13 +85,22 @@ struct SourceValueReadV1<B, V> {
     no_normal_flow: bool,
 }
 
+/// What one source Loop does to the locals that are live when it starts.
+#[derive(Debug, Clone)]
+struct SourceLoopFactsV1<B> {
+    // Every rebind the body spells, on reachable and dead paths alike.
+    body_writes: BTreeSet<B>,
+    // Locals whose Header or After differs from the entry value.
+    carried: BTreeSet<B>,
+}
+
 #[derive(Debug)]
 pub(crate) struct VerifiedSourceValueFlowV1 {
     owner: FunctionOwnerIdV1,
     complete: bool,
     nodes: Box<[SourceValueOriginV1]>,
     reads: BTreeMap<SourceExprSiteV1, SourceValueReadV1<BindingRefV1, SourceValueRefV1>>,
-    loop_body_writes: BTreeMap<SourceExprSiteV1, BTreeSet<BindingRefV1>>,
+    loops: BTreeMap<SourceExprSiteV1, SourceLoopFactsV1<BindingRefV1>>,
 }
 impl VerifiedSourceValueFlowV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
@@ -326,7 +335,6 @@ struct LoopFrame {
     head: BTreeMap<Binding, SourceValueSlotV0>,
     has_false_edge: bool,
     condition: SourceFlowStateV0,
-    // Every rebind the body spells, on reachable and dead paths alike.
     body_writes: BTreeSet<Binding>,
     exits: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
     continues: Vec<(SourceValueEdgeV1, SourceFlowStateV0)>,
@@ -340,7 +348,7 @@ pub(super) struct SourceValueFlowDraftV1 {
     // Source-owner-local trivial Phi reductions, proved from closed ORIGINAL
     // predecessor snapshots. No type/Home/physical permission is stored here.
     invariant_values: BTreeMap<SourceValueSlotV0, SourceValueSlotV0>,
-    loop_body_writes: BTreeMap<SourceExprSiteV1, BTreeSet<Binding>>,
+    finished_loops: BTreeMap<SourceExprSiteV1, SourceLoopFactsV1<Binding>>,
     complete: bool,
 }
 impl Default for SourceValueFlowDraftV1 {
@@ -351,7 +359,7 @@ impl Default for SourceValueFlowDraftV1 {
             state: Some(BTreeMap::new()),
             loops: Vec::new(),
             invariant_values: BTreeMap::new(),
-            loop_body_writes: BTreeMap::new(),
+            finished_loops: BTreeMap::new(),
             complete: true,
         }
     }
@@ -638,8 +646,13 @@ impl SourceValueFlowDraftV1 {
         if frame.has_false_edge {
             frame.exits.push((SourceValueEdgeV1::ConditionFalse, frame.condition.take()));
         }
-        self.loop_body_writes.insert(frame.site.clone(), std::mem::take(&mut frame.body_writes));
         let invariant = self.invariant_loop_bindings(&frame);
+        let carried = frame.head.keys().copied()
+            .filter(|binding| !invariant.iter().any(|(kept, _)| kept == binding))
+            .collect();
+        self.finished_loops.insert(frame.site.clone(), SourceLoopFactsV1 {
+            body_writes: std::mem::take(&mut frame.body_writes), carried,
+        });
         let after = self.join(
             frame.site,
             SourceValueJoinKindV1::LoopAfter,
@@ -753,16 +766,18 @@ impl SourceValueFlowDraftV1 {
         }) {
             return Err("source value local read missing");
         }
-        // Syntax facts: they hold even when the value graph is incomplete.
-        let loop_body_writes = self.loop_body_writes.into_iter()
-            .map(|(site, writes)| (site, writes.into_iter().map(&binding).collect()))
+        let loops = self.finished_loops.into_iter()
+            .map(|(site, facts)| (site, SourceLoopFactsV1 {
+                body_writes: facts.body_writes.into_iter().map(&binding).collect(),
+                carried: facts.carried.into_iter().map(&binding).collect(),
+            }))
             .collect();
         Ok(VerifiedSourceValueFlowV1 {
             owner,
             complete: self.complete,
             nodes,
             reads,
-            loop_body_writes,
+            loops,
         })
     }
 }
