@@ -9,6 +9,10 @@ use crate::mir::resolved_semantics::{
 };
 use crate::mir::{BasicBlockId, MirFunction, MirInstruction, ValueId};
 
+#[cfg(test)]
+#[path = "external_home_calls_tests.rs"]
+mod tests;
+
 #[derive(Debug)]
 pub(super) struct ExternalCallEmissionV1 {
     value: ValueId,
@@ -25,6 +29,8 @@ pub(super) fn validate_external_call_fault_paths(
     let mut owned = emissions.iter().filter(|(site, _)| site.owner() == owner).peekable();
     if owned.peek().is_none() { return Ok(()); }
     let path = BodyFaultPath::projected(ledger, function, owner, projection)?;
+    // Each source call is its own execution: no two rows may claim one Invoke.
+    let mut claimed = std::collections::BTreeSet::new();
     for (site, emission) in owned {
         let (source, homes) = ledger.plugin_call_v1(owner, site.site())
             .ok_or("[freeze:contract][plugin/foreign-emission]")?;
@@ -33,7 +39,7 @@ pub(super) fn validate_external_call_fault_paths(
                 if call.declaration == source.declaration
                     && call.config == source.config && call.registry == source.registry));
         let call = rows.next().ok_or("[freeze:contract][plugin/missing-emission]")?;
-        if rows.next().is_some() {
+        if rows.next().is_some() || !claimed.insert(call.0) {
             return Err("[freeze:contract][plugin/duplicate-emission]".into());
         }
         let mut expected = FaultOrderV1::locals(ledger.prior_home_unwind_for(homes)?);

@@ -181,6 +181,12 @@ impl BorrowedI64ResultSourceV1 {
             && expression.plan().nodes().first().is_some_and(|node| node.site() == site.site()))
             .find_map(|expression| expression.field_keys_count_v1())
     }
+    pub(in crate::mir::normal_callable_semantic_package) fn field_keys_count_sites_v1(&self)
+        -> impl Iterator<Item = OwnedExprSiteV1> + '_ {
+        self.expressions.iter().filter(|expression| expression.field_keys_count_v1().is_some())
+            .filter_map(|expression| expression.plan().nodes().first()
+                .map(|node| OwnedExprSiteV1::new(expression.plan().owner(), node.site().clone())))
+    }
     pub(in crate::mir::normal_callable_semantic_package) fn checked_field_array_return_v1(
         &self, input: ResolvedOwnerLoweringInputV1<'_>, site: &OwnedExprSiteV1,
         exit: &crate::mir::resolved_semantics::SourceStmtSiteV1,

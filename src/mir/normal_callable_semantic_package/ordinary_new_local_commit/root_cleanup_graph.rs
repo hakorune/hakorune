@@ -226,6 +226,15 @@ pub(super) fn complete_fault_inlet_checks(
             ledger, function, projection, comparison,
         )?;
     }
+    // The source names every checked comparison; a missing row is not an exemption.
+    let flow = ledger.completion_source_for_owner_v1(owner)
+        .filter(|_| ledger.has_borrowed_ordinary_entry_v1(owner))
+        .and_then(|completion| completion.cleanup().root_flow());
+    if flow.is_some_and(|flow| flow.comparison_prefixes_v1().any(|prefix| !function.metadata
+        .borrowed_integer_comparisons.iter().any(|row| row.source == prefix.source)))
+    {
+        return Err(super::freeze("borrowed-integer/source-or-cleanup"));
+    }
     scope.validate_fault_incoming(owner, &path.exit)?;
     if projection.is_none() {
         scope.validate_shared_fault_draft(owner, path.exit.outer.as_ref())?;

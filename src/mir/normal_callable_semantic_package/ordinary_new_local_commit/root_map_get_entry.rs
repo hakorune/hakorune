@@ -315,6 +315,12 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_
     mut visit: impl FnMut(&(BasicBlockId, MirInstruction)) -> Result<(), String>,
 ) -> Result<(), String> {
     let groups = ledger.map_read_bindings.borrow();
+    // The source names every read; a missing record is not an exemption.
+    if ledger.field_keys_count_sites_v1(owner).any(|site| !groups.get(&owner).into_iter()
+        .flatten().any(|(recorded, _)| recorded == &site))
+    {
+        return Err(freeze("keys-count/source-binding"));
+    }
     for (site, bindings) in groups.get(&owner).into_iter().flatten() {
         let mut keys = bindings.iter().filter_map(|binding| {
             use crate::mir::instruction::{InvokeOperation, MapInvokeOperation};

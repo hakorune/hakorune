@@ -646,6 +646,15 @@ impl OrdinaryNewClaimLedgerV1 {
         Ok(source.facts.field_array_reads.to_vec())
     }
 
+    /// Every `keys().length()` Return the source proof of this owner holds.
+    pub(in crate::mir::normal_callable_semantic_package) fn field_keys_count_sites_v1(
+        &self, owner: FunctionOwnerIdV1,
+    ) -> impl Iterator<Item = OwnedExprSiteV1> + '_ {
+        self.borrowed_i64_results.get(&owner).and_then(|row| row.as_ref().ok()).into_iter()
+            .flat_map(|proof| proof.field_keys_count_sites_v1())
+            .filter(move |site| site.owner() == owner)
+    }
+
     /// Issue the `keys().length()` Return recipe once the whole scalar result
     /// source (anchors, completion, declaration) has been rechecked.
     pub(crate) fn field_keys_count_recipe_v1(&self, owner: FunctionOwnerIdV1, site: &OwnedExprSiteV1)
