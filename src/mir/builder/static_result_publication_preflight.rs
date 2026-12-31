@@ -43,3 +43,7 @@ pub(super) fn issue_static_result_publication_owner_v1(
             _detail: format!("{error:?}").into(),
         })
 }
+
+#[cfg(test)]
+#[path = "static_result_publication_preflight_tests.rs"]
+mod tests;

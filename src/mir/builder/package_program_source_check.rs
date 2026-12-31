@@ -304,3 +304,7 @@ fn validate_cataloged_static_box_source(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "package_program_source_check_tests.rs"]
+mod tests;

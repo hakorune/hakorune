@@ -587,4 +587,47 @@ mod tests {
             "[freeze:contract][mir/instance-constructor-demand/foreign]"
         );
     }
+
+    #[test]
+    fn physical_constructor_cohort_rejects_foreign_constructor_row() {
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
+            "box Holder { init(value) { return value } }",
+            crate::parser::ParserBuildConfig::default(),
+        );
+        let mut resolver =
+            crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1::new(145).unwrap();
+        let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
+            &mut resolver,
+            source,
+        )
+        .expect("semantic package");
+        let (invocation, mut rows) = package
+            .with_normal_program_source_loan(|loan| {
+                (
+                    loan.invocation_witness().clone(),
+                    loan.statements()
+                        .map(|row| (row.source_row(), row.statement().clone()))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .expect("parser source loan");
+        let ASTNode::BoxDeclaration { constructors, .. } = &mut rows[0].1 else {
+            panic!("Box source")
+        };
+        let declaration = constructors.remove("init/1").expect("constructor");
+        constructors.insert("foreign/1".to_owned(), declaration);
+        let statements = rows
+            .iter()
+            .map(|(row, statement)| (*row, statement))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            VerifiedInstanceConstructorPhysicalSourceCohortV1::issue_from_source_rows(
+                invocation,
+                &statements,
+                &package,
+            )
+            .expect_err("foreign constructor must reject"),
+            InstanceConstructorPhysicalSourceIssueV1::ForeignRow
+        );
+    }
 }

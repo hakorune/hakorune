@@ -82,3 +82,67 @@ fn selected_normal_without_constructor_cohort_rejects_before_partition() {
     assert!(error.contains("instance-constructor-source/cohort-missing"));
 }
 
+#[test]
+fn physical_constructor_demands_retain_one_parser_source_id() {
+    for source in [
+        "box Holder { init(value) { return value } }",
+        "box Holder<T> { init(value) { return value } }",
+    ] {
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
+            source,
+            crate::parser::ParserBuildConfig::default(),
+        );
+        let mut resolver =
+            crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1::new(144).unwrap();
+        let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
+            &mut resolver,
+            source,
+        )
+        .expect("semantic package");
+        let cohort =
+            crate::mir::builder::package_program_source_check::verify_package_program_source_v1(
+                &package,
+            )
+            .expect("physical source cohort");
+        let statements = package
+            .with_normal_program_source_loan(|loan| {
+                loan.statements()
+                    .map(|row| row.statement().clone())
+                    .collect::<Vec<_>>()
+            })
+            .expect("parser source loan");
+        let parts = PreparedProgramRootWorkPlanV1::prepare_with_constructor_sources(
+            statements,
+            false,
+            ProgramRootWorkPlanAdmissionV1::SelectedNormal,
+            Some(package.selected_callable_sources()),
+            Some(&cohort),
+        )
+        .expect("physical source transfer")
+        .into_parts();
+        let PreparedProgramRootImmediateWorkV1::InstanceBox(immediate) = &parts.immediate[0] else {
+            panic!("expected immediate instance Box")
+        };
+        let sources = immediate
+            .normal_constructor_sources
+            .as_ref()
+            .expect("constructor sources");
+        assert_eq!(sources.sources().len(), 1);
+        assert!(sources.sources()[0]
+            .source_id()
+            .same_as(package.instance_constructors().rows()[0].source_id()));
+        assert_eq!(
+            sources.role(),
+            crate::mir::builder::normal_instance_constructor_admission::InstanceConstructorDemandRoleV1::ImmediateDeclaration
+        );
+        assert_eq!(
+            parts
+                .constructor_demand_manifest
+                .as_ref()
+                .expect("manifest")
+                .expectations()
+                .len(),
+            1
+        );
+    }
+}
