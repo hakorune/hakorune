@@ -47,7 +47,7 @@ impl FinalizedRootSourceHandoffV1 {
                 let exits = self.ledger.root_exits.borrow();
                 let bindings = match exits.get(&(owner, site.clone().into())) {
                     Some(RootHomeExitProgress::Emitted { bindings, .. }) => Some(bindings),
-                    Some(RootHomeExitProgress::Finalized(_)) if owner == self.owner =>
+                    Some(RootHomeExitProgress::Finalized(_)) if Some(owner) == self.owner =>
                         self.call_entries.get(site).map(|(_, bindings)| bindings),
                     _ => None,
                 };
@@ -56,7 +56,7 @@ impl FinalizedRootSourceHandoffV1 {
                 } else {
                     self.ledger.terminal_scalar_literal_values.borrow()
                         .get(&(owner, site.clone())).and_then(|row| row.returned.clone())
-                        .or_else(|| (owner == self.owner).then(|| {
+                        .or_else(|| (Some(owner) == self.owner).then(|| {
                             self.ledger.terminal_scalar_literal_value.borrow()
                                 .get(site).and_then(|row| row.returned.clone())
                         }).flatten())

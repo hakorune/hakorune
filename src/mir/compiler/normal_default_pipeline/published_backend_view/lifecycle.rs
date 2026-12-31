@@ -66,12 +66,12 @@ impl<'module> PublishedMirBackendView<'module> {
                 None
             }
             FinalizedRootHandoffV1::Module { .. } => None,
-            FinalizedRootHandoffV1::Callable { root_key, .. } => Some(root_key.as_str()),
+            FinalizedRootHandoffV1::Callable { root_key, .. } => root_key.as_deref(),
         };
         self = self
             .bind_retained_root(callable_key)
             .map_err(|error| error.to_string())?;
-        if callable_key.is_none() {
+        if !matches!(handoff, FinalizedRootHandoffV1::Callable { .. }) {
             self.retained_handoff = Some(handoff);
             return Ok(self);
         }

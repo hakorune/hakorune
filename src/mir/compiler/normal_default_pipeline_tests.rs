@@ -208,7 +208,7 @@ fn published_consumer_admits_lifecycle_only_after_final_artifact_preparation() {
                 assert!(matches!(
                     view.retained_root_result().unwrap(),
                     Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
-                        if root_source.owner() == owner
+                        if root_source.owner() == Some(owner)
                 ));
                 let input = view.issue_lifecycle_physical_abi_input()?;
                 assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::I64);
@@ -381,8 +381,8 @@ fn normal_ingress_materializes_required_callable_main_without_changing_script() 
                     .expect("Script request"),
             )
             .expect("Script compile");
-        assert!(script_result.module.functions.contains_key("main"));
-        assert!(!script_result.module.functions.contains_key("Main.main/0"));
+        // Without a `Main` box the file is a component: no entry is made.
+        assert!(script_result.module.functions.is_empty());
     });
 }
 
@@ -524,7 +524,7 @@ fn direct_i64_field_return_reaches_completed_entry_contract() {
             let source = view.retained_root_source().ok_or_else(|| "root source missing".to_owned())?;
             assert!(matches!(view.retained_root_result().unwrap(),
                 Some(crate::mir::normal_callable_semantic_package::FinalizedRootResultAbiV1::I64Return { owner })
-                    if source.owner() == owner));
+                    if source.owner() == Some(owner)));
             let input = view.issue_lifecycle_physical_abi_input()?;
             assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::I64);
             Ok(())
@@ -547,6 +547,43 @@ fn explicit_bare_return_publishes_a_unit_root() {
             assert_eq!(input.entry().root_result(), published_backend_view::CompiledEntryRootResultV1::Unit);
             Ok(())
         }).unwrap();
+    });
+}
+
+#[test]
+fn component_is_checked_without_an_entry_and_refused_as_an_executable() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        // The uncalled method is admitted by the same source handoff as under a `main`.
+        let source = "box Q { v: i64 birth(x) { me.v = x } } box P { n: i64 = 0 read(q: Q) { return q.v } }";
+        // A returned Text beside an exit the Home walk does not cover owes no exit row.
+        let narrowed = "static box L { f(x) { if x == null { return \"\" }\n return \"\" + x } }";
+        for source in [source, narrowed] {
+            let refused = MirCompiler::with_options(false)
+                .compile_normal_with_published(published_request(source), |_, _| -> Result<(), String> {
+                    panic!("a component reaches no executable output")
+                })
+                .err()
+                .expect("a component is not an executable");
+            assert!(refused.starts_with("[entry/main-missing]"), "{refused}");
+            let mut presented = false;
+            let outcome = MirCompiler::with_options(false)
+                .compile_normal_for_mir_json(published_request(source), None, |view, verification| -> Result<(), String> {
+                    assert!(verification.is_ok());
+                    assert!(view.retained_root_source().is_some_and(|root| root.owner().is_none()));
+                    assert!(view.retained_root().is_none());
+                    assert!(!view.module().functions.contains_key("main"));
+                    presented = true;
+                    Ok(())
+                })
+                .unwrap();
+            if let NormalPublishedCompileOutcome::ExplicitCompatibility(result) = outcome {
+                result.verification_result.expect("component verifies");
+                assert!(!result.module.functions.contains_key("main"));
+            } else {
+                assert!(presented);
+            }
+        }
     });
 }
 

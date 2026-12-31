@@ -11,16 +11,17 @@ use super::super::normal_instance_constructor_admission::{
 use super::super::normal_script_root_demand_window::PreparedScriptRootAdmissionV1;
 use super::{
     classify_statement, collect_constructor_demand_expectations, issue_manifest_for_disposition,
-    PreparedProgramRootRuntimeWorkV1, PreparedProgramRootWorkPlanSealV1,
-    PreparedProgramRootWorkPlanV1, ProgramRootStatementDispositionV1,
-    ProgramRootTerminalScheduleV1, ProgramRootWorkPlanAdmissionV1, ScriptTailV1,
+    refuse_declaration_only_boxes, PreparedProgramRootRuntimeWorkV1,
+    PreparedProgramRootWorkPlanSealV1, PreparedProgramRootWorkPlanV1, ProgramRootKindV1,
+    ProgramRootStatementDispositionV1, ProgramRootTerminalScheduleV1,
+    ProgramRootWorkPlanAdmissionV1, ScriptTailV1,
 };
 use crate::ast::ASTNode;
 
 impl PreparedProgramRootWorkPlanV1 {
     pub(in crate::mir::builder) fn prepare_with_script_root_admission_and_constructor_sources(
         statements: Vec<ASTNode>,
-        is_app_mode: bool,
+        root_kind: ProgramRootKindV1,
         work_plan_admission: ProgramRootWorkPlanAdmissionV1,
         selected_callable_sources: Option<&VerifiedSelectedNormalCallableSourceInventoryV1>,
         constructor_source_cohort: Option<&VerifiedInstanceConstructorPhysicalSourceCohortV1>,
@@ -32,14 +33,15 @@ impl PreparedProgramRootWorkPlanV1 {
             work_plan_admission == ProgramRootWorkPlanAdmissionV1::SelectedNormal,
             "selected callable inventory must match work-plan admission",
         );
+        let has_statements = root_kind == ProgramRootKindV1::Statements;
         match (
             work_plan_admission,
-            is_app_mode,
+            has_statements,
             script_root_admission.is_some(),
         ) {
             (ProgramRootWorkPlanAdmissionV1::RawCompatibility, _, false)
-            | (ProgramRootWorkPlanAdmissionV1::SelectedNormal, true, false)
-            | (ProgramRootWorkPlanAdmissionV1::SelectedNormal, false, true) => {}
+            | (ProgramRootWorkPlanAdmissionV1::SelectedNormal, false, false)
+            | (ProgramRootWorkPlanAdmissionV1::SelectedNormal, true, true) => {}
             _ => {
                 return Err(
                     "[freeze:contract][mir/script-neutral-window/work-plan-edge]".to_owned(),
@@ -54,12 +56,12 @@ impl PreparedProgramRootWorkPlanV1 {
         }
         // A selected Script's tail is sealed with its source. Raw compatibility
         // has no source seal, so its tail is read here.
-        let script_tail = match (is_app_mode, work_plan_admission) {
-            (true, _) => None,
-            (false, ProgramRootWorkPlanAdmissionV1::RawCompatibility) => {
+        let script_tail = match (has_statements, work_plan_admission) {
+            (false, _) => None,
+            (true, ProgramRootWorkPlanAdmissionV1::RawCompatibility) => {
                 Some(ScriptTailV1::of_source(&statements))
             }
-            (false, ProgramRootWorkPlanAdmissionV1::SelectedNormal) => {
+            (true, ProgramRootWorkPlanAdmissionV1::SelectedNormal) => {
                 Some(sealed_script_tail.ok_or_else(|| {
                     "[freeze:contract][mir/program-root-work-plan/tail-missing]".to_owned()
                 })?)
@@ -72,7 +74,7 @@ impl PreparedProgramRootWorkPlanV1 {
         for (statement_index, statement) in statements.into_iter().enumerate() {
             let disposition = classify_statement(
                 statement,
-                is_app_mode,
+                root_kind,
                 statement_index,
                 work_plan_admission,
                 constructor_source_cohort,
@@ -98,8 +100,12 @@ impl PreparedProgramRootWorkPlanV1 {
             }
         }
         let terminal = match script_tail {
-            None => ProgramRootTerminalScheduleV1::VerifiedAppMain,
             Some(tail) => ProgramRootTerminalScheduleV1::script_runtime(tail, &runtime_statements)?,
+            None if root_kind == ProgramRootKindV1::DeclarationOnly => {
+                refuse_declaration_only_boxes(&runtime_statements, work_plan_admission)?;
+                ProgramRootTerminalScheduleV1::DeclarationOnly
+            }
+            None => ProgramRootTerminalScheduleV1::VerifiedAppMain,
         };
         let runtime =
             PreparedProgramRootRuntimeWorkV1::prepare(runtime_statements, work_plan_admission);

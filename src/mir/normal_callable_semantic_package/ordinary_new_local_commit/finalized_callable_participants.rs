@@ -98,7 +98,7 @@ impl FinalizedRootSourceHandoffV1 {
         })?;
         let mut result = BTreeMap::new();
         for owner in owners {
-            if owner == self.owner() {
+            if Some(owner) == self.owner() {
                 continue;
             }
             let mut birth_owner = false;

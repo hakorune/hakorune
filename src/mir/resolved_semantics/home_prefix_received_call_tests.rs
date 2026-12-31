@@ -318,3 +318,20 @@ fn take_pending_move_invalidates_direct_and_aliased_uses_before_entry() {
         }
     }
 }
+
+#[test]
+fn null_guard_narrows_only_the_value_the_surviving_path_still_holds() {
+    let source = unit();
+    let input = source.root_function_input().unwrap();
+    let rows = initializers(input);
+    let mut guard = PrefixLocalFlow::new(input);
+    guard.install_received_nullable(rows[0].0, &rows[0].1);
+    let mut kept = guard.clone();
+    kept.mark_nonnull_if_unchanged_v1(&guard, rows[0].0);
+    assert!(kept.nonnull.contains(&rows[0].0));
+    // The surviving arm stored another nullable result into the binding.
+    let mut stored_again = guard.clone();
+    stored_again.install_received_nullable(rows[0].0, &rows[1].1);
+    stored_again.mark_nonnull_if_unchanged_v1(&guard, rows[0].0);
+    assert!(!stored_again.nonnull.contains(&rows[0].0));
+}

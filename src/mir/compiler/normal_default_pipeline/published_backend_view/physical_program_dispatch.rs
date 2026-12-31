@@ -214,7 +214,7 @@ pub(super) fn published_operations_v1(
         return Ok(operations);
     };
     let owner = match role {
-        Role::Root { .. } => Some(source.owner()),
+        Role::Root { .. } => source.owner(),
         Role::BirthUnit { abi } => Some(abi.owner()),
         role => role.ordinary_target().and_then(|key| {
             view.retained_handoff?

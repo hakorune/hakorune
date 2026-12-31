@@ -95,13 +95,13 @@ static box LlTextEmitBox {
     loop(i < funcs.size()) {
       local func = funcs.get(i)
       local name = "" + func.get("name")
-      if name == "Main.main/0" || name == "Main.main" {
+      if name == "ny_main" || name == "Main.main/0" || name == "Main.main" {
         return func
       }
       i = i + 1
     }
 
-    return funcs.get(0)
+    return null
   }
 
   _needs_printf_format(func) {

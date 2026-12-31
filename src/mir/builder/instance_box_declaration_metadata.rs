@@ -49,21 +49,15 @@ impl PreparedInstanceBoxDeclarationMetadataV1 {
     }
 
     pub(super) fn lower_with_builder_v1(self, builder: &mut MirBuilder) -> Result<(), String> {
-        crate::mir::builder::emission::constant::emit_string(
-            builder,
-            format!("__box_type_{}", self.name),
-        )?;
+        self.emit_marker(builder, format!("__box_type_{}", self.name))?;
         for field in &self.fields {
-            crate::mir::builder::emission::constant::emit_string(
-                builder,
-                format!("__field_{}_{}", self.name, field),
-            )?;
+            self.emit_marker(builder, format!("__field_{}_{}", self.name, field))?;
         }
-        if let Some(weak_fields) = self.weak_fields {
+        if let Some(weak_fields) = &self.weak_fields {
             builder
                 .comp_ctx
                 .weak_fields_by_box
-                .insert(self.name.clone(), weak_fields);
+                .insert(self.name.clone(), weak_fields.clone());
         }
         if !self.instance_method_slots.is_empty() {
             let type_id = get_or_assign_type_id(&self.name);
@@ -71,14 +65,20 @@ impl PreparedInstanceBoxDeclarationMetadataV1 {
                 reserve_method_slot(type_id, method_name, 4u16.saturating_add(index as u16));
             }
         }
-        for method_name in self.declared_methods {
-            crate::mir::builder::emission::constant::emit_string(
-                builder,
-                format!("__method_{}_{}", self.name, method_name),
-            )?;
+        for method_name in &self.declared_methods {
+            self.emit_marker(builder, format!("__method_{}_{}", self.name, method_name))?;
             builder
                 .comp_ctx
-                .register_property_getter_method(self.name.clone(), &method_name);
+                .register_property_getter_method(self.name.clone(), method_name);
+        }
+        Ok(())
+    }
+
+    /// A declaration marker is a constant in the enclosing body that nothing
+    /// reads; a component has no body to hold it.
+    fn emit_marker(&self, builder: &mut MirBuilder, marker: String) -> Result<(), String> {
+        if !builder.root_is_component {
+            crate::mir::builder::emission::constant::emit_string(builder, marker)?;
         }
         Ok(())
     }

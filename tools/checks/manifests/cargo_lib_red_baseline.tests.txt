@@ -105,7 +105,7 @@ host_providers::llvm_codegen::defaults::tests::boundary_default_object_opts_is_e
 host_providers::llvm_codegen::host_tools::tests::default_is_the_directory_of_the_running_compiler
 host_providers::llvm_codegen::host_tools::tests::named_relative_tool_becomes_absolute_on_receipt
 host_providers::llvm_codegen::host_tools::tests::tools_are_taken_only_where_resolved
-host_providers::llvm_codegen::published_mir_object::array_source_tests::instance_declaration_only_retains_unit_completion
+host_providers::llvm_codegen::published_mir_object::array_source_tests::instance_declaration_only_file_publishes_no_entry
 host_providers::llvm_codegen::published_mir_object::array_source_tests::intrinsic_and_named_source_construction_stay_distinct
 host_providers::llvm_codegen::published_mir_object::array_source_tests::intrinsic_array_untyped_source_exe_and_linked_object
 host_providers::llvm_codegen::published_mir_object::map_array_source_tests::issued_aggregate_map_read_source_reaches_obj_fault_matrix
@@ -862,8 +862,8 @@ mir::builder::normal_script_semantic_lowering_state::direct_static_claim_ledger:
 mir::builder::normal_script_semantic_source::binding_rebind_tests::variable_and_grouped_assignments_seal_complete_rebinds
 mir::builder::normal_script_semantic_source::block_expr_tests::empty_block_expr_returns_its_tail_once
 mir::builder::normal_script_semantic_source::call_retention_tests::script_function_call_remains_deferred_to_runtime_retirement_terminal
-mir::builder::normal_script_semantic_source::enum_declaration_tests::enum_declaration_completes_the_selected_script_with_void
 mir::builder::normal_script_semantic_source::enum_declaration_tests::enum_declaration_is_a_complete_script_transfer_boundary
+mir::builder::normal_script_semantic_source::enum_declaration_tests::enum_declaration_only_file_publishes_no_entry
 mir::builder::normal_script_semantic_source::enum_match_tests::direct_enum_match_seals_only_its_scrutinee_receipt
 mir::builder::normal_script_semantic_source::enum_variant_tests::enum_variant_receipt_is_complete_and_projects_its_argument
 mir::builder::normal_script_semantic_source::enum_variant_tests::ordinary_from_call_stays_deferred
@@ -1668,6 +1668,7 @@ mir::compiler::normal_default_pipeline::tests::callable_loop_tests::qualified_st
 mir::compiler::normal_default_pipeline::tests::callable_source_request_carries_parser_composite_ready_token
 mir::compiler::normal_default_pipeline::tests::callable_source_requests_preserve_program_and_caller
 mir::compiler::normal_default_pipeline::tests::compatibility_origin_moves_through_request_and_prepared_root
+mir::compiler::normal_default_pipeline::tests::component_is_checked_without_an_entry_and_refused_as_an_executable
 mir::compiler::normal_default_pipeline::tests::current_outbox_acceptance_reaches_verified_mir
 mir::compiler::normal_default_pipeline::tests::direct_i64_field_return_reaches_completed_entry_contract
 mir::compiler::normal_default_pipeline::tests::exact_i64_return_selects_verified_publication
@@ -3582,6 +3583,7 @@ mir::resolved_semantics::home_new_prefix::local_call_flow::nullable_tests::nulla
 mir::resolved_semantics::home_new_prefix::local_call_flow::nullable_tests::nullable_outer_preserves_exact_nested_i64_result_membership
 mir::resolved_semantics::home_new_prefix::local_call_flow::receiver::tests::non_receiver_local_and_unsupported_result_issue_nothing
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::home_transfer_rejects_foreign_owner_and_duplicate_source_without_consuming
+mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::null_guard_narrows_only_the_value_the_surviving_path_still_holds
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::received_call_branch_join_requires_same_exact_acquisition
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::received_call_identity_is_invalidated_by_consumption_and_rebinding
 mir::resolved_semantics::home_new_prefix::local_flow::received_call_tests::received_call_identity_preserves_both_classes_without_direct_new_home

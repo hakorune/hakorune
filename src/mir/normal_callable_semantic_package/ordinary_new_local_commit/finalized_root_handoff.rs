@@ -53,7 +53,7 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(crate) fn seal_finalized_root_birth_handoff(
         self: &Rc<Self>,
-        root_key: String,
+        root_key: Option<String>,
         module: &crate::mir::MirModule,
         construction_keys: &BTreeSet<CanonicalSameModuleCallableKeyV1>,
         mut callables: Option<
@@ -61,27 +61,42 @@ impl OrdinaryNewClaimLedgerV1 {
         >,
         construction: crate::mir::builder::RetainedConstructionDrafts,
     ) -> Result<FinalizedRootHandoffV1, String> {
-        let (validated_owner, symbol, projection) = match &*self.root_validation.borrow() {
+        // A component has no entry, so no root row: the same checks run over
+        // the children.
+        let declaration_only = root_key.is_none();
+        let root = match &*self.root_validation.borrow() {
             RootNewValidation::FinishingChecked {
                 owner,
                 symbol,
                 projection,
-            } => (*owner, symbol.clone(), Rc::clone(projection)),
-            RootNewValidation::ArtifactFinalized { .. } => {
+            } if !declaration_only => Some((*owner, symbol.clone(), Rc::clone(projection))),
+            RootNewValidation::Unregistered if declaration_only => None,
+            RootNewValidation::ArtifactFinalized { .. }
+            | RootNewValidation::ArtifactFinalizedWithoutRoot => {
                 return Err(freeze("artifact-root-already-finalized"));
             }
             _ => return Err(freeze("artifact-root-not-finished")),
         };
-        let owner = self
-            .root_owner()
-            .ok_or_else(|| freeze("artifact-root-completion-unavailable"))?;
-        if owner != validated_owner || root_key != symbol {
-            return Err(freeze("artifact-root-finished-identity"));
-        }
+        let owner = match &root {
+            Some((validated_owner, symbol, _)) => {
+                let owner = self
+                    .root_owner()
+                    .ok_or_else(|| freeze("artifact-root-completion-unavailable"))?;
+                if owner != *validated_owner || root_key.as_ref() != Some(symbol) {
+                    return Err(freeze("artifact-root-finished-identity"));
+                }
+                Some(owner)
+            }
+            None if self.root_owner().is_none() => None,
+            None => return Err(freeze("artifact-root-finished-identity")),
+        };
         // Structural exclusivity replaces collision checks, not physical
         // progress. Every exit row stands on its own site: no relation may
         // satisfy, or be satisfied by, a sibling exit's evidence.
         for (exit, terminal) in self.terminal_relation.iter() {
+            let Some(owner) = owner else {
+                return Err(freeze("artifact-root-terminal-without-root"));
+            };
             if terminal.return_site() != exit {
                 return Err(freeze("artifact-root-site-drift"));
             }
@@ -147,8 +162,12 @@ impl OrdinaryNewClaimLedgerV1 {
         }
 
 
-        let call_sites =
-            self.preflight_finalized_root_exits(module, owner, &symbol, &projection)?;
+        let call_sites = match &root {
+            Some((owner, symbol, projection)) => {
+                self.preflight_finalized_root_exits(module, *owner, symbol, projection)?
+            }
+            None => BTreeSet::new(),
+        };
         let mut keys = BTreeSet::new();
         let mut births = Vec::new();
         let mut actuals = Vec::new();
@@ -286,7 +305,9 @@ impl OrdinaryNewClaimLedgerV1 {
                 || has_lexical_local_calls
                 || has_expression_source
                 || construction.iter().any(|(_, row)| row.has_provider_calls_v1());
-        let identity = if !needs_source {
+        let identity = if declaration_only {
+            Some(RootSourceIdentityV1::DeclarationOnly)
+        } else if !needs_source {
             None
         } else if self.root_completion.get().and_then(|row| row.as_ref().ok())
             .and_then(|completion| completion.implicit_body_end())
@@ -317,8 +338,11 @@ impl OrdinaryNewClaimLedgerV1 {
                 // This is preflight, before the affine finalization below.
                 // The root's FinishingChecked projection was demanded above;
                 // children lend their existing FinishingChecked projections.
-                if holder.owner() == owner { project(&symbol, &projection)?; }
-                else { self.with_finished_child_projection(holder.owner(), project)?; }
+                match &root {
+                    Some((root_owner, symbol, projection)) if holder.owner() == *root_owner =>
+                        project(symbol, projection)?,
+                    _ => self.with_finished_child_projection(holder.owner(), project)?,
+                }
             }
         }
         crate::mir::finalized_root_handoff::validate_named_array_handoff_inputs(
@@ -326,7 +350,7 @@ impl OrdinaryNewClaimLedgerV1 {
             callables.as_ref(),
             named_rows,
             &mut |requested, caller| {
-                if requested != owner { return Ok(false); }
+                if Some(requested) != owner { return Ok(false); }
                 match callables.as_ref() {
                     Some(cohort) => cohort.corroborates_root_array_caller_v1(self, requested, caller),
                     None => Ok(false),
@@ -338,7 +362,10 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         // All semantic, source, Birth, identity and coverage checks precede this batch.
         // No fallible input check or external callback occurs after its first move.
-        let call_entries = self.take_finalized_root_calls(owner, &call_sites)?;
+        let call_entries = match owner {
+            Some(owner) => self.take_finalized_root_calls(owner, &call_sites)?,
+            None => Default::default(),
+        };
         let named_arrays = callables.as_mut().map_or_else(
             || Box::new([]) as Box<[_]>,
             |cohort| cohort.take_named_array_emissions(),
@@ -353,10 +380,13 @@ impl OrdinaryNewClaimLedgerV1 {
             construction,
         });
         let birth_actuals = actuals.into_boxed_slice();
-        *self.root_validation.borrow_mut() = RootNewValidation::ArtifactFinalized {
-            owner,
-            symbol,
-            projection,
+        *self.root_validation.borrow_mut() = match root {
+            Some((owner, symbol, projection)) => RootNewValidation::ArtifactFinalized {
+                owner,
+                symbol,
+                projection,
+            },
+            None => RootNewValidation::ArtifactFinalizedWithoutRoot,
         };
         Ok(FinalizedRootHandoffV1::Callable {
             named_arrays,
@@ -393,7 +423,7 @@ impl FinalizedRootSourceHandoffV1 {
         &self, cohort: &crate::mir::normal_callable_semantic_package::VerifiedCallableResultContractCohortV1,
         owner: FunctionOwnerIdV1, caller: &CanonicalSameModuleCallableKeyV1,
     ) -> Result<bool, String> {
-        if owner != self.owner { return Ok(false); }
+        if Some(owner) != self.owner { return Ok(false); }
         let RootSourceIdentityV1::AppMain(app_main) = &self.identity else {
             return Err(freeze("owned-holder/root-source-identity"));
         };

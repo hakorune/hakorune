@@ -7,14 +7,15 @@ impl FinalizedRootSourceHandoffV1 {
         &self,
         module: &MirModule,
     ) -> Result<(), String> {
-        self.ledger
-            .with_finished_projection(self.owner, |symbol, _| {
+        if let Some(owner) = self.owner {
+            self.ledger.with_finished_projection(owner, |symbol, _| {
                 let root = module
                     .functions
                     .get(symbol)
                     .ok_or_else(|| freeze("main-arguments/root-missing"))?;
                 self.main_arguments_bindings_v1(module, root).map(|_| ())
             })?;
+        }
         let context = CallValidationContextV1::Finalized(self);
         let lifecycle_owners = self.initializer_lifecycle_owners_v1();
         for owner in &lifecycle_owners {
@@ -48,15 +49,16 @@ impl FinalizedRootSourceHandoffV1 {
                 if !matches!(
                     exits.get(&(*owner, exit.clone())),
                     Some(RootHomeExitProgress::Emitted { .. })
-                ) && !matches!(exits.get(&(*owner, exit)), Some(RootHomeExitProgress::Finalized(_)) if *owner == self.owner)
+                ) && !matches!(exits.get(&(*owner, exit)), Some(RootHomeExitProgress::Finalized(_)) if Some(*owner) == self.owner)
                 {
                     return Err(freeze("final-cleanup/initializer-exit-missing"));
                 }
             }
         }
         for exit in self.call_entries.keys() {
+            let owner = self.owner.ok_or_else(|| freeze("final-cleanup/order-missing"))?;
             if !matches!(
-                exits.get(&(self.owner, exit.clone().into())),
+                exits.get(&(owner, exit.clone().into())),
                 Some(RootHomeExitProgress::Finalized(_))
             ) {
                 return Err(freeze("final-cleanup/order-missing"));
@@ -95,7 +97,7 @@ impl FinalizedRootSourceHandoffV1 {
             };
             match progress {
                 RootHomeExitProgress::Finalized(order) => {
-                    if *owner != self.owner {
+                    if Some(*owner) != self.owner {
                         return Err(freeze("final-cleanup/foreign-owner"));
                     }
                     let (entry, bindings) = self

@@ -130,6 +130,10 @@ pub struct NormalCompileRequestV1 {
     /// reads its direct placement selectors; the artifact lane later places
     /// only what Resolve already selected.
     object_storage: Option<RuntimeObjectStorageV1>,
+    /// Whether the output this compile serves is an executable, which needs
+    /// an entry. A component (a file without `main`) compiles for the other
+    /// outputs.
+    needs_entry: bool,
 }
 
 /// The typed object store named by the runtime, captured once per compile
@@ -279,6 +283,7 @@ impl NormalCompileRequestV1 {
             physical_selection:
                 crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
             object_storage: None,
+            needs_entry: false,
         }
     }
 
@@ -300,6 +305,7 @@ impl NormalCompileRequestV1 {
                 compile_target_capability: None,
                 physical_selection: crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::AllSource,
                 object_storage: None,
+                needs_entry: false,
             }),
             Err(ast) => Err(RejectedNormalProgramCompileRequestV1 {
                 _ast: ast,
@@ -322,6 +328,13 @@ impl NormalCompileRequestV1 {
 
     /// Compile only what a closed application executes: unreachable static
     /// callables leave the catalog. A compile condition, not an output.
+    /// The mouth makes an executable from a lane that also serves other
+    /// outputs. The artifact lane needs no declaration.
+    pub fn for_executable_output(mut self) -> Self {
+        self.needs_entry = true;
+        self
+    }
+
     pub(crate) fn for_closed_app_executable(mut self) -> Self {
         self.physical_selection =
             crate::mir::normal_callable_semantic_package::PackagePhysicalSelectionV1::ClosedAppExecutable;
@@ -500,6 +513,7 @@ impl NormalDefaultPublishedPipelineV1 {
         >,
     ) -> Result<R, String> {
         let physical_selection = request.physical_selection;
+        let needs_entry = request.needs_entry;
         let storage = request.object_storage.clone();
         let direct_object_selectors =
             storage.as_ref().map_or(&[][..], RuntimeObjectStorageV1::direct_object_selectors);
@@ -534,6 +548,7 @@ impl NormalDefaultPublishedPipelineV1 {
                 rejected.discard();
                 message
             })?;
+        let component = completed.is_component();
         let scalar_roots = completed.scalar_finishing_liveness_v1()?;
         let (session, module, validate_source_bindings) = select_validation(completed)?;
         super::super::compile_timing::trace_stage("build_module", stage_start.elapsed());
@@ -555,10 +570,23 @@ impl NormalDefaultPublishedPipelineV1 {
                     .join("; ")
             })?;
         }
+        // The one refusal of a component as an executable: after the checks
+        // every output shares, before anything is published.
+        if needs_entry && component {
+            return Err(entry_main_missing(source.source_file()));
+        }
         let (prepared, output) = consume(result, session, source_output)?;
         let _receipt = prepared.commit(&mut compiler.builder);
         Ok(output)
     }
+}
+
+fn entry_main_missing(source_file: Option<&str>) -> String {
+    let file = source_file.map_or_else(|| "this program".to_owned(), |file| format!("`{file}`"));
+    format!(
+        "[entry/main-missing] {file} has no `Main.main`, so no executable can be made: \
+         `using` it as a component, or add `static box Main {{ main() {{ ... }} }}`"
+    )
 }
 
 use crate::mir::verification::final_verification::FinalVerificationV1;
@@ -678,6 +706,8 @@ impl MirCompiler {
             Some(_) => request,
             None => request.with_runtime_object_storage(),
         };
+        // Every output of this lane is an executable artifact.
+        let request = request.for_executable_output();
         let RuntimeObjectStorageV1 { profile, direct_requested } =
             request.object_storage.clone().expect("artifact lane storage condition");
         NormalDefaultPublishedPipelineV1::compile(

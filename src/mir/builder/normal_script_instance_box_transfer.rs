@@ -205,7 +205,7 @@ mod tests {
         let tail = crate::mir::builder::program_root_work_plan::ScriptTailV1::of_source(&statements);
         PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
             statements,
-            false,
+            crate::mir::builder::program_root_work_plan::ProgramRootKindV1::Statements,
             crate::mir::builder::program_root_work_plan::ProgramRootWorkPlanAdmissionV1::SelectedNormal,
             Some(package.selected_callable_sources()),
             Some(&constructor_source_cohort),

@@ -292,7 +292,7 @@ fn source_terminal_call_payload_moves_into_final_root_handoff() {
         .insert(function.signature.name.clone(), function);
     let foreign_root = ledger
         .seal_finalized_root_birth_handoff(
-            "Other.main/0".into(),
+            Some("Other.main/0".into()),
             &module,
             &std::collections::BTreeSet::new(),
             None, Vec::new())
@@ -300,7 +300,7 @@ fn source_terminal_call_payload_moves_into_final_root_handoff() {
     assert!(foreign_root.contains("artifact-root-finished-identity"));
     let handoff = ledger
         .seal_finalized_root_birth_handoff(
-            "Main.main/0".into(),
+            Some("Main.main/0".into()),
             &module,
             &std::collections::BTreeSet::new(),
             None, Vec::new())
@@ -329,7 +329,7 @@ fn source_terminal_call_payload_moves_into_final_root_handoff() {
     .unwrap();
     let duplicate = ledger
         .seal_finalized_root_birth_handoff(
-            "Main.main/0".into(),
+            Some("Main.main/0".into()),
             &module,
             &std::collections::BTreeSet::new(),
             None, Vec::new())

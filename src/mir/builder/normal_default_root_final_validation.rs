@@ -12,7 +12,9 @@ pub(in crate::mir::builder) use script_result::ScriptRootResultCheckV1;
 pub(in crate::mir::builder) enum RootValidation {
     Absent,
     OrdinaryNew {
-        key: String,
+        /// The entry function. A component has none: the ledger checks its
+        /// declared functions and there is no root row.
+        key: Option<String>,
         ledger: Rc<OrdinaryNewClaimLedgerV1>,
     },
     Script {
@@ -34,43 +36,32 @@ impl RootValidation {
         }
     }
 
-    fn key(&self) -> Option<&str> {
-        match self {
-            Self::Absent => None,
-            Self::OrdinaryNew { key, .. } | Self::Script { key, .. } => Some(key),
-        }
-    }
-
     fn validate(&mut self, module: &MirModule, artifact: bool) -> Result<BTreeSet<String>, String> {
-        let Some(key) = self.key() else {
-            return Ok(BTreeSet::new());
-        };
-        let root = module
-            .functions
-            .get(key)
-            .ok_or_else(|| fault("root-missing"))?;
-        if root.signature.name != key {
-            return Err(fault("root-key-drift"));
-        }
         match self {
-            Self::Absent => unreachable!(),
-            Self::OrdinaryNew { ledger, .. } => {
+            Self::Absent => Ok(BTreeSet::new()),
+            Self::OrdinaryNew { key, ledger } => {
+                let root = key.as_deref().map(|key| root_function(module, key)).transpose()?;
+                // Every declared function is checked whether or not the module
+                // has an entry.
                 let covered = ledger.validate_finalized_child_functions(module, artifact)?;
-                if artifact && (has_lifecycle(root) || has_exact_field_read(root)) {
-                    ledger.validate_artifact_after_compiler_finishing(root)?;
-                } else {
-                    ledger.validate_after_compiler_finishing(root)?;
+                if let Some(root) = root {
+                    if artifact && (has_lifecycle(root) || has_exact_field_read(root)) {
+                        ledger.validate_artifact_after_compiler_finishing(root)?;
+                    } else {
+                        ledger.validate_after_compiler_finishing(root)?;
+                    }
                 }
                 ledger.validate_finished_i64_origins_v1(module)?;
                 Ok(covered)
             }
             Self::Script {
+                key,
                 entry,
                 source,
                 result,
                 finalized,
-                ..
             } => {
+                let root = root_function(module, key)?;
                 if root.entry_block != *entry {
                     return Err(fault("script-root-owner-drift"));
                 }
@@ -85,14 +76,32 @@ impl RootValidation {
     }
 }
 
+fn root_function<'module>(
+    module: &'module MirModule,
+    key: &str,
+) -> Result<&'module crate::mir::MirFunction, String> {
+    let root = module
+        .functions
+        .get(key)
+        .ok_or_else(|| fault("root-missing"))?;
+    if root.signature.name != key {
+        return Err(fault("root-key-drift"));
+    }
+    Ok(root)
+}
+
 impl CompletedNormalDefaultRootCatalogLifecycleV1 {
+    pub(in crate::mir) fn is_component(&self) -> bool {
+        self.component
+    }
+
     /// Borrow liveness from this completed draft before its source is consumed.
     pub(in crate::mir) fn scalar_finishing_liveness_v1(
         &self,
     ) -> Result<crate::mir::passes::dce::RequiredLivenessRoots, String> {
         match &self.root_validation {
             RootValidation::OrdinaryNew { key, ledger } => {
-                ledger.scalar_finishing_liveness_v1(&self.module, key)
+                ledger.scalar_finishing_liveness_v1(&self.module, key.as_deref())
             }
             RootValidation::Absent | RootValidation::Script { .. } => Ok(Default::default()),
         }
@@ -103,7 +112,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         &self,
     ) -> (String, Rc<OrdinaryNewClaimLedgerV1>) {
         match &self.root_validation {
-            RootValidation::OrdinaryNew { key, ledger } => (key.clone(), Rc::clone(ledger)),
+            RootValidation::OrdinaryNew { key: Some(key), ledger } => (key.clone(), Rc::clone(ledger)),
             _ => panic!("ordinary root fixture"),
         }
     }
@@ -222,7 +231,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
             let mut covered = BTreeSet::new();
             let mut root_validation = self.root_validation;
             let retained_root = match &root_validation {
-                RootValidation::OrdinaryNew { key, .. } => Some(key.clone()),
+                RootValidation::OrdinaryNew { key, .. } => key.clone(),
                 RootValidation::Script { .. } | RootValidation::Absent => None,
             };
             let child_symbols = root_validation.validate(module, true)?;
@@ -385,7 +394,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
         }
         let keys =
             finish_document_inputs(&mut self.root_validation, &self.module, &self.construction)?;
-        let RootValidation::OrdinaryNew { key, ledger } = self.root_validation else {
+        let RootValidation::OrdinaryNew { key: Some(key), ledger } = self.root_validation else {
             panic!("ordinary document fixture");
         };
         Ok((key, self.module, ledger, keys, self.callables))
@@ -426,7 +435,9 @@ fn seal_root_handoff(
     let script = match root {
         RootValidation::OrdinaryNew { key, ledger } => {
             return ledger
-                .seal_finalized_root_birth_handoff(key, module, birth_keys, callables, construction)
+                .seal_finalized_root_birth_handoff(
+                    key, module, birth_keys, callables, construction,
+                )
                 .map(Some);
         }
         RootValidation::Script { source, finalized, .. } => {

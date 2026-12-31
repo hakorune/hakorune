@@ -46,7 +46,7 @@ impl MirCompilerBox {
     ) -> Result<MirCompileResult, String> {
         let result =
             Self::compile_with(outcome, filename, imports, options, |compiler, request| {
-                compiler.compile_normal(request)
+                compiler.compile_normal(request.for_executable_output())
             })?;
         hakorune_runtime::console_println!("📊 MIR Module compiled successfully!");
         hakorune_runtime::console_println!("📊 Functions: {}", result.module.functions.len());

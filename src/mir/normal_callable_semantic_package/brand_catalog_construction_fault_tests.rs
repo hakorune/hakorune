@@ -401,7 +401,7 @@ fn allocation_only_local_new_releases_home_without_initializing_fields() {
                                 assert!(
                                     source
                                         .with_finished_owned_field_writes_v1(
-                                            source.owner(),
+                                            source.owner().unwrap(),
                                             &changed,
                                             |_| Ok(())
                                         )

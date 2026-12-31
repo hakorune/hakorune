@@ -265,7 +265,7 @@ fn finalized_local_replacement_requires_the_displaced_end_after_placement() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let (owner, placement, other) = {
         let commits = ledger.local_commits.borrow();

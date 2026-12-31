@@ -43,7 +43,8 @@ impl OrdinaryNewClaimLedgerV1 {
             RootNewValidation::Pending(owner) => owner,
             RootNewValidation::Checked(..)
             | RootNewValidation::FinishingChecked { .. }
-            | RootNewValidation::ArtifactFinalized { .. } => {
+            | RootNewValidation::ArtifactFinalized { .. }
+            | RootNewValidation::ArtifactFinalizedWithoutRoot => {
                 return Err(freeze("duplicate-root-validation"));
             }
         };
@@ -267,7 +268,8 @@ impl OrdinaryNewClaimLedgerV1 {
             RootNewValidation::Checked(owner, boundary) => (*owner, boundary),
             RootNewValidation::Pending(_) => return Err(freeze("root-before-draft-validation")),
             RootNewValidation::FinishingChecked { .. }
-            | RootNewValidation::ArtifactFinalized { .. } => {
+            | RootNewValidation::ArtifactFinalized { .. }
+            | RootNewValidation::ArtifactFinalizedWithoutRoot => {
                 return Err(freeze("duplicate-finishing-validation"));
             }
         };

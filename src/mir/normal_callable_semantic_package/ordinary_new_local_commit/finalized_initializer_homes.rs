@@ -14,7 +14,7 @@ impl FinalizedRootSourceHandoffV1 {
         // and its packet were accidentally removed together.
         for completion in self.ledger.completion_index.values().filter_map(|row| row.as_ref().ok())
             .chain(self.ledger.root_completion.get().into_iter().filter_map(|row| row.as_ref().ok())) {
-            if completion.owner() != self.owner && !self.ledger.child_physical_validation.borrow().contains_key(&completion.owner()) {
+            if Some(completion.owner()) != self.owner && !self.ledger.child_physical_validation.borrow().contains_key(&completion.owner()) {
                 continue;
             }
             let Some(flow) = completion.cleanup().root_flow() else { continue };
@@ -95,7 +95,7 @@ impl FinalizedRootSourceHandoffV1 {
                 else {
                     return Some(None);
                 };
-                let (parameters, owned) = if row.owner == self.owner && function.params.is_empty() {
+                let (parameters, owned) = if Some(row.owner) == self.owner && function.params.is_empty() {
                     (Vec::new(), std::collections::BTreeMap::new())
                 } else {
                     let mut keys = module.canonical_callable_definitions.iter()
@@ -296,8 +296,13 @@ impl FinalizedRootSourceHandoffV1 {
                 .any(|group| group.text_residence_v1().is_some() || group.dynamic_carrier_residence_v1().is_some()
                     || group.shared_initializer_v1().is_some())
                 .then_some(*owner)).collect();
+        // A body whose Home flow is not ready is lowered without exit rows
+        // (the issuer asks this same predicate), so a returned Text alone
+        // publishes nothing there; its published rows are counted above.
         owners.extend(self.ledger.terminal_relation_index.iter().filter_map(|(owner, terminals)|
-            ((*owner == self.owner || self.ledger.child_physical_validation.borrow().contains_key(owner))
+            ((Some(*owner) == self.owner || self.ledger.child_physical_validation.borrow().contains_key(owner))
+                && !self.ledger.completion_for_owner(*owner).is_some_and(|completion|
+                    matches!(self.ledger.root_home_flow_ready_v1(completion), Ok(false)))
                 && terminals.values().any(|relation| matches!(relation, TerminalRelationV1::Value(value)
                     if matches!(value.returned(), TerminalReturnedSourceV1::TextExpression(_) | TerminalReturnedSourceV1::DynamicExpression { .. }))))
                 .then_some(*owner)));

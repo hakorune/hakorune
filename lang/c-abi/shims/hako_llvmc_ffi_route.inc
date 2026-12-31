@@ -106,7 +106,9 @@ static yyjson_val* hako_llvmc_find_entry_function(yyjson_val* fns) {
       fallback = candidate;
     }
   }
-  return fallback ? fallback : yyjson_arr_get_first(fns);
+  /* Only a named entry: a component (no `main`) has none, and the first
+   * function is never taken in its place. */
+  return fallback;
 }
 
 /*

@@ -57,7 +57,8 @@ fn box_field_writes_are_written_as_v3_and_read_again_from_their_bytes() {
     assert_eq!(document["user_box_decls"], serde_json::json!([]));
     assert_eq!(document["typed_object_plans"], serde_json::json!([]));
     let functions = document["functions"].as_array().unwrap();
-    assert_eq!(functions.len(), 7);
+    // The source is a component: its six box functions and no entry.
+    assert_eq!(functions.len(), 6);
     let rows = || functions.iter().flat_map(|function| function["blocks"].as_array().unwrap())
         .flat_map(|block| block["instructions"].as_array().unwrap());
     assert_eq!(rows().filter(|row| row["operation"]["kind"] == "field_set").count(), 54);

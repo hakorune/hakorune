@@ -330,7 +330,7 @@ fn lexical_return_finished_lender_preserves_original_coordinates_after_rebind() 
         ledger: Rc::clone(&ledger),
         identity: RootSourceIdentityV1::AppMain(
             ledger.app_main_identity.as_ref().unwrap().clone()),
-        owner,
+        owner: Some(owner),
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries: [(exit.clone(), (entry, cleanup))].into(),
         local_calls: Default::default(),
@@ -459,7 +459,7 @@ fn finalized_call_visitor_lends_original_return_and_demands_actual_function() {
         ledger: Rc::clone(&ledger),
         identity: RootSourceIdentityV1::AppMain(
             ledger.app_main_identity.as_ref().unwrap().clone()),
-        owner,
+        owner: Some(owner),
         terminals: ledger.terminal_relation.as_ref().clone(),
         call_entries,
         local_calls: Default::default(),

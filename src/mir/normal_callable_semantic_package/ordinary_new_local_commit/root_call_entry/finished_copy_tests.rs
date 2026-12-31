@@ -319,13 +319,13 @@ fn empty_terminal_root_source_keeps_verified_owner_without_abi() {
         ledger: Rc::clone(&ledger),
         identity: RootSourceIdentityV1::AppMain(
             ledger.app_main_identity.as_ref().unwrap().clone()),
-        owner,
+        owner: Some(owner),
         terminals: Default::default(),
         call_entries: Default::default(),
         local_calls: [(owner, vec![group])].into(),
         construction: Vec::new(),
     };
-    assert_eq!(source.owner(), owner);
+    assert_eq!(source.owner(), Some(owner));
     assert!(source
         .result_abi(&crate::mir::MirModule::new("empty".into()))
         .unwrap()

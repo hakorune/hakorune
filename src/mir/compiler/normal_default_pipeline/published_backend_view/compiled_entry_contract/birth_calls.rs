@@ -57,8 +57,8 @@ pub(super) fn issue_birth_calls_for_program(
     let root_owner = program
         .handoff()
         .root_source()
-        .map(|source| source.owner())
-        .ok_or_else(|| fault("compiled-entry-root-owner-missing"))?;
+        .ok_or_else(|| fault("compiled-entry-root-owner-missing"))?
+        .owner();
     let mut consumed = vec![false; actuals.len()];
     let mut referenced = vec![false; indexed.len()];
     let mut calls = Vec::new();
@@ -66,7 +66,7 @@ pub(super) fn issue_birth_calls_for_program(
         let caller_function_index =
             u32::try_from(caller_function_index).map_err(|_| fault("compiled-entry-call-index"))?;
         let owner = match function.role() {
-            PublishedLifecyclePhysicalFunctionRoleV1::Root { .. } => Some(root_owner),
+            PublishedLifecyclePhysicalFunctionRoleV1::Root { .. } => root_owner,
             PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryUnit { key, .. }
             | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryText { key, .. }
             | PublishedLifecyclePhysicalFunctionRoleV1::OrdinaryNullableText { key, .. }

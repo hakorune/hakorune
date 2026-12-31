@@ -14,7 +14,7 @@ fn rebind_record_rejects_shared_and_replacement_mutations() {
         completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
     let handoff = ledger
-        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
         .unwrap();
     let root = handoff.root_source().unwrap();
     root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
@@ -249,7 +249,7 @@ fn check_joined_text_replacement_fault() {
         }"#,
     );
     let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
-    let handoff = ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new()).unwrap();
+    let handoff = ledger.seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new()).unwrap();
     let verify = |module: &MirModule| {
         MirVerifier::new().verify_document_module_with_finalized_root(module, Some(&handoff))
     };
@@ -327,14 +327,14 @@ fn scalar_rebind_keeps_assignment_and_alias_provenance_through_both_final_consum
             completed.document_preflight_parts_for_test(true).unwrap();
         assert!(Rc::ptr_eq(&same, &ledger));
         let mut handoff = ledger
-            .seal_finalized_root_birth_handoff(key.clone(), &module, &keys, cohort, Vec::new())
+            .seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new())
             .unwrap();
         let root = handoff.root_source().unwrap();
         root.visit_finalized_lexical_call_nodes_v1(&module, |_, _, _, _, _, _, _| Ok(()))
             .unwrap();
         let packets: Vec<_> = root
             .local_calls
-            .get(&root.owner())
+            .get(&root.owner().unwrap())
             .unwrap()
             .iter()
             .filter_map(|group| group.rebind())
@@ -394,7 +394,7 @@ fn scalar_rebind_keeps_assignment_and_alias_provenance_through_both_final_consum
             "changed producer: {rhs}"
         );
         let original_frame = Rc::clone(packets[0].frame());
-        let foreign_packet = root.local_calls[&root.owner()]
+        let foreign_packet = root.local_calls[&root.owner().unwrap()]
             .iter()
             .filter_map(|group| group.rebind())
             .find(|packet| packet.contract.receipt.target() == "y")
@@ -410,7 +410,7 @@ fn scalar_rebind_keeps_assignment_and_alias_provenance_through_both_final_consum
             "only the destination differs"
         );
         let foreign_frame = Rc::clone(foreign_packet.frame());
-        let original_site = root.local_calls[&root.owner()]
+        let original_site = root.local_calls[&root.owner().unwrap()]
             .iter()
             .find(|g| {
                 g.rebind()
@@ -431,14 +431,14 @@ fn scalar_rebind_keeps_assignment_and_alias_provenance_through_both_final_consum
             &original_site,
             |packet| packet.contract.frame = foreign_frame,
         );
-        let packet = source.local_calls[&source.owner]
+        let packet = source.local_calls[&source.owner.unwrap()]
             .iter()
             .find(|g| g.site() == &original_site)
             .unwrap()
             .rebind()
             .unwrap();
         ledger
-            .with_finished_projection(source.owner, |symbol, projection| {
+            .with_finished_projection(source.owner.unwrap(), |symbol, projection| {
                 let error = packet
                     .validate_paths(
                         CallValidationContextV1::Finalized(source),

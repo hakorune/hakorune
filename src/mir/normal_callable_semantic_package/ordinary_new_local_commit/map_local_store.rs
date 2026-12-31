@@ -307,7 +307,7 @@ pub(super) fn stored_map_checks_the_original_holder_and_the_counted_acquisition(
         crate::mir::builder::lexical_call_projection_document_completion_fixture(source);
     let (key, module, same, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
     assert!(Rc::ptr_eq(&same, &ledger));
-    ledger.seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new()).unwrap();
+    ledger.seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new()).unwrap();
     let owner = ledger.root_owner().unwrap();
     let flow = ledger.completion_for_owner(owner).unwrap().cleanup().root_flow().unwrap();
     let store = flow.maps().iter().find_map(|observation| match observation {

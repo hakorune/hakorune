@@ -19,7 +19,8 @@ impl CompiledEntryContractV1<'_> {
             self.program.handoff().callables().and_then(|callables| callables.owner_for_canonical_key(key))
                 .ok_or_else(|| fault("borrowed-write/source-owner"))?
         } else if matches!(physical.role(), super::super::physical_program::PublishedLifecyclePhysicalFunctionRoleV1::Root { .. }) {
-            source.owner()
+            let Some(owner) = source.owner() else { return Ok(false) };
+            owner
         } else { return Ok(false) };
         let function = module.functions.get(physical.name()).ok_or_else(|| fault("borrowed-write/function-missing"))?;
         let actual = function.blocks.get(&block).and_then(|body| body.all_instructions().nth(instruction_index))

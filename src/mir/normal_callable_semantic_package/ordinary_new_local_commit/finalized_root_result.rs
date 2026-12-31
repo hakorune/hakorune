@@ -11,8 +11,12 @@ impl FinalizedRootSourceHandoffV1 {
         &self,
         module: &crate::mir::MirModule,
     ) -> Result<Option<FinalizedRootResultAbiV1>, String> {
+        // A component has no entry, so no owner and no entry result.
+        let Some(root_owner) = self.owner else {
+            return Ok(None);
+        };
         if let Some(descriptor) = self.ledger.checked_root_object_result_v1()? {
-            if descriptor.owner != self.owner
+            if descriptor.owner != root_owner
                 || descriptor.terminals.len() != self.terminals.len()
                 || descriptor.terminals.iter().any(|terminal| {
                     match (self.terminals.get(terminal.return_site()), *terminal) {
@@ -27,14 +31,14 @@ impl FinalizedRootSourceHandoffV1 {
                 return Err(freeze("root-result/source-identity"));
             }
             self.ledger
-                .with_finished_projection(self.owner, |symbol, projection| {
+                .with_finished_projection(root_owner, |symbol, projection| {
                     let function = finished_function(module, symbol)
                         .ok_or_else(|| freeze("root-result/function-missing"))?;
                     let exits = self.ledger.root_exits.borrow();
                     for terminal in &descriptor.terminals {
                         let exit = terminal.return_site();
                         let (order, entry, bindings, finishing) =
-                            match exits.get(&(self.owner, exit.clone().into())) {
+                            match exits.get(&(root_owner, exit.clone().into())) {
                                 Some(RootHomeExitProgress::Finalized(order)) => {
                                     let (entry, bindings) = self
                                         .call_entries
@@ -58,7 +62,7 @@ impl FinalizedRootSourceHandoffV1 {
                                 if self
                                     .ledger
                                     .validate_fresh_return_producer_v1(
-                                        self.owner,
+                                        root_owner,
                                         exit,
                                         entry,
                                         bindings,
@@ -81,7 +85,7 @@ impl FinalizedRootSourceHandoffV1 {
                         }
                         super::finalized_root_cleanup::validate_finished_cleanup_entry(
                             CallValidationContextV1::Finalized(self),
-                            self.owner,
+                            root_owner,
                             exit,
                             function,
                             projection,
@@ -101,7 +105,7 @@ impl FinalizedRootSourceHandoffV1 {
         let mut abi = None;
         for terminal in self.terminals.values() {
             let owner = terminal.owner();
-            if owner != self.owner { return Err(freeze("root-result/source-identity")); }
+            if owner != root_owner { return Err(freeze("root-result/source-identity")); }
             // Source evidence retains every operation/producer separately.
             // This boundary projects only the single physical integer ABI.
             let projected = match terminal {
@@ -122,9 +126,9 @@ impl FinalizedRootSourceHandoffV1 {
         // A body that falls off its end returns from that exit: Unit, or the
         // Integer value the root kept for it (a Script's tail).
         if self.terminals.is_empty()
-            && self.ledger.implicit_unit_completion_source_v1(self.owner)?.is_some()
+            && self.ledger.implicit_unit_completion_source_v1(root_owner)?.is_some()
         {
-            let owner = self.owner;
+            let owner = root_owner;
             let meaning = match self.ledger.root_exits.borrow().get(&(owner, crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1::ImplicitBodyEnd)) {
                 Some(RootHomeExitProgress::Finalized(order) | RootHomeExitProgress::Emitted { order, .. }) =>
                     order.body_end_value.as_ref().map(|(_, _, meaning)| *meaning),

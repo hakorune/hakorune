@@ -59,7 +59,7 @@ fn box_declaration(name: &str, is_static: bool) -> ASTNode {
 fn raw_runtime_keeps_the_neutral_statement_carrier() {
     let plan = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         vec![box_declaration("Helpers", true), literal(7)],
-        false,
+        ProgramRootKindV1::Statements,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None,
         None,
@@ -95,7 +95,7 @@ fn selected_top_level_functions_reject_duplicate_physical_projection() {
 fn raw_top_level_functions_do_not_issue_selected_receipts() {
     let plan = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         vec![function("same")],
-        false,
+        ProgramRootKindV1::Statements,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None,
         None,
@@ -122,7 +122,7 @@ fn selected_normal_without_constructor_cohort_rejects_before_partition() {
     let error =
         PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
             statements,
-            true,
+            ProgramRootKindV1::AppMain,
             ProgramRootWorkPlanAdmissionV1::SelectedNormal,
             Some(catalog.selected_source_inventory()),
             None,
@@ -154,7 +154,7 @@ fn script_tail_ordinal_moves_onto_the_runtime_body() {
     // A raw top-level function leaves the runtime body, so the ordinals differ.
     let parts = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
         vec![function("early"), literal(7), box_declaration("Late", false)],
-        false,
+        ProgramRootKindV1::Statements,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
         None,
         None,

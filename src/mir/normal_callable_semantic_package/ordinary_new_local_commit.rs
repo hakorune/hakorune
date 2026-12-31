@@ -199,6 +199,7 @@ use local_entry::{DynamicCarrierResidencePacketV1, SharedLocalCommitV1, TextResi
 enum RootSourceIdentityV1 {
     AppMain(CallableDeclarationIdentityV1),
     Script,
+    DeclarationOnly,
 }
 
 /// Exact source relation retained after its matching physical root passed
@@ -213,7 +214,8 @@ pub(crate) struct FinalizedRootSourceHandoffV1 {
     /// The verified main owner, carried explicitly so the handoff stays
     /// sound when the relation map is empty: checked births and retained
     /// local-call inventories are real source evidence without a terminal.
-    owner: FunctionOwnerIdV1,
+    /// A declaration-only entry has no source function and so no owner.
+    owner: Option<FunctionOwnerIdV1>,
     /// The root owner's retained terminal relations keyed by their exact
     /// source exit site. Multi-exit roots keep every row; no single relation
     /// is privileged and none may stand in for a sibling exit.
@@ -293,7 +295,7 @@ impl FinalizedRootSourceHandoffV1 {
             .flatten()
     }
 
-    pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
+    pub(crate) fn owner(&self) -> Option<FunctionOwnerIdV1> {
         self.owner
     }
 

@@ -231,7 +231,7 @@ pub(super) fn received_return_joint_drift_and_missing_producer() {
                 let corrupted = snapshot(&ledger);
                 assert!(
                     ledger
-                        .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+                        .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
                         .is_err(),
                     "root={root},nullable={nullable},failure={failure}"
                 );
@@ -340,7 +340,7 @@ pub(super) fn null_return_joint_drift_and_missing_finished_binding() {
         let before = snapshot(&ledger);
         assert!(
             ledger
-                .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+                .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
                 .is_err(),
             "missing_binding={missing_binding}"
         );
@@ -577,7 +577,7 @@ pub(super) fn fresh_return_exact_exit_and_finished_producer() {
         }
         let corrupted = snapshot(&ledger);
         assert!(ledger
-            .seal_finalized_root_birth_handoff(key, &module, &keys, cohort, Vec::new())
+            .seal_finalized_root_birth_handoff(Some(key), &module, &keys, cohort, Vec::new())
             .is_err());
         assert_eq!(
             snapshot(&ledger),

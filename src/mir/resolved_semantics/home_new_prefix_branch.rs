@@ -514,7 +514,7 @@ pub(super) fn observe_if_statement<'a, E>(
         let narrowed = matches!(operator, ResolvedBinaryOperatorV1::Equal) && then_path.terminated
             || matches!(operator, ResolvedBinaryOperatorV1::NotEqual) && else_path.terminated;
         if narrowed {
-            join_locals.mark_nonnull(binding);
+            join_locals.mark_nonnull_if_unchanged_v1(locals, binding);
         }
     }
     if prefix_known && both_paths_available && branch_issue.is_none() {

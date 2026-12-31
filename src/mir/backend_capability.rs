@@ -93,7 +93,7 @@ fn verify_source_moves_on_published_mir(
     }
     for physical in input.program().functions() {
         let owner = match physical.role() {
-            Role::Root { .. } => Some(source.owner()),
+            Role::Root { .. } => source.owner(),
             Role::BirthUnit { abi } => Some(abi.owner()),
             role => role.ordinary_target().and_then(|key| handoff.callables()?.owner_for_canonical_key(key)),
         };

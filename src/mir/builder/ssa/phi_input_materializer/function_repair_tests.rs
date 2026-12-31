@@ -51,7 +51,7 @@ fn completes_self_carried_phi_input_for_dominated_backedge() {
             edge_args: None,
         });
 
-    let changed = materialize_all_phi_inputs_with_source_v1(&mut func, "test", "test", None).unwrap();
+    let changed = materialize_all_phi_inputs_with_source_v1(&mut func, "test", Some("test"), None).unwrap();
     assert_eq!(changed, 1);
 
     let header = func.get_block(BasicBlockId::new(1)).unwrap();
@@ -229,7 +229,7 @@ fn prunes_unused_phi_before_missing_input_validation() {
             type_hint: None,
         });
 
-    let changed = materialize_all_phi_inputs_with_source_v1(&mut func, "test", "test", None).unwrap();
+    let changed = materialize_all_phi_inputs_with_source_v1(&mut func, "test", Some("test"), None).unwrap();
     assert_eq!(changed, 1);
     assert!(func
         .get_block(BasicBlockId::new(3))

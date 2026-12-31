@@ -1,5 +1,5 @@
 //! Real source through both completed-root finishing consumers.
-use super::super::normal_default_root_catalog_lifecycle_tests::{callable_source, session};
+use super::super::normal_default_root_catalog_lifecycle_tests::{callable_source, session, session_for_mode};
 use super::*;
 use crate::mir::builder::{CallableMainMaterializationPolicyV1, NormalRuntimeInputSnapshotV1};
 use crate::mir::finalized_root_handoff::FinalizedRootHandoffV1;
@@ -7,8 +7,15 @@ use crate::mir::{BasicBlockId, MirInstruction, ValueId};
 use crate::parser::ParserBuildConfig;
 
 fn completed(source: &str) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
+    completed_in(session(), source)
+}
+
+fn completed_in(
+    session: crate::mir::builder::ModuleBuilderInvocationSessionV1,
+    source: &str,
+) -> CompletedNormalDefaultRootCatalogLifecycleV1 {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    session()
+    session
         .complete_normal_default_program_root_catalog_lifecycle(
             callable_source(source, ParserBuildConfig::default()),
             CallableMainMaterializationPolicyV1::Omitted,
@@ -45,9 +52,12 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
             ("double-frame", "definition-count-drift"),
             ("fault", "normal-value-drift"),
         ] {
-            // A declaration-only file keeps an empty Script root.
-            let completed = completed("enum Choice { A }");
-            let key = completed.root_validation.key().unwrap().to_owned();
+            // Only a top-level statement still makes a Script root.
+            let completed = completed_in(session_for_mode(true), "enum Choice { A } local value = 0");
+            let RootValidation::Script { ref key, .. } = completed.root_validation else {
+                panic!("script root fixture")
+            };
+            let key = key.clone();
             let error = check(completed, artifact, |module| {
                 if mutation == "missing" {
                     module.functions.remove(&key);
@@ -90,13 +100,20 @@ fn both_finishing_consumers_reject_missing_or_foreign_retained_root() {
 #[test]
 fn rootless_and_callable_roots_keep_module_callable_contracts() {
     for artifact in [false, true] {
-        // A declaration-only source still has an empty Script wrapper.
+        // A component has no wrapper: its ledger seals with no root key.
+        let component = check(completed("static box Api { run() { return 7 } }"), artifact, |module| {
+            assert!(!module.functions.contains_key("main"));
+        })
+        .unwrap()
+        .unwrap();
+        assert!(matches!(component, FinalizedRootHandoffV1::Callable { root_key: None, .. }));
+        assert!(component.root_source().is_some_and(|source| source.owner().is_none()));
+
         // Exercise the Module seal with the callable cohort and no root.
         let mut rootless = completed("static box Api { run() { return 7 } }");
-        let wrapper = rootless.root_validation.key().unwrap().to_owned();
         rootless.root_validation = RootValidation::Absent;
         let module = check(rootless, artifact, |module| {
-            assert!(module.functions.remove(&wrapper).is_some());
+            assert!(!module.functions.contains_key("main"));
         })
         .unwrap()
         .unwrap();

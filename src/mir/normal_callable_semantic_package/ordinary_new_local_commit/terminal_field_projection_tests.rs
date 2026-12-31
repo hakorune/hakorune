@@ -376,7 +376,7 @@ fn indexed_root_field_storage_requires_both_same_site_owners() {
         MirCompiler::with_options(false).compile_normal_with_published(request(Some(text)), |view, _| -> Result<(), String> {
             let source = view.retained_root_source().expect("same common source");
             let ledger = &source.ledger;
-            let root = source.owner();
+            let root = source.owner().unwrap();
             let reads = ledger.local_field_reads.rows();
             let root_site = reads.keys().find(|site| site.owner() == root).unwrap().clone();
             let child_site = reads.keys().find(|site| site.owner() != root).unwrap().clone();

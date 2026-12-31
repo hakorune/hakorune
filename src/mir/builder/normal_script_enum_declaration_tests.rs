@@ -35,8 +35,9 @@ fn enum_declaration_is_a_complete_script_transfer_boundary() {
 }
 
 #[test]
-fn enum_declaration_completes_the_selected_script_with_void() {
-    let error = MirCompiler::with_options(false)
+fn enum_declaration_only_file_publishes_no_entry() {
+    // A declaration-only file runs no statement on either root road.
+    let compiled = MirCompiler::with_options(false)
         .compile_normal(
             NormalCompileRequestV1::for_mir_mode(
                 NyashParser::parse_from_string("enum Choice { No, Yes }")
@@ -46,6 +47,6 @@ fn enum_declaration_completes_the_selected_script_with_void() {
             )
             .expect("normal request"),
         )
-        .expect_err("bare compatibility enum stays on the unsupported-declaration boundary");
-    assert!(error.contains("EnumDeclaration"), "{error}");
+        .expect("a declaration-only enum file is a component");
+    assert!(compiled.module.functions.is_empty());
 }

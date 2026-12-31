@@ -94,6 +94,8 @@ pub(super) enum NormalCallableSemanticPackageMode<'package> {
 /// A finished wrapper body returns a value for the existing root finalizer.
 #[derive(Debug)]
 pub(in crate::mir::builder) enum ProgramRootCompletionV1 {
+    /// A component: its declarations are lowered and there is no wrapper.
+    Component,
     WrapperBody(Option<ValueId>),
     ScriptBody {
         wrapper_value: Option<ValueId>,
@@ -226,12 +228,12 @@ impl MirBuilder {
         if let Some(owner) = static_result_publication_owner {
             collector.install_static_result_publication_owner(owner)?;
         }
-        let installed_app_main_root = matches!(
-            (&callable_mode, expansion),
-            (
-                NormalCallableSemanticPackageMode::Installed(_),
-                VerifiedRawRootExpansionV1::App(_)
-            )
+        let installed_without_statements = matches!(
+            &callable_mode,
+            NormalCallableSemanticPackageMode::Installed(_)
+        ) && !matches!(
+            work.terminal,
+            ProgramRootTerminalScheduleV1::ScriptRuntime(_)
         );
         let mut callable_mode = callable_mode;
         if let NormalCallableSemanticPackageMode::Installed(package_port) = &mut callable_mode {
@@ -310,11 +312,12 @@ impl MirBuilder {
                         },
                     )
                 }
-                NormalScriptRootLoweringMode::Unavailable if installed_app_main_root => {
+                NormalScriptRootLoweringMode::Unavailable if installed_without_statements => {
                     // Installed App Main owns its exact Cataloged root scope
-                    // in the body hook.  Do not wrap the whole lowering in a
-                    // ScriptRoot lineage and let that compatibility context
-                    // become the root witness.
+                    // in the body hook, and a declaration-only root has no
+                    // body.  Do not wrap the whole lowering in a ScriptRoot
+                    // lineage and let that compatibility context become the
+                    // root witness.
                     self.lower_prepared_program_root_with_callable_mode_v1(
                         work,
                         snapshot,
@@ -373,6 +376,22 @@ impl MirBuilder {
         Ok((result.0, construction, result.1))
     }
 
+    /// A file with `main` gets the wrapper its root is lowered into. A
+    /// component gets none, and leaves the wrapper's block number unused: a
+    /// function is numbered the same whether or not its file has a `main`.
+    fn open_program_root_v1(
+        &mut self,
+        terminal: &ProgramRootTerminalScheduleV1,
+        entry_safepoint: bool,
+    ) -> Result<(), String> {
+        self.root_is_component = *terminal == ProgramRootTerminalScheduleV1::DeclarationOnly;
+        if self.root_is_component {
+            let _unused_entry_block = self.next_block_id();
+            return Ok(());
+        }
+        self.open_module_main_wrapper(entry_safepoint)
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn lower_prepared_program_root_with_callable_mode_v1(
         &mut self,
@@ -390,7 +409,7 @@ impl MirBuilder {
             NormalCallableSemanticPackageMode::Installed(package_port) => {
                 let mut work = work;
                 let constructor_manifest = work.constructor_demand_manifest.take();
-                self.open_module_main_wrapper(runtime_inputs.entry_safepoint_enabled())?;
+                self.open_program_root_v1(&work.terminal, runtime_inputs.entry_safepoint_enabled())?;
                 let mut loan = NormalCallableSemanticPackagePortAdapterV1::new(
                     port,
                     package_port,
@@ -412,7 +431,7 @@ impl MirBuilder {
                 Ok(result)
             }
             NormalCallableSemanticPackageMode::Compatibility(raw_materialization) => {
-                self.open_module_main_wrapper(runtime_inputs.entry_safepoint_enabled())?;
+                self.open_program_root_v1(&work.terminal, runtime_inputs.entry_safepoint_enabled())?;
                 declaration_facts.install_into(&mut self.comp_ctx);
                 self.prepare_program_root_static_lowering_state_v1(
                     snapshot,
@@ -452,6 +471,9 @@ impl MirBuilder {
         }
 
         match (terminal, expansion, runtime) {
+            (ProgramRootTerminalScheduleV1::DeclarationOnly, VerifiedRawRootExpansionV1::Script, _) => {
+                Ok(ProgramRootCompletionV1::Component)
+            }
             (
                 ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
                 VerifiedRawRootExpansionV1::Script,
@@ -553,6 +575,9 @@ impl MirBuilder {
         }
 
         match (work.terminal, expansion) {
+            (ProgramRootTerminalScheduleV1::DeclarationOnly, VerifiedRawRootExpansionV1::Script) => {
+                Ok(ProgramRootCompletionV1::Component)
+            }
             (
                 ProgramRootTerminalScheduleV1::ScriptRuntime(tail),
                 VerifiedRawRootExpansionV1::Script,
@@ -601,7 +626,8 @@ impl MirBuilder {
     }
 
     /// App Main is an ordinary method: a body which falls through returns
-    /// Unit, never the value its last statement evaluated.
+    /// Unit, never the value its last statement evaluated.  A declaration-only
+    /// root ends the same way, with no body.
     fn finish_app_main_result(
         &mut self,
         lowered_value: Option<ValueId>,
