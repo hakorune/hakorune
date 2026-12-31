@@ -9,7 +9,7 @@ Related: docs/development/RULES.md; CURRENT_STATE.toml;
   mirbuilder-app-mimalloc-opaque-formal-ingress-d0-2026-10-01.md (grandparent);
   docs/reference/language/function-exit-and-entry-result.md;
   docs/reference/language/dynamic-operators.md;
-  docs/reference/abi/nyrt_c_abi_v0.md.
+  docs/reference/abi/kernel-abi-functions.md.
 
 ## Decision
 

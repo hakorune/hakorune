@@ -33,7 +33,7 @@ For Boundary profile1, an unset `llc_flags` captures the existing effective
 default (`-O3 -mcpu=native`) during options admission; an explicit empty string
 means no flags. The captured value is invocation-owned and is not reread.
 The stage error order and remaining source selection boundary are in the
-collection SSOT and `docs/reference/abi/nyrt_c_abi_v0.md`.
+collection SSOT and `docs/reference/abi/kernel-abi-functions.md`.
 Static V2 and selected Boundary pure-first use the selected invocation
 profiles. Their structured call instruction is `mir_call`, as it is in
 Generic profile-0. The old instruction-level `call` and `boxcall` shapes

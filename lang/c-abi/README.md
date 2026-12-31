@@ -283,7 +283,7 @@ with the same whole-C/yyjson sources as the document driver and ASan. Run
 The suite links `static_v2_runtime_probe.c` against the current kernel for actual
 readback and injects returned statuses to verify traps. Its JSON frame reader is
 only a fixture, not a new production transport or source acceptance proof.
-- The [v1 runtime contract](../../docs/reference/abi/nyrt_c_abi_v0.md#selected-map-literal-store-v1)
+- The [v1 runtime contract](../../docs/reference/abi/kernel-abi-functions.md#selected-map-literal-store-v1)
   fixes explicit value kinds, OK/InvalidContract and length-aware String input.
   Kernel exports and the bounded private value consumers are tested; the complete
   compiler/host/source cutover remains pending.
@@ -491,7 +491,7 @@ Guards
 - No Rust modules or cargo manifests under `lang/`.
 - Backend code may decode transport JSON and emit LLVM. It must not reconstruct
   source targets or receiver meaning from names when published authority is missing.
-- Do not turn this into a third canonical ABI. Runtime/plugin canonical ABI remains Core C ABI / TypeBox ABI v2.
+- Do not turn this into a third canonical ABI. Runtime/plugin canonical ABIs remain the [Kernel ABI](../../docs/reference/abi/kernel-abi.md) and the [Plugin ABI](../../docs/reference/plugin-abi/plugin-abi.md).
 
 Build (canary example; not the selected compiler or production Rust kernel)
 ```

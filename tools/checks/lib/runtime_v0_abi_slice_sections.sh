@@ -53,7 +53,6 @@ runtime_v0_abi_slice_check_lock_docs_and_manifest() {
     runtime_v0_abi_slice_require_contains "$keyword" "$LOCK_DOC" "missing keyword: $keyword"
     runtime_v0_abi_slice_require_contains "$keyword" "$CUTOVER_SSOT" "missing keyword: $keyword"
   done
-  runtime_v0_abi_slice_require_contains "Runtime V0 helper slice" "$ABI_MATRIX" "ABI matrix missing V0 helper slice row"
   runtime_v0_abi_slice_require_contains "phase29cc_runtime_v0_abi_slice_guard.sh" "$DEV_GATE" "dev_gate missing runtime-v0-abi-slice guard wiring"
   runtime_v0_abi_slice_require_contains "abi_adapter_registry_defaults" "$REGISTRY_FILE" "registry missing generated defaults import"
   runtime_v0_abi_slice_require_contains "AbiAdapterRegistryDefaultsBox.populate(tab)" "$REGISTRY_FILE" "registry missing generated defaults populate call"

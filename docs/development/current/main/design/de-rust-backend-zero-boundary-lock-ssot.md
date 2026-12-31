@@ -15,7 +15,7 @@ Related:
   - docs/development/current/main/phases/phase-29ck/P1-NY-LLVMC-NATIVE-EMITTER-TASK-PACK.md
   - docs/development/current/main/phases/phase-29ck/P2-NATIVE-EMITTER-ACCEPTANCE-AND-REOPEN-RULE.md
   - docs/development/current/main/design/backend-recipe-route-profile-ssot.md
-  - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
+  - docs/reference/abi/kernel-abi.md
   - lang/README.md
   - lang/c-abi/README.md
   - lang/c-abi/shims/hako_aot.c

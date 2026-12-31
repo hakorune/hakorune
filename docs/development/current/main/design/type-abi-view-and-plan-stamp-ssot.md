@@ -4,7 +4,7 @@ Decision: accepted
 Date: 2026-06-13
 Scope: Type ABI view boundary, TypeAbiPack snapshot role, and PlanStamp task order.
 Related:
-  - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
+  - docs/reference/abi/kernel-abi.md
   - docs/reference/abi/ABI_INDEX.md
   - docs/reference/plugin-abi/plugin-abi.md
   - docs/development/current/main/design/type-abi-naming-and-box-descriptor-ssot.md

@@ -43,7 +43,7 @@ Related:
   2. TypeBox ABI v2 (plugin method boundary)
 - `hako_abi_v1` は設計ドラフト扱い（非canonical）として凍結し、第三の意味論ABIにはしない。
 - Boundary SSOT:
-  - `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
+  - `docs/reference/abi/kernel-abi.md`
   - `docs/reference/abi/ABI_INDEX.md`
 
 ## 2. D5-min1 Contract (must)

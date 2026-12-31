@@ -374,7 +374,7 @@ Default manual targets:
   - `docs/reference/runtime/substrate-capabilities.md`
 - ABI/export rows:
   - `docs/reference/abi/ABI_INDEX.md`
-  - `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
+  - `docs/reference/abi/kernel-abi.md`
 - MIR metadata / route facts:
   - `docs/reference/mir/metadata-facts-ssot.md`
 

@@ -61,7 +61,7 @@ and dominance; acquisition/transfer/End transitions remain with their existing
 owners. The row carries no frame or Normal/Fault successor. Its printed name
 is `string_length`; its selected v2 JSON has exactly `op`, `dst`, `value`.
 The retired `StringInvokeOperation::Length` has no producer or reader.
-See the [ABI](../abi/nyrt_c_abi_v0.md#selected-lifecycle-physical-program-v2).
+See the [ABI](../abi/kernel-abi-functions.md#selected-lifecycle-physical-program-v2).
 
 `StringIndexOf { dst, value: StringInvokeOperand, needle: StringInvokeOperand }`
 is a nonterminator READ with an I64 Unicode code-point result (empty needle 0,
@@ -197,7 +197,7 @@ Local initialization and reassignment use the same share acquisition as
 ordinary counted Box. Reassignment evaluates its RHS once, installs the
 new share on Normal, and releases the displaced share after installation.
 A fault while acquiring the new share preserves the old value. The
-lifecycle-v4 JSON uses the [selected physical program fields](../abi/nyrt_c_abi_v0.md#selected-lifecycle-physical-program-v2).
+lifecycle-v4 JSON uses the [selected physical program fields](../abi/kernel-abi-functions.md#selected-lifecycle-physical-program-v2).
 
 ### Opaque Map lifecycle (physical contract)
 

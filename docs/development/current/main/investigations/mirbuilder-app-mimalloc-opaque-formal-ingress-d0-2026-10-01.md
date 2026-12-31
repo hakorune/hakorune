@@ -4,7 +4,7 @@ Status: accepted ingress construction Decision; S0 source implementation in prog
 Scope: selected source-backed Ordinary instance-call borrowed formal transport.
 Related: docs/development/RULES.md; CURRENT_STATE.toml;
   mirbuilder-app-bundle-mimalloc-lite-d0-2026-09-30.md;
-  docs/reference/abi/nyrt_c_abi_v0.md.
+  docs/reference/abi/kernel-abi-functions.md.
 
 ## Decision
 

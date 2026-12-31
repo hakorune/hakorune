@@ -715,7 +715,7 @@ If a new row adds syntax, update these manuals too:
 If a new row changes ABI or exported backend facts, update these manuals too:
 
 - `docs/reference/abi/ABI_INDEX.md`
-- `docs/reference/abi/ABI_BOUNDARY_MATRIX.md`
+- `docs/reference/abi/kernel-abi.md`
 - `docs/reference/mir/metadata-facts-ssot.md`
 
 ## Contract Verification

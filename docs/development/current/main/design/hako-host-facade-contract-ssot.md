@@ -5,9 +5,7 @@ Date: 2026-02-28
 Scope: `.hako` 側 HostFacade の単一入口契約（I/F, ownership, error, gate）を固定する。
 Related:
   - docs/development/current/main/design/hako-fullstack-host-abi-completion-ssot.md
-  - docs/reference/abi/nyrt_host_surface_v0.md
-  - docs/reference/abi/nyrt_c_abi_v0.md
-  - docs/reference/abi/ABI_BOUNDARY_MATRIX.md
+  - docs/reference/abi/kernel-abi.md
 ---
 
 # Hako HostFacade Contract (SSOT)
@@ -49,7 +47,7 @@ Error contract:
 
 ## Category Mapping Rule
 
-Facade `kind` は `nyrt_host_surface_v0.md` の category へ 1:1 対応させる。
+Facade `kind` は、下の表の分類に 1:1 対応させる(前は `nyrt_host_surface_v0.md` の分類。その文書は 2026-12-31 に退役)。
 
 | Facade kind | Host surface category |
 | --- | --- |
@@ -76,5 +74,4 @@ Facade `kind` は `nyrt_host_surface_v0.md` の category へ 1:1 対応させる
 HostFacade I/F を変更する場合は docs-first で次を同時更新する。
 
 1. `hako-host-facade-contract-ssot.md`（本書）
-2. `nyrt_host_surface_v0.md`（category/symbol表）
-3. `ABI_BOUNDARY_MATRIX.md`（境界表）
+2. `kernel-abi.md`(境目の正本)

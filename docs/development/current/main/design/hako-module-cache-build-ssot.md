@@ -20,7 +20,7 @@ Related:
 - tools/checks/phase29x_cache_gate_integration_guard.sh
 - tools/smokes/v2/profiles/integration/apps/phase29x_cache_lane_gate_vm.sh
 - docs/reference/language/using.md
-- docs/reference/abi/ABI_BOUNDARY_MATRIX.md
+- docs/reference/abi/kernel-abi.md
 
 # Hako Module Cache Build SSOT
 

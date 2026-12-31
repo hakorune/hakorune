@@ -1,7 +1,7 @@
 # プラグイン ABI(Plugin ABI。プラグインとの境目の正本)
 
 Status: A は採用した目標(2026-12-31、ユーザー決定)で、まだ動いていない。B は今動いている形で、A へ移した後に消す。
-Scope: `.hako` から、外部のプラグインが持つ箱の method と static method を呼ぶ時の、C の形。寿命の決まりは [ADR-007](../../development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md)、言語の決まりは [lifecycle.md](../language/lifecycle.md) と [ownership.md](../language/ownership.md) が正本。kernel と EXE の境目は [Core C ABI](../abi/nyrt_c_abi_v0.md) で、別の物。
+Scope: `.hako` から、外部のプラグインが持つ箱の method と static method を呼ぶ時の、C の形。寿命の決まりは [ADR-007](../../development/adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md)、言語の決まりは [lifecycle.md](../language/lifecycle.md) と [ownership.md](../language/ownership.md) が正本。kernel と EXE の境目は [カーネル ABI](../abi/kernel-abi.md) で、別の物。
 
 プラグインの作り方の入口は [plugin-system/README.md](../plugin-system/README.md)。
 
@@ -10,7 +10,7 @@ Scope: `.hako` から、外部のプラグインが持つ箱の method と stati
 | 呼び名 | 指す物 |
 |---|---|
 | **プラグイン ABI**(`Plugin ABI`) | Hakorune とプラグインの境目。この文書の A |
-| Core C ABI | kernel と、EXE・host の境目。別の物 |
+| [カーネル ABI](../abi/kernel-abi.md) | 作った EXE と kernel の境目。別の物 |
 | **旧 TypeBox 形式** | 今動いている形。この文書の B。前の文書と code の `TypeBox ABI v2`・`Nyash ABI v2`・`TLV` はこれ |
 
 `BID-FFI`・`NYASH_ABI_MIN_CORE`・`hako_abi_v1`・`TypedFast`・`ring2 provider` は、前の案や説明の名前。もう使わない。

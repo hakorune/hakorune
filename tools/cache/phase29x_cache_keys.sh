@@ -226,8 +226,8 @@ fi
 BACKEND_DIGEST="$(hash_text "$BACKEND")"
 
 if [ -z "$ABI_BOUNDARY_DIGEST" ]; then
-  if [ -f "$ROOT_DIR/docs/reference/abi/ABI_BOUNDARY_MATRIX.md" ]; then
-    ABI_BOUNDARY_DIGEST="$(hash_text "$(cat "$ROOT_DIR/docs/reference/abi/ABI_BOUNDARY_MATRIX.md")")"
+  if [ -f "$ROOT_DIR/docs/reference/abi/kernel-abi.md" ]; then
+    ABI_BOUNDARY_DIGEST="$(hash_text "$(cat "$ROOT_DIR/docs/reference/abi/kernel-abi.md")")"
   else
     ABI_BOUNDARY_DIGEST="$(hash_text "abi-boundary-missing")"
   fi

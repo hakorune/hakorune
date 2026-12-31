@@ -349,7 +349,7 @@ verification for a future changed boundary must use the resulting revision.
 Source-called G0 reaches LLVM18/EXE3 without skip at `16f87f5eeb`, rerun at
 `16329a0da2`. Empty checked-site admission, source declarations and existing
 V4 Compare/PHI/Branch consumers retain their own ABI/CFG validation.
-The owning G0 card and `docs/reference/abi/nyrt_c_abi_v0.md` hold the contract.
+The owning G0 card and `docs/reference/abi/kernel-abi-functions.md` hold the contract.
 
 Scalar local+terminal Call recovery at `ad5730b48d` and the subsequent
 empty-Home Plain cleanup repair have recorded source, publication, missing-
