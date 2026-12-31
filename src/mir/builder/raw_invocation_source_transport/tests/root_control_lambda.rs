@@ -108,7 +108,7 @@ fn located_controls_and_diagnostic_terminals_keep_exact_parent_sites() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
 
     for (index, control) in controls.into_iter().enumerate() {
@@ -135,7 +135,7 @@ fn lambda_statement_keeps_an_exact_parent_site() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
     let (_, child) = RawInvocationSourceContextV1::from_transport(root.body_statement(lambda, 4));
 

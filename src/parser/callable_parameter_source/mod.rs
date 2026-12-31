@@ -4,7 +4,6 @@
 //! complete sibling source catalog. Ordinary and typed Take syntax retain the
 //! same original declaration. Home demand and physical transfer are downstream.
 
-mod canonical_script_source_admission;
 mod catalog;
 mod composite_source;
 mod issuer;
@@ -17,9 +16,7 @@ mod parser_invocation_witness;
 mod product;
 #[cfg(test)]
 mod retained;
-mod script_source_authority;
-mod script_source_rows;
-mod script_source_rows_model;
+mod normal_program_source_authority;
 mod session;
 pub(in crate::parser) mod static_box_source;
 #[cfg(test)]
@@ -48,24 +45,14 @@ pub(in crate::parser) use normal_source_plan_seed::{
 pub(in crate::parser) use normal_source_plan_surface::ParserNormalSourcePlanSurfaceV1;
 pub(in crate::parser) use parse_product::ParsedCallableParameterListV1;
 pub(crate) use parser_invocation_witness::ParserInvocationWitnessV1;
-pub(crate) use script_source_rows::{
-    CanonicalScriptSourceRowsDispositionV1, CanonicalScriptSourceRowsV1,
-};
-#[cfg(test)]
-#[path = "script_source_rows_tests.rs"]
-mod script_source_rows_tests;
-pub(crate) use composite_source::ParserCompositeSourceLoanV1;
 pub(crate) use composite_source::{
-    ParserCompositeIncompleteV1, ParserCompositeIntegrityIssueV1, ParserCompositeOutsideReasonV1,
-    ParserCompositeSourceLoanRejectV1, ParserCompositeSourceUnavailableV1,
     ParserCompositeTransformRejectV1,
 };
 #[cfg(test)]
 pub(crate) use product::ParserCallableSourceRetentionErrorV1;
 pub(crate) use product::ParsedProgramWithCallableParameterSourceV1;
-pub(crate) use script_source_authority::{
+pub(crate) use normal_program_source_authority::{
     validate_parser_normal_program_source_transform_v1,
-    with_parser_composite_source_loan_from_normal_authority,
     with_parser_normal_program_source_loan, ParserNormalProgramBodySourceRowV1,
     ParserNormalProgramBodySyntaxKindV1, ParserNormalProgramSourceAuthorityDispositionV1,
     ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1,

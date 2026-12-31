@@ -636,11 +636,6 @@ impl VerifiedNormalCallableSemanticPackageV1 {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn source_ast(&self) -> &crate::ast::ASTNode {
-        self.batch.source_ast()
-    }
-
     pub(crate) fn with_normal_program_source_loan<R>(
         &self,
         callback: impl for<'source> FnOnce(ParserNormalProgramSourceLoanV1<'source>) -> R,

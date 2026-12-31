@@ -138,7 +138,7 @@ fn exact_claim_is_consumed_once() {
         crate::mir::EffectMask::CONTROL,
         crate::mir::BasicBlockId::new(0),
     );
-    ledger.register_new_root(site.owner(), None).unwrap();
+    ledger.register_new_root(site.owner()).unwrap();
     assert_eq!(
         ledger.validate_finalized_new_root(&physical).unwrap(),
         O::Unavailable(U::CompletionMissing)
@@ -155,7 +155,7 @@ fn exact_claim_is_consumed_once() {
         empty.validate_finalized_new_root(&physical).unwrap(),
         O::NotIssued
     );
-    empty.register_new_root(site.owner(), None).unwrap();
+    empty.register_new_root(site.owner()).unwrap();
     assert_eq!(
         empty.validate_finalized_new_root(&physical).unwrap(),
         O::NoSelectedLocalNew

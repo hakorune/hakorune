@@ -163,7 +163,7 @@ fn headerport_birth_presence_refuses_before_emitting_a_call() {
         let value = invocation.with_module_port(|builder, module_port| {
             let mut port = RawInvocationChildPortV1::new(module_port);
             port.with_source_transport_v1(
-                RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ScriptRoot),
+                RawInvocationSourceTransportV1::root((), RawInvocationRootLineageV1::ProgramRoot),
                 |port, ()| {
                     drive_legacy_expression_v1(builder, port, new_expr("Prefix", vec![int(7)]))
                 },

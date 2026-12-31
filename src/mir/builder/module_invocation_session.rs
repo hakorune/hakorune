@@ -60,8 +60,6 @@ pub(in crate::mir::builder) enum BuilderCoreSeedPolicyV1 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) struct BuilderInvocationConfigV1 {
-    repl_mode: bool,
-    quiet_internal_logs: bool,
     emit_debug_policy: BuilderEmitDebugPolicySnapshotV1,
     using_import_boxes: HashMap<String, String>,
     plugin_method_sigs: HashMap<(String, String), MirType>,
@@ -101,8 +99,6 @@ impl BuilderInvocationConfigV1 {
         core_id_seed: BuilderCoreIdSeedV1,
     ) -> Self {
         Self {
-            repl_mode: current.repl_mode,
-            quiet_internal_logs: current.comp_ctx.quiet_internal_logs,
             emit_debug_policy: BuilderEmitDebugPolicySnapshotV1::from_environment(),
             using_import_boxes: current.comp_ctx.using_import_boxes.clone(),
             plugin_method_sigs: current.comp_ctx.plugin_method_sigs.clone(),
@@ -125,8 +121,6 @@ impl BuilderInvocationConfigV1 {
     }
 
     pub(in crate::mir) fn install_into(&self, candidate: &mut MirBuilder) {
-        candidate.repl_mode = self.repl_mode;
-        candidate.comp_ctx.quiet_internal_logs = self.quiet_internal_logs;
         candidate.comp_ctx.emit_debug_policy = self.emit_debug_policy;
         candidate.comp_ctx.using_import_boxes = self.using_import_boxes.clone();
         candidate.comp_ctx.plugin_method_sigs = self.plugin_method_sigs.clone();
@@ -137,15 +131,6 @@ impl BuilderInvocationConfigV1 {
         if let BuilderCoreIdSeedV1::ContinueLive(cursor) = &self.core_id_seed {
             cursor.install_into(candidate);
         }
-    }
-
-    pub(in crate::mir::builder) fn repl_mode(&self) -> bool {
-        self.repl_mode
-    }
-
-    #[cfg(test)]
-    pub(in crate::mir::builder) fn quiet_internal_logs(&self) -> bool {
-        self.quiet_internal_logs
     }
 
     #[cfg(test)]

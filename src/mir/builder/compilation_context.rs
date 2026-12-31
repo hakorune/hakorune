@@ -189,10 +189,6 @@ pub(crate) struct CompilationContext {
 
     /// Plugin method return type signatures loaded from nyash_box.toml
     pub plugin_method_sigs: HashMap<(String, String), MirType>,
-
-    /// Phase 288: REPL mode での内部ログ抑制フラグ
-    /// REPL mode でのみ true、file mode では常に false
-    pub quiet_internal_logs: bool,
 }
 
 impl CompilationContext {
@@ -222,7 +218,6 @@ impl CompilationContext {
             type_registry: TypeRegistry::new(),
             current_slot_registry: None,
             plugin_method_sigs: HashMap::new(),
-            quiet_internal_logs: false, // File mode: 常に false
         }
     }
 

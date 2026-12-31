@@ -170,7 +170,6 @@ pub(crate) use local_commit::{
     StoredMapGetReadEmissionV1, StoredMapGetReturnEmissionV1,
 };
 pub(crate) use local_commit::{NewEmissionSelectionV1, NewEmissionUnavailableV1};
-pub(crate) use local_commit::BodyEndValueV1;
 pub(crate) use local_commit::release_array_first_v1;
 pub(crate) use local_commit::{function_fault_tail_v1, FunctionFaultTailV1, HomeCleanupActionV1, RootHomeFaultSequencesV1, RootHomeReleaseOriginV1, RootHomeReleaseSubjectV1};
 #[path = "ordinary_new_local_commit.rs"]
@@ -523,7 +522,7 @@ pub(crate) struct OrdinaryNewClaimLedgerV1 {
             terminal_access::TerminalScalarLiteralEmissionV1,
         >,
     >,
-    /// App Main's from issuance; the Script root's arrives at its registration.
+    /// App Main's, from issuance.
     root_completion: std::cell::OnceCell<
         Result<
             Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,

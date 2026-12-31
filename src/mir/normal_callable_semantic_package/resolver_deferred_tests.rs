@@ -2,7 +2,7 @@ use crate::mir::builder::{CompilationContext, NormalRootExecutionConsumerV1};
 use crate::mir::callable_semantic_batch::ResolvedCallableSemanticBatchIssueV1;
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveFunctionErrorV1, ResolveOwnerForestErrorV1,
-    ScriptResolverDeferredCauseV1, ScriptResolverDeferredSiteV1, ShadowResolveErrorV0,
+    SourceResolverDeferredCauseV1, SourceResolverDeferredSiteV1, ShadowResolveErrorV0,
     SourceResolverDeferredV1,
 };
 use crate::parser::{NyashParser};
@@ -47,8 +47,8 @@ fn constructor_resolver_deferred_keeps_the_exact_parser_source_id() {
     ));
     match deferred.first().observation() {
         SourceResolverDeferredV1::Located {
-            cause: ScriptResolverDeferredCauseV1::UnresolvedName { name },
-            site: ScriptResolverDeferredSiteV1::Expression(_),
+            cause: SourceResolverDeferredCauseV1::UnresolvedName { name },
+            site: SourceResolverDeferredSiteV1::Expression(_),
         } => assert_eq!(&**name, "missing_constructor_value"),
         other => panic!("expected located constructor unresolved name, got {other:?}"),
     }

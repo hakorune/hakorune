@@ -394,25 +394,20 @@ pub(in crate::mir::builder) fn emit_implicit_root_home_exit_v1(
     ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1,
     completion: std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>,
     producer: (BasicBlockId, MirInstruction), value: ValueId,
-    meaning: crate::mir::normal_callable_semantic_package::BodyEndValueV1,
 ) -> Result<(), String> {
     use crate::mir::resolved_semantics::home_new_prefix::RootHomeExitKeyV1;
     ledger.prepare_implicit_root_home_exit_v1(owner, &completion)?;
     let exit = RootHomeExitKeyV1::ImplicitBodyEnd;
     let operations = ledger.begin_root_home_exit_for_key_v1(owner, &exit)?;
     let faults = ledger.root_home_fault_sequences_for_exit_v1(owner, &exit)?;
-    // A root which Faults after cleanup holds a frame even when nothing else
-    // needs one.
-    let own_frame = matches!(meaning, crate::mir::normal_callable_semantic_package::BodyEndValueV1::Unsupported(_))
-        .then(|| frame_port.materialize(builder)).transpose()?;
     if !operations.is_empty() { root_graph::separate_plain_entry_v1(builder, frame_port)?; }
     let emission = emit_root_graph_v1(builder, frame_port, &mut RawRootGraphWriterV1,
         operations, faults, Some(value), value, None)?;
-    if let Some(frame) = emission.frame.or(own_frame) {
+    if let Some(frame) = emission.frame {
         ledger.record_root_exit_frame_v1(owner, &exit,
             fault_frame_binding_with_port(builder, frame_port, frame)?)?;
     }
-    ledger.record_implicit_root_home_exit_v1(owner, completion, producer, meaning,
+    ledger.record_implicit_root_home_exit_v1(owner, completion, producer,
         emission.origins, emission.bindings)
 }
 

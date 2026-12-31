@@ -49,7 +49,6 @@ impl CallableSemanticLoweringState {
         .map_err(|error| error.to_string())?;
         let forest = input.forest();
         let root = &forest.root();
-        // Declared function and Script roots are read through the same core.
         let owner = input.core();
         let owner_id = input.owner();
         let is_reachable = |site: &SourceNodeSiteV1| input.reaches_source_site_v1(site);
@@ -70,7 +69,7 @@ impl CallableSemanticLoweringState {
         }
         let mut receiver = None;
         let mut parameters = BTreeMap::new();
-        // Ordinal rows per statement; Script keeps one local row.
+        // Ordinal rows per statement.
         let mut locals = BTreeMap::<_, BTreeMap<_, _>>::new();
         let mut declared = BTreeSet::new();
         let mut binding_names = BTreeMap::new();
@@ -131,7 +130,7 @@ impl CallableSemanticLoweringState {
         indexes.variables.retain(|site, _| is_reachable(site));
         indexes.rebinds.retain(|site, _| is_reachable(site));
 
-        // Not Script's rule: direct children only, capturing this owner's bindings.
+        // Direct children only, capturing this owner's bindings.
         let mut direct_lambda_captures = BTreeMap::new();
         for (child, _) in forest.owners() {
             let Some(edge) = forest.parent(child) else {

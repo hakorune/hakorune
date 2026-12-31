@@ -508,5 +508,5 @@ impl BorrowedIncomingInventoryV1 {
 }
 
 #[cfg(test)]
-#[path = "ordinary_new_borrowed_declaration_only_tests.rs"]
+#[path = "ordinary_new_borrowed_component_tests.rs"]
 mod declaration_only_tests;

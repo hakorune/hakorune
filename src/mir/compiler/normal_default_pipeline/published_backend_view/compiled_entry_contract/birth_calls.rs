@@ -31,12 +31,6 @@ pub(super) fn issue_birth_calls_for_program(
                 })
         })
     };
-    if program.handoff().script_root().is_some() {
-        if !(births.is_empty() && actuals.is_empty()) || program.functions().iter().any(has_birth) {
-            return Err(fault("compiled-entry-script-birth"));
-        }
-        return Ok(Vec::new());
-    }
     let indexed = births.to_vec();
     for (i, actual) in actuals.iter().enumerate() {
         if actuals[..i].iter().any(|previous| previous.site() == actual.site())

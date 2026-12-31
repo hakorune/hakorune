@@ -12,43 +12,7 @@ use crate::mir::{MirBuilder, ValueId};
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
 use super::normal_callable_semantic_lowering_state::construction::TakenConstructionStore;
-use super::normal_script_semantic_lowering_state::{
-    ScriptDirectStaticClaimLedgerIssueV1, ScriptDirectStaticClaimTakeV1,
-    ScriptDirectStaticClaimedRowV1,
-};
 use super::raw_structured_child_scope::PreparedRawChildSourceV1;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::mir::builder) enum ScriptDirectStaticClaimIngressV1 {
-    Unavailable,
-    Available,
-}
-
-/// Completion-only transport for the existing claim-ledger issue.
-///
-/// `Unavailable` belongs to the compatibility port, while `Ledger` preserves
-/// the detecting ledger variant until the physical bridge's existing String
-/// diagnostic boundary. This is not a new semantic receipt.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(in crate::mir::builder) enum ScriptDirectStaticClaimCompletionErrorV1 {
-    Unavailable,
-    Ledger(ScriptDirectStaticClaimLedgerIssueV1),
-}
-
-impl std::fmt::Display for ScriptDirectStaticClaimCompletionErrorV1 {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unavailable => write!(
-                formatter,
-                "[freeze:contract][script-direct-static/claim-consumer-unavailable]"
-            ),
-            Self::Ledger(issue) => write!(
-                formatter,
-                "[freeze:contract][script-direct-static/claim-complete] {issue:?}"
-            ),
-        }
-    }
-}
 
 /// Result of asking the active raw invocation for the exact DeclaredInstance
 /// receiver.  `Unarmed` is the explicit compatibility state; `Ready` is only
@@ -310,41 +274,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         input: Self::ExpressionInput,
     ) -> Result<ValueId, String>;
 
-    /// Behavior-neutral pre-descent capability.  The default is explicitly
-    /// non-consuming; only a source-backed invocation may report Available.
-    fn script_direct_static_claim_ingress_v1(
-        &mut self,
-        _box_name: &str,
-        _method: &str,
-        _argument_count: usize,
-    ) -> Result<ScriptDirectStaticClaimIngressV1, String> {
-        Ok(ScriptDirectStaticClaimIngressV1::Unavailable)
-    }
-
-    /// Take the already-issued Script direct-static row before any receiver or
-    /// argument effect.  The default is deliberately unavailable; physical
-    /// policy lives in the dedicated bridge, not in this recursive port.
-    fn take_script_direct_static_claim_v1(
-        &mut self,
-        _box_name: &str,
-        _method: &str,
-        _receiver: &ASTNode,
-        _arguments: &[ASTNode],
-    ) -> Result<ScriptDirectStaticClaimTakeV1, String> {
-        Ok(ScriptDirectStaticClaimTakeV1::Unavailable)
-    }
-
-    /// Complete one claimed row after the physical Call and its result
-    /// publication have succeeded.  Compatibility ports never receive a
-    /// claimed row, so their default is a hard boundary rather than a
-    /// fallback path.
-    fn complete_script_direct_static_claim_v1(
-        &mut self,
-        _claimed: ScriptDirectStaticClaimedRowV1,
-    ) -> Result<(), ScriptDirectStaticClaimCompletionErrorV1> {
-        Err(ScriptDirectStaticClaimCompletionErrorV1::Unavailable)
-    }
-
     /// Borrow the exact receiver value for a source-backed DeclaredInstance
     /// call before argument descent. Compatibility/test ports remain
     /// explicitly unarmed and therefore keep their existing route.
@@ -377,14 +306,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         &self,
         _parent: &ASTNode,
         _role: BodyChildRoleV1,
-    ) -> Result<PreparedRawChildSourceV1, String> {
-        Ok(PreparedRawChildSourceV1::Preserve)
-    }
-
-    fn prepare_body_statement_source_v1(
-        &self,
-        _statement: &ASTNode,
-        _index: usize,
     ) -> Result<PreparedRawChildSourceV1, String> {
         Ok(PreparedRawChildSourceV1::Preserve)
     }

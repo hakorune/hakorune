@@ -1,5 +1,5 @@
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::{Callee, ConstValue, EffectMask, MirBuilder, MirInstruction, MirType};
 use crate::parser::NyashParser;
 use hakorune_mir_defs::CanonicalGlobalTargetV1;
@@ -109,7 +109,7 @@ fn normalized_const_value(
 fn disconnected_typeop_terminals_preserve_check_cast_value_type_and_destination() {
     let mut builder = builder("terminal_typeop/0");
     let value = crate::mir::builder::emission::constant::emit_integer(&mut builder, 7).unwrap();
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let cursor_before = next_value_cursor(&builder);
 
         let check = port
@@ -160,7 +160,7 @@ fn disconnected_static_and_me_global_terminals_preserve_semantic_target_and_argu
     let mut builder = builder("terminal_global/0");
     let left = crate::mir::builder::emission::constant::emit_integer(&mut builder, 3).unwrap();
     let right = crate::mir::builder::emission::constant::emit_integer(&mut builder, 4).unwrap();
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let cursor_before = next_value_cursor(&builder);
 
         let static_result = port
@@ -306,7 +306,7 @@ fn failed_static_global_call_emission_issues_no_receipt() {
 fn disconnected_env_terminals_preserve_returning_and_no_result_laws() {
     let mut builder = builder("terminal_env/0");
     let argument = crate::mir::builder::emission::constant::emit_integer(&mut builder, 5).unwrap();
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let returning = EnvMethodSpec {
             iface_name: "env.fs".to_string(),
             method_name: "exists".to_string(),
@@ -390,7 +390,7 @@ fn disconnected_standard_terminal_preserves_method_identity_and_completed_destin
     let mut builder = builder("terminal_standard/0");
     let receiver = crate::mir::builder::emission::constant::emit_integer(&mut builder, 8).unwrap();
     let argument = crate::mir::builder::emission::constant::emit_integer(&mut builder, 9).unwrap();
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let cursor_before = next_value_cursor(&builder);
 
         let result = port

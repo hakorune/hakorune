@@ -470,8 +470,8 @@ impl<'module> PublishedMirBackendView<'module> {
         {
             return Err("[freeze:contract][published-final-verification/foreign-module-or-root]".into());
         }
-        if let Some(root) = verified.root().filter(|_| !self.has_lifecycle_instructions) {
-            refuse_non_integer_display_v1(&self, root.script_root().is_some())?;
+        if verified.root().is_some() && !self.has_lifecycle_instructions {
+            refuse_non_integer_display_v1(&self)?;
             if let Some(main) = self.module.functions.get("main") {
                 refuse_mixed_kind_join_v1(main)?;
             }
@@ -503,7 +503,7 @@ impl<'module> PublishedMirBackendView<'module> {
 
     /// Select the EXE consumer once, from the facts the view holds: the
     /// observed rows, the finalized handoff, the local-write fit, the
-    /// lifecycle admission and a retained Script Array.
+    /// lifecycle admission.
     pub(crate) fn selected_consumer_v1(&self) -> PublishedConsumerV1 {
         if let Some(selected) = self.selected_consumer {
             return selected;
@@ -827,8 +827,8 @@ fn refuse_mixed_kind_join_v1(owner: &MirFunction) -> Result<(), String> {
 /// Bool, Float or missing value, or an element of an Array holding anything but
 /// integers, would show a number that is not the value: refuse it. An Array or
 /// a Map has no display yet, so printing one, or an element of an Array which
-/// is given those and no Integer, is refused in a Script too.
-fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: bool) -> Result<(), String> {
+/// is given those and no Integer, is refused too.
+fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>) -> Result<(), String> {
     use crate::mir::value_origin::{build_value_def_map, resolve_value_origin, ValueDefMap};
     use crate::mir::{ConstValue, MirType};
     fn source<'f>(owner: &'f MirFunction, defs: &ValueDefMap, value: ValueId)
@@ -906,7 +906,7 @@ fn refuse_non_integer_display_v1(view: &PublishedMirBackendView<'_>, script: boo
             }
             let mixed_written = written.iter()
                 .any(|row| matches!(row.2, Some(Shown::Text | Shown::Other)));
-            if printed && !script && (element.is_some() && mixed_written || shown == Some(Shown::Other)) {
+            if printed && (element.is_some() && mixed_written || shown == Some(Shown::Other)) {
                 return Err("[freeze:contract][print-expression/source-unavailable] App Main prints a value \
                     that only the lifecycle path can display".into());
             }

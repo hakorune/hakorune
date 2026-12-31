@@ -56,7 +56,7 @@ impl PreparedBorrowedFormalIngressV1 {
     /// Whether the declaration alone owns this entry's borrowed formals. Zero
     /// calls is a census answer; a missing census row is refused, and a call
     /// that exists is never replaced by this answer.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn declaration_only_entry_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexical_instance_call) fn component_entry_v1(
         &self,
         owner: FunctionOwnerIdV1,
     ) -> Result<bool, String> {
@@ -97,7 +97,7 @@ impl PreparedBorrowedFormalIngressV1 {
         let callers = self.source_incoming.callers_of_v1(owner);
         for &caller in &callers {
             // A caller the completed census shows nobody calls is never entered.
-            if !seen.contains(&caller) && !self.declaration_only_entry_v1(caller)?
+            if !seen.contains(&caller) && !self.component_entry_v1(caller)?
                 && !(self.app_main_owner != Some(caller) && self.source_incoming.has_completed_empty_source_v1(caller))
                 && !self.only_unentered_callers_v1(caller, seen)? {
                 return Ok(false);

@@ -4,13 +4,11 @@ use super::super::catalog::{
     ParserCallableParameterSourceCatalogV1, ParserCallableParameterSourceDispositionV1,
 };
 use super::super::model::ParserCallableDeclarationKindV1;
-use super::super::parser_invocation_witness::ParserInvocationWitnessV1;
 use super::model::{
-    ParserCompositeArgumentV1, ParserCompositeCallResultV1, ParserCompositeIncompleteV1,
-    ParserCompositeIntegrityIssueV1, ParserCompositeOutsideReasonV1, ParserCompositeReceiverV1,
+    ParserCompositeArgumentV1, ParserCompositeCallResultV1, ParserCompositeReceiverV1,
     ParserCompositeResultSyntaxV1, ParserCompositeRootMethodCallV1, ParserCompositeRootTerminalV1,
     ParserCompositeSourceDispositionV1, ParserCompositeSourcePreservationV1,
-    ParserCompositeSourceUnavailableV1, ParserCompositeStaticProviderV1,
+    ParserCompositeStaticProviderV1,
 };
 use crate::parser::callable_source_anchor::{
     DirectCallableDeclarationKindV1, PreparedCallableSourceV1,
@@ -27,38 +25,26 @@ pub(crate) fn issue_parser_composite_source_v1(
     parameter_source: &ParserCallableParameterSourceDispositionV1,
 ) -> ParserCompositeSourceDispositionV1 {
     if !completed.is_source_backed() {
-        return ParserCompositeSourceDispositionV1::SourceAuthorityUnavailable(
-            ParserCompositeSourceUnavailableV1::PostpassNotSourceBacked,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     }
     let ParserCallableParameterSourceDispositionV1::Complete(catalog) = parameter_source else {
-        return ParserCompositeSourceDispositionV1::SourceAuthorityUnavailable(
-            ParserCompositeSourceUnavailableV1::ParameterSourceUnavailable,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     };
 
     let Some(provider) = select_provider(catalog) else {
         return if catalog.declarations().is_empty() {
-            ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-                ParserCompositeOutsideReasonV1::NoStaticProvider,
-            )
+            ParserCompositeSourceDispositionV1::NotReady
         } else {
-            ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-                ParserCompositeOutsideReasonV1::MultipleCallableProviders,
-            )
+            ParserCompositeSourceDispositionV1::NotReady
         };
     };
 
     let Some(source_row) = find_source_row(completed, provider, catalog) else {
-        return ParserCompositeSourceDispositionV1::IntegrityInvalid(
-            ParserCompositeIntegrityIssueV1::ProviderAnchorMismatch,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     };
 
     let ASTNode::Program { statements, .. } = completed.ast() else {
-        return ParserCompositeSourceDispositionV1::Incomplete(
-            ParserCompositeIncompleteV1::ProgramBodyMissing,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     };
     let statement = provider.box_statement_ordinal();
     let Some(ASTNode::BoxDeclaration {
@@ -71,19 +57,13 @@ pub(crate) fn issue_parser_composite_source_v1(
         ..
     }) = statements.get(statement as usize)
     else {
-        return ParserCompositeSourceDispositionV1::Incomplete(
-            ParserCompositeIncompleteV1::ProviderDeclarationMissing,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     };
     if !*is_static || *is_interface || *is_record || *is_sync || name == "Main" {
-        return ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-            ParserCompositeOutsideReasonV1::ProviderOutsideBoundedCohort,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     }
     if methods.len() != 1 {
-        return ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-            ParserCompositeOutsideReasonV1::ProviderMethodCountOutsideBoundedCohort,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     }
 
     let inventory = provider.inventory_ordinal().inventory_ordinal();
@@ -91,9 +71,7 @@ pub(crate) fn issue_parser_composite_source_v1(
         .iter_selected_declaration_order()
         .nth(inventory as usize)
     else {
-        return ParserCompositeSourceDispositionV1::IntegrityInvalid(
-            ParserCompositeIntegrityIssueV1::ProviderPlacementMismatch,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     };
     if entry.site() != provider.inventory_ordinal()
         || !matches!(
@@ -101,9 +79,7 @@ pub(crate) fn issue_parser_composite_source_v1(
             Some(BoxMethodSourceSelectionV1::Direct)
         )
     {
-        return ParserCompositeSourceDispositionV1::IntegrityInvalid(
-            ParserCompositeIntegrityIssueV1::ProviderPlacementMismatch,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     }
     let ASTNode::FunctionDeclaration {
         name: method_name,
@@ -112,17 +88,13 @@ pub(crate) fn issue_parser_composite_source_v1(
         ..
     } = entry.declaration()
     else {
-        return ParserCompositeSourceDispositionV1::IntegrityInvalid(
-            ParserCompositeIntegrityIssueV1::ProviderPlacementMismatch,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     };
     if entry.name() != provider.diagnostic_name()
         || method_name != provider.diagnostic_name()
         || !*method_is_static
     {
-        return ParserCompositeSourceDispositionV1::IntegrityInvalid(
-            ParserCompositeIntegrityIssueV1::ProviderAnchorMismatch,
-        );
+        return ParserCompositeSourceDispositionV1::NotReady;
     }
     let result_syntax = match return_type_name {
         Some(name) => ParserCompositeResultSyntaxV1::Explicit(name.clone().into_boxed_str()),
@@ -137,13 +109,12 @@ pub(crate) fn issue_parser_composite_source_v1(
         result_syntax,
     );
 
-    let invocation = ParserInvocationWitnessV1::from_brand(catalog.parser_brand());
     let terminal = match issue_root_terminal(statements) {
         Ok(terminal) => terminal,
         Err(disposition) => return disposition,
     };
     ParserCompositeSourceDispositionV1::Ready(ParserCompositeSourcePreservationV1::issue(
-        invocation, provider, terminal,
+        provider, terminal,
     ))
 }
 
@@ -201,14 +172,10 @@ fn issue_root_terminal(
     statements: &[ASTNode],
 ) -> Result<ParserCompositeRootTerminalV1, ParserCompositeSourceDispositionV1> {
     let Some((statement, last)) = statements.iter().enumerate().next_back() else {
-        return Err(ParserCompositeSourceDispositionV1::Incomplete(
-            ParserCompositeIncompleteV1::ProgramBodyMissing,
-        ));
+        return Err(ParserCompositeSourceDispositionV1::NotReady);
     };
     let statement = u32::try_from(statement).map_err(|_| {
-        ParserCompositeSourceDispositionV1::Incomplete(
-            ParserCompositeIncompleteV1::ProgramStatementOrdinalOverflow,
-        )
+        ParserCompositeSourceDispositionV1::NotReady
     })?;
     match last {
         ASTNode::MethodCall {
@@ -221,9 +188,7 @@ fn issue_root_terminal(
             Ok(ParserCompositeRootTerminalV1::FinalSequence { statement, call })
         }
         // A Script-root `return` is outside the cohort: Resolve refuses it (A46).
-        _ => Err(ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-            ParserCompositeOutsideReasonV1::TerminalOutsideBoundedCohort,
-        )),
+        _ => Err(ParserCompositeSourceDispositionV1::NotReady),
     }
 }
 
@@ -233,16 +198,12 @@ fn issue_root_call(
     arguments: &[ASTNode],
 ) -> Result<ParserCompositeRootMethodCallV1, ParserCompositeSourceDispositionV1> {
     let ASTNode::Variable { name, .. } = object else {
-        return Err(ParserCompositeSourceDispositionV1::OutsideBoundedCohort(
-            ParserCompositeOutsideReasonV1::ReceiverOutsideBoundedCohort,
-        ));
+        return Err(ParserCompositeSourceDispositionV1::NotReady);
     };
     let mut rows = Vec::with_capacity(arguments.len());
     for (ordinal, _) in arguments.iter().enumerate() {
         let ordinal = u32::try_from(ordinal).map_err(|_| {
-            ParserCompositeSourceDispositionV1::Incomplete(
-                ParserCompositeIncompleteV1::ArgumentOrdinalOverflow,
-            )
+            ParserCompositeSourceDispositionV1::NotReady
         })?;
         rows.push(ParserCompositeArgumentV1::new(ordinal));
     }

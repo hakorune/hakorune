@@ -198,8 +198,7 @@ use local_entry::{DynamicCarrierResidencePacketV1, SharedLocalCommitV1, TextResi
 #[derive(Debug)]
 enum RootSourceIdentityV1 {
     AppMain(CallableDeclarationIdentityV1),
-    Script,
-    DeclarationOnly,
+    Component,
 }
 
 /// Exact source relation retained after its matching physical root passed
@@ -532,20 +531,10 @@ impl OrdinaryNewClaimLedgerV1 {
         self.lifecycle_local_call_sites.get_mut().effects = effects;
     }
 
-    /// The Script root brings the completion Resolve reaches after issuance.
-    pub(crate) fn register_new_root(
-        &self,
-        owner: FunctionOwnerIdV1,
-        script: Option<std::rc::Rc<crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1>>,
-    ) -> Result<(), String> {
+    pub(crate) fn register_new_root(&self, owner: FunctionOwnerIdV1) -> Result<(), String> {
         let mut state = self.root_validation.borrow_mut();
         if !matches!(*state, RootNewValidation::Unregistered) {
             return Err(freeze("duplicate-root-registration"));
-        }
-        if let Some(completion) = script {
-            if self.root_completion.set(Ok(completion)).is_err() {
-                return Err(freeze("duplicate-root-completion"));
-            }
         }
         if self.root_completion.get().and_then(|row| row.as_ref().ok()).is_some_and(|completion| completion.owner() != owner)
         {
@@ -724,7 +713,6 @@ use reclaim::ReclaimUnpublishedEmissionV1;
 pub(crate) use reclaim::ReclaimUnpublishedOriginV1;
 pub(super) use root_home::RootHomeExitProgress;
 pub(crate) use root_home::RootHomeReleaseSubjectV1;
-pub(crate) use root_home::BodyEndValueV1;
 
 #[path = "ordinary_new_local_commit/finalized_root_handoff.rs"]
 mod finalized_root_handoff;

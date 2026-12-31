@@ -190,7 +190,7 @@ fn root_builder_rejects_missing_and_duplicate_body_roots() {
 #[test]
 fn root_builder_rejects_profile_and_body_root_mismatch() {
     let mut mismatched = data(SourcePathSegmentV1::FunctionBody);
-    mismatched.root_profile = super::SemanticOwnerRootProfileV1::Script;
+    mismatched.root_profile = super::SemanticOwnerRootProfileV1::Lambda;
     assert!(matches!(
         build_verified_function_lowering_roots_v1(&mismatched),
         Err(ResolvedFunctionRootVerificationErrorV1::BodyRegionCardinality { actual: 0 })

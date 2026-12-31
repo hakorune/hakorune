@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::{
     project_source_node_v1, BindingOriginV1, FunctionOwnerIdV1, ProjectedSourceNodeV1,
     RegionOriginV1, ResolvedExitOriginV1, ResolvedExitSiteV1, ScopeOriginV1,
     SemanticOwnerRootProfileV1, SourceBindingSiteV1, SourceExprSiteV1, SourceNodeSiteV1,
-    VerifiedSemanticOwnerForestV1, VerifiedSemanticOwnerProductV1,
+    VerifiedSemanticOwnerForestV1, VerifiedResolvedFunctionV1,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -267,15 +267,13 @@ fn root_matches_profile(syntax: &ASTNode, profile: SemanticOwnerRootProfileV1) -
         (
             SemanticOwnerRootProfileV1::DeclaredFunction { .. },
             ASTNode::FunctionDeclaration { .. }
-        ) | (SemanticOwnerRootProfileV1::Script, ASTNode::Program { .. })
-            | (SemanticOwnerRootProfileV1::Lambda, ASTNode::Lambda { .. })
+        ) | (SemanticOwnerRootProfileV1::Lambda, ASTNode::Lambda { .. })
     )
 }
 
 fn expected_root_name(profile: SemanticOwnerRootProfileV1) -> &'static str {
     match profile {
         SemanticOwnerRootProfileV1::DeclaredFunction { .. } => "FunctionDeclaration",
-        SemanticOwnerRootProfileV1::Script => "Program",
         SemanticOwnerRootProfileV1::Lambda => "Lambda",
     }
 }
@@ -284,7 +282,7 @@ fn verify_semantic_sites(
     owner: FunctionOwnerIdV1,
     syntax: &ASTNode,
     root_profile: SemanticOwnerRootProfileV1,
-    product: &VerifiedSemanticOwnerProductV1,
+    product: &VerifiedResolvedFunctionV1,
 ) -> Result<(), SourceNavigationErrorV1> {
     verify_signature_sites(owner, syntax, root_profile, product)?;
     for site in product.declaration_sites() {
@@ -351,7 +349,7 @@ fn verify_signature_sites(
     owner: FunctionOwnerIdV1,
     syntax: &ASTNode,
     root_profile: SemanticOwnerRootProfileV1,
-    product: &VerifiedSemanticOwnerProductV1,
+    product: &VerifiedResolvedFunctionV1,
 ) -> Result<(), SourceNavigationErrorV1> {
     let expected_parameters = match syntax {
         ASTNode::FunctionDeclaration { params, .. } => params.len() as u32,
@@ -362,7 +360,7 @@ fn verify_signature_sites(
         SemanticOwnerRootProfileV1::DeclaredFunction { receiver_policy } => {
             receiver_policy == crate::mir::resolved_semantics::ReceiverPolicyV1::DeclaredInstance
         }
-        SemanticOwnerRootProfileV1::Script | SemanticOwnerRootProfileV1::Lambda => false,
+        SemanticOwnerRootProfileV1::Lambda => false,
     };
     let actual_parameters = product
         .declaration_sites()

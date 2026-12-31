@@ -19,8 +19,8 @@ fn map_argument_edge_serializes_corroborated_map_pair() {
     // formal, and the caller keeps `map_end` on Normal and Fault.
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
         let mut compiler = MirCompiler::with_options(false);
-        compiler.set_repl_mode(true);
         compiler
             .compile_normal_with_published(
                 request(
@@ -880,7 +880,6 @@ fn integer_negation_wire_rejects_swapped_operands() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let mut compiler = MirCompiler::with_options(false);
-        compiler.set_repl_mode(true);
         compiler.compile_normal_with_published(
             request("static box Main {
               f(n: i64): i64 { return -n }

@@ -85,7 +85,6 @@ enum NormalCompileAdmissionV1 {
     PreparedSourceWithImports(NormalPreparedSourceCallerV1),
     PreparedCompatibilitySourceWithImports(NormalPreparedSourceCallerV1),
     MinimalMirJsonNoImports,
-    ReplProgramNoBuilderImports,
     Stage1DirectPostMacroProgramNoImports,
 }
 
@@ -450,17 +449,6 @@ impl NormalCompileRequestV1 {
         )
     }
 
-    pub(crate) fn for_repl_program(
-        ast: ASTNode,
-    ) -> Result<Self, RejectedNormalProgramCompileRequestV1> {
-        Self::new(
-            ast,
-            Some("<repl>"),
-            HashMap::new(),
-            NormalCompileAdmissionV1::ReplProgramNoBuilderImports,
-        )
-    }
-
     pub(crate) fn for_stage1_direct_post_macro(
         program: VerifiedPostMacroWholeFileProgramV1,
         source_file: Option<&str>,
@@ -797,8 +785,8 @@ impl MirCompiler {
                     (None, true) => admitted?
                         .bind_whole_program_fit_v1(fit)
                         .bind_selected_consumer_v1(PublishedConsumerV1::LifecycleV4),
-                    // An older owner keeps its unadmitted view; a retained
-                    // Script Array root reads the same Fit's input.
+                    // An older owner keeps its unadmitted view and reads the
+                    // same Fit's input.
                     (None, false) => view.bind_whole_program_fit_v1(fit),
                 };
                 let output = consume(&view, verified.result())?;

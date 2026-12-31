@@ -8,16 +8,11 @@ use crate::mir::normal_callable_semantic_package::{
 };
 use hakorune_mir_defs::CanonicalSameModuleCallableKeyV1;
 
-/// Final artifact handoff for one exact callable or Script root, or a Module.
+/// Final artifact handoff for one exact callable root, or a Module.
 /// It is an opaque retention of source products, never a source or ABI issuer.
 #[derive(Debug)]
 pub(crate) enum FinalizedRootHandoffV1 {
     Module {
-        callables: Option<VerifiedCallableResultContractCohortV1>,
-        named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
-    },
-    Script {
-        root: crate::mir::builder::FinalizedScriptRootV1,
         callables: Option<VerifiedCallableResultContractCohortV1>,
         named_arrays: Box<[EmittedNamedArrayRequirementV1]>,
     },
@@ -48,7 +43,6 @@ impl FinalizedRootHandoffV1 {
     pub(crate) fn named_arrays(&self) -> &[EmittedNamedArrayRequirementV1] {
         match self {
             Self::Module { named_arrays, .. }
-            | Self::Script { named_arrays, .. }
             | Self::Callable { named_arrays, .. } => named_arrays,
         }
     }
@@ -56,21 +50,13 @@ impl FinalizedRootHandoffV1 {
     pub(crate) fn callables(&self) -> Option<&VerifiedCallableResultContractCohortV1> {
         match self {
             Self::Module { callables, .. }
-            | Self::Script { callables, .. }
             | Self::Callable { callables, .. } => callables.as_ref(),
-        }
-    }
-
-    pub(crate) fn script_root(&self) -> Option<&crate::mir::builder::FinalizedScriptRootV1> {
-        match self {
-            Self::Script { root, .. } => Some(root),
-            Self::Module { .. } | Self::Callable { .. } => None,
         }
     }
 
     pub(crate) fn root_key(&self) -> Option<&str> {
         match self {
-            Self::Module { .. } | Self::Script { .. } => None,
+            Self::Module { .. } => None,
             Self::Callable { root_key, .. } => root_key.as_deref(),
         }
     }
@@ -87,7 +73,7 @@ impl FinalizedRootHandoffV1 {
 
     pub(crate) fn root_source(&self) -> Option<&FinalizedRootSourceHandoffV1> {
         match self {
-            Self::Module { .. } | Self::Script { .. } => None,
+            Self::Module { .. } => None,
             Self::Callable { root_source, .. } => root_source.as_ref(),
         }
     }
@@ -98,14 +84,14 @@ impl FinalizedRootHandoffV1 {
     /// ValueId alone.
     pub(crate) fn birth_actuals(&self) -> Option<&[FinalizedBirthActualsV1]> {
         match self {
-            Self::Module { .. } | Self::Script { .. } => None,
+            Self::Module { .. } => None,
             Self::Callable { birth_actuals, .. } => Some(birth_actuals),
         }
     }
 
     pub(crate) fn births(&self) -> Option<&[BirthAbiHandoffV1]> {
         match self {
-            Self::Module { .. } | Self::Script { .. } => None,
+            Self::Module { .. } => None,
             Self::Callable { births, .. } => Some(births),
         }
     }

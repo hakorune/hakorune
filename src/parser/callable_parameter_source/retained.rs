@@ -6,8 +6,7 @@
 
 use super::catalog::ParserCallableParameterSourceCatalogV1;
 use super::normal_root_execution::ParserNormalRootExecutionSourceDispositionV1;
-use super::script_source_authority::ParserNormalProgramSourceAuthorityDispositionV1;
-use super::script_source_rows::CanonicalScriptSourceRowsDispositionV1;
+use super::normal_program_source_authority::ParserNormalProgramSourceAuthorityDispositionV1;
 #[cfg(test)]
 use super::syntax_loan::{borrow_callable_declaration_syntax_v1, ParserCallableSyntaxLoanErrorV1};
 use crate::parser::postpass_envelope::CompletedParserPostpassV1;
@@ -17,7 +16,6 @@ pub(crate) struct RetainedParserCallableSemanticSourceV1 {
     completed: CompletedParserPostpassV1,
     parameter_source: ParserCallableParameterSourceCatalogV1,
     source_authority: ParserNormalProgramSourceAuthorityDispositionV1,
-    canonical_script_source_rows: CanonicalScriptSourceRowsDispositionV1,
     normal_root_execution: ParserNormalRootExecutionSourceDispositionV1,
 }
 
@@ -26,14 +24,12 @@ impl RetainedParserCallableSemanticSourceV1 {
         completed: CompletedParserPostpassV1,
         parameter_source: ParserCallableParameterSourceCatalogV1,
         source_authority: ParserNormalProgramSourceAuthorityDispositionV1,
-        canonical_script_source_rows: CanonicalScriptSourceRowsDispositionV1,
         normal_root_execution: ParserNormalRootExecutionSourceDispositionV1,
     ) -> Self {
         Self {
             completed,
             parameter_source,
             source_authority,
-            canonical_script_source_rows,
             normal_root_execution,
         }
     }
@@ -49,7 +45,6 @@ impl RetainedParserCallableSemanticSourceV1 {
             completed,
             parameter_source,
             source_authority,
-            canonical_script_source_rows,
             normal_root_execution,
         } = self;
         let observation = match borrow_callable_declaration_syntax_v1(
@@ -60,7 +55,6 @@ impl RetainedParserCallableSemanticSourceV1 {
                 super::normal_root_execution::ParserRetainedCallableSemanticSourceTestLoanV1::issue(
                     &parameter_source,
                     &source_authority,
-                    &canonical_script_source_rows,
                     &normal_root_execution,
                     syntax,
                 ),
@@ -71,7 +65,6 @@ impl RetainedParserCallableSemanticSourceV1 {
             completed,
             parameter_source,
             source_authority,
-            canonical_script_source_rows,
             normal_root_execution,
         );
         observation

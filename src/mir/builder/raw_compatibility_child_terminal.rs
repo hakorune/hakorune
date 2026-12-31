@@ -111,7 +111,7 @@ impl RawCompatibilityChildTerminalPortV1 for RawInvocationChildPortV1<'_, '_> {
         attrs: DeclarationAttrs,
         declaration: Option<ASTNode>,
     ) -> Result<(), String> {
-        require_script_root_source(self)?;
+        require_program_root_source(self)?;
         let (symbol, arity) = shape.take();
         if arity != params.len() {
             return Err(format!(
@@ -149,7 +149,7 @@ impl RawCompatibilityChildTerminalPortV1 for RawInvocationChildPortV1<'_, '_> {
         attrs: DeclarationAttrs,
         declaration: Option<ASTNode>,
     ) -> Result<(), String> {
-        require_script_root_source(self)?;
+        require_program_root_source(self)?;
         let (symbol, arity) = shape.take();
         if arity != params.len() + 1 {
             return Err(format!(
@@ -181,7 +181,7 @@ impl RawCompatibilityChildTerminalPortV1 for RawInvocationChildPortV1<'_, '_> {
         shape: RawCompatibilityCallableShapeV1,
         child: &VerifiedMainStaticChildV1<'_>,
     ) -> Result<(), String> {
-        require_script_root_source(self)?;
+        require_program_root_source(self)?;
         if shape.symbol() != child.symbol() || shape.physical_arity() != child.arity() {
             return Err(format!(
                 "[freeze:contract][raw-compat-child/app-main-shape] shape={}/{} child={}/{}",
@@ -219,7 +219,7 @@ impl RawCompatibilityChildTerminalPortV1 for RawInvocationChildPortV1<'_, '_> {
         attrs: DeclarationAttrs,
         declaration: Option<ASTNode>,
     ) -> Result<(), String> {
-        require_script_root_source(self)?;
+        require_program_root_source(self)?;
         if !receipt.policy().is_required() {
             return Ok(());
         }
@@ -241,7 +241,7 @@ impl RawCompatibilityChildTerminalPortV1 for RawInvocationChildPortV1<'_, '_> {
     }
 }
 
-fn require_script_root_source(port: &RawInvocationChildPortV1<'_, '_>) -> Result<(), String> {
+fn require_program_root_source(port: &RawInvocationChildPortV1<'_, '_>) -> Result<(), String> {
     validate_raw_compat_source_context_v1(port.current_source_context_v1().as_ref())
 }
 
@@ -250,7 +250,7 @@ pub(in crate::mir::builder) fn validate_raw_compat_source_context_v1(
 ) -> Result<(), String> {
     match context {
         Some(RawInvocationSourceContextV1::Located {
-            root: RawInvocationRootLineageV1::ScriptRoot,
+            root: RawInvocationRootLineageV1::ProgramRoot,
             site: _,
             ..
         }) => Ok(()),

@@ -253,7 +253,7 @@ struct MainExpansionSealV1;
 /// callers may construct it by scanning a raw Program.
 #[derive(Debug)]
 pub(in crate::mir::builder) enum VerifiedRawRootExpansionV1<'src> {
-    Script,
+    Component,
     App(VerifiedMainExpansionV1<'src>),
 }
 
@@ -278,7 +278,7 @@ impl<'src> VerifiedRawRootExpansionV1<'src> {
             })
             .count();
         match main_count {
-            0 => Ok(Self::Script),
+            0 => Ok(Self::Component),
             1 => Ok(Self::App(VerifiedMainExpansionV1::from_program(source)?)),
             _ => Err(MainExpansionErrorV1::DuplicateMainBox),
         }

@@ -125,7 +125,7 @@ pub(super) fn validate_cataloged_source_co_seal_v1(
             .with_lowering_input(slot, |input| {
                 let forest = input.forest();
                 if forest.semantic_owners().any(|(owner, product)| {
-                    product.as_function().is_none() || product.owner() != owner
+                    product.owner() != owner
                 }) {
                     return None;
                 }

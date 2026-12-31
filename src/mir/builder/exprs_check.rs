@@ -63,7 +63,7 @@ mod tests {
     use super::super::{MirInstruction, MirType, ValueId};
     use super::PreparedRawChildSourceV1;
     use crate::ast::{ASTNode, CheckItem, LiteralValue, Span};
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
     use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 
     fn boolean_item(value: bool) -> CheckItem {
@@ -153,7 +153,7 @@ mod tests {
         builder: &mut MirBuilder,
         items: Vec<CheckItem>,
     ) -> Result<ValueId, String> {
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let sources = vec![PreparedRawChildSourceV1::Preserve; items.len()];
             builder.build_check_expression_with_port_v1(port, items, sources)
         })

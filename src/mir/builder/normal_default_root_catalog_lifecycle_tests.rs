@@ -17,12 +17,7 @@ pub(super) fn callable_source(
 }
 
 pub(super) fn session() -> ModuleBuilderInvocationSessionV1 {
-    session_for_mode(false)
-}
-
-pub(super) fn session_for_mode(repl_mode: bool) -> ModuleBuilderInvocationSessionV1 {
-    let mut current = MirBuilder::new();
-    current.repl_mode = repl_mode;
+    let current = MirBuilder::new();
     let config = BuilderInvocationConfigV1::snapshot_for_raw(&current, None);
     ModuleBuilderInvocationSessionV1::open(&current, config)
 }
@@ -252,9 +247,13 @@ fn verified_expansion_disposition_reaches_declaration_only_and_app_root_lowering
 #[test]
 fn source_backed_print_producer_publishes_typed_builtin_row() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
-    // REPL keeps statements; a Float tail keeps its typed builtin row.
-    let print_source = callable_source("print(42)\n1.5", ParserBuildConfig::default());
-    let completed = session_for_mode(true)
+    // A Float statement after the Print keeps its typed builtin row.
+    let print_source = PreparedNormalDefaultProgramRootV1::seal(
+        NyashParser::parse_from_string("static box Main { main() { print(42)\n 1.5\n return 0 } }")
+            .expect("print source"),
+    )
+    .expect("Program source");
+    let completed = session()
         .complete_normal_default_program_root_catalog_lifecycle(
             print_source,
             CallableMainMaterializationPolicyV1::Omitted,
@@ -379,7 +378,7 @@ fn source_backed_app_main_root_uses_cataloged_scope() {
         "main",
         "source-backed App Main root must lower through its package scope",
     );
-    script_cover::assert_closed_returns();
+    main_cover::assert_closed_returns();
 }
 
 #[test]
@@ -780,5 +779,5 @@ fn parser_scan_package_passes_callable_source_handoff_without_fallback() {
 #[path = "normal_default_root_catalog_instance_value_tests.rs"]
 mod instance_value_tests;
 
-#[path = "normal_default_root_catalog_script_cover_tests.rs"]
-mod script_cover;
+#[path = "normal_default_root_catalog_main_cover_tests.rs"]
+mod main_cover;

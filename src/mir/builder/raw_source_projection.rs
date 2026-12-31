@@ -55,7 +55,7 @@ impl RawSourceLocatorV1 {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum OwnedRawRootProjectionV1 {
-    Script {
+    Component {
         statement_count: usize,
     },
     App {
@@ -69,7 +69,7 @@ impl OwnedRawRootProjectionV1 {
 
     pub(in crate::mir) fn callable_main_locator(&self) -> Option<&RawSourceLocatorV1> {
         match self {
-            Self::Script { .. } => None,
+            Self::Component { .. } => None,
             Self::App { callable_main, .. } => Some(callable_main),
         }
     }
@@ -82,7 +82,7 @@ impl OwnedRawRootProjectionV1 {
             return Err(RawSourceProjectionErrorV1::RootMustBeProgram);
         };
         match expansion {
-            VerifiedRawRootExpansionV1::Script => Ok(Self::Script {
+            VerifiedRawRootExpansionV1::Component => Ok(Self::Component {
                 statement_count: statements.len(),
             }),
             VerifiedRawRootExpansionV1::App(main) => Self::from_main_expansion(statements, main),
@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn script_projection_has_no_synthetic_root_locator() {
+    fn program_root_projection_has_no_synthetic_root_locator() {
         let source = ASTNode::Program {
             statements: vec![ASTNode::Literal {
                 value: crate::ast::LiteralValue::Integer(1),
@@ -269,7 +269,7 @@ mod tests {
         let projection = OwnedRawRootProjectionV1::from_verified(&source, &expansion).unwrap();
         assert!(matches!(
             projection,
-            OwnedRawRootProjectionV1::Script { statement_count: 1 }
+            OwnedRawRootProjectionV1::Component { statement_count: 1 }
         ));
     }
 }

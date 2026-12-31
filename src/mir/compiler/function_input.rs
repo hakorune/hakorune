@@ -62,24 +62,6 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
         Self::from_root_parts(source, function.core(), forest, None)
     }
 
-    /// The forest's Script root as an owner input. A Script is no declared
-    /// callable, so every callable-only part stays absent. The addition law
-    /// and the observations read it; the Script root lowering does not yet.
-    pub(in crate::mir) fn for_script_root(
-        syntax_root: &'a crate::ast::ASTNode,
-        forest: &'a VerifiedSemanticOwnerForestV1,
-        projection: &'a VerifiedSourceProjectionV1,
-    ) -> Result<Self, CanonicalLoweringErrorV1> {
-        let script = forest
-            .semantic_owner(forest.root())
-            .and_then(|product| product.as_script())
-            .ok_or_else(|| CanonicalLoweringErrorV1::SourceUnitResolution {
-                detail: "verified_forest_root_script_missing".to_string(),
-            })?;
-        let source = FunctionSourceViewV1::for_script_root(syntax_root, forest, projection);
-        Self::from_root_parts(source, script.core(), forest, Some(script.body_shape()))
-    }
-
     fn from_root_parts(
         source: Result<FunctionSourceViewV1<'a>, super::source_projection::SourceNavigationErrorV1>,
         core: &'a VerifiedResolvedOwnerCoreV1,
@@ -199,8 +181,7 @@ impl<'a> ResolvedOwnerLoweringInputV1<'a> {
         self.core
     }
 
-    /// The core is the forest's own product for this owner, declared
-    /// function or Script alike.
+    /// The core is the forest's own product for this owner.
     pub(crate) fn core_is_forest_owner(self) -> bool {
         self.forest
             .semantic_owner(self.owner)

@@ -192,12 +192,6 @@ profiles = ["pilot", "quick-static"]
 cmd = ["bash", "tools/checks/b1_global_target_static_method_s0_guard.sh"]
 
 [[rows]]
-id = "smoke-phase2160-hako-mainline-raw-compat-runtime-box-fate-capability"
-label = "phase2160 RawCompatibility runtime Box fate capability"
-profiles = ["pilot", "quick-static"]
-cmd = ["bash", "tools/checks/smoke_phase2160_hako_mainline_raw_compat_runtime_box_fate_capability_guard.sh"]
-
-[[rows]]
 id = "mirbuilder-qualified-route-scope"
 label = "qualified-methods canonical route scope guard (QualifiedUnbound only)"
 profiles = ["pilot", "quick-static"]

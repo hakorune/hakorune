@@ -181,8 +181,6 @@ impl RecursiveChildLoweringPortV1
         self.inner.record_statement_boundary(previous, next, point)
     }
 
-    // A covered Script root's statements arrive here under the callable
-    // state, so its checked Print is the same as a declared body's.
     fn prepare_checked_bool_condition_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedBoolConditionFrameV1>>, String> {
         self.inner.prepare_checked_bool_condition_v1()
     }
@@ -256,15 +254,6 @@ impl RecursiveChildLoweringPortV1
         role: BodyChildRoleV1,
     ) -> Result<PreparedRawChildSourceV1, String> {
         self.inner.prepare_body_child_source_v1(parent, role)
-    }
-
-    fn prepare_body_statement_source_v1(
-        &self,
-        statement: &ASTNode,
-        index: usize,
-    ) -> Result<PreparedRawChildSourceV1, String> {
-        self.inner
-            .prepare_body_statement_source_v1(statement, index)
     }
 
     fn with_prepared_child_source_v1<R>(

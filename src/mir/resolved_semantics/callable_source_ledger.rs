@@ -225,7 +225,7 @@ pub(crate) struct OwnerLocalUseIndexesV1 {
     pub(crate) externs: BTreeMap<SourceNodeSiteV1, Box<str>>,
 }
 
-/// Source reads of one resolved owner, declared function or Script alike:
+/// Source reads of one resolved owner, whatever its profile:
 /// the queries Array source selection and the Home walk share.
 #[derive(Debug)]
 pub(crate) struct OwnerSourceReadsV1<'a> {
@@ -562,11 +562,6 @@ impl<'a> OwnerSourceReadsV1<'a> {
 
     pub(crate) fn negative_float_immediate(&self, site: &SourceExprSiteV1) -> Option<u64> {
         self.core.expression_source().negative_float_immediate(site)
-    }
-
-    /// Does this owner write any `new`?
-    pub(crate) fn has_construction_source_v1(&self) -> bool {
-        self.core.expression_source().constructions().next().is_some()
     }
 
     /// Borrows named-construction syntax without selecting a constructor.

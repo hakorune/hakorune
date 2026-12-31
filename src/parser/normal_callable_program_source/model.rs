@@ -5,11 +5,9 @@ use hakorune_frontend_parser::parser::GrammarProfile;
 
 use super::super::callable_contract_syntax::CallableContractSourceDispositionV1;
 use super::super::callable_parameter_source::{
-    borrow_callable_declaration_syntax_v1, with_parser_composite_source_loan_from_normal_authority,
-    with_parser_normal_program_source_loan, ParserCallableDeclarationSyntaxLoanV1,
+    borrow_callable_declaration_syntax_v1, with_parser_normal_program_source_loan, ParserCallableDeclarationSyntaxLoanV1,
     ParserCallableParameterSourceCatalogV1, ParserCallableParameterSourceDispositionV1,
-    ParserCallableSyntaxLoanErrorV1, ParserCompositeSourceLoanRejectV1,
-    ParserCompositeSourceLoanV1, ParserNormalProgramSourceAuthorityDispositionV1,
+    ParserCallableSyntaxLoanErrorV1, ParserNormalProgramSourceAuthorityDispositionV1,
     ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1,
     ParserNormalRootExecutionSourceDispositionV1,
 };
@@ -420,20 +418,6 @@ impl VerifiedFinalCallableProgramSourceV1 {
             source_lineage,
             _lineage,
         ));
-    }
-
-    /// Lend the parser-issued composite source at the final source owner.
-    /// The higher-ranked callback keeps both the AST view and token view
-    /// inside the named admission boundary.
-    pub(crate) fn with_composite_source_loan<R>(
-        &self,
-        callback: impl for<'source> FnOnce(ParserCompositeSourceLoanV1<'source>) -> R,
-    ) -> Result<R, ParserCompositeSourceLoanRejectV1> {
-        with_parser_composite_source_loan_from_normal_authority(
-            &self.source_authority,
-            &self.ast,
-            callback,
-        )
     }
 
     pub(crate) fn with_normal_program_source_loan<R>(

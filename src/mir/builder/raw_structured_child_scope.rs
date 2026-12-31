@@ -11,18 +11,14 @@ use crate::mir::{MirBuilder, ValueId};
 
 use crate::mir::resolved_semantics::ExprChildRoleV1;
 
-use super::normal_script_semantic_lowering_state::{
-    ScriptDirectStaticClaimTakeV1, ScriptDirectStaticClaimedRowV1,
-};
 use super::raw_invocation_source_transport::RawInvocationSourceContextV1;
-use super::record_literal_source_demand::RecordLiteralSourceDemandPortV1;
 use super::recursive_child_lowering::{
     DirectCallDispositionPortV1, RawFunctionHeaderLookupPortV1,
     RecursiveChildLoweringPortV1,
 };
 use super::recursive_child_lowering_port::{
     QualifiedStaticMethodHandoffIngressV1, QualifiedStaticMethodHandoffPortV1,
-    ScriptDirectStaticClaimCompletionErrorV1, ScriptDirectStaticClaimIngressV1,
+    
 };
 use super::static_result_publication_ingress::{
     StaticResultPublicationIngressErrorV1, StaticResultPublicationIngressPortV1,
@@ -352,34 +348,6 @@ where
             .complete_compare_integer_literal_v1(loan, completed)
     }
 
-    fn script_direct_static_claim_ingress_v1(
-        &mut self,
-        box_name: &str,
-        method: &str,
-        argument_count: usize,
-    ) -> Result<ScriptDirectStaticClaimIngressV1, String> {
-        self.child
-            .script_direct_static_claim_ingress_v1(box_name, method, argument_count)
-    }
-
-    fn take_script_direct_static_claim_v1(
-        &mut self,
-        box_name: &str,
-        method: &str,
-        receiver: &ASTNode,
-        arguments: &[ASTNode],
-    ) -> Result<ScriptDirectStaticClaimTakeV1, String> {
-        self.child
-            .take_script_direct_static_claim_v1(box_name, method, receiver, arguments)
-    }
-
-    fn complete_script_direct_static_claim_v1(
-        &mut self,
-        claimed: ScriptDirectStaticClaimedRowV1,
-    ) -> Result<(), ScriptDirectStaticClaimCompletionErrorV1> {
-        self.child.complete_script_direct_static_claim_v1(claimed)
-    }
-
     fn lower_body(
         &mut self,
         builder: &mut MirBuilder,
@@ -547,19 +515,6 @@ where
         self.child.with_function_headers(observe)
     }
 }
-
-impl<Port> RecordLiteralSourceDemandPortV1 for RawStructuredChildScopePortV1<'_, Port>
-where
-    Port: RecordLiteralSourceDemandPortV1,
-{
-    fn record_literal_explicit_field_count_v1(
-        &self,
-        literal: &ASTNode,
-    ) -> Result<Option<u32>, String> {
-        self.child.record_literal_explicit_field_count_v1(literal)
-    }
-}
-
 
 #[cfg(test)]
 #[path = "raw_structured_child_scope_tests.rs"]

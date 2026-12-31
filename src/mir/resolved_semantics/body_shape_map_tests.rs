@@ -17,8 +17,7 @@ fn map_source_preserves_empty_duplicate_and_nested_keys() {
             3,
         ),
     ] {
-        let product = source(text);
-        let shape = product.body_shape();
+        let shape = source(text);
         let actual = shape
             .expressions()
             .iter()
@@ -44,8 +43,7 @@ fn map_source_preserves_empty_duplicate_and_nested_keys() {
 
 #[test]
 fn map_seal_rejects_lost_duplicate_foreign_and_misindexed_children() {
-    let product = source("local m = %{\"a\" => 1, \"a\" => 2}");
-    let shape = product.body_shape();
+    let shape = source("local m = %{\"a\" => 1, \"a\" => 2}");
     let original = shape.relations().to_vec();
     let index = original
         .iter()

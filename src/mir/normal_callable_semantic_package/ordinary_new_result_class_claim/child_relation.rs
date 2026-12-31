@@ -289,12 +289,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal) fn att
     Ok(())
 }
 
-fn owner_has_construction_v1(owner: &crate::mir::resolved_semantics::VerifiedSemanticOwnerProductV1) -> bool {
-    use crate::mir::resolved_semantics::VerifiedSemanticOwnerProductV1;
-    match owner {
-        VerifiedSemanticOwnerProductV1::Function(function) => function.expression_source().constructions().next().is_some(),
-        VerifiedSemanticOwnerProductV1::Script(script) => script.expression_source().constructions().next().is_some(),
-    }
+fn owner_has_construction_v1(owner: &crate::mir::resolved_semantics::VerifiedResolvedFunctionV1) -> bool {
+    owner.expression_source().constructions().next().is_some()
 }
 
 fn join_outer(

@@ -1,6 +1,6 @@
 use crate::mir::resolved_semantics::{
     FunctionSemanticResolverSessionV1, ResolveFunctionErrorV1, ResolveOwnerForestErrorV1,
-    ScriptResolverDeferredCauseV1, ScriptResolverDeferredSiteV1, ShadowResolveErrorV0,
+    SourceResolverDeferredCauseV1, SourceResolverDeferredSiteV1, ShadowResolveErrorV0,
     SourceBindingSiteV1, SourcePathSegmentV1, SourceResolverDeferredV1,
 };
 use crate::parser::{ParserBuildConfig};
@@ -220,8 +220,8 @@ fn deferred_batch_keeps_every_callable_identity_and_source_order() {
             .same_as(identity));
         match row.observation() {
             SourceResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::UnresolvedName { name },
-                site: ScriptResolverDeferredSiteV1::Expression(_),
+                cause: SourceResolverDeferredCauseV1::UnresolvedName { name },
+                site: SourceResolverDeferredSiteV1::Expression(_),
             } => assert_eq!(&**name, expected_name),
             other => panic!("expected located unresolved name, got {other:?}"),
         }
@@ -258,8 +258,8 @@ fn parsed_standalone_block_resolves_with_exact_program_child_site() {
     };
     match deferred.first().observation() {
         SourceResolverDeferredV1::Located {
-            cause: ScriptResolverDeferredCauseV1::UnresolvedName { name },
-            site: ScriptResolverDeferredSiteV1::Expression(site),
+            cause: SourceResolverDeferredCauseV1::UnresolvedName { name },
+            site: SourceResolverDeferredSiteV1::Expression(site),
         } => {
             assert_eq!(&**name, "missing_inside_program");
             assert_eq!(

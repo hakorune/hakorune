@@ -54,7 +54,7 @@ fn canonical_resolver_seals_receiver_parameter_and_local() {
         product.normalized_graph().source_kind(),
         SemanticOwnerSourceKindV1::DeclaredFunction
     );
-    assert_eq!(product.binding_count(), 3);
+    assert_eq!(product.bindings().count(), 3);
     let local = product.declaration_binding(&local_site()).unwrap();
     assert_eq!(product.binding(local).unwrap().diagnostic_name(), "x");
 }

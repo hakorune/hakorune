@@ -1,4 +1,4 @@
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use crate::ast::{ASTNode, BinaryOperator, Span};
 use crate::mir::MirBuilder;
@@ -20,7 +20,7 @@ fn raw_binary_child_depth_failure_restores_parent_depth() {
     let mut builder = builder("binary_raw_depth_failure/0");
     builder.recursion_depth = 199;
 
-    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(
+    let error = with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         binary(BinaryOperator::Add, integer(1), integer(2)),
     ))
@@ -29,7 +29,7 @@ fn raw_binary_child_depth_failure_restores_parent_depth() {
     assert_eq!(builder.recursion_depth, 199);
 
     builder.recursion_depth = 0;
-    with_raw_script_port(|raw_port| raw_port.lower_expression(
+    with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         binary(BinaryOperator::Add, integer(3), integer(4)),
     ))
@@ -42,7 +42,7 @@ fn raw_binary_asks_the_type_rules_about_settled_kinds() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     let lower = |operator, left: ASTNode, right: ASTNode| {
         let mut builder = builder("binary_raw_settled_kinds/0");
-        with_raw_script_port(|raw_port| {
+        with_raw_root_port(|raw_port| {
             raw_port.lower_expression(&mut builder, binary(operator, left, right))
         })
     };

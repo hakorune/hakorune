@@ -2,7 +2,6 @@ use super::normal_root_execution::{
     ParserNormalRootExecutionRoleV1, ParserNormalRootExecutionSourceDispositionV1,
     ParserNormalRootExecutionTestTerminalV1, ParserRetainedCallableSemanticSourceTestLoanV1,
 };
-use super::script_source_rows::CanonicalScriptSourceRowsDispositionV1;
 use crate::ast::ASTNode;
 use crate::parser::{BuildMode, NyashParser, ParserBuildConfig};
 
@@ -39,16 +38,12 @@ fn one_scoped_loan_retains_the_exact_declaration_rows() {
 }
 
 #[test]
-fn retained_source_keeps_total_app_relation_and_script_sibling() {
+fn retained_source_keeps_total_app_relation() {
     with_retained("static box Main { main() { return 1 } }", |loan| {
         assert!(matches!(
             loan.normal_root_execution(),
             ParserNormalRootExecutionSourceDispositionV1::Ready(root)
                 if root.role() == ParserNormalRootExecutionRoleV1::App
-        ));
-        assert!(matches!(
-            loan.script_source_rows(),
-            CanonicalScriptSourceRowsDispositionV1::CompatibilitySource
         ));
         assert!(loan.source_authority_is_ready());
     });

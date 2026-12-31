@@ -11,16 +11,12 @@ use super::normal_default_program_root::{
     RejectedNormalDefaultRootOwnerV1,
 };
 use super::normal_default_root_catalog_post_install::finish_normal_default_root_after_pre_effect_bind;
-use super::normal_script_direct_static_lookup::ScriptDirectStaticCallLookupIssuerV1;
-use super::normal_script_neutral_window::PreparedCanonicalScriptNeutralProgramWindowV1;
-use super::normal_script_pre_effect_source_observation::{
-    issue_into_c_transport, CanonicalScriptCBoundSourceV1,
-    NormalScriptPreEffectSourceObservationIssuerV1,
-};
+use super::package_program_source_check::verify_package_program_source_v1;
+use super::static_result_publication_preflight::issue_static_result_publication_owner_v1;
 use super::program_declaration_facts::PreparedNormalProgramDeclarationFactsV1;
 use super::program_root_lowering::NormalCallableSemanticPackageMode;
 use super::program_root_work_plan::{
-    PreparedProgramRootWorkPlanV1, ProgramRootKindV1, ProgramRootWorkPlanAdmissionV1,
+    PreparedProgramRootWorkPlanV1, ProgramRootWorkPlanAdmissionV1,
 };
 use super::raw_source_projection::OwnedRawRootProjectionV1;
 use super::{
@@ -44,7 +40,7 @@ pub(in crate::mir) enum NormalDefaultRootCatalogLifecycleStageV1 {
     PrepareModule,
     CatalogSeal,
     CallableSemanticSeal,
-    ScriptSemanticSeal,
+    PackageSourceSeal,
     CatalogInstall,
     RootLower,
     FinalizeModule,
@@ -56,7 +52,7 @@ pub(in crate::mir) enum NormalDefaultRootCatalogLifecycleErrorV1 {
     PrepareModule(Box<str>),
     CatalogSeal(Box<str>),
     CallableSemanticSeal(Box<str>),
-    ScriptSemanticSeal(Box<str>),
+    PackageSourceSeal(Box<str>),
     CatalogInstall(Box<str>),
     RootLower(Box<str>),
     FinalizeModule(Box<str>),
@@ -71,8 +67,8 @@ impl NormalDefaultRootCatalogLifecycleErrorV1 {
             Self::CallableSemanticSeal(_) => {
                 NormalDefaultRootCatalogLifecycleStageV1::CallableSemanticSeal
             }
-            Self::ScriptSemanticSeal(_) => {
-                NormalDefaultRootCatalogLifecycleStageV1::ScriptSemanticSeal
+            Self::PackageSourceSeal(_) => {
+                NormalDefaultRootCatalogLifecycleStageV1::PackageSourceSeal
             }
             Self::CatalogInstall(_) => NormalDefaultRootCatalogLifecycleStageV1::CatalogInstall,
             Self::RootLower(_) => NormalDefaultRootCatalogLifecycleStageV1::RootLower,
@@ -86,7 +82,7 @@ impl NormalDefaultRootCatalogLifecycleErrorV1 {
             | Self::PrepareModule(message)
             | Self::CatalogSeal(message)
             | Self::CallableSemanticSeal(message)
-            | Self::ScriptSemanticSeal(message)
+            | Self::PackageSourceSeal(message)
             | Self::CatalogInstall(message)
             | Self::RootLower(message)
             | Self::FinalizeModule(message) => message,
@@ -254,11 +250,8 @@ impl ModuleBuilderInvocationSessionV1 {
             }
         };
 
-        let top_level = if self.config().repl_mode() {
-            Ok(())
-        } else {
-            crate::mir::builder::program_declaration_facts::reject_top_level_statement(source_ast)
-        };
+        let top_level =
+            crate::mir::builder::program_declaration_facts::reject_top_level_statement(source_ast);
         if let Err(error) = top_level.and_then(|()| {
             declaration_facts
                 .reject_static_box_construction(source_ast, self.config().using_import_boxes())
@@ -269,8 +262,6 @@ impl ModuleBuilderInvocationSessionV1 {
                 error: NormalDefaultRootCatalogLifecycleErrorV1::CallableSemanticSeal(error.into()),
             });
         }
-
-        let root_kind = ProgramRootKindV1::of(source_ast, preflight_is_app_mode);
 
         let mut resolver = match FunctionSemanticResolverSessionV1::new(0) {
             Ok(resolver) => resolver,
@@ -284,9 +275,7 @@ impl ModuleBuilderInvocationSessionV1 {
                 })
             }
         };
-        if !self.config().repl_mode() {
-            resolver.require_explicit_file_calls();
-        }
+        resolver.require_explicit_file_calls();
         let import_rows = self
             .config()
             .using_import_boxes()
@@ -350,30 +339,24 @@ impl ModuleBuilderInvocationSessionV1 {
             }
             None => None,
         };
-        let mut neutral_window = match semantic_package.as_ref() {
+        let constructor_source_cohort = match semantic_package.as_ref() {
             None => None,
-            Some(package) => match PreparedCanonicalScriptNeutralProgramWindowV1::issue(package) {
-                Ok(window) => Some(window),
+            Some(package) => match verify_package_program_source_v1(package) {
+                Ok(cohort) => Some(cohort),
                 Err(error) => {
                     return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                         session: self,
                         _source: None,
-                        error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                        error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                             format!("[mir/script-neutral-window/issue] {error:?}").into(),
                         ),
                     })
                 }
             },
         };
-        let has_statements = root_kind == ProgramRootKindV1::Statements;
-        let lookup_window = if has_statements {
-            neutral_window.as_ref()
-        } else {
-            None
-        };
-        let (mut script_lookup, mut preflight_static_result_publication_owner, main_relation) =
+        let (mut preflight_static_result_publication_owner, main_relation) =
             match semantic_package.as_ref() {
-                None => (None, None, None),
+                None => (None, None),
                 Some(package) => {
                     let imports = match VerifiedStaticImportAliasViewV1::seal(
                         package.declaration_catalog(),
@@ -384,7 +367,7 @@ impl ModuleBuilderInvocationSessionV1 {
                             return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                                 session: self,
                                 _source: None,
-                                error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                                error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                                     format!("[mir/import-view/issue] {error:?}").into(),
                                 ),
                             })
@@ -398,7 +381,7 @@ impl ModuleBuilderInvocationSessionV1 {
                                     session: self,
                                     _source: None,
                                     error:
-                                        NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                                        NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                                             format!("[mir/main-import-view/issue] {error}").into(),
                                         ),
                                 })
@@ -407,26 +390,14 @@ impl ModuleBuilderInvocationSessionV1 {
                     } else {
                         None
                     };
-                    let lookup = declaration_facts.with_brand_catalog(|brands| {
-                        ScriptDirectStaticCallLookupIssuerV1::issue(
-                            package,
-                            lookup_window,
-                            &imports,
-                            resolver.requires_explicit_file_calls().then_some(brands),
-                        )
-                    });
-                    match lookup {
-                        Ok((lookup, publication_owner)) => {
-                            (lookup, Some(publication_owner), main_relation)
-                        }
+                    match issue_static_result_publication_owner_v1(package, &imports) {
+                        Ok(publication_owner) => (Some(publication_owner), main_relation),
                         Err(error) => {
                             return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                                 session: self,
                                 _source: None,
-                                error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                    error.table_diagnostic().unwrap_or_else(|| {
-                                        format!("[mir/script-static-lookup/preflight] {error:?}")
-                                    }).into(),
+                                error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
+                                    format!("[mir/script-static-lookup/preflight] {error:?}").into(),
                                 ),
                             })
                         }
@@ -438,77 +409,12 @@ impl ModuleBuilderInvocationSessionV1 {
                 return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                     session: self,
                     _source: None,
-                    error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
+                    error: NormalDefaultRootCatalogLifecycleErrorV1::PackageSourceSeal(
                         format!("[mir/main-import-view/retain] {error}").into(),
                     ),
                 });
             }
         }
-        let (mut pre_effect_script_source, constructor_source_cohort) = match (
-            semantic_package.as_ref(),
-            neutral_window.take(),
-        ) {
-            (Some(package), Some(window)) => {
-                let (source_window, post_install) = window.split_for_pre_effect();
-                let (_instance_transfers, constructor_source_cohort) = post_install.into_parts();
-                let observation = if !has_statements {
-                    None
-                } else {
-                    let Some(lookup) = script_lookup.take() else {
-                        return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
-                            session: self,
-                            _source: None,
-                            error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                "[mir/script-pre-effect/source] missing selected-normal lookup"
-                                    .into(),
-                            ),
-                        });
-                    };
-                    match NormalScriptPreEffectSourceObservationIssuerV1::issue(
-                        package,
-                        source_window,
-                        lookup,
-                        &declaration_facts,
-                        &mut resolver,
-                    ) {
-                        Ok(observation) => match issue_into_c_transport(observation) {
-                            Ok(transport) => Some(transport),
-                            Err(error) => {
-                                return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
-                                    session: self,
-                                    _source: None,
-                                    error:
-                                        NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                            format!("[mir/script-a/capability] {error:?}").into(),
-                                        ),
-                                })
-                            }
-                        },
-                        Err(error) => {
-                            return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
-                                session: self,
-                                _source: None,
-                                error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                    format!("[mir/script-pre-effect/source] {error:?}").into(),
-                                ),
-                            })
-                        }
-                    }
-                };
-                (observation, Some(constructor_source_cohort))
-            }
-            (None, None) => (None, None),
-            _ => {
-                return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
-                    session: self,
-                    _source: None,
-                    error: NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                        "[mir/script-pre-effect/source] incomplete selected-normal source inputs"
-                            .into(),
-                    ),
-                })
-            }
-        };
         if let Err(error) = self.install_pinned_text_target_capability(target_capability) {
             return Err(RejectedNormalDefaultRootCatalogLifecycleV1 {
                 session: self,
@@ -572,19 +478,10 @@ impl ModuleBuilderInvocationSessionV1 {
                             None
                         }
                     };
-                let (script_root_for_work, mut pre_effect_script_observation) =
-                    match pre_effect_script_source.take() {
-                        Some(observation) => {
-                            let (root, observation) = observation.split_for_work_plan();
-                            (Some(root), Some(observation))
-                        }
-                        None => (None, None),
-                    };
                 let lower_with_expansion =
                     |source_ast: &ASTNode,
                      expansion: VerifiedRawRootExpansionV1<'_>,
-                     callable_mode: Option<NormalCallableSemanticPackageMode<'_>>,
-                     script_source: Option<CanonicalScriptCBoundSourceV1<'_>>| {
+                     callable_mode: Option<NormalCallableSemanticPackageMode<'_>>| {
                         let has_installed_package = callable_mode.is_some();
                         let receipt = NormalEntryMaterializationSourceReceiptV1::seal(
                             &expansion,
@@ -619,41 +516,26 @@ impl ModuleBuilderInvocationSessionV1 {
                                     format!("[mir/static-result-owner/catalog] {error}").into(),
                                 )
                             })?;
-                        let (work_plan_admission, selected_callable_sources, constructor_sources,
-                            script_root) = match has_installed_package {
-                            true => (
-                                ProgramRootWorkPlanAdmissionV1::SelectedNormal,
-                                Some(declarations.selected_source_inventory()),
-                                constructor_source_cohort.as_ref(),
-                                script_root_for_work,
-                            ),
-                            false => (
-                                ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-                                None,
-                                None,
-                                None,
-                            ),
-                        };
-                        let (script_root_admission, script_tail) = script_root.unzip();
-                        let work = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
+                        let (work_plan_admission, selected_callable_sources, constructor_sources) =
+                            match has_installed_package {
+                                true => (
+                                    ProgramRootWorkPlanAdmissionV1::SelectedNormal,
+                                    Some(declarations.selected_source_inventory()),
+                                    constructor_source_cohort.as_ref(),
+                                ),
+                                false => (ProgramRootWorkPlanAdmissionV1::RawCompatibility, None, None),
+                            };
+                        let work = PreparedProgramRootWorkPlanV1::prepare_with_constructor_sources(
                             lowering_statements,
-                            root_kind,
+                            expansion.is_app_mode(),
                             work_plan_admission,
                             selected_callable_sources,
                             constructor_sources,
-                            script_root_admission,
-                            script_tail,
                         )
                         .map_err(|error| {
                             NormalDefaultRootCatalogLifecycleErrorV1::RootLower(error.into())
                         })?
                         .into_parts();
-                        if has_installed_package != script_source.is_some() && has_statements {
-                            return Err(NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                "[mir/script-pre-effect/rebind] source package/observation mismatch"
-                                    .into(),
-                            ));
-                        }
                         finish_normal_default_root_after_pre_effect_bind(
                                 builder,
                                 work,
@@ -668,7 +550,6 @@ impl ModuleBuilderInvocationSessionV1 {
                                         raw_materialization,
                                     )
                                 }),
-                                script_source,
                                 &mut preflight_static_result_publication_owner,
                                 &import_rows,
                                 binding,
@@ -680,35 +561,11 @@ impl ModuleBuilderInvocationSessionV1 {
                         source_backed_root_execution
                             .expect("source-backed package retained its pre-effect root projection")
                             .consume_lowering_view_once(|expansion| {
-                                match pre_effect_script_observation.take() {
-                                    Some(observation) => observation
-                                        .bind_source_loan(loan, |source| {
-                                            let source_ast = source.source_ast();
-                                            lower_with_expansion(
-                                                source_ast,
-                                                expansion,
-                                                Some(NormalCallableSemanticPackageMode::Installed(
-                                                    package_port,
-                                                )),
-                                                Some(source),
-                                            )
-                                        })
-                                        .map_err(|error| {
-                                            NormalDefaultRootCatalogLifecycleErrorV1::ScriptSemanticSeal(
-                                                format!("[mir/script-pre-effect/rebind] {error:?}")
-                                                    .into(),
-                                            )
-                                        })
-                                        .and_then(|result| result),
-                                    None => lower_with_expansion(
-                                        loan.program(),
-                                        expansion,
-                                        Some(NormalCallableSemanticPackageMode::Installed(
-                                            package_port,
-                                        )),
-                                        None,
-                                    ),
-                                }
+                                lower_with_expansion(
+                                    loan.program(),
+                                    expansion,
+                                    Some(NormalCallableSemanticPackageMode::Installed(package_port)),
+                                )
                             })
                     })
                     .map_err(|error| {
@@ -737,7 +594,7 @@ impl ModuleBuilderInvocationSessionV1 {
                                 ),
                             );
                         }
-                        lower_with_expansion(source_ast, expansion, None, None)
+                        lower_with_expansion(source_ast, expansion, None)
                     }
                 }?;
                 let callables = installed_package.map(|package| package.finish())
@@ -759,7 +616,7 @@ impl ModuleBuilderInvocationSessionV1 {
                     session: self,
                     module,
                     root_validation,
-                    component: root_kind == ProgramRootKindV1::DeclarationOnly,
+                    component: !preflight_is_app_mode,
                     construction,
                     callables,
                 })

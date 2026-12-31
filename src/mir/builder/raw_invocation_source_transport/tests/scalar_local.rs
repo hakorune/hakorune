@@ -99,7 +99,7 @@ fn scalar_single_value_statements_keep_exact_parent_sites() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
 
     for (index, statement) in statements.into_iter().enumerate() {
@@ -184,17 +184,6 @@ fn scalar_single_value_statements_keep_exact_parent_sites() {
                 );
             }
         }
-
-        let direct_child = root
-            .child_statement(&statement, index)
-            .expect("direct scalar statement");
-        assert_eq!(
-            direct_child
-                .site()
-                .expect("located direct statement")
-                .segments(),
-            &[SourcePathSegmentV1::Body(index as u32)]
-        );
     }
 }
 
@@ -203,7 +192,7 @@ fn scalar_statements_are_located_including_unsupported_targets() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
 
     let (_, void_return) = RawInvocationSourceContextV1::from_transport(root.body_statement(
@@ -276,7 +265,7 @@ fn local_initializers_keep_exact_active_index_paths() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
     let (_, child) =
         RawInvocationSourceContextV1::from_transport(root.body_statement(statement.clone(), 4));
@@ -327,7 +316,7 @@ fn local_selection_ignores_missing_and_surplus_vector_entries() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
 
     for (index, statement) in selected.into_iter().enumerate() {
@@ -366,7 +355,7 @@ fn local_special_initializer_hooks_keep_exact_nested_sources() {
     let (_, root) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::root(
             Vec::<ASTNode>::new(),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ));
 
     for (index, statement) in hooks.into_iter().enumerate() {

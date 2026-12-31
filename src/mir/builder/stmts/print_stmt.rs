@@ -307,7 +307,7 @@ mod tests {
     };
     use crate::ast::{ASTNode, LiteralValue, Span};
     use crate::mir::builder::raw_structured_child_scope::PreparedRawChildSourceV1;
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
     use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
     use crate::mir::builder::MirBuilder;
     use crate::mir::definitions::call_unified::Callee;
@@ -446,7 +446,7 @@ mod tests {
     fn prepared_function_type_op_emits_typeop_then_extern_print() {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("prepared_print_typeop/0".to_string());
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             lower_raw_print_statement_with_port_v1(
                 &mut builder,
                 port,

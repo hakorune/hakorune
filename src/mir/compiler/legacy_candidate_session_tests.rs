@@ -110,13 +110,6 @@ fn task_scope(source_keyword: &str, body: Vec<ASTNode>) -> ASTNode {
     }
 }
 
-fn program(statement: ASTNode) -> ASTNode {
-    ASTNode::Program {
-        statements: vec![statement],
-        span: Span::unknown(),
-    }
-}
-
 fn source_file(compiler: &MirCompiler) -> Option<String> {
     compiler.builder.current_source_file()
 }
@@ -139,64 +132,9 @@ fn real_integer_zero_fixture_uses_the_selected_normal_request() {
 
     let result = compiler
         .compile_normal(normal_request(ast, Some("integer_0.hako"), HashMap::new()))
-        .expect("literal-only Script reaches selected normal lifecycle");
+        .expect("a literal-only component reaches selected normal lifecycle");
 
     assert!(result.verification_result.is_ok());
-}
-
-#[test]
-fn repl_program_matches_legacy_config_and_failure_reuse() {
-    let configure = |compiler: &mut MirCompiler| {
-        compiler.set_repl_mode(true);
-        compiler.set_quiet_internal_logs(true);
-        compiler
-            .builder
-            .comp_ctx
-            .plugin_method_sigs
-            .insert(("PluginBox".into(), "value/0".into()), MirType::Integer);
-        compiler
-            .builder
-            .comp_ctx
-            .using_import_boxes
-            .insert("Ambient".into(), "MustNotLeak".into());
-    };
-    let success = program(literal(7));
-    let mut legacy = MirCompiler::new();
-    configure(&mut legacy);
-    let expected = legacy
-        .compile_with_source(success.clone(), Some("<repl>"))
-        .expect("legacy REPL oracle");
-    let mut typed = MirCompiler::new();
-    configure(&mut typed);
-    let before = (
-        typed.builder.repl_mode,
-        typed.builder.comp_ctx.quiet_internal_logs,
-        typed.builder.comp_ctx.plugin_method_sigs.clone(),
-    );
-    let error = typed
-        .compile_normal(
-            NormalCompileRequestV1::for_repl_program(program(variable("missing"))).unwrap(),
-        )
-        .expect_err("typed REPL failure");
-    assert!(error.contains("Undefined variable: missing"), "{error}");
-    assert_eq!(
-        (
-            typed.builder.repl_mode,
-            typed.builder.comp_ctx.quiet_internal_logs,
-            typed.builder.comp_ctx.plugin_method_sigs.clone(),
-        ),
-        before
-    );
-    let actual = typed
-        .compile_normal(NormalCompileRequestV1::for_repl_program(success).unwrap())
-        .expect("typed REPL reuse");
-    assert_eq!(
-        MirPrinter::new().print_module(&actual.module),
-        MirPrinter::new().print_module(&expected.module)
-    );
-    assert_eq!(actual.verification_result, expected.verification_result);
-    assert!(typed.builder.comp_ctx.using_import_boxes.is_empty());
-    assert_eq!(source_file(&typed).as_deref(), Some("<repl>"));
 }
 
 #[test]
@@ -204,13 +142,10 @@ fn late_normal_lowering_failure_leaves_live_builder_unchanged_and_reusable() {
     let root = NyashParser::parse_from_string(
         r#"
             box Page { birth() { return 6 } staged() { return 1 } }
-            print(missing)
         "#,
     )
     .expect("late-failure source");
     let mut compiler = MirCompiler::with_options(false);
-    compiler.builder.repl_mode = true;
-    compiler.builder.comp_ctx.quiet_internal_logs = true;
     compiler
         .builder
         .comp_ctx
@@ -226,8 +161,6 @@ fn late_normal_lowering_failure_leaves_live_builder_unchanged_and_reusable() {
     compiler.builder.next_block_id();
 
     let before = (
-        compiler.builder.repl_mode,
-        compiler.builder.comp_ctx.quiet_internal_logs,
         compiler.builder.comp_ctx.using_import_boxes.clone(),
         compiler.builder.comp_ctx.plugin_method_sigs.clone(),
         source_file(&compiler),
@@ -240,7 +173,7 @@ fn late_normal_lowering_failure_leaves_live_builder_unchanged_and_reusable() {
             Some("failed-candidate.hako"),
             failed_imports,
         ))
-        .expect_err("instance Script box stays on the retired compat boundary");
+        .expect_err("an instance box of a component stays on the retired compat boundary");
 
     assert!(
         error.contains("[freeze:contract][raw-compat/runtime-box-fate-retired/instance]"),
@@ -248,8 +181,6 @@ fn late_normal_lowering_failure_leaves_live_builder_unchanged_and_reusable() {
     );
     assert_eq!(
         (
-            compiler.builder.repl_mode,
-            compiler.builder.comp_ctx.quiet_internal_logs,
             compiler.builder.comp_ctx.using_import_boxes.clone(),
             compiler.builder.comp_ctx.plugin_method_sigs.clone(),
             source_file(&compiler),
@@ -261,7 +192,8 @@ fn late_normal_lowering_failure_leaves_live_builder_unchanged_and_reusable() {
 
     let result = compiler
         .compile_normal(normal_request(
-            program(literal(7)),
+            NyashParser::parse_from_string("static box Main { main() { return 7 } }")
+                .expect("reuse source"),
             Some("reused.hako"),
             HashMap::new(),
         ))

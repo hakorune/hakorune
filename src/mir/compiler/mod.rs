@@ -17,6 +17,8 @@ include!("module_registry.in.rs");
 #[cfg(test)]
 mod legacy_candidate_session_tests;
 #[cfg(test)]
+mod main_form_language_tests;
+#[cfg(test)]
 mod operator_call_retirement_tests;
 #[cfg(test)]
 mod source_view_tests;
@@ -139,16 +141,6 @@ impl MirCompiler {
             optimize,
             invocation_identity: InvocationIdentityIssuerV1::new(),
         }
-    }
-
-    /// Phase 288 P2: Set REPL mode flag
-    pub fn set_repl_mode(&mut self, repl_mode: bool) {
-        self.builder.repl_mode = repl_mode;
-    }
-
-    /// Phase 288: REPL mode での内部ログ抑制フラグを設定
-    pub fn set_quiet_internal_logs(&mut self, quiet: bool) {
-        self.builder.comp_ctx.quiet_internal_logs = quiet;
     }
 
     /// Compile AST to MIR module with verification

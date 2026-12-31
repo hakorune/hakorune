@@ -267,7 +267,7 @@ fn mixed_nonplain_batch_keeps_selected_and_legacy_lowering_in_parity() {
 }
 
 #[test]
-fn callable_parameter_and_local_bodies_do_not_borrow_the_script_ledger() {
+fn callable_parameter_and_local_bodies_do_not_borrow_another_ledger() {
     let text = "static box Fixture { helper(x) { local y = x return y } }\n\
                     static box Tools { add(x) { local y = x return y } }\n\
                     box Page { show(x) { local y = x return y } }";

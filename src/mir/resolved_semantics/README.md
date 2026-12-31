@@ -302,7 +302,7 @@ function name or from argument zero.
 
 ## Typed Script resolver deferral I0 (2026-08-21)
 
-`ShadowResolveErrorV0::into_script_resolver_deferred` is the sole translation
+`ShadowResolveErrorV0::into_source_resolver_deferred` is the sole translation
 from source-observation deferrals into `ScriptResolverDeferredV1`. Located
 causes retain their exact statement, expression, or exit site; the one
 unlocated same-scope redeclaration has its own explicit variant. Unrelated

@@ -211,15 +211,6 @@ impl RootHomeFlow {
             .map(|row| row.as_ref())
     }
 
-    /// The walk covered the whole body to its implicit end, and that end has
-    /// no Map or call to settle: at most the Arrays its locals hold.
-    pub(crate) fn settles_at_most_arrays_at_its_body_end_v1(&self) -> bool {
-        self.exits.keys().all(|exit| matches!(exit, RootHomeExitKeyV1::ImplicitBodyEnd))
-            && matches!(self.implicit_exit(), Some(Ok(_)))
-            && self.local_calls.is_empty()
-            && self.maps.is_empty()
-    }
-
     /// The body has no implicit end and every explicit exit has a proven
     /// obligation: the only state where per-exit consumption may run. A body
     /// end is judged with it by the ledger's `root_home_flow_ready_v1`.

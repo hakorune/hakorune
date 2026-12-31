@@ -1,4 +1,4 @@
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::MirBuilder;
 use crate::ast::{ASTNode, LiteralValue, Span, UnaryOperator};
@@ -110,7 +110,7 @@ fn folded_negative_integer_observes_the_same_canonical_const_fact() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("literal_negative/0".to_string());
 
-    let value = with_raw_script_port(|raw_port| raw_port.lower_expression(
+    let value = with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Minus, literal(LiteralValue::Integer(7))),
     ))
@@ -129,7 +129,7 @@ fn folded_negative_integer_observes_the_same_canonical_const_fact() {
 #[test]
 fn folded_negative_integer_failure_has_no_caller_postpublication() {
     let mut builder = MirBuilder::new();
-    assert!(with_raw_script_port(|raw_port| raw_port.lower_expression(
+    assert!(with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Minus, literal(LiteralValue::Integer(7))),
     ))
@@ -148,7 +148,7 @@ fn weak_unary_lowers_operand_once_before_weak_completion() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("weak_unary/0".to_string());
 
-    let result = with_raw_script_port(|raw_port| raw_port.lower_expression(
+    let result = with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Weak, literal(LiteralValue::Integer(9))),
     ))
@@ -181,7 +181,7 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("weak_unary_failure/0".to_string());
 
-    let failure = with_raw_script_port(|raw_port| raw_port.lower_expression(
+    let failure = with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         unary(UnaryOperator::Weak, variable("missing")),
     ))
@@ -196,7 +196,7 @@ fn weak_unary_operand_failure_does_not_emit_or_poison_reuse() {
         .values()
         .all(|block| block.instructions.is_empty()));
     let recovered =
-        with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, literal(LiteralValue::Integer(3)))).unwrap();
+        with_raw_root_port(|raw_port| raw_port.lower_expression(&mut builder, literal(LiteralValue::Integer(3)))).unwrap();
     assert_eq!(
         emitted_consts(&builder),
         vec![(recovered, ConstValue::Integer(3))]

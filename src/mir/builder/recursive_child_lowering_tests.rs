@@ -1,4 +1,4 @@
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::ast::{ASTNode, LiteralValue, ParamDecl, Span};
 use crate::mir::{MirBuilder, MirInstruction, ValueId};
 
@@ -118,7 +118,7 @@ fn selected_raw_body_and_statement_ports_preserve_order_and_last_value() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("recursive_child_body/0".to_string());
 
-    let output = with_raw_script_port(|raw_port| raw_port.lower_body(&mut builder, vec![integer(4), integer(5)])).unwrap();
+    let output = with_raw_root_port(|raw_port| raw_port.lower_body(&mut builder, vec![integer(4), integer(5)])).unwrap();
     let rows = instructions(&builder);
     let values = rows
         .iter()
@@ -132,7 +132,7 @@ fn selected_raw_body_and_statement_ports_preserve_order_and_last_value() {
         .collect::<Vec<_>>();
     assert_eq!(values, vec![(values[0].0, 4), (output.expect("normal body"), 5)]);
 
-    let statement_output = with_raw_script_port(|raw_port| raw_port.lower_statement(&mut builder, integer(6))).unwrap();
+    let statement_output = with_raw_root_port(|raw_port| raw_port.lower_statement(&mut builder, integer(6))).unwrap();
     assert!(instructions(&builder).iter().any(|instruction| matches!(
         instruction,
         MirInstruction::Const {
@@ -147,7 +147,7 @@ fn expression_failure_restores_recursion_depth_for_reuse() {
     let mut builder = MirBuilder::new();
     builder.enter_function_for_test("recursive_child_reuse/0".to_string());
 
-    assert!(with_raw_script_port(|raw_port| raw_port.lower_expression(
+    assert!(with_raw_root_port(|raw_port| raw_port.lower_expression(
         &mut builder,
         ASTNode::Variable {
             name: "missing".to_string(),
@@ -156,7 +156,7 @@ fn expression_failure_restores_recursion_depth_for_reuse() {
     ))
     .is_err());
     assert_eq!(builder.recursion_depth, 0);
-    with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, integer(9))).unwrap();
+    with_raw_root_port(|raw_port| raw_port.lower_expression(&mut builder, integer(9))).unwrap();
     assert_eq!(builder.recursion_depth, 0);
 }
 
@@ -167,11 +167,11 @@ fn raw_expression_depth_limit_rejects_without_poisoning_the_session() {
     builder.enter_function_for_test("recursive_child_depth_limit/0".to_string());
     builder.recursion_depth = 200;
 
-    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, integer(8))).unwrap_err();
+    let error = with_raw_root_port(|raw_port| raw_port.lower_expression(&mut builder, integer(8))).unwrap_err();
     assert!(error.contains("Recursion depth exceeded: 201"));
     assert_eq!(builder.recursion_depth, 200);
     builder.recursion_depth = 0;
-    with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, integer(9))).unwrap();
+    with_raw_root_port(|raw_port| raw_port.lower_expression(&mut builder, integer(9))).unwrap();
 }
 
 #[test]
@@ -181,11 +181,11 @@ fn typeop_receiver_uses_nested_raw_depth_guard_without_publishing_on_failure() {
     builder.enter_function_for_test("typeop_receiver_depth_limit/0".to_string());
 
     builder.recursion_depth = 198;
-    with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, typeop(integer(8)))).unwrap();
+    with_raw_root_port(|raw_port| raw_port.lower_expression(&mut builder, typeop(integer(8)))).unwrap();
     assert_eq!(builder.recursion_depth, 198);
     builder.recursion_depth = 199;
     let before = instructions(&builder);
-    let error = with_raw_script_port(|raw_port| raw_port.lower_expression(&mut builder, typeop(integer(9)))).unwrap_err();
+    let error = with_raw_root_port(|raw_port| raw_port.lower_expression(&mut builder, typeop(integer(9)))).unwrap_err();
     assert!(error.contains("Recursion depth exceeded: 201"));
     assert_eq!(instructions(&builder), before);
 }

@@ -1,9 +1,9 @@
 //! Selected-normal source/physical admission for instance constructors.
 //!
 //! Constructor source identity belongs to the original Program Box occurrence
-//! and the parser-owned constructor-map key.  A Script plain-Box runtime prefix
-//! may demand the same source row a second time, but that is not a second
-//! source occurrence: each physical demand receives a fresh linear admission.
+//! and the parser-owned constructor-map key.  A second demand for the same
+//! source row is not a second source occurrence: each physical demand receives
+//! a fresh linear admission.
 
 use super::calls::LegacyFunctionPayloadPendingSessionV1;
 use super::instance_box_constructor_batch::constructors_in_key_order;
@@ -65,39 +65,6 @@ impl VerifiedInstanceConstructorPhysicalSourceCohortV1 {
             .map(|row| (row.source_row(), row.statement()))
             .collect::<Vec<_>>();
         Self::issue_from_source_rows(loan.invocation_witness().clone(), &statements, package)
-    }
-
-    #[cfg(test)]
-    pub(super) fn issue(
-        source: &ASTNode,
-        package: &VerifiedNormalCallableSemanticPackageV1,
-    ) -> Result<Self, InstanceConstructorPhysicalSourceIssueV1> {
-        let ASTNode::Program { statements, .. } = source else {
-            return Err(InstanceConstructorPhysicalSourceIssueV1::ProgramMissing);
-        };
-        let statements = statements
-            .iter()
-            .enumerate()
-            .map(|(position, statement)| {
-                u32::try_from(position)
-                    .map(|position| {
-                        (
-                            ParserNormalProgramBodySourceRowV1::from_test(
-                                position,
-                                test_body_kind(statement),
-                            ),
-                            statement,
-                        )
-                    })
-                    .map_err(|_| {
-                        InstanceConstructorPhysicalSourceIssueV1::StatementPositionOverflow
-                    })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        let invocation = package
-            .with_normal_program_source_loan(|loan| loan.invocation_witness().clone())
-            .map_err(|_| InstanceConstructorPhysicalSourceIssueV1::ProgramMissing)?;
-        Self::issue_from_source_rows(invocation, &statements, package)
     }
 
     fn issue_from_source_rows(
@@ -202,15 +169,6 @@ impl VerifiedInstanceConstructorPhysicalSourceCohortV1 {
     }
 }
 
-#[cfg(test)]
-fn test_body_kind(statement: &ASTNode) -> ParserNormalProgramBodySyntaxKindV1 {
-    if matches!(statement, ASTNode::BoxDeclaration { .. }) {
-        ParserNormalProgramBodySyntaxKindV1::BoxDeclaration
-    } else {
-        ParserNormalProgramBodySyntaxKindV1::ExecutableItem
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::mir::builder) struct NormalInstanceConstructorSourceKeyV1 {
     source_id: ConstructorSourceIdV1,
@@ -258,7 +216,7 @@ impl NormalInstanceConstructorSourceKeyV1 {
 
 /// One immutable source occurrence for every constructor row that survived the
 /// parser's constructor-map normalization.  Cloning this receipt transports
-/// the same source identity to Script runtime work; it does not issue another
+/// the same source identity; it does not issue another
 /// source occurrence. Physical demand tickets are move-only and are consumed
 /// by the selected-normal adapter.
 #[derive(Debug)]
@@ -627,6 +585,49 @@ mod tests {
         assert_eq!(
             InstanceConstructorDemandManifestIssueV1::ForeignExpectation.to_string(),
             "[freeze:contract][mir/instance-constructor-demand/foreign]"
+        );
+    }
+
+    #[test]
+    fn physical_constructor_cohort_rejects_foreign_constructor_row() {
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
+            "box Holder { init(value) { return value } }",
+            crate::parser::ParserBuildConfig::default(),
+        );
+        let mut resolver =
+            crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1::new(145).unwrap();
+        let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
+            &mut resolver,
+            source,
+        )
+        .expect("semantic package");
+        let (invocation, mut rows) = package
+            .with_normal_program_source_loan(|loan| {
+                (
+                    loan.invocation_witness().clone(),
+                    loan.statements()
+                        .map(|row| (row.source_row(), row.statement().clone()))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .expect("parser source loan");
+        let ASTNode::BoxDeclaration { constructors, .. } = &mut rows[0].1 else {
+            panic!("Box source")
+        };
+        let declaration = constructors.remove("init/1").expect("constructor");
+        constructors.insert("foreign/1".to_owned(), declaration);
+        let statements = rows
+            .iter()
+            .map(|(row, statement)| (*row, statement))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            VerifiedInstanceConstructorPhysicalSourceCohortV1::issue_from_source_rows(
+                invocation,
+                &statements,
+                &package,
+            )
+            .expect_err("foreign constructor must reject"),
+            InstanceConstructorPhysicalSourceIssueV1::ForeignRow
         );
     }
 }

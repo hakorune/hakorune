@@ -61,10 +61,6 @@ impl<'module> PublishedMirBackendView<'module> {
         };
         handoff.validate_named_arrays(self.module)?;
         let callable_key = match handoff {
-            FinalizedRootHandoffV1::Script { root, .. } => {
-                root.bind(self.module)?;
-                None
-            }
             FinalizedRootHandoffV1::Module { .. } => None,
             FinalizedRootHandoffV1::Callable { root_key, .. } => root_key.as_deref(),
         };
@@ -102,10 +98,6 @@ impl<'module> PublishedMirBackendView<'module> {
             }
         }
         Ok(self)
-    }
-
-    pub(crate) fn script_root(&self) -> Option<&'module crate::mir::builder::FinalizedScriptRootV1> {
-        self.retained_handoff.and_then(FinalizedRootHandoffV1::script_root)
     }
 
     /// Borrow source obligations only after checking their complete physical image.

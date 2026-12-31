@@ -2,7 +2,7 @@ use crate::ast::{ASTNode, Span};
 use crate::mir::function::{MirFunction, MirModule};
 use crate::mir::{BasicBlockId, Callee, MirInstruction, MirType};
 
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use super::member_route_descent_testkit::{
     builder, integer, variable, RouteInput, RoutePort,
 };
@@ -140,7 +140,7 @@ fn property_completion_uses_selected_catalog_child_but_raw_terminal() {
 
     let mut builder = builder("property_completion/0");
     let receiver = crate::mir::builder::emission::constant::emit_integer(&mut builder, 11).unwrap();
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         let mut completion = PropertyGetterCompletionV1::new(port);
 
         assert!(completion.lower_all(&mut builder).unwrap().is_empty());

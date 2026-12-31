@@ -148,17 +148,6 @@ impl VerifiedStaticCallResultPublicationOwnerV1 {
         Self::issue_with_selection(declarations, targets, results, None, None)
     }
 
-    /// Source-only fixtures exercise brand/omission boundaries independently
-    /// of completion. Production uses the same completed package below.
-    #[cfg(test)]
-    pub(crate) fn issue_for_selected_source(
-        source: &crate::mir::builder::VerifiedSourceBackedSameModuleCallableCatalogV1,
-        targets: &VerifiedSourceStaticCallTargetCatalogV1<'_>,
-        results: &VerifiedSameModuleCallableResultCatalogV1<'_, '_>,
-    ) -> Result<Self, StaticCallResultPublicationOwnerErrorV1> {
-        Self::issue_with_selection(source.catalog(), targets, results, Some(source), None)
-    }
-
     pub(crate) fn issue_for_completed_package(
         package: &crate::mir::normal_callable_semantic_package::VerifiedNormalCallableSemanticPackageV1,
         targets: &VerifiedSourceStaticCallTargetCatalogV1<'_>,

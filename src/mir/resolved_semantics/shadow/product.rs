@@ -186,6 +186,7 @@ pub(crate) enum ShadowResolveErrorV0 {
         provider: crate::mir::policies::call_name_classification::UnsupportedBareProviderV1,
         arity: usize,
     },
+    #[cfg(test)]
     ExpectedFunctionDeclaration,
     SameScopeRedeclaration {
         name: Box<str>,
@@ -212,10 +213,6 @@ pub(crate) enum ShadowResolveErrorV0 {
     /// Blueprint §23 A29 `decl/local-initializer-required`.
     LocalInitializerRequired {
         name: Box<str>,
-        site: SourceStmtSiteV1,
-    },
-    /// Blueprint §23 A46 `control/return-at-script-root`.
-    ReturnAtScriptRoot {
         site: SourceStmtSiteV1,
     },
     UnsupportedStatement {
@@ -251,21 +248,6 @@ pub(crate) enum ShadowResolveErrorV0 {
         method: Box<str>,
     },
     DuplicateExplicitExternCallSite {
-        site: SourceExprSiteV1,
-    },
-    DuplicateRecordLiteralDemand {
-        site: SourceExprSiteV1,
-    },
-    DuplicateEnumVariantDemand {
-        site: SourceExprSiteV1,
-    },
-    DuplicateEnumMatchDemand {
-        site: SourceExprSiteV1,
-    },
-    DuplicateQMarkPropagation {
-        site: SourceExprSiteV1,
-    },
-    DuplicateMatchControl {
         site: SourceExprSiteV1,
     },
     FunctionCallArityOverflow {
@@ -304,9 +286,6 @@ impl ShadowResolveErrorV0 {
         if let Self::LocalInitializerRequired { name, site } = self {
             return Some(format!("[decl/local-initializer-required] local {name} at {:?}", site.node()));
         }
-        if let Self::ReturnAtScriptRoot { site } = self {
-            return Some(format!("[control/return-at-script-root] at {:?}", site.node()));
-        }
         let Self::BareCallTargetMissing { name, site, suggest_me } = self else {
             return None;
         };
@@ -321,68 +300,58 @@ impl ShadowResolveErrorV0 {
     }
 
     /// Preserve a source deferral without collapsing its cause or inventing a
-    /// site for an unlocated error. Script and selected-callable adapters use
-    /// the same observation vocabulary; their source identity owners remain
-    /// separate.
+    /// site for an unlocated error.
     pub(crate) fn into_source_resolver_deferred(self) -> Option<SourceResolverDeferredV1> {
         match self {
             Self::SameScopeRedeclaration { name } => {
-                Some(ScriptResolverDeferredV1::UnlocatedSameScopeRedeclaration { name })
+                Some(SourceResolverDeferredV1::UnlocatedSameScopeRedeclaration { name })
             }
-            Self::UnresolvedName { name, site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::UnresolvedName { name },
-                site: ScriptResolverDeferredSiteV1::Expression(site),
+            Self::UnresolvedName { name, site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::UnresolvedName { name },
+                site: SourceResolverDeferredSiteV1::Expression(site),
             }),
-            Self::ExitOutsideLoop { kind, site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::ExitOutsideLoop { kind },
-                site: ScriptResolverDeferredSiteV1::Statement(site),
+            Self::ExitOutsideLoop { kind, site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::ExitOutsideLoop { kind },
+                site: SourceResolverDeferredSiteV1::Statement(site),
             }),
-            Self::UnsupportedStatement { kind, site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::UnsupportedStatement { kind },
-                site: ScriptResolverDeferredSiteV1::Statement(site),
+            Self::UnsupportedStatement { kind, site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::UnsupportedStatement { kind },
+                site: SourceResolverDeferredSiteV1::Statement(site),
             }),
-            Self::UnsupportedExpression { kind, site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::UnsupportedExpression { kind },
-                site: ScriptResolverDeferredSiteV1::Expression(site),
+            Self::UnsupportedExpression { kind, site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::UnsupportedExpression { kind },
+                site: SourceResolverDeferredSiteV1::Expression(site),
             }),
-            Self::UnsupportedAssignmentTarget { site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::UnsupportedAssignmentTarget,
-                site: ScriptResolverDeferredSiteV1::Expression(site),
+            Self::UnsupportedAssignmentTarget { site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::UnsupportedAssignmentTarget,
+                site: SourceResolverDeferredSiteV1::Expression(site),
             }),
-            Self::FunctionCallArityOverflow { site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::FunctionCallArityOverflow,
-                site: ScriptResolverDeferredSiteV1::Expression(site),
+            Self::FunctionCallArityOverflow { site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::FunctionCallArityOverflow,
+                site: SourceResolverDeferredSiteV1::Expression(site),
             }),
-            Self::BlockExprNonLocalExit { site } => Some(ScriptResolverDeferredV1::Located {
-                cause: ScriptResolverDeferredCauseV1::BlockExprNonLocalExit,
-                site: ScriptResolverDeferredSiteV1::Exit(site),
+            Self::BlockExprNonLocalExit { site } => Some(SourceResolverDeferredV1::Located {
+                cause: SourceResolverDeferredCauseV1::BlockExprNonLocalExit,
+                site: SourceResolverDeferredSiteV1::Exit(site),
             }),
             _ => None,
         }
     }
-
-    pub(crate) fn into_script_resolver_deferred(self) -> Option<ScriptResolverDeferredV1> {
-        self.into_source_resolver_deferred()
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ScriptResolverDeferredV1 {
+pub(crate) enum SourceResolverDeferredV1 {
     Located {
-        cause: ScriptResolverDeferredCauseV1,
-        site: ScriptResolverDeferredSiteV1,
+        cause: SourceResolverDeferredCauseV1,
+        site: SourceResolverDeferredSiteV1,
     },
     UnlocatedSameScopeRedeclaration {
         name: Box<str>,
     },
 }
 
-/// Route-neutral name used by selected-callable resolver transport. The
-/// existing Script name remains the compatibility-facing semantic alias.
-pub(crate) type SourceResolverDeferredV1 = ScriptResolverDeferredV1;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ScriptResolverDeferredCauseV1 {
+pub(crate) enum SourceResolverDeferredCauseV1 {
     UnresolvedName { name: Box<str> },
     ExitOutsideLoop { kind: &'static str },
     UnsupportedStatement { kind: &'static str },
@@ -393,7 +362,7 @@ pub(crate) enum ScriptResolverDeferredCauseV1 {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ScriptResolverDeferredSiteV1 {
+pub(crate) enum SourceResolverDeferredSiteV1 {
     Statement(SourceStmtSiteV1),
     Expression(SourceExprSiteV1),
     Exit(ResolvedExitSiteV1),
@@ -417,12 +386,6 @@ pub(crate) struct ShadowResolvedFunctionV0 {
     pub(crate) resolved_exits: BTreeMap<SourceStmtSiteV1, ShadowExitRecordV0>,
     pub(crate) statement_sites: BTreeSet<SourceStmtSiteV1>,
     pub(crate) expression_sites: BTreeSet<SourceExprSiteV1>,
-    pub(crate) record_literal_demands: BTreeMap<SourceExprSiteV1, u32>,
-    pub(crate) enum_variant_demands:
-        BTreeMap<SourceExprSiteV1, crate::mir::resolved_semantics::EnumVariantAdmissionV1>,
-    pub(crate) enum_match_demands: BTreeSet<SourceExprSiteV1>,
-    pub(crate) qmark_propagation_sites: BTreeSet<SourceExprSiteV1>,
-    pub(crate) match_control_sites: BTreeSet<SourceExprSiteV1>,
     pub(crate) body_shape: ShadowBodyShapeDraftV0,
     pub(in crate::mir::resolved_semantics) expression_source: ShadowExpressionSourceDraftV1,
 }
@@ -440,7 +403,7 @@ mod tests {
 
 
     #[test]
-    fn script_deferral_preserves_located_and_unlocated_states() {
+    fn source_deferral_preserves_located_and_unlocated_states() {
         let expression_site = site();
         let statement_site = SourcePathV1::program_body()
             .child(SourcePathSegmentV1::ProgramBody(0))
@@ -474,19 +437,19 @@ mod tests {
         ];
         for error in located {
             assert!(matches!(
-                error.into_script_resolver_deferred(),
-                Some(ScriptResolverDeferredV1::Located { .. })
+                error.into_source_resolver_deferred(),
+                Some(SourceResolverDeferredV1::Located { .. })
             ));
         }
 
         assert_eq!(
             ShadowResolveErrorV0::SameScopeRedeclaration { name: "x".into() }
-                .into_script_resolver_deferred(),
-            Some(ScriptResolverDeferredV1::UnlocatedSameScopeRedeclaration { name: "x".into() })
+                .into_source_resolver_deferred(),
+            Some(SourceResolverDeferredV1::UnlocatedSameScopeRedeclaration { name: "x".into() })
         );
         assert!(
-            ShadowResolveErrorV0::DuplicateEnumVariantDemand { site: site() }
-                .into_script_resolver_deferred()
+            ShadowResolveErrorV0::DuplicateDirectCallSite { site: site() }
+                .into_source_resolver_deferred()
                 .is_none()
         );
     }

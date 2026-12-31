@@ -100,21 +100,23 @@ pub(super) fn is_located_lambda_statement(statement: &ASTNode) -> bool {
 }
 
 pub(super) fn is_located_control_or_diagnostic_terminal(statement: &ASTNode) -> bool {
-    if super::normal_script_program_item_admission::is_direct_selected_unsupported_statement_v1(
-        statement,
-    ) {
-        return true;
-    }
     matches!(
         statement,
-        ASTNode::Program { .. }
+        ASTNode::LoopRange { .. }
+            | ASTNode::Break { .. }
+            | ASTNode::Continue { .. }
+            | ASTNode::ImportStatement { .. }
+            | ASTNode::BuildGate { .. }
+            | ASTNode::BrandDeclaration { .. }
+            | ASTNode::TypeAliasDeclaration { .. }
+            | ASTNode::GlobalVar { .. }
+            | ASTNode::Program { .. }
             | ASTNode::If { .. }
             | ASTNode::Loop { .. }
             | ASTNode::TaskScope { .. }
             | ASTNode::FastMemRegion { .. }
             | ASTNode::ScopeBox { .. }
             | ASTNode::BlockExpr { .. }
-            | ASTNode::LoopRange { .. }
             | ASTNode::ContextScope { .. }
             | ASTNode::MatchExpr { .. }
             | ASTNode::EnumMatchExpr { .. }
@@ -267,7 +269,7 @@ mod tests {
     }
 
     #[test]
-    fn raw_and_script_roots_keep_bare_calls_unlocated() {
+    fn raw_and_program_roots_keep_bare_calls_unlocated() {
         let function = ASTNode::FunctionCall {
             name: "BlockId".to_owned(),
             arguments: vec![integer(1)],
@@ -290,7 +292,7 @@ mod tests {
                 "Main.main/0",
                 0,
             )),
-            RawInvocationRootLineageV1::ScriptRoot,
+            RawInvocationRootLineageV1::ProgramRoot,
         ];
         for root in roots {
             let (_, context) = RawInvocationSourceContextV1::from_transport(
@@ -316,7 +318,7 @@ mod tests {
                 expected_lineage: Some(method_root),
             } = method_child
             else {
-                panic!("raw/script method source loss must retain its root lineage");
+                panic!("raw method source loss must retain its root lineage");
             };
             assert_eq!(method_root, root);
         }

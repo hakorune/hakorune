@@ -295,75 +295,30 @@ pub(in crate::mir::builder) fn build_local_statement_from_values_with_types_and_
     )
 }
 
-/// One canonical Outbox local materialization in source-ordinal order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::mir::builder) struct OutboxBindingValueV1 {
-    ordinal: u32,
-    value: ValueId,
-}
-
-impl OutboxBindingValueV1 {
-    pub(in crate::mir::builder) const fn ordinal(self) -> u32 {
-        self.ordinal
-    }
-
-    pub(in crate::mir::builder) const fn value(self) -> ValueId {
-        self.value
-    }
-}
-
-/// Completed Outbox materialization, retaining every local ValueId exactly once.
-#[derive(Debug)]
-pub(in crate::mir::builder) struct CompletedOutboxStatementV1 {
-    result: ValueId,
-    bindings: Box<[OutboxBindingValueV1]>,
-}
-
-impl CompletedOutboxStatementV1 {
-    pub(in crate::mir::builder) const fn result(&self) -> ValueId {
-        self.result
-    }
-
-    pub(in crate::mir::builder) fn bindings(&self) -> &[OutboxBindingValueV1] {
-        &self.bindings
-    }
-}
-
 /// Build a narrow outbox declaration statement.
 ///
 /// This is the smallest explicit transfer-surface slice:
 /// - materialize the declared names as Void-typed local bindings
 /// - return each published local in declaration order
 /// - do not introduce a richer ownership checker
-pub(in crate::mir::builder) fn build_outbox_statement_with_receipt_v1(
+pub(in crate::mir::builder) fn build_outbox_statement_v1(
     builder: &mut MirBuilder,
     variables: Vec<String>,
-) -> Result<CompletedOutboxStatementV1, String> {
+) -> Result<ValueId, String> {
     let values = variables
         .iter()
         .map(|_| crate::mir::builder::emission::constant::emit_void(builder))
         .collect::<Result<Vec<_>, _>>()?;
 
-    let mut binding_values = Vec::with_capacity(variables.len());
-    let result = build_local_statement_from_values_with_types_and_preclaims_with_receipt(
+    build_local_statement_from_values_with_types_and_preclaims_with_receipt(
         builder,
         variables,
         values,
         Vec::new(),
         Vec::new(),
-        Some(&mut binding_values),
+        None,
         &[],
-    )?;
-
-    let bindings = binding_values
-        .into_iter()
-        .enumerate()
-        .map(|(ordinal, value)| OutboxBindingValueV1 {
-            ordinal: ordinal as u32,
-            value: value.local(),
-        })
-        .collect();
-    Ok(CompletedOutboxStatementV1 { result, bindings })
+    )
 }
 
 /// MeResolverBox - SSOT for "me" resolution
@@ -461,7 +416,7 @@ pub(in crate::mir::builder) fn build_me_expression(
 mod local_contract_tests {
     use super::*;
     use crate::ast::{Span};
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
     use crate::mir::builder::stmts::{drive_local_statement_v1, RawLegacyLocalInputV1};
     use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
     use crate::mir::function::LocalContractWriteKind;
@@ -474,7 +429,7 @@ mod local_contract_tests {
             return Err("local contract fixture requires Local".to_string());
         }
         let input = RawLegacyLocalInputV1::new(node);
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             drive_local_statement_v1(builder, port, input)
         })
     }
@@ -575,7 +530,7 @@ mod local_contract_tests {
         let slot =
             crate::mir::LocalSlotId::from(builder.function_state.binding_ctx.lookup("xs").unwrap());
 
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let replacement = builder
                 .build_array_literal_with_port_v1(port, vec![integer(3)])
                 .unwrap();
@@ -634,40 +589,27 @@ mod local_contract_tests {
     }
 
     #[test]
-    fn outbox_receipt_keeps_each_published_local_in_source_order() {
+    fn outbox_publishes_each_local_and_returns_the_last() {
         let mut builder = MirBuilder::new();
         builder.enter_function_for_test("outbox_receipt".to_string());
         let _scope = LexicalScopeGuard::new(&mut builder);
 
-        let receipt = build_outbox_statement_with_receipt_v1(
+        let result = build_outbox_statement_v1(
             &mut builder,
             vec!["first".to_string(), "second".to_string()],
         )
-        .expect("outbox receipt");
-        let bindings = receipt.bindings();
+        .expect("outbox");
+        let mapped = |name: &str| {
+            *builder
+                .function_state
+                .variable_ctx
+                .variable_map
+                .get(name)
+                .expect("published local")
+        };
 
-        assert_eq!(bindings.len(), 2);
-        assert_eq!(bindings[0].ordinal(), 0);
-        assert_eq!(bindings[1].ordinal(), 1);
-        assert_eq!(
-            bindings[0].value(),
-            *builder
-                .function_state
-                .variable_ctx
-                .variable_map
-                .get("first")
-                .expect("first")
-        );
-        assert_eq!(
-            bindings[1].value(),
-            *builder
-                .function_state
-                .variable_ctx
-                .variable_map
-                .get("second")
-                .expect("second")
-        );
-        assert_eq!(receipt.result(), bindings[1].value());
+        assert_ne!(mapped("first"), mapped("second"));
+        assert_eq!(result, mapped("second"));
     }
 }
 

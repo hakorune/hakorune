@@ -15,8 +15,6 @@ mod model;
 mod qualified;
 mod qualified_receiver_lexical;
 mod qualified_route_facts;
-mod script_call_coverage;
-mod script_direct_static;
 mod source_method_call_site;
 mod whole_source_inventory;
 mod whole_source_inventory_error;
@@ -48,15 +46,6 @@ pub(crate) use qualified_receiver_lexical::{
 };
 pub(crate) use qualified_route_facts::{
     QualifiedReceiverAdmissionV1, VerifiedQualifiedCallRouteFactsV1,
-};
-pub(crate) use script_call_coverage::{
-    ScriptDirectStaticCallCoverageIssueV1, VerifiedScriptCallCoverageDispositionV1,
-    VerifiedScriptCallCoverageRowV1, VerifiedScriptCallCoverageV1,
-    VerifiedScriptNonDirectCallReasonV1,
-};
-pub(crate) use script_direct_static::{
-    ScriptDirectStaticCallLookupErrorV1, VerifiedScriptDirectStaticCallLookupRowV1,
-    VerifiedScriptDirectStaticCallLookupV1,
 };
 pub(crate) use source_method_call_site::VerifiedSourceMethodCallSiteV1;
 pub(crate) use whole_source_inventory::VerifiedWholeSourceStaticCallTargetInventoryV1;

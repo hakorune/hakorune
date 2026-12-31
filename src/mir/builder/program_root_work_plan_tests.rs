@@ -1,7 +1,6 @@
 use super::*;
 use crate::ast::{DeclarationAttrs, Span};
 use crate::mir::builder::callable_declaration_catalog::VerifiedSameModuleCallableDeclarationCatalogV1;
-use std::collections::HashMap;
 
 
 use crate::mir::test_support::ast::integer as literal;
@@ -25,54 +24,8 @@ fn function(name: &str) -> ASTNode {
     }
 }
 
-fn box_declaration(name: &str, is_static: bool) -> ASTNode {
-    ASTNode::BoxDeclaration {
-        name: name.to_owned(),
-        fields: Vec::new(),
-        field_decls: Vec::new(),
-        public_fields: Vec::new(),
-        private_fields: Vec::new(),
-        methods: crate::ast::BoxMethodInventoryV1::empty(),
-        constructors: HashMap::new(),
-        init_fields: Vec::new(),
-        weak_fields: Vec::new(),
-        delegates: Vec::new(),
-        invariants: Vec::new(),
-        transitions: Vec::new(),
-        is_interface: false,
-        is_record: false,
-        extends: Vec::new(),
-        implements: Vec::new(),
-        type_parameters: Vec::new(),
-        is_sync: false,
-        is_static,
-        static_init: None,
-        attrs: DeclarationAttrs::default(),
-        span: Span::unknown(),
-    }
-}
 
 
-
-
-#[test]
-fn raw_runtime_keeps_the_neutral_statement_carrier() {
-    let plan = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
-        vec![box_declaration("Helpers", true), literal(7)],
-        ProgramRootKindV1::Statements,
-        ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-        None,
-        None,
-        None,
-        None,
-    )
-    .expect("raw work plan");
-    let parts = plan.into_parts();
-    assert!(matches!(
-        parts.runtime,
-        PreparedProgramRootRuntimeWorkV1::RawCompatibility(_)
-    ));
-}
 
 #[test]
 fn selected_top_level_functions_reject_duplicate_physical_projection() {
@@ -93,12 +46,10 @@ fn selected_top_level_functions_reject_duplicate_physical_projection() {
 
 #[test]
 fn raw_top_level_functions_do_not_issue_selected_receipts() {
-    let plan = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
+    let plan = PreparedProgramRootWorkPlanV1::prepare_with_constructor_sources(
         vec![function("same")],
-        ProgramRootKindV1::Statements,
+        false,
         ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-        None,
-        None,
         None,
         None,
     )
@@ -120,13 +71,11 @@ fn selected_normal_without_constructor_cohort_rejects_before_partition() {
     let catalog = VerifiedSameModuleCallableDeclarationCatalogV1::seal_program(&root)
         .expect("selected callable catalog");
     let error =
-        PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
+        PreparedProgramRootWorkPlanV1::prepare_with_constructor_sources(
             statements,
-            ProgramRootKindV1::AppMain,
+            true,
             ProgramRootWorkPlanAdmissionV1::SelectedNormal,
             Some(catalog.selected_source_inventory()),
-            None,
-            None,
             None,
         )
         .expect_err("SelectedNormal must not proceed without its constructor cohort");
@@ -134,37 +83,66 @@ fn selected_normal_without_constructor_cohort_rejects_before_partition() {
 }
 
 #[test]
-fn script_tail_skips_declarations_and_keeps_its_source_ordinal() {
-    let statement = ASTNode::Print {
-        expression: Box::new(literal(2)),
-        span: Span::unknown(),
-    };
-    for (statements, expected) in [
-        (vec![literal(1), box_declaration("Late", false)], ScriptTailV1::Expression(0)),
-        (vec![box_declaration("Early", false), literal(1)], ScriptTailV1::Expression(1)),
-        (vec![literal(1), statement], ScriptTailV1::Statement),
-        (vec![function("only")], ScriptTailV1::Empty),
+fn physical_constructor_demands_retain_one_parser_source_id() {
+    for source in [
+        "box Holder { init(value) { return value } }",
+        "box Holder<T> { init(value) { return value } }",
     ] {
-        assert_eq!(ScriptTailV1::of_source(&statements), expected);
+        let source = crate::mir::test_support::callable_source_without_macros_with_config(
+            source,
+            crate::parser::ParserBuildConfig::default(),
+        );
+        let mut resolver =
+            crate::mir::resolved_semantics::FunctionSemanticResolverSessionV1::new(144).unwrap();
+        let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_v1(
+            &mut resolver,
+            source,
+        )
+        .expect("semantic package");
+        let cohort =
+            crate::mir::builder::package_program_source_check::verify_package_program_source_v1(
+                &package,
+            )
+            .expect("physical source cohort");
+        let statements = package
+            .with_normal_program_source_loan(|loan| {
+                loan.statements()
+                    .map(|row| row.statement().clone())
+                    .collect::<Vec<_>>()
+            })
+            .expect("parser source loan");
+        let parts = PreparedProgramRootWorkPlanV1::prepare_with_constructor_sources(
+            statements,
+            false,
+            ProgramRootWorkPlanAdmissionV1::SelectedNormal,
+            Some(package.selected_callable_sources()),
+            Some(&cohort),
+        )
+        .expect("physical source transfer")
+        .into_parts();
+        let PreparedProgramRootImmediateWorkV1::InstanceBox(immediate) = &parts.immediate[0] else {
+            panic!("expected immediate instance Box")
+        };
+        let sources = immediate
+            .normal_constructor_sources
+            .as_ref()
+            .expect("constructor sources");
+        assert_eq!(sources.sources().len(), 1);
+        assert!(sources.sources()[0]
+            .source_id()
+            .same_as(package.instance_constructors().rows()[0].source_id()));
+        assert_eq!(
+            sources.role(),
+            crate::mir::builder::normal_instance_constructor_admission::InstanceConstructorDemandRoleV1::ImmediateDeclaration
+        );
+        assert_eq!(
+            parts
+                .constructor_demand_manifest
+                .as_ref()
+                .expect("manifest")
+                .expectations()
+                .len(),
+            1
+        );
     }
-}
-
-#[test]
-fn script_tail_ordinal_moves_onto_the_runtime_body() {
-    // A raw top-level function leaves the runtime body, so the ordinals differ.
-    let parts = PreparedProgramRootWorkPlanV1::prepare_with_script_root_admission_and_constructor_sources(
-        vec![function("early"), literal(7), box_declaration("Late", false)],
-        ProgramRootKindV1::Statements,
-        ProgramRootWorkPlanAdmissionV1::RawCompatibility,
-        None,
-        None,
-        None,
-        None,
-    )
-    .expect("raw work plan")
-    .into_parts();
-    assert_eq!(
-        parts.terminal,
-        ProgramRootTerminalScheduleV1::ScriptRuntime(ScriptTailV1::Expression(0))
-    );
 }

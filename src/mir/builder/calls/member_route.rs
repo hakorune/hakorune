@@ -4,13 +4,11 @@
 //! selected plan without re-probing receiver shape.
 
 use super::super::me_call_header_observation::MethodCallLoweringPortV1;
-use super::super::normal_script_semantic_lowering_state::ScriptDirectStaticClaimTakeV1;
 use super::super::recursive_child_lowering::{
     DirectCallDispositionPortV1, RecursiveChildLoweringPortV1,
 };
 use super::super::recursive_child_lowering_port::{
     QualifiedStaticMethodHandoffIngressV1, QualifiedStaticMethodHandoffPortV1,
-    ScriptDirectStaticClaimIngressV1,
 };
 use super::super::static_result_publication_ingress::{
     StaticResultPublicationIngressPortV1, StaticResultPublicationIngressV1,
@@ -21,7 +19,6 @@ use super::method_call_descent::{
     lower_method_call_receiver_v1, AssociatedMethodCallArgumentsV1, MethodCallArgumentDescentV1,
 };
 use super::receiver_binding::ReceiverNormalizationPlan;
-use super::script_direct_static_physical_bridge::lower_claimed_script_direct_static_v1;
 use super::{
     lower_selected_static_result_publication_v1, lower_target_only_static_result_publication_v1,
     lower_target_only_static_result_publication_with_expected_sites_v1,
@@ -173,89 +170,60 @@ impl MirBuilder {
                 )? {
                     return Ok(value);
                 }
-                match port.script_direct_static_claim_ingress_v1(
+                match port.take_qualified_static_method_handoff_v1(
                     &box_name,
                     &method,
                     arguments.len(),
                 )? {
-                    ScriptDirectStaticClaimIngressV1::Unavailable => {
-                        match port.take_qualified_static_method_handoff_v1(
-                            &box_name,
-                            &method,
-                            arguments.len(),
-                        )? {
-                            QualifiedStaticMethodHandoffIngressV1::Ready(handoff) => {
-                                let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
-                                return lower_target_only_static_result_publication_with_expected_sites_v1(
-                                    self,
-                                    &mut descent,
-                                    handoff.declaration_key().clone(),
-                                    handoff.argument_sites(),
-                                );
-                            }
-                            QualifiedStaticMethodHandoffIngressV1::Unavailable => {}
-                        }
-                        let declarations = self.comp_ctx.callable_declaration_catalog().ok();
-                        match port.take_static_result_publication_ingress_v1(
-                            declarations,
-                            &box_name,
-                            &method,
-                            arguments.len(),
-                        ) {
-                            Err(error) => Err(error.to_string()),
-                            Ok(StaticResultPublicationIngressV1::Selected(handoff)) => {
-                                let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
-                                lower_selected_static_result_publication_v1(
-                                    self,
-                                    &mut descent,
-                                    handoff,
-                                    arguments.len(),
-                                )
-                            }
-                            Ok(StaticResultPublicationIngressV1::TargetOnly(target)) => {
-                                let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
-                                lower_target_only_static_result_publication_v1(
-                                    self,
-                                    &mut descent,
-                                    target.target().clone(),
-                                    arguments.len(),
-                                )
-                            }
-                            Ok(StaticResultPublicationIngressV1::NoExactStaticTarget) => Err(
-                                "[freeze:contract][static-result-ingress/no-exact-static-target]"
-                                    .to_owned(),
-                            ),
-                            Ok(StaticResultPublicationIngressV1::Unavailable) => {
-                                let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
-                                self.handle_static_method_call_with_descent(
-                                    &box_name,
-                                    &method,
-                                    arguments,
-                                    &mut descent,
-                                )
-                            }
-                        }
+                    QualifiedStaticMethodHandoffIngressV1::Ready(handoff) => {
+                        let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
+                        return lower_target_only_static_result_publication_with_expected_sites_v1(
+                            self,
+                            &mut descent,
+                            handoff.declaration_key().clone(),
+                            handoff.argument_sites(),
+                        );
                     }
-                    ScriptDirectStaticClaimIngressV1::Available => {
-                        let claim = {
-                            let syntax = port.method_call_syntax(input)?;
-                            port.take_script_direct_static_claim_v1(
-                                &box_name,
-                                &method,
-                                syntax.receiver(),
-                                syntax.arguments(),
-                            )?
-                        };
-                        match claim {
-                            ScriptDirectStaticClaimTakeV1::Claimed(claimed) => {
-                                lower_claimed_script_direct_static_v1(self, port, input, claimed)
-                                    .map_err(|error| error.to_string())
-                            }
-                            ScriptDirectStaticClaimTakeV1::Unavailable => Err(
-                                "[freeze:contract][script-direct-static/claim-ingress-state]"
-                                    .to_owned(),
-                            ),
-                        }
+                    QualifiedStaticMethodHandoffIngressV1::Unavailable => {}
+                }
+                let declarations = self.comp_ctx.callable_declaration_catalog().ok();
+                match port.take_static_result_publication_ingress_v1(
+                    declarations,
+                    &box_name,
+                    &method,
+                    arguments.len(),
+                ) {
+                    Err(error) => Err(error.to_string()),
+                    Ok(StaticResultPublicationIngressV1::Selected(handoff)) => {
+                        let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
+                        lower_selected_static_result_publication_v1(
+                            self,
+                            &mut descent,
+                            handoff,
+                            arguments.len(),
+                        )
+                    }
+                    Ok(StaticResultPublicationIngressV1::TargetOnly(target)) => {
+                        let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
+                        lower_target_only_static_result_publication_v1(
+                            self,
+                            &mut descent,
+                            target.target().clone(),
+                            arguments.len(),
+                        )
+                    }
+                    Ok(StaticResultPublicationIngressV1::NoExactStaticTarget) => Err(
+                        "[freeze:contract][static-result-ingress/no-exact-static-target]"
+                            .to_owned(),
+                    ),
+                    Ok(StaticResultPublicationIngressV1::Unavailable) => {
+                        let mut descent = AssociatedMethodCallArgumentsV1::new(port, input);
+                        self.handle_static_method_call_with_descent(
+                            &box_name,
+                            &method,
+                            arguments,
+                            &mut descent,
+                        )
                     }
                 }
             }

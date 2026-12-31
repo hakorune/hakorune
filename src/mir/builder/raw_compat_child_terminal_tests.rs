@@ -62,11 +62,11 @@ fn raw_compatibility_root_families_use_the_collector_terminal() {
 }
 
 #[test]
-fn raw_compatibility_source_context_is_script_root_only() {
-    let (_, script_context) = RawInvocationSourceContextV1::from_transport(
-        RawInvocationSourceTransportV1::script_root(()),
+fn raw_compatibility_source_context_is_program_root_only() {
+    let (_, program_root_context) = RawInvocationSourceContextV1::from_transport(
+        RawInvocationSourceTransportV1::program_root(()),
     );
-    assert!(validate_raw_compat_source_context_v1(Some(&script_context)).is_ok());
+    assert!(validate_raw_compat_source_context_v1(Some(&program_root_context)).is_ok());
 
     let (_, unlocated_context) =
         RawInvocationSourceContextV1::from_transport(RawInvocationSourceTransportV1::unlocated(

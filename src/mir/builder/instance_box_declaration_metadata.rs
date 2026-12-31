@@ -77,7 +77,7 @@ impl PreparedInstanceBoxDeclarationMetadataV1 {
     /// A declaration marker is a constant in the enclosing body that nothing
     /// reads; a component has no body to hold it.
     fn emit_marker(&self, builder: &mut MirBuilder, marker: String) -> Result<(), String> {
-        if !builder.root_is_component {
+        if builder.root_is_app_mode != Some(false) {
             crate::mir::builder::emission::constant::emit_string(builder, marker)?;
         }
         Ok(())

@@ -11,9 +11,6 @@ use crate::mir::resolved_semantics::function_view::ReceiverPolicyV1;
 use crate::mir::resolved_semantics::source_site::{
     SourceBindingSiteV1, SourceExprSiteV1, SourceStmtSiteV1,
 };
-use crate::mir::resolved_semantics::{
-    EnumMatchDemandV1, EnumVariantAdmissionV1, EnumVariantDemandV1, RecordSchemaDemandV1,
-};
 
 use super::ids::{ShadowBindingOrdinalV0, ShadowRegionIdV0, ShadowScopeIdV0};
 use super::lexical_observation::CallableLexicalObservationV1;
@@ -29,7 +26,6 @@ use super::product::{
     ShadowScopeRecordV0,
 };
 use super::root_traversal::ShadowRootTraversalInputV1;
-use super::traversal_profile::ShadowTraversalProfileV1;
 #[derive(Debug)]
 struct ResolverScopeFrameV0 {
     id: ShadowScopeIdV0,
@@ -83,21 +79,9 @@ pub(in crate::mir::resolved_semantics) struct ShadowResolverV0<'ast, 'schema> {
     receiver_policy: ReceiverPolicyV1,
     method_call_observation_mode: ShadowMethodCallObservationModeV0,
     implicit_qualified_receivers: bool,
-    /// Which root this traversal resolves. A `return` leaves this root, so
-    /// a Script root refuses it (blueprint §23 A46).
-    root_profile: crate::mir::resolved_semantics::SemanticOwnerRootProfileV1,
-    traversal_profile: ShadowTraversalProfileV1,
     method_call_observations: BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>,
-    pub(super) record_schema_demand: Option<&'schema dyn RecordSchemaDemandV1>,
-    pub(super) enum_variant_demand: Option<&'schema dyn EnumVariantDemandV1>,
-    pub(super) enum_match_demand: Option<&'schema dyn EnumMatchDemandV1>,
     pub(super) brand_catalog: Option<&'schema VerifiedBrandProgramDeclarationCatalogV1>,
     file_calls: Option<super::root_traversal::FileCallScopeV1<'schema>>,
-    pub(super) record_literal_demands: BTreeMap<SourceExprSiteV1, u32>,
-    pub(super) enum_variant_demands: BTreeMap<SourceExprSiteV1, EnumVariantAdmissionV1>,
-    pub(super) enum_match_demands: BTreeSet<SourceExprSiteV1>,
-    pub(super) qmark_propagation_sites: BTreeSet<SourceExprSiteV1>,
-    pub(super) match_control_sites: BTreeSet<SourceExprSiteV1>,
     pub(in crate::mir::resolved_semantics) body_shape: ShadowBodyShapeDraftV0,
     pub(in crate::mir::resolved_semantics) expression_source: ShadowExpressionSourceDraftV1,
 }
@@ -118,11 +102,6 @@ pub(super) fn traverse_shadow_root_v1<'ast, 'schema>(
         receiver_policy,
         method_call_observation_mode,
         implicit_qualified_receivers,
-        input.root_profile(),
-        input.traversal_profile(),
-        input.record_schema_demand(),
-        input.enum_variant_demand(),
-        input.enum_match_demand(),
         input.brand_catalog(),
         input.file_calls(),
     );
@@ -158,42 +137,6 @@ pub(super) fn traverse_shadow_root_v1<'ast, 'schema>(
 }
 
 impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
-    pub(super) fn allows_statement(&self, statement: &ASTNode) -> bool {
-        self.traversal_profile.allows_statement(statement)
-    }
-
-    pub(super) fn allows_expression(&self, expression: &ASTNode) -> bool {
-        self.traversal_profile.allows_expression(expression)
-    }
-
-    pub(super) fn is_catalog_brand_expression(&self, expression: &ASTNode) -> bool {
-        let Some(catalog) = self.brand_catalog else {
-            return false;
-        };
-        match expression {
-            ASTNode::FunctionCall { name, .. } => catalog.contains_name(name),
-            ASTNode::MethodCall { object, .. } => match object.as_ref() {
-                ASTNode::Variable { name, .. } => catalog.contains_name(name),
-                _ => false,
-            },
-            _ => false,
-        }
-    }
-
-    pub(super) const fn is_script_root(&self) -> bool {
-        matches!(
-            self.root_profile,
-            crate::mir::resolved_semantics::SemanticOwnerRootProfileV1::Script
-        )
-    }
-
-    pub(super) const fn is_script_lexical_core(&self) -> bool {
-        matches!(
-            self.traversal_profile,
-            ShadowTraversalProfileV1::ScriptLexicalCoreV1
-        )
-    }
-
     fn new(
         lambda_mode: ShadowLambdaModeV0,
         ancestor_names: BTreeSet<Box<str>>,
@@ -201,11 +144,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         receiver_policy: ReceiverPolicyV1,
         method_call_observation_mode: ShadowMethodCallObservationModeV0,
         implicit_qualified_receivers: bool,
-        root_profile: crate::mir::resolved_semantics::SemanticOwnerRootProfileV1,
-        traversal_profile: ShadowTraversalProfileV1,
-        record_schema_demand: Option<&'schema dyn RecordSchemaDemandV1>,
-        enum_variant_demand: Option<&'schema dyn EnumVariantDemandV1>,
-        enum_match_demand: Option<&'schema dyn EnumMatchDemandV1>,
         brand_catalog: Option<&'schema VerifiedBrandProgramDeclarationCatalogV1>,
         file_calls: Option<super::root_traversal::FileCallScopeV1<'schema>>,
     ) -> Self {
@@ -231,10 +169,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 origin: None,
             },
         );
-        let mut expression_source = ShadowExpressionSourceDraftV1::default();
-        if matches!(traversal_profile, ShadowTraversalProfileV1::ScriptLambdaLeafV1) {
-            expression_source.value_flow.unavailable();
-        }
+        let expression_source = ShadowExpressionSourceDraftV1::default();
         Self {
             function_scope,
             function_region,
@@ -271,19 +206,9 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             receiver_policy,
             method_call_observation_mode,
             implicit_qualified_receivers,
-            root_profile,
-            traversal_profile,
             method_call_observations: BTreeMap::new(),
-            record_schema_demand,
-            enum_variant_demand,
-            enum_match_demand,
             brand_catalog,
             file_calls,
-            record_literal_demands: BTreeMap::new(),
-            enum_variant_demands: BTreeMap::new(),
-            enum_match_demands: BTreeSet::new(),
-            qmark_propagation_sites: BTreeSet::new(),
-            match_control_sites: BTreeSet::new(),
             body_shape: ShadowBodyShapeDraftV0::default(),
             expression_source,
         }
@@ -311,11 +236,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 resolved_exits: self.resolved_exits,
                 statement_sites: self.statement_sites,
                 expression_sites: self.expression_sites,
-                record_literal_demands: self.record_literal_demands,
-                enum_variant_demands: self.enum_variant_demands,
-                enum_match_demands: self.enum_match_demands,
-                qmark_propagation_sites: self.qmark_propagation_sites,
-                match_control_sites: self.match_control_sites,
                 body_shape: self.body_shape,
                 expression_source: self.expression_source,
             },
@@ -351,13 +271,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
             );
         }
         Ok(self.qualified_receiver_dispositions)
-    }
-
-    pub(super) fn finish_method_call_observations(
-        self,
-    ) -> Result<BTreeMap<SourceExprSiteV1, ShadowMethodCallObservationV0>, ShadowResolveErrorV0>
-    {
-        Ok(self.method_call_observations)
     }
 
     pub(super) fn finish_callable_lexical_observation(
@@ -688,10 +601,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         declarations.push(binding);
         scope.declarations = declarations.into_boxed_slice();
         Ok(binding)
-    }
-
-    pub(super) fn is_array_initialized_local(&self, binding: ShadowBindingOrdinalV0) -> bool {
-        self.array_initialized_locals.contains(&binding)
     }
 
     pub(super) fn record_array_initialized_local(&mut self, binding: ShadowBindingOrdinalV0) {

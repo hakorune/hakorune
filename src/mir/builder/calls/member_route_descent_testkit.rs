@@ -7,7 +7,7 @@ use super::super::function_signature_lookup::FunctionSignatureLookupV1;
 use super::super::me_call_header_observation::{
     MeCallHeaderObservationPortV1, MeCallHeaderSourceV1, MeCallParameterObservationV1,
 };
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use super::super::recursive_child_lowering::RecursiveChildLoweringPortV1;
 use super::call_argument_descent::CallArgumentDescentPortV1;
 use super::extern_calls::EnvMethodSpec;
@@ -79,7 +79,7 @@ impl RecursiveChildLoweringPortV1 for RoutePort {
                 syntax
             }
         };
-        with_raw_script_port(|raw_port| raw_port.lower_expression(builder, syntax))
+        with_raw_root_port(|raw_port| raw_port.lower_expression(builder, syntax))
     }
 }
 
@@ -166,7 +166,7 @@ impl MethodCallValueTerminalPortV1 for RoutePort {
         ty: MirType,
     ) -> Result<ValueId, String> {
         self.events.push("terminal:typeop".to_string());
-        with_raw_script_port(|raw| {
+        with_raw_root_port(|raw| {
             raw.emit_typeop_value_terminal(builder, value, op, ty)
         })
     }
@@ -180,7 +180,7 @@ impl MethodCallValueTerminalPortV1 for RoutePort {
         arguments: Vec<ValueId>,
     ) -> Result<ValueId, String> {
         self.events.push("terminal:static".to_string());
-        with_raw_script_port(|raw| {
+        with_raw_root_port(|raw| {
             raw.emit_static_global_value_terminal(
                 builder,
                 owner,
@@ -200,7 +200,7 @@ impl MethodCallValueTerminalPortV1 for RoutePort {
         arguments: Vec<ValueId>,
     ) -> Result<ValueId, String> {
         self.events.push("terminal:me".to_string());
-        with_raw_script_port(|raw| {
+        with_raw_root_port(|raw| {
             raw.emit_me_lowered_global_value_terminal(
                 builder,
                 owner,
@@ -218,7 +218,7 @@ impl MethodCallValueTerminalPortV1 for RoutePort {
         arguments: Vec<ValueId>,
     ) -> Result<ValueId, String> {
         self.events.push("terminal:env".to_string());
-        with_raw_script_port(|raw| {
+        with_raw_root_port(|raw| {
             raw.emit_env_value_terminal(builder, spec, arguments)
         })
     }
@@ -234,7 +234,7 @@ impl MethodCallValueTerminalPortV1 for RoutePort {
         if self.fail_terminal {
             return Err("route fixture terminal failure".to_string());
         }
-        with_raw_script_port(|raw| {
+        with_raw_root_port(|raw| {
             raw.emit_standard_value_terminal(builder, receiver, method, arguments)
         })
     }
@@ -270,7 +270,7 @@ impl super::super::static_result_publication_ingress::StaticResultPublicationIng
         super::super::static_result_publication_ingress::StaticResultPublicationIngressV1,
         super::super::static_result_publication_ingress::StaticResultPublicationIngressErrorV1,
     > {
-        with_raw_script_port(|raw_port| raw_port.take_static_result_publication_ingress_v1(
+        with_raw_root_port(|raw_port| raw_port.take_static_result_publication_ingress_v1(
             declarations, owner, method, argument_count,
         ))
     }

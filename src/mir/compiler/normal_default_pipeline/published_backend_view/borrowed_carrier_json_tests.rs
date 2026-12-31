@@ -8,6 +8,7 @@ use crate::mir::compiler::normal_default_pipeline::{MirCompiler, NormalCompileRe
 fn borrowed_carrier_writer_refuses_both_parameter_and_actual_encoding() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
         let source = "static box Helpers { read_k(m: MapBox): i64 { return m.get(\"k\") } } static box Main { main() { return read_k(%{\"k\" => 7}) } }";
         let request = |text: &str| {
             let source = crate::mir::test_support::callable_source(
@@ -21,7 +22,6 @@ fn borrowed_carrier_writer_refuses_both_parameter_and_actual_encoding() {
         // The retained compatibility producer supplies this borrowed-Map
         // snapshot to both independent writer mutation checks.
         let mut compiler = MirCompiler::with_options(false);
-        compiler.set_repl_mode(true);
         compiler
             .compile_normal_with_published(request(source), |view, verification| -> Result<(), String> {
                 assert!(verification.is_ok(), "{verification:?}");

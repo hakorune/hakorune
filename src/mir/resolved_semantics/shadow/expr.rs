@@ -29,12 +29,6 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
         expr: &'ast ASTNode,
         path: &ShadowSourcePathV0,
     ) -> Result<(), ShadowResolveErrorV0> {
-        if !self.allows_expression(expr) && !self.is_catalog_brand_expression(expr) {
-            return Err(ShadowResolveErrorV0::UnsupportedExpression {
-                kind: expr.node_type(),
-                site: path.expr(),
-            });
-        }
         self.record_expression_site(path.expr());
         self.record_expression_shape(expr, path.expr());
         self.record_expression_source(expr, path.expr());
@@ -123,14 +117,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 }
                 Ok(())
             }
-            ASTNode::RecordLiteral {
-                record_type_name,
-                fields,
-                ..
-            } => {
-                if self.is_script_lexical_core() {
-                    self.admit_record_literal(path.expr(), record_type_name, fields)?;
-                }
+            ASTNode::RecordLiteral { fields, .. } => {
                 for (index, (_, value)) in fields.iter().enumerate() {
                     self.resolve_expr(
                         value,
@@ -299,31 +286,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 self.record_explicit_extern_call(path.expr(), target)?;
                 self.resolve_arguments(expr, arguments, path)
             }
-            ASTNode::FromCall {
-                parent,
-                method,
-                arguments,
-                ..
-            } => {
-                if self.is_script_lexical_core() {
-                    self.admit_enum_variant(path.expr(), parent, method, arguments)?;
-                }
-                self.resolve_arguments(expr, arguments, path)
-            }
-            ASTNode::EnumMatchExpr {
-                enum_name,
-                scrutinee,
-                arms,
-                else_expr,
-                ..
-            } if self.is_script_lexical_core() => self.resolve_direct_enum_match(
-                expr,
-                enum_name,
-                scrutinee,
-                arms,
-                else_expr.as_deref(),
-                path,
-            ),
+            ASTNode::FromCall { arguments, .. } => self.resolve_arguments(expr, arguments, path),
             ASTNode::Call {
                 callee, arguments, ..
             } => {

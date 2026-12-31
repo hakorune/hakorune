@@ -355,14 +355,14 @@ fn llvm_request_transports_one_invocation_target_capability_without_reissuing_it
 }
 
 #[test]
-fn normal_ingress_materializes_required_callable_main_without_changing_script() {
+fn normal_ingress_materializes_required_callable_main_without_changing_the_component() {
     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_BUILD_STATIC_MAIN_ENTRY", "1", || {
         let app = NyashParser::parse_from_string(
             "static box Main { helper() { return 1 } main(p0) { return p0 } }",
         )
         .expect("App source");
-        let script = program();
+        let component = program();
         let mut compiler = MirCompiler::with_options(false);
 
         let app_result = compiler
@@ -375,23 +375,23 @@ fn normal_ingress_materializes_required_callable_main_without_changing_script() 
         assert!(app_result.module.functions.contains_key("Main.main/1"));
         assert!(app_result.module.functions.contains_key("main"));
 
-        let script_result = compiler
+        let component_result = compiler
             .compile_normal(
-                NormalCompileRequestV1::for_mir_mode(script, None, HashMap::new())
-                    .expect("Script request"),
+                NormalCompileRequestV1::for_mir_mode(component, None, HashMap::new())
+                    .expect("component request"),
             )
-            .expect("Script compile");
+            .expect("component compile");
         // Without a `Main` box the file is a component: no entry is made.
-        assert!(script_result.module.functions.is_empty());
+        assert!(component_result.module.functions.is_empty());
     });
 }
 
 #[test]
 fn published_app_main_retains_static_callee_definition() {
-    for (case_name, text, repl, owner, path, expected_symbol, definition_count) in [
-                ("normal_ingress_preserves_app_main_free_static_definition_after_finish", "static box Main { main() { return helper(2) } helper(value: i64): i64 { return value } }", true, "Main", "app-main-free-static.hako", "Main.helper/1", Some(1)),
+    for (case_name, text, owner, path, expected_symbol, definition_count) in [
+                ("normal_ingress_preserves_app_main_free_static_definition_after_finish", "static box Main { main() { return me.helper(2) } helper(value: i64): i64 { return value } }", "Main", "app-main-free-static.hako", "Main.helper/1", Some(1)),
 ("normal_ingress_preserves_qualified_static_sibling_after_finish", "static box Helpers { helper(value: i64): i64 { return value } }\n\
-             static box Main { main() { return Helpers.helper(2) } }", false, "Helpers", "app-main-qualified-sibling.hako", "Helpers.helper/1", None),
+             static box Main { main() { return Helpers.helper(2) } }", "Helpers", "app-main-qualified-sibling.hako", "Helpers.helper/1", None),
             ] {
                 println!("case: {case_name}");
                     let _ = hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
@@ -401,9 +401,6 @@ fn published_app_main_retains_static_callee_definition() {
             crate::parser::ParserBuildConfig::default(),
         );
         let mut compiler = MirCompiler::with_options(false);
-        if repl {
-            compiler.set_repl_mode(true);
-        }
         let key = hakorune_mir_defs::CanonicalSameModuleCallableKeyV1::static_box_method(
             owner, "helper", 1,
         );
@@ -459,14 +456,12 @@ fn all_typed_program_constructors_share_one_program_admission() {
             .is_ok()
     );
     assert!(NormalCompileRequestV1::for_wasm_source(program(), Some("wasm.hako"), imports).is_ok());
-    assert!(NormalCompileRequestV1::for_repl_program(program()).is_ok());
 
     for rejected in [
         NormalCompileRequestV1::for_mir_mode(non_program(), Some("mir.hako"), HashMap::new()),
         NormalCompileRequestV1::for_minimal_mir_json(non_program(), Some("minimal.hako")),
         NormalCompileRequestV1::for_llvm_source(non_program(), Some("llvm.hako"), HashMap::new()),
         NormalCompileRequestV1::for_wasm_source(non_program(), Some("wasm.hako"), HashMap::new()),
-        NormalCompileRequestV1::for_repl_program(non_program()),
     ] {
         let rejected = rejected.expect_err("non-Program root must reject at request admission");
         assert_eq!(
@@ -475,20 +470,6 @@ fn all_typed_program_constructors_share_one_program_admission() {
         );
         rejected.discard();
     }
-}
-
-#[test]
-fn repl_program_fixes_source_and_empty_builder_imports() {
-    let request = NormalCompileRequestV1::for_repl_program(program())
-        .expect("REPL must use typed Program admission");
-    let (_, source, imports, admission, _, _) = request.into_parts();
-
-    assert_eq!(source.source_file(), Some("<repl>"));
-    assert!(imports.is_empty());
-    assert_eq!(
-        admission,
-        NormalCompileAdmissionV1::ReplProgramNoBuilderImports
-    );
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use crate::ast::{ASTNode, FieldDecl, Span};
 use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
-use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 use crate::mir::builder::vars::lexical_scope::LexicalScopeGuard;
 use crate::mir::region::function_slot_registry::FunctionSlotRegistry;
 use crate::mir::{ConstValue, MirBuilder, MirInstruction};
@@ -54,7 +54,7 @@ fn assert_failure_and_reuse(
     let mut builder = builder("local_failure/0", with_record);
     let _scope = LexicalScopeGuard::new(&mut builder);
 
-    with_raw_script_port(|port| {
+    with_raw_root_port(|port| {
         if let Some(seed) = seed {
             port.lower_statement(&mut builder, seed).unwrap();
         }

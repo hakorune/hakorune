@@ -63,14 +63,14 @@ impl OrdinaryNewClaimLedgerV1 {
     ) -> Result<FinalizedRootHandoffV1, String> {
         // A component has no entry, so no root row: the same checks run over
         // the children.
-        let declaration_only = root_key.is_none();
+        let component = root_key.is_none();
         let root = match &*self.root_validation.borrow() {
             RootNewValidation::FinishingChecked {
                 owner,
                 symbol,
                 projection,
-            } if !declaration_only => Some((*owner, symbol.clone(), Rc::clone(projection))),
-            RootNewValidation::Unregistered if declaration_only => None,
+            } if !component => Some((*owner, symbol.clone(), Rc::clone(projection))),
+            RootNewValidation::Unregistered if component => None,
             RootNewValidation::ArtifactFinalized { .. }
             | RootNewValidation::ArtifactFinalizedWithoutRoot => {
                 return Err(freeze("artifact-root-already-finalized"));
@@ -294,27 +294,17 @@ impl OrdinaryNewClaimLedgerV1 {
         // program admits it only through the retained source.
         let has_owned_arrays = self.local_commits.borrow().values()
             .any(|row| matches!(row, LocalCommitV1::OwnedArray(_)));
-        // A root which Faults for its result's kind carries that with its source.
-        let unsupported_end = self.root_exits.borrow().values().any(|row| matches!(row,
-            super::RootHomeExitProgress::Finalized(order) | super::RootHomeExitProgress::Emitted { order, .. }
-                if matches!(order.body_end_value, Some((_, _, super::BodyEndValueV1::Unsupported(_))))));
-        let needs_source = has_owned_arrays || unsupported_end
+        let needs_source = has_owned_arrays
             || self.main_arguments.borrow().is_some() ||
             !self.terminal_relation.is_empty()
                 || !actuals.is_empty()
                 || has_lexical_local_calls
                 || has_expression_source
                 || construction.iter().any(|(_, row)| row.has_provider_calls_v1());
-        let identity = if declaration_only {
-            Some(RootSourceIdentityV1::DeclarationOnly)
+        let identity = if component {
+            Some(RootSourceIdentityV1::Component)
         } else if !needs_source {
             None
-        } else if self.root_completion.get().and_then(|row| row.as_ref().ok())
-            .and_then(|completion| completion.implicit_body_end())
-            .is_some_and(|(body, _)| body.kind() == crate::mir::compiler::located::SourceBodyKindV1::Program)
-        {
-            // A Program body is the Script's, whatever declarations exist.
-            Some(RootSourceIdentityV1::Script)
         } else {
             if self.app_main_catalog_key.is_none() {
                 return Err(freeze("artifact-root-catalog-key-unavailable"));

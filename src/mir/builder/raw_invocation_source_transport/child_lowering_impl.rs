@@ -2,7 +2,7 @@ use std::ops::ControlFlow;
 
 use super::*;
 use crate::mir::builder::recursive_child_lowering_port::{
-    DeclaredInstanceReceiverIngressV1, ScriptDirectStaticClaimCompletionErrorV1,
+    DeclaredInstanceReceiverIngressV1, 
 };
 
 impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
@@ -577,32 +577,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         Ok(())
     }
 
-    fn script_direct_static_claim_ingress_v1(
-        &mut self,
-        _box_name: &str,
-        _method: &str,
-        _argument_count: usize,
-    ) -> Result<ScriptDirectStaticClaimIngressV1, String> {
-        self.script_direct_static_claim_ingress_inner_v1(_box_name, _method, _argument_count)
-    }
-
-    fn take_script_direct_static_claim_v1(
-        &mut self,
-        box_name: &str,
-        method: &str,
-        _receiver: &ASTNode,
-        arguments: &[ASTNode],
-    ) -> Result<ScriptDirectStaticClaimTakeV1, String> {
-        self.take_script_direct_static_claim_inner_v1(box_name, method, _receiver, arguments)
-    }
-
-    fn complete_script_direct_static_claim_v1(
-        &mut self,
-        claimed: ScriptDirectStaticClaimedRowV1,
-    ) -> Result<(), ScriptDirectStaticClaimCompletionErrorV1> {
-        self.complete_script_direct_static_claim_inner_v1(claimed)
-    }
-
     fn take_declared_instance_receiver_value_v1(
         &mut self,
         builder: &MirBuilder,
@@ -727,20 +701,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
                 "[freeze:contract][raw-invocation/missing-parent-body-receipt]".to_owned()
             })?
             .child_body(parent, role)?;
-        Ok(PreparedRawChildSourceV1::Exact(context))
-    }
-
-    fn prepare_body_statement_source_v1(
-        &self,
-        statement: &ASTNode,
-        index: usize,
-    ) -> Result<PreparedRawChildSourceV1, String> {
-        let context = self
-            .current_source_context_v1()
-            .ok_or_else(|| {
-                "[freeze:contract][raw-invocation/missing-parent-statement-receipt]".to_owned()
-            })?
-            .child_statement(statement, index)?;
         Ok(PreparedRawChildSourceV1::Exact(context))
     }
 

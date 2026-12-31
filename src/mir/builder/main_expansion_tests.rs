@@ -146,7 +146,7 @@ fn app_shape_ignores_non_main_top_level_statements() {
 }
 
 #[test]
-fn script_shape_without_static_main_stays_out_of_this_product() {
+fn component_shape_without_static_main_stays_out_of_this_product() {
     let source = ASTNode::Program {
         statements: vec![ASTNode::Literal {
             value: crate::ast::LiteralValue::Integer(1),
@@ -253,7 +253,7 @@ fn duplicate_main_boxes_are_rejected_without_order_dependence() {
 }
 
 #[test]
-fn raw_root_selector_accepts_script_without_main_box() {
+fn raw_root_selector_accepts_a_component_without_main_box() {
     let source = ASTNode::Program {
         statements: vec![ASTNode::Literal {
             value: crate::ast::LiteralValue::Integer(1),
@@ -263,7 +263,7 @@ fn raw_root_selector_accepts_script_without_main_box() {
     };
     assert!(matches!(
         VerifiedRawRootExpansionV1::from_program(&source).unwrap(),
-        VerifiedRawRootExpansionV1::Script
+        VerifiedRawRootExpansionV1::Component
     ));
 }
 

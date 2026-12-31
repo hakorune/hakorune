@@ -54,11 +54,11 @@ impl CallableMainMaterializationTargetV1 {
     }
 }
 
-/// Normal/default source receipt.  Script intentionally normalizes a required
+/// Normal/default source receipt.  A component intentionally normalizes a required
 /// request to Omitted, preserving the selected-normal compatibility contract.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum NormalEntryMaterializationSourceReceiptV1 {
-    Script {
+    Component {
         policy: CallableMainMaterializationPolicyV1,
     },
     App {
@@ -73,7 +73,7 @@ impl NormalEntryMaterializationSourceReceiptV1 {
         requested: CallableMainMaterializationPolicyV1,
     ) -> Self {
         match expansion {
-            VerifiedRawRootExpansionV1::Script => Self::Script {
+            VerifiedRawRootExpansionV1::Component => Self::Component {
                 policy: CallableMainMaterializationPolicyV1::Omitted,
             },
             VerifiedRawRootExpansionV1::App(main) => {
@@ -93,23 +93,23 @@ impl NormalEntryMaterializationSourceReceiptV1 {
 
     pub(in crate::mir) const fn policy(&self) -> CallableMainMaterializationPolicyV1 {
         match self {
-            Self::Script { policy } | Self::App { policy, .. } => *policy,
+            Self::Component { policy } | Self::App { policy, .. } => *policy,
         }
     }
 
     pub(in crate::mir) fn target(&self) -> Option<&CallableMainMaterializationTargetV1> {
         match self {
-            Self::Script { .. } => None,
+            Self::Component { .. } => None,
             Self::App { target, .. } => Some(target),
         }
     }
 }
 
-/// Raw/reference source receipt.  Raw Script + Required has no receipt: the
+/// Raw/reference source receipt.  Raw component + Required has no receipt: the
 /// existing Raw binding owner keeps its established typed rejection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::mir) enum RawEntryMaterializationSourceReceiptV1 {
-    Script {
+    Component {
         policy: CallableMainMaterializationPolicyV1,
     },
     App {
@@ -124,8 +124,8 @@ impl RawEntryMaterializationSourceReceiptV1 {
         requested: CallableMainMaterializationPolicyV1,
     ) -> Option<Self> {
         match projection {
-            OwnedRawRootProjectionV1::Script { .. } if requested.is_required() => None,
-            OwnedRawRootProjectionV1::Script { .. } => Some(Self::Script {
+            OwnedRawRootProjectionV1::Component { .. } if requested.is_required() => None,
+            OwnedRawRootProjectionV1::Component { .. } => Some(Self::Component {
                 policy: CallableMainMaterializationPolicyV1::Omitted,
             }),
             OwnedRawRootProjectionV1::App { .. } => {
@@ -145,13 +145,13 @@ impl RawEntryMaterializationSourceReceiptV1 {
 
     pub(in crate::mir) const fn policy(&self) -> CallableMainMaterializationPolicyV1 {
         match self {
-            Self::Script { policy } | Self::App { policy, .. } => *policy,
+            Self::Component { policy } | Self::App { policy, .. } => *policy,
         }
     }
 
     pub(in crate::mir) fn target(&self) -> Option<&CallableMainMaterializationTargetV1> {
         match self {
-            Self::Script { .. } => None,
+            Self::Component { .. } => None,
             Self::App { target, .. } => Some(target),
         }
     }
@@ -172,19 +172,19 @@ mod tests {
     }
 
     #[test]
-    fn normal_receipt_normalizes_required_script_and_keeps_exact_app_target() {
-        let script = parse("42");
-        let script_expansion =
-            VerifiedRawRootExpansionV1::from_program(&script).expect("Script expansion");
-        let script_receipt = NormalEntryMaterializationSourceReceiptV1::seal(
-            &script_expansion,
+    fn normal_receipt_normalizes_required_component_and_keeps_exact_app_target() {
+        let component = parse("42");
+        let component_expansion =
+            VerifiedRawRootExpansionV1::from_program(&component).expect("component expansion");
+        let component_receipt = NormalEntryMaterializationSourceReceiptV1::seal(
+            &component_expansion,
             CallableMainMaterializationPolicyV1::Required,
         );
         assert_eq!(
-            script_receipt.policy(),
+            component_receipt.policy(),
             CallableMainMaterializationPolicyV1::Omitted
         );
-        assert!(script_receipt.target().is_none());
+        assert!(component_receipt.target().is_none());
 
         let app = parse("static box Main { main(p0, p1) { return 0 } }");
         let app_expansion = VerifiedRawRootExpansionV1::from_program(&app).expect("App expansion");
@@ -202,12 +202,12 @@ mod tests {
     }
 
     #[test]
-    fn raw_receipt_preserves_script_required_rejection_and_source_target() {
-        let script = parse("42");
-        let expansion = VerifiedRawRootExpansionV1::from_program(&script).unwrap();
-        let script = OwnedRawRootProjectionV1::from_verified(&script, &expansion).unwrap();
+    fn raw_receipt_preserves_component_required_rejection_and_source_target() {
+        let component = parse("42");
+        let expansion = VerifiedRawRootExpansionV1::from_program(&component).unwrap();
+        let component = OwnedRawRootProjectionV1::from_verified(&component, &expansion).unwrap();
         assert!(RawEntryMaterializationSourceReceiptV1::seal(
-            &script,
+            &component,
             CallableMainMaterializationPolicyV1::Required,
         )
         .is_none());

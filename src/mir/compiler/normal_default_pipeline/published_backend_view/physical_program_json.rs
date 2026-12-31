@@ -135,9 +135,6 @@ fn encode_program(
                 "entry": function.entry().0,
                 "blocks": blocks,
             });
-            if let Some(kind) = function.role().unsupported_result_kind() {
-                wire["result_kind"] = json!(kind);
-            }
             if let Some(result) = function.role().ordinary_result() {
                 call_transport::encode_result_support_v1(result, &mut wire)?;
             }
@@ -595,9 +592,9 @@ fn encode_instruction(
             event
         }
         MirInstruction::ArrayResidenceRelease { value: released } => {
-            // The issued function already checked native Script or exact
-            // owned-holder source membership. Borrow that SAME ABI function;
-            // a Script-only flag cannot represent the owned Claim Fault path.
+            // The issued function already checked exact owned-holder source
+            // membership. Borrow that SAME ABI function; a flag cannot
+            // represent the owned Claim Fault path.
             let input = abi_input.ok_or_else(|| fault("array-residence-input-missing"))?;
             let (_, caller, _, _) =
                 call_context.ok_or_else(|| fault("array-residence-caller-missing"))?;

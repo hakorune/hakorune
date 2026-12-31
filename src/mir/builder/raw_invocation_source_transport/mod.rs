@@ -18,11 +18,6 @@ use crate::mir::ValueId;
 
 use super::callable_declaration_catalog::SelectedTopLevelFunctionKeyV1;
 use super::normal_instance_constructor_admission::NormalInstanceConstructorSourceKeyV1;
-use super::normal_script_pre_effect_source_observation::CanonicalScriptCPreparedLoweringSourceV1;
-use super::normal_script_semantic_lowering_state::ScriptSemanticLoweringState;
-use super::normal_script_semantic_lowering_state::{
-    ScriptDirectStaticClaimTakeV1, ScriptDirectStaticClaimedRowV1,
-};
 use super::raw_invocation_source_item_site::body_item_site;
 use super::raw_invocation_source_statement_classification::{
     is_bare_function_call_statement, is_located_control_or_diagnostic_terminal,
@@ -34,7 +29,6 @@ use super::recursive_child_lowering::{
     lower_raw_expression_with_recursion_guard_v1, RawInvocationChildPortV1,
     RecursiveChildLoweringPortV1, SourceLedgerV1,
 };
-use super::recursive_child_lowering_port::ScriptDirectStaticClaimIngressV1;
 use super::{CanonicalSameModuleCallableKeyV1, RawSourceLocatorV1};
 
 mod child_lowering_impl;
@@ -50,7 +44,6 @@ mod if_observation;
 mod context;
 mod ledger_statement;
 mod lineage;
-mod script_scope;
 mod plugin_call;
 mod source_node;
 pub(super) use source_node::binding_rebind_target_role_v1;

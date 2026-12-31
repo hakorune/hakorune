@@ -1,7 +1,7 @@
 //! Named parser-product terminal used only by parser-owned tests.
 //!
 //! Tests may inspect one scoped parser-fact or syntax loan, but cannot silently
-//! destructure or drop the total root relation and Script-A sibling.
+//! destructure or drop the total root relation.
 
 use super::super::product::ParsedProgramWithCallableParameterSourceV1;
 use super::super::syntax_loan::{
@@ -18,10 +18,9 @@ pub(in crate::parser) struct ParserNormalRootExecutionTestLoanV1<'source> {
     parameter_source: &'source super::super::catalog::ParserCallableParameterSourceDispositionV1,
     static_box_parent_source:
         &'source super::super::static_box_source::ParserStaticBoxParentSourceDispositionV1,
-    script_rows: &'source super::super::script_source_rows::CanonicalScriptSourceRowsDispositionV1,
     root_execution: &'source ParserNormalRootExecutionSourceDispositionV1,
     module_rows: Option<
-        &'source super::super::script_source_authority::ParserNormalModuleSourceRowsDispositionV1,
+        &'source super::super::normal_program_source_authority::ParserNormalModuleSourceRowsDispositionV1,
     >,
 }
 
@@ -32,9 +31,7 @@ pub(in crate::parser) struct ParserNormalRootExecutionTestLoanV1<'source> {
 pub(in crate::parser) struct ParserRetainedCallableSemanticSourceTestLoanV1<'source> {
     parameter_source: &'source super::super::catalog::ParserCallableParameterSourceCatalogV1,
     source_authority:
-        &'source super::super::script_source_authority::ParserNormalProgramSourceAuthorityDispositionV1,
-    script_rows:
-        &'source super::super::script_source_rows::CanonicalScriptSourceRowsDispositionV1,
+        &'source super::super::normal_program_source_authority::ParserNormalProgramSourceAuthorityDispositionV1,
     root_execution: &'source ParserNormalRootExecutionSourceDispositionV1,
     syntax: ParserCallableDeclarationSyntaxLoanV1<'source>,
 }
@@ -71,14 +68,12 @@ impl<'source> ParserNormalRootExecutionTestLoanV1<'source> {
     pub(in crate::parser) fn issue(
         parameter_source: &'source super::super::catalog::ParserCallableParameterSourceDispositionV1,
         static_box_parent_source: &'source super::super::static_box_source::ParserStaticBoxParentSourceDispositionV1,
-        script_rows: &'source super::super::script_source_rows::CanonicalScriptSourceRowsDispositionV1,
         root_execution: &'source ParserNormalRootExecutionSourceDispositionV1,
-        module_rows: Option<&'source super::super::script_source_authority::ParserNormalModuleSourceRowsDispositionV1>,
+        module_rows: Option<&'source super::super::normal_program_source_authority::ParserNormalModuleSourceRowsDispositionV1>,
     ) -> Self {
         Self {
             parameter_source,
             static_box_parent_source,
-            script_rows,
             root_execution,
             module_rows,
         }
@@ -96,12 +91,6 @@ impl<'source> ParserNormalRootExecutionTestLoanV1<'source> {
         self.static_box_parent_source
     }
 
-    pub(in crate::parser) fn canonical_script_source_rows(
-        &self,
-    ) -> &super::super::script_source_rows::CanonicalScriptSourceRowsDispositionV1 {
-        self.script_rows
-    }
-
     pub(in crate::parser) fn normal_root_execution(
         &self,
     ) -> &ParserNormalRootExecutionSourceDispositionV1 {
@@ -116,7 +105,7 @@ impl<'source> ParserNormalRootExecutionTestLoanV1<'source> {
 
     pub(in crate::parser) fn normal_module_source_rows(
         &self,
-    ) -> Option<&super::super::script_source_authority::ParserNormalModuleSourceRowsDispositionV1>
+    ) -> Option<&super::super::normal_program_source_authority::ParserNormalModuleSourceRowsDispositionV1>
     {
         self.module_rows
     }
@@ -125,15 +114,13 @@ impl<'source> ParserNormalRootExecutionTestLoanV1<'source> {
 impl<'source> ParserRetainedCallableSemanticSourceTestLoanV1<'source> {
     pub(in crate::parser) fn issue(
         parameter_source: &'source super::super::catalog::ParserCallableParameterSourceCatalogV1,
-        source_authority: &'source super::super::script_source_authority::ParserNormalProgramSourceAuthorityDispositionV1,
-        script_rows: &'source super::super::script_source_rows::CanonicalScriptSourceRowsDispositionV1,
+        source_authority: &'source super::super::normal_program_source_authority::ParserNormalProgramSourceAuthorityDispositionV1,
         root_execution: &'source ParserNormalRootExecutionSourceDispositionV1,
         syntax: ParserCallableDeclarationSyntaxLoanV1<'source>,
     ) -> Self {
         Self {
             parameter_source,
             source_authority,
-            script_rows,
             root_execution,
             syntax,
         }
@@ -157,16 +144,10 @@ impl<'source> ParserRetainedCallableSemanticSourceTestLoanV1<'source> {
         self.root_execution
     }
 
-    pub(in crate::parser) fn script_source_rows(
-        &self,
-    ) -> &super::super::script_source_rows::CanonicalScriptSourceRowsDispositionV1 {
-        self.script_rows
-    }
-
     pub(in crate::parser) fn source_authority_is_ready(&self) -> bool {
         matches!(
             self.source_authority,
-            super::super::script_source_authority::ParserNormalProgramSourceAuthorityDispositionV1::Ready(_)
+            super::super::normal_program_source_authority::ParserNormalProgramSourceAuthorityDispositionV1::Ready(_)
         )
     }
 

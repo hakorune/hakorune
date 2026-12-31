@@ -310,7 +310,7 @@ mod raw_from_route_tests {
     use super::*;
     use crate::ast::{LiteralValue, Span};
     use crate::mir::builder::calls::method_call_descent::RawLegacyMethodCallInputV1;
-    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_script_port;
+    use crate::mir::builder::recursive_child_lowering_rawport_tests::with_raw_root_port;
 
     use crate::mir::test_support::ast::integer as int;
 
@@ -348,7 +348,7 @@ mod raw_from_route_tests {
             "routeMethod".to_string(),
             vec![],
         );
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let error = builder
                 .build_method_call_from_input_with_claim_ingress_v1(port, &input)
                 .expect_err("method depth overflow must reject");
@@ -373,7 +373,7 @@ mod raw_from_route_tests {
             "routeMethod".to_string(),
             vec![],
         );
-        with_raw_script_port(|port| {
+        with_raw_root_port(|port| {
             let _ = builder.build_method_call_from_input_with_claim_ingress_v1(port, &input);
 
             assert_eq!(builder.recursion_depth, 7);

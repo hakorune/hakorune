@@ -119,12 +119,9 @@ mod normal_instance_constructor_semantic_scope;
 mod normal_main_arguments;
 mod normal_root_execution;
 mod normal_runtime_inputs; // selected normal ingress runtime snapshot
-mod normal_script_composite_partition;
-mod normal_script_direct_static_lookup;
-mod normal_script_instance_box_transfer;
-mod normal_script_neutral_window;
+mod package_program_source_check;
+mod static_result_publication_preflight;
 mod raw_source_projection; // RAW-SOURCE0-PLAN0 owned source locators
-mod raw_compat_runtime_box_fate;
 mod raw_compatibility_child_terminal;
 pub(in crate::mir) use entry_materialization::{
     CallableMainMaterializationPolicyV1, CallableMainMaterializationTargetV1,
@@ -168,28 +165,9 @@ pub(in crate::mir) use normal_cataloged_box_method_admission::{
 mod normal_default_program_root; // Closed source-backed/compatibility root ingress
 mod normal_default_root_catalog_lifecycle; // Selected normal root/catalog lifecycle
 mod normal_default_root_catalog_post_install; // Existing post-install lowering consumer
-mod normal_script_boundary_receipt_pack; // Script retained boundary receipts
-mod normal_script_direct_static_join_handoff; // Script source/Facts Recipe handoff
-mod normal_script_direct_static_physical_publication; // Script ExactI64 physical publication
-#[path = "builder/normal_script/direct_static/semantic/normal_script_direct_static_recipe.rs"]
-mod normal_script_direct_static_recipe; // Dedicated Script direct-static Recipe producer
-mod normal_script_direct_static_result_bundle; // Script source/result Facts bundle
-mod normal_script_direct_static_result_publication_owner; // Script source/Facts result owner
-mod normal_script_operational_demand_receipt_pack; // Script structured demand receipts
-mod normal_script_pre_effect_source_observation; // AST-free Script source handoff before Builder effects
-mod normal_script_semantic_lowering_input; // Retained Script source products into lowering
-mod normal_script_semantic_lowering_projection; // Immutable Script lowering projection
-mod normal_script_semantic_lowering_state; // Script BindingRef -> ValueId ledger
-mod normal_script_semantic_source; // Producer-backed lexical Script source
-mod normal_script_semantic_source_core; // Shared Script source/forest/projection core
-mod normal_script_source_continuation; // Resolver-issued Script source continuation
-#[cfg(test)]
-#[path = "builder/normal_script_source_continuation_tests.rs"]
-mod normal_script_source_continuation_tests;
 mod program_root_lowering; // Shared typed/generic Program root owner
 pub(in crate::mir) use normal_default_program_root::PreparedNormalDefaultProgramRootV1;
 pub(in crate::mir) use normal_default_root_catalog_lifecycle::CompletedNormalDefaultRootCatalogLifecycleV1;
-pub(crate) use normal_default_root_catalog_lifecycle::final_validation::{FinalizedScriptNormalResultV1, FinalizedScriptRootV1};
 #[cfg(test)]
 pub(in crate::mir) use normal_default_root_catalog_lifecycle::NormalDefaultRootCatalogLifecycleStageV1;
 mod module_lowering_invocation;
@@ -202,14 +180,12 @@ mod runtime_box_fate_tests;
 mod raw_expression_dispatch; // single raw AST expression dispatcher
 mod raw_loop_child_entry; // LOOPBRIDGE0-S0 pure raw Loop child-entry quarantine
 mod raw_loop_child_port; // single located-source Loop child-entry boundary
-mod enum_variant_source_demand;
 mod raw_expression_recursion_guard;
 mod raw_invocation_body;
 mod raw_invocation_source_item_site;
 mod raw_invocation_source_statement_classification;
 mod raw_invocation_source_transport;
 mod raw_structured_child_scope;
-mod record_literal_source_demand;
 mod recursive_child_lowering;
 mod recursive_child_lowering_port;
 #[cfg(test)]
@@ -261,12 +237,6 @@ mod module_compat_policy_p0; // CUT0-S0-COMPAT0 typed failure fixtures
 mod module_finalization_declaration_metadata; // Shared finalizer declaration-metadata handoff
 mod module_finalization_function_metadata; // Shared finalizer function-metadata handoff
 mod module_lifecycle; // Phase 29bq+: Module lifecycle orchestrator (prepare → lower → finalize)
-mod normal_script_direct_statement_owner; // Selected Script direct statement terminals
-mod normal_script_program_item_admission; // Selected Script Program-item source admission
-mod normal_script_resolution; // typed Script resolver outcome transport
-mod normal_script_root_demand_window; // Selected Script source-only semantic demand receipt
-mod normal_script_runtime_block_port;
-mod normal_script_runtime_work; // Selected Script runtime Box callable admission
 pub(in crate::mir) mod ops;
 mod phi;
 mod phi_completion; // PHI0-S0: disconnected semantic completion vocabulary
@@ -349,19 +319,11 @@ pub struct MirBuilder {
     /// Tracks raw recursive expression descent to detect infinite loops.
     pub(super) recursion_depth: usize,
 
-    /// Root lowering mode: how to treat top-level Program
+    /// Root lowering mode of the file-level Program
     /// - None: not decided yet (lower_root not called)
     /// - Some(true): App mode (static box Main.main is entry)
-    /// - Some(false): Script/Test mode (top-level Program runs sequentially)
+    /// - Some(false): component (declarations only, no wrapper body)
     pub(super) root_is_app_mode: Option<bool>,
-
-    /// The root is a component: it has no wrapper body to emit into.
-    pub(super) root_is_component: bool,
-
-    /// Phase 288 P2: REPL mode flag - enables implicit local declarations
-    /// File mode: false (explicit local required)
-    /// REPL mode: true (暗黙 local 許可)
-    pub(crate) repl_mode: bool,
 }
 
 #[cfg(test)]
@@ -382,8 +344,6 @@ impl MirBuilder {
                 &self.comp_ctx,
                 self.recursion_depth,
                 self.root_is_app_mode,
-                self.root_is_component,
-                self.repl_mode,
             )
         )
     }

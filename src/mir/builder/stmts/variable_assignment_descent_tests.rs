@@ -180,10 +180,7 @@ fn undeclared_binding_missing_and_pin_targets_reject_before_rhs_effects() {
                     .insert("x".to_string(), old);
                 "x"
             }
-            "pin" => {
-                builder.repl_mode = true;
-                "__pin$1$recv"
-            }
+            "pin" => "__pin$1$recv",
             _ => "x",
         };
         let input = VariableAssignmentInputV1 {

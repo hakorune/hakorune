@@ -1,7 +1,6 @@
 //! Body completion keeps the original ledger and the body's existing Fault frame.
 use std::{cell::RefCell, rc::Rc};
 use crate::mir::{MirBuilder, ValueId};
-use crate::mir::normal_callable_semantic_package::BodyEndValueV1;
 use crate::mir::resolved_semantics::{FunctionOwnerIdV1};
 use crate::mir::resolved_control_flow::VerifiedFunctionCompletionV1;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
@@ -40,33 +39,7 @@ impl ImplicitCallableEndV1 {
             return Err("[freeze:contract][implicit-exit/body-end-drift]".into());
         }
         let value = crate::mir::builder::emission::constant::emit_void(builder)?;
-        self.emit(builder, value, BodyEndValueV1::Unit)
-    }
-
-    /// The covered Script root's Program body falls through its last statement.
-    /// Its result is Unit, or the value of its tail expression.
-    pub(in crate::mir::builder) fn emit_program_body_end_v1(
-        &self, builder: &mut MirBuilder, tail: Option<ValueId>,
-    ) -> Result<(), String> {
-        let (body, _) = self.completion.implicit_body_end()
-            .ok_or("[freeze:contract][implicit-exit/source-end-missing]")?;
-        if body.owner() != self.owner
-            || body.kind() != crate::mir::compiler::located::SourceBodyKindV1::Program {
-            return Err("[freeze:contract][implicit-exit/body-end-drift]".into());
-        }
-        // A tail with no process status is evaluated and dropped here.
-        let unsupported = self.completion.unsupported_tail_v1();
-        match tail.filter(|_| unsupported.is_none()) {
-            Some(value) => {
-                let value = defined_here_v1(builder, value)?;
-                self.emit(builder, value, BodyEndValueV1::Retained)
-            }
-            None => {
-                let value = crate::mir::builder::emission::constant::emit_void(builder)?;
-                self.emit(builder, value,
-                    unsupported.map_or(BodyEndValueV1::Unit, BodyEndValueV1::Unsupported))
-            }
-        }
+        self.emit(builder, value)
     }
 
     pub(in crate::mir::builder) fn validate_finalized_body_v1(&self, builder: &MirBuilder) -> Result<(), String> {
@@ -76,7 +49,7 @@ impl ImplicitCallableEndV1 {
         self.state.borrow().validate_fault_frame(function)
     }
 
-    fn emit(&self, builder: &mut MirBuilder, value: ValueId, meaning: BodyEndValueV1) -> Result<(), String> {
+    fn emit(&self, builder: &mut MirBuilder, value: ValueId) -> Result<(), String> {
         let block = builder.function_state.current_block
             .ok_or("[freeze:contract][implicit-exit/no-block]")?;
         // The producer is the row of this block which defines the value.
@@ -88,23 +61,7 @@ impl ImplicitCallableEndV1 {
             return Err("[freeze:contract][implicit-exit/value-producer-missing]".into());
         };
         selected::emit_implicit_root_home_exit_v1(builder, &mut *self.state.borrow_mut(),
-            &self.ledger, self.owner, self.completion.clone(), producer, value, meaning)
+            &self.ledger, self.owner, self.completion.clone(), producer, value)
     }
 }
 
-/// The tail value as a row of the current block: a bare Local read gives the
-/// value of an earlier block, which is copied here.
-fn defined_here_v1(builder: &mut MirBuilder, value: ValueId) -> Result<ValueId, String> {
-    let defined = builder.function_state.current_block.zip(builder.function_state.current_function.as_ref())
-        .and_then(|(block, function)| function.get_block(block))
-        .is_some_and(|block| block.instructions.iter().any(|row| row.dst_value() == Some(value)));
-    if defined {
-        return Ok(value);
-    }
-    let dst = builder.next_value_id();
-    if let Some(kind) = builder.function_state.type_ctx.value_types.get(&value).cloned() {
-        builder.function_state.type_ctx.value_types.insert(dst, kind);
-    }
-    builder.emit_instruction(crate::mir::MirInstruction::Copy { dst, src: value })?;
-    Ok(dst)
-}

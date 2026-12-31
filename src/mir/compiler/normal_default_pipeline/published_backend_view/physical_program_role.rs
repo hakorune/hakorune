@@ -107,10 +107,6 @@ impl PublishedLifecyclePhysicalFunctionRoleV1 {
                 result: CompiledEntryRootResultV1::Unit,
                 ..
             } => "root_unit",
-            Self::Root {
-                result: CompiledEntryRootResultV1::Unsupported(_),
-                ..
-            } => "root_unsupported",
             Self::BirthUnit { .. } => "birth_unit",
             Self::OrdinaryUnit { .. } => "ordinary_unit",
             Self::OrdinaryI64 { .. } => "ordinary_i64",
@@ -123,14 +119,6 @@ impl PublishedLifecyclePhysicalFunctionRoleV1 {
             Self::OrdinaryNullableHandle { .. } => "ordinary_nullable_handle",
             Self::OrdinaryMixedHandle { .. } => "ordinary_mixed_handle",
             Self::OrdinaryBorrowedNullableHandle { .. } => "ordinary_borrowed_nullable_handle",
-        }
-    }
-
-    pub(crate) const fn unsupported_result_kind(&self) -> Option<&'static str> {
-        match self {
-            Self::Root { result: CompiledEntryRootResultV1::Unsupported(kind), .. } =>
-                Some(kind.wire_name()),
-            _ => None,
         }
     }
 

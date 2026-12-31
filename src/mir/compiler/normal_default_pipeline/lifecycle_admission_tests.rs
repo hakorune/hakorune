@@ -95,11 +95,11 @@ fn scalar_local_then_terminal_call_reaches_published_lifecycle() {
 fn scalar_local_then_plain_return_preserves_ordinary_call_through_publication() {
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let _bare = crate::mir::resolved_semantics::BareFileCallsPermittedForTestV1::permit();
         for optimize in [false, true] {
             // This checks the retained Plain direct-call protocol, including
             // its absence of a Fault successor.
             let mut compiler = MirCompiler::with_options(optimize);
-            compiler.set_repl_mode(true);
             let result = compiler.compile_normal(published_request(
                 "static box Main { main() { local first = helper(10) return 0 }
                  helper(value: i64): i64 { return value } }",

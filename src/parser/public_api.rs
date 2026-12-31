@@ -1,9 +1,7 @@
 //! Crate-visible parser product surface kept separate from the parser barrel.
 
 pub(crate) use super::callable_parameter_source::{
-    ParserCompositeIncompleteV1, ParserCompositeIntegrityIssueV1, ParserCompositeOutsideReasonV1,
-    ParserCompositeSourceLoanRejectV1, ParserCompositeSourceLoanV1,
-    ParserCompositeSourceUnavailableV1, ParserInvocationWitnessV1,
+    ParserInvocationWitnessV1,
     ParserNormalProgramBodySourceRowV1, ParserNormalProgramBodySyntaxKindV1,
     ParserNormalProgramSourceLoanRejectV1, ParserNormalProgramSourceLoanV1,
     ParserNormalRootExecutionRoleV1, ParserNormalRootExecutionSourceV1,

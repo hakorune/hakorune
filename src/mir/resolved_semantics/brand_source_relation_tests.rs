@@ -4,14 +4,10 @@ use crate::analysis::brand_program_declaration_catalog::{
 use crate::ast::{ASTNode, DeclarationAttrs, Span};
 
 use super::shadow::{
-    resolve_owner_shadow_view_with_profile_and_brand_catalog_v1, ShadowResolveErrorV0,
-    ShadowTraversalProfileV1,
+    resolve_owner_shadow_view_with_brand_catalog_v1, ShadowResolveErrorV0,
 };
 use super::{
     BrandCallSourceRelationKindV1, FunctionSemanticResolverSessionV1, FunctionSyntaxViewV1,
-    ResolveScriptForestOutcomeV1, ScriptRootResolvedDemandV1, ScriptRootRuntimeDispositionV1,
-    ScriptRootSemanticDispositionV1, ScriptSyntaxViewV1, SourcePathSegmentV1, SourcePathV1,
-    VerifiedScriptRootDemandEntryV1, VerifiedScriptRootDemandWindowV1,
 };
 
 use crate::mir::test_support::ast::integer as int;
@@ -51,10 +47,9 @@ fn callable_shadow_excludes_constructor_from_direct_calls_and_seals_unwrap() {
         method(var("PageId"), "unwrap", vec![int(7)]),
     ]);
     let view = FunctionSyntaxViewV1::from_ast(&tree).unwrap();
-    let shadow = resolve_owner_shadow_view_with_profile_and_brand_catalog_v1(
+    let shadow = resolve_owner_shadow_view_with_brand_catalog_v1(
         view,
         Default::default(),
-        ShadowTraversalProfileV1::SelectedCallableV1,
         &catalog,
     )
     .unwrap()
@@ -82,7 +77,12 @@ fn callable_shadow_excludes_constructor_from_direct_calls_and_seals_unwrap() {
     let product = forest.owner(*owner).unwrap();
     let relations = product
         .brand_call_relations()
-        .map(|(_, row)| row)
+        .map(|(site, row)| {
+            assert_eq!(row.owner(), *owner);
+            assert_eq!(row.call_site(), site);
+            assert_eq!(row.name(), "PageId");
+            row
+        })
         .collect::<Vec<_>>();
     assert_eq!(relations.len(), 2);
     assert_eq!(
@@ -150,56 +150,12 @@ fn selected_callable_keeps_direct_call_argument_sites_in_source_order() {
 }
 
 #[test]
-fn script_owner_uses_the_same_catalog_relation() {
-    let catalog = catalog();
-    let program = ASTNode::Program {
-        statements: vec![call("PageId", vec![int(9)])],
-        span: Span::unknown(),
-    };
-    let entry = VerifiedScriptRootDemandEntryV1::new(
-        SourcePathV1::program_body()
-            .child(SourcePathSegmentV1::ProgramBody(0))
-            .stmt(),
-        ScriptRootSemanticDispositionV1::Resolved(ScriptRootResolvedDemandV1::LexicalCore),
-        ScriptRootRuntimeDispositionV1::RetainedExistingTerminal,
-    );
-    let window = VerifiedScriptRootDemandWindowV1::seal(vec![entry], 1).unwrap();
-    let mut resolver = FunctionSemanticResolverSessionV1::new(812).unwrap();
-    let outcome = resolver
-        .resolve_script_forest_with_declaration_views(
-            ScriptSyntaxViewV1::from_program(&program).unwrap(),
-            &window,
-            &(),
-            &(),
-            &(),
-            &catalog,
-        )
-        .unwrap();
-    let ResolveScriptForestOutcomeV1::Complete(forest) = outcome else {
-        panic!("Brand Script relation must complete")
-    };
-    let owner = &forest.root();
-    let product = forest
-        .semantic_owner(*owner)
-        .and_then(|product| product.as_script())
-        .unwrap();
-    let relations = product.brand_call_relations().collect::<Vec<_>>();
-    let [(site, relation)] = relations.as_slice() else {
-        panic!("one Brand relation")
-    };
-    assert_eq!(relation.owner(), *owner);
-    assert_eq!(relation.call_site(), *site);
-    assert_eq!(relation.name(), "PageId");
-}
-
-#[test]
 fn invalid_brand_forms_reject_before_argument_traversal() {
     let catalog = catalog();
     let invalid_constructor = function(vec![call("PageId", vec![var("missing"), int(1)])]);
-    let error = resolve_owner_shadow_view_with_profile_and_brand_catalog_v1(
+    let error = resolve_owner_shadow_view_with_brand_catalog_v1(
         FunctionSyntaxViewV1::from_ast(&invalid_constructor).unwrap(),
         Default::default(),
-        ShadowTraversalProfileV1::SelectedCallableV1,
         &catalog,
     )
     .unwrap_err();
@@ -209,10 +165,9 @@ fn invalid_brand_forms_reject_before_argument_traversal() {
     ));
 
     let unsupported = function(vec![method(var("PageId"), "other", vec![var("missing")])]);
-    let error = resolve_owner_shadow_view_with_profile_and_brand_catalog_v1(
+    let error = resolve_owner_shadow_view_with_brand_catalog_v1(
         FunctionSyntaxViewV1::from_ast(&unsupported).unwrap(),
         Default::default(),
-        ShadowTraversalProfileV1::SelectedCallableV1,
         &catalog,
     )
     .unwrap_err();

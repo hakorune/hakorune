@@ -58,28 +58,10 @@ use super::type_hint_providers;
 pub(in crate::mir::builder) trait RootCallableCapturePortV1:
     RawBoxMethodChildPortV1 + RawAstChildLoweringPortV1
 {
-    /// Called after the last Script runtime statement, inside the program
-    /// block. Only a covered Script root ends its body here, with its tail
-    /// value when the tail is an expression.
-    fn close_script_runtime_body_v1(
-        &mut self,
-        _builder: &mut super::MirBuilder,
-        _tail: Option<ValueId>,
-    ) -> Result<(), String> {
-        Ok(())
-    }
-
-    fn lower_script_body_v1(
-        &mut self,
-        builder: &mut super::MirBuilder,
-        body: Vec<ASTNode>,
-        result_index: Option<usize>,
-    ) -> Result<Option<ValueId>, String>;
-
     /// Lower the source-backed App Main root body inside its exact callable
     /// source scope.  Compatibility ports keep the existing body lowering;
     /// the installed semantic-package adapter overrides this hook so the
-    /// root body does not inherit a ScriptRoot lineage.
+    /// root body does not inherit a ProgramRoot lineage.
     fn lower_app_main_root_body_v1(
         &mut self,
         builder: &mut super::MirBuilder,
@@ -229,17 +211,6 @@ pub(in crate::mir::builder) trait RootCallableCapturePortV1:
 }
 
 impl RootCallableCapturePortV1 for RawInvocationChildPortV1<'_, '_> {
-    fn lower_script_body_v1(
-        &mut self,
-        builder: &mut super::MirBuilder,
-        body: Vec<ASTNode>,
-        result_index: Option<usize>,
-    ) -> Result<Option<ValueId>, String> {
-        self.lower_body_with_result_v1(
-            builder, body, result_index, super::stmts::block_driver::legacy_block_value_v1,
-        )
-    }
-
     fn lower_cataloged_static_box_method(
         &mut self,
         builder: &mut super::MirBuilder,
