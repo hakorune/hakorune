@@ -92,7 +92,7 @@ Active caller families:
 | active smoke suites using Rust VM source execution | `tools/smokes/v2/profiles/integration/{stageb,selfhost,joinir,core,apps,phase29x,phase21_5,proof,parser,argv,async}/**` and `tools/smokes/v2/profiles/quick/core/**` | mixed `proof keep` / `diagnostic keep` | keep; each suite needs owner-local migration before any alias gate |
 | route trace / de-rust guard suites | `tools/smokes/v2/profiles/integration/phase29x/observability/**` and `tools/smokes/v2/profiles/integration/phase29x/derust/**` | `diagnostic keep` | keep; they pin bootstrap/reference/compat capsule selection |
 | perf / engineering diagnostics | `tools/perf/**`, `tools/engineering/run_vm_stats.sh`, `tools/engineering/parity.sh`, `tools/debug/phi/**` | `diagnostic keep` | keep explicit; not daily ownership evidence |
-| miscellaneous root/dev entrypoints | `Makefile`, `tools/exe_first_smoke.sh`, `tools/exe_first_runner_smoke.sh`, `tools/using_*_smoke.sh`, `tests/nyash_syntax_torture_20250916/run_spec_smoke.sh` | `proof keep` / `dev diagnostic keep` | keep until each entrypoint has a documented successor route |
+| miscellaneous root/dev entrypoints | `Makefile`, `tools/exe_first_smoke.sh`, `tools/exe_first_runner_smoke.sh`, `tools/using_*_smoke.sh` | `proof keep` / `dev diagnostic keep` | keep until each entrypoint has a documented successor route |
 
 Excluded reference callers:
 

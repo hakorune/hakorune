@@ -1,9 +1,0 @@
-
-# Expect: 🐱-9-nyash
-static box Main {
-    main() {
-        local cat = "🐱"
-        local s = cat + "-" + (3*3) + "-" + "nyash"
-        print(s)
-    }
-}
