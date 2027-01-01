@@ -322,7 +322,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         && !root_argument_evaluation
         && core_result_class.is_none()
         && root_call_class.is_none()
-        && evaluation.requires_fault_frame_v1(true, |_| None)
+        && evaluation.body_requires_fault_frame_v1(|_| None)
     {
         return Ok(None);
     }

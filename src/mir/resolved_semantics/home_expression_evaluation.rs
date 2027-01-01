@@ -47,15 +47,12 @@ impl CheckedExpressionEvaluationV1 {
                     Some(ExpressionLeafClassV1::Value(Value::Dynamic | Value::I64))))
             .collect()
     }
-    /// The retained source laws, not an emitted opcode, decide whether this
-    /// evaluation or its terminal consumer can need a Fault frame.
-    pub(crate) fn requires_fault_frame_v1(
+    /// The retained source laws decide whether the evaluation can Fault.
+    pub(crate) fn body_requires_fault_frame_v1(
         &self,
-        consumer_frame_free_proved: bool,
         mut checked_field: impl FnMut(&OwnedExprSiteV1) -> Option<bool>,
     ) -> bool {
-        if !consumer_frame_free_proved
-            || self.materializes_dynamic_root_v1()
+        if self.materializes_dynamic_root_v1()
             || !self.calls.is_empty()
             || !self.owned_results.is_empty()
             || self

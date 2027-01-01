@@ -487,7 +487,7 @@ fn prepare_field_append_integer_v1<E>(
     Ok(result.ok().and_then(|(evaluation, fields)| {
         (fields.is_empty()
             && evaluation.cores().is_empty()
-            && !evaluation.requires_fault_frame_v1(true, |_| None))
+            && !evaluation.body_requires_fault_frame_v1(|_| None))
         .then_some(evaluation)
     }))
 }

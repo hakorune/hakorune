@@ -92,6 +92,14 @@ impl OrdinaryNewClaimLedgerV1 {
             expression_plan::ExpressionPlanRootV1 as Root,
             expression_root::StatementExpressionRoleV1 as Role,
         };
+        let body_requires_frame = {
+            let rows = self.local_field_reads.rows();
+            frame.body_requires_fault_frame_v1(|site| rows.get(site)
+                .map(|row| row.source().requires_checked_field_read_v1()))
+        };
+        if body_requires_frame {
+            return Ok(true);
+        }
         let source = frame.source();
         let root = source.root();
         use crate::mir::resolved_semantics::home_new_prefix::TerminalReturnedSourceV1;
@@ -124,14 +132,13 @@ impl OrdinaryNewClaimLedgerV1 {
             || rebind.is_some_and(|binding| binding.materializes_root())
             || argument.is_some_and(|value| value.materializes_root())
             || plan.and_then(|plan| plan.field_write_rhs()).is_some_and(|rhs| rhs.materializes_text_v1());
+        if sink_requires_frame {
+            return Ok(true);
+        }
         // The process root may own a separate exit/cleanup graph.
-        let process_exit_requires_frame = self.root_owner().is_none_or(|owner| owner == source.owner())
+        Ok(self.root_owner().is_none_or(|owner| owner == source.owner())
             && initialization.is_none()
-            && self.expression_root_cleanup_v1(frame)?.is_none();
-        let consumer_frame_free_proved = !sink_requires_frame && !process_exit_requires_frame;
-        let rows = self.local_field_reads.rows();
-        Ok(frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
-            .map(|row| row.source().requires_checked_field_read_v1())))
+            && self.expression_root_cleanup_v1(frame)?.is_none())
     }
 
     /// Lend the emitted value for the exact already-issued scalar local field
