@@ -6,12 +6,12 @@ use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_semantics::{
     home_new_prefix::LocalFieldReadRequestV1, FunctionOwnerIdV1, ResolvedBinaryExpressionSourceV1,
     ResolvedBinaryOperatorV1, ResolvedInitializerRelationV1, ResolvedLiteralSourceV1,
-    SourceStmtSiteV1,
+    SourceExprSiteV1, SourceStmtSiteV1,
 };
 use crate::mir::resolved_value_profile::expression_plan::{
     ExpressionNodeSourceV1, ExpressionPlanRootV1, ExpressionSourcePlanV1,
 };
-use std::rc::Rc;
+use std::{collections::BTreeMap, rc::Rc};
 #[path = "home_expression_nullable_result.rs"]
 mod nullable_result;
 pub(crate) use nullable_result::{
@@ -534,8 +534,78 @@ impl HomeExpressionPlanV1 {
     }
 }
 
+/// Indices borrow the original records without searching every statement at
+/// each Lower or independent verification demand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ExpressionConsumerRowV1 {
+    Plan(usize),
+    MapKey(usize),
+    ArrayAppend(usize),
+}
+
+pub(super) type ExpressionConsumerIndexV1 =
+    BTreeMap<SourceExprSiteV1, Vec<ExpressionConsumerRowV1>>;
+
 // Root-flow expression access and refinement stay with the expression owner.
 impl super::RootHomeFlow {
+    pub(super) fn index_expression_consumers_v1(
+        plans: &[HomeExpressionPlanV1],
+        maps: &[super::MapHomeObservation],
+        arrays: &[super::NamedArrayHomeObservationV1],
+    ) -> ExpressionConsumerIndexV1 {
+        use ExpressionConsumerRowV1 as Row;
+        let mut index = ExpressionConsumerIndexV1::new();
+        let mut retain = |evaluation: &CheckedExpressionEvaluationV1, row| {
+            index.entry(evaluation.source().nodes()[0].site().clone()).or_default().push(row);
+        };
+        for (position, plan) in plans.iter().enumerate() {
+            if let Some(evaluation) = plan.evaluation() {
+                retain(evaluation, Row::Plan(position));
+            }
+        }
+        for (index, map) in maps.iter().enumerate() {
+            if let Some(key) = map.field_key_v1() {
+                retain(key, Row::MapKey(index));
+            }
+        }
+        for (index, array) in arrays.iter().enumerate() {
+            if let Some(value) = array.append_value_evaluation_v1() {
+                retain(value, Row::ArrayAppend(index));
+            }
+        }
+        index
+    }
+
+    pub(crate) fn expression_consumer_v1(
+        &self,
+        frame: &CheckedExpressionEvaluationV1,
+    ) -> (Option<&HomeExpressionPlanV1>, bool) {
+        use ExpressionConsumerRowV1 as Row;
+        let Some(rows) = self.expression_consumers.get(frame.source().nodes()[0].site()) else {
+            return (None, false);
+        };
+        let same_body = |evaluation: &_| std::ptr::eq(evaluation, frame);
+        let mut plan = None;
+        let mut checked_container = false;
+        for row in rows {
+            match *row {
+                Row::Plan(index) => {
+                    let original = &self.expression_plans[index];
+                    if plan.is_none() && original.evaluation().is_some_and(same_body) {
+                        plan = Some(original);
+                    }
+                }
+                Row::MapKey(index) => {
+                    checked_container |= self.maps[index].field_key_v1().is_some_and(same_body);
+                }
+                Row::ArrayAppend(index) => {
+                    checked_container |= self.named_arrays[index].append_value_evaluation_v1().is_some_and(same_body);
+                }
+            }
+        }
+        (plan, checked_container)
+    }
+
     pub(crate) fn source_expression_fields(
         &self,
     ) -> impl Iterator<Item = &ExpressionFieldRequirementV1> {

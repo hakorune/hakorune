@@ -34,8 +34,9 @@ pub(in crate::mir::builder) fn emit(
         ) => (false, true),
         _ => return Err(freeze("expression/residence-root")),
     };
-    let carrier_materialization = ledger.owned_carrier_materialization_v1(owner, &site);
-    let owned_carrier = carrier_materialization.is_some();
+    use crate::mir::normal_callable_semantic_package::ReturnValuePreparationV1 as Preparation;
+    let owned_carrier = ledger.owned_carrier_materialization_v1(owner, &site).is_some();
+    let preparation = ledger.return_value_preparation_v1(&source);
     let mut prepared_root = ledger
         .expression_root_cleanup_v1(&source)?
         .map(|(operations, faults)| {
@@ -108,18 +109,16 @@ pub(in crate::mir::builder) fn emit(
     } else {
         expression_value::emit(builder, state, ledger, &source, None, None, None, &mut emit_call)?
     };
-    if carrier_materialization == Some(true) {
-        expression_value::materialize_carrier_return_v1(builder, &mut expression, &source)?;
-    } else if dynamic_root && !owned_carrier {
-        expression_value::check_i64_destination_v1(builder, &mut expression)?;
+    match preparation {
+        Preparation::AcquireCarrier =>
+            expression_value::materialize_carrier_return_v1(builder, &mut expression, &source)?,
+        Preparation::CheckInteger =>
+            expression_value::check_i64_destination_v1(builder, &mut expression)?,
+        Preparation::SnapshotText =>
+            expression_value::materialize_text_root(builder, &mut expression, true, &source)?,
+        Preparation::None => {}
     }
     let (terminal, continuation) = if text {
-        expression_value::materialize_text_root(
-            builder,
-            &mut expression,
-            source.owned_text_root_node_v1().is_none(),
-            &source,
-        )?;
         expression_value::finish_residence_with_displaced_continuation(
             builder,
             &mut expression,

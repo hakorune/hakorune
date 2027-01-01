@@ -47,12 +47,9 @@ impl RawInvocationSourceContextV1 {
                 if !matches!(&statement, ASTNode::BoxDeclaration { .. })
                     && !is_located_control_or_diagnostic_terminal(&statement)
                     && !is_located_scalar_statement(&statement)
-                    && !(root.allows_bare_function_call_location()
-                        && matches!(&statement, ASTNode::MethodCall { .. } | ASTNode::BinaryOp { .. }))
+                    && !(root.allows_expression_statement_location() && statement.is_expression())
                     && !is_located_zero_child_runtime_completion(&statement)
                     && !is_located_lambda_statement(&statement)
-                    && !(root.allows_bare_function_call_location()
-                        && is_bare_function_call_statement(&statement))
                 {
                     let reason = reason_for_non_box_statement(&statement);
                     return RawInvocationSourceTransportV1::unlocated_with_expected_lineage(

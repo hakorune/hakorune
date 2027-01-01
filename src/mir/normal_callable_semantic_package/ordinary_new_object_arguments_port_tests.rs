@@ -439,6 +439,7 @@ fn ordinary_core_argument_frame_requires_the_real_covered_prefix() {
             let mut pending = BTreeMap::new();
             let mut batches = 0;
             let mut source_requests = 0;
+            let mut actual_observations = 0;
             let result = crate::mir::resolved_semantics::home_new_prefix::observe_argument_expression_for_test(
                 input, &statement, parameters, mutation != 1,
                 match mutation { 2 => Some(contract.parameters[0].binding), 3 => Some(contract.parameters[2].binding), _ => None },
@@ -448,6 +449,10 @@ fn ordinary_core_argument_frame_requires_the_real_covered_prefix() {
                     Ok((mutation != 4).then(Vec::new))
                 },
                 &mut |site, request| {
+                    if site == &call_site && matches!(request, BorrowedCallActualRequestV1::Observe(..)
+                        | BorrowedCallActualRequestV1::ObserveQualifiedArguments(..)) {
+                        actual_observations += 1;
+                    }
                     if matches!(request, BorrowedCallActualRequestV1::ArgumentExpressionSource(..)) { source_requests += 1; }
                     let request = if let BorrowedCallActualRequestV1::ArgumentTextEntryRead { source, read, binding, root } = request {
                         BorrowedCallActualRequestV1::ArgumentTextEntryRead { source, read, binding,
@@ -464,6 +469,7 @@ fn ordinary_core_argument_frame_requires_the_real_covered_prefix() {
                 continue;
             }
             let frames = result.unwrap();
+            assert_eq!(actual_observations, 1, "both passes share one actual observation");
             assert_eq!(frames.len(), usize::from(mutation == 0), "complete current frame only: {mutation}");
             assert_eq!(batches, usize::from(mutation == 0 || mutation == 4), "no partial field commit: {mutation}");
             if mutation == 1 { assert_eq!(source_requests, 0, "uncovered staging cannot request a current frame"); }

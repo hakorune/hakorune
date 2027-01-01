@@ -130,6 +130,7 @@ pub(crate) struct RootHomeFlow {
     pub(super) local_calls: Vec<LocalCallObservationV1>,
     pub(in crate::mir) plugin_calls: super::PluginHomeCallsV1,
     pub(super) expression_plans: Vec<HomeExpressionPlanV1>,
+    pub(super) expression_consumers: super::expression_plan::ExpressionConsumerIndexV1,
     pub(super) initializer_scalar_call_dependencies: BTreeSet<OwnedExprSiteV1>,
     pub(super) comparison_prefix_homes: crate::mir::resolved_semantics::borrowed_integer_comparison::ComparisonPrefixHomes,
     pub(super) null_comparisons: BTreeMap<super::SourceExprSiteV1, super::NullComparisonEvidenceV1>,
@@ -278,6 +279,15 @@ pub(crate) enum MapHomeObservation {
     },
 }
 impl MapHomeObservation {
+    pub(crate) fn field_key_v1(&self) -> Option<&CheckedExpressionEvaluationV1> {
+        match self {
+            Self::FieldInstall(frame) => Some(frame.key()),
+            Self::FieldGet(frame) => Some(frame.key()),
+            _ => None,
+        }
+    }
+
+
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
         match self {
             Self::Complete(row) => row.site(),

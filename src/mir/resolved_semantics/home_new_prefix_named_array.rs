@@ -35,6 +35,14 @@ pub(crate) enum NamedArrayHomeObservationV1 {
 }
 
 impl NamedArrayHomeObservationV1 {
+    pub(super) fn append_value_evaluation_v1(&self) -> Option<&CheckedExpressionEvaluationV1> {
+        match self {
+            Self::Append { value_evaluation, .. } => value_evaluation.as_deref(),
+            Self::FieldTextAppend(frame) => Some(frame.evaluation()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn append_call_v1(&self) -> Option<&OwnedExprSiteV1> {
         match self {
             Self::Append { call, .. } | Self::FieldIntegerAppend { call, .. } => Some(call),
@@ -268,13 +276,14 @@ pub(super) fn observe_append<E>(
     }
     let index = source.write_row_v1(&call).and_then(|row| row.index()).cloned();
     let mut index_evaluation = None;
+    let mut staged_actuals = BTreeSet::new();
     if let Some(index) = &index {
         if source.owns_plain_values_v1() && unavailable.is_none() {
             if let Some(plan) = write.index_plan(input).filter(|plan| {
                 plan.nodes().first().is_some_and(|node| node.site() == index)
             }) {
                 if local_call_flow::stage_expression_actuals_v1(
-                    input, statement, &plan, locals, true, homes, calls, path_calls, fields, borrow,
+                    input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut staged_actuals, borrow,
                 )? {
                     let prepared = super::expression_plan::prepare_value_evaluation_v1(
                         input, plan, Default::default(), &call, locals, homes, calls, borrow, None,
@@ -332,7 +341,7 @@ pub(super) fn observe_append<E>(
                 };
                 if index.is_some() {
                     local_call_flow::stage_expression_actuals_v1(
-                        input, statement, &plan, locals, true, homes, calls, path_calls, fields, borrow,
+                        input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut staged_actuals, borrow,
                     )?;
                 }
                 let prepared = super::expression_plan::prepare_value_evaluation_v1(
@@ -478,7 +487,7 @@ fn prepare_field_append_integer_v1<E>(
     Ok(result.ok().and_then(|(evaluation, fields)| {
         (fields.is_empty()
             && evaluation.cores().is_empty()
-            && !evaluation.requires_fault_frame_v1(true, |_| None))
+            && !evaluation.body_requires_fault_frame_v1(|_| None))
         .then_some(evaluation)
     }))
 }

@@ -61,6 +61,7 @@ mod map_lifecycle_undertaking;
 mod map_lifecycle_undertaking_tests;
 mod model;
 mod ordinary_new_coseal;
+pub(in crate::mir) use ordinary_new_coseal::ReturnValuePreparationV1;
 pub(in crate::mir) use ordinary_new_coseal::CheckedIntegerGuardV1;
 pub(crate) use ordinary_new_coseal::OrdinaryResultSourceLoanV1;
 pub(crate) use ordinary_new_coseal::{

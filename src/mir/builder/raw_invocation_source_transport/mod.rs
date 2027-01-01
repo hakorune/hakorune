@@ -20,7 +20,7 @@ use super::callable_declaration_catalog::SelectedTopLevelFunctionKeyV1;
 use super::normal_instance_constructor_admission::NormalInstanceConstructorSourceKeyV1;
 use super::raw_invocation_source_item_site::body_item_site;
 use super::raw_invocation_source_statement_classification::{
-    is_bare_function_call_statement, is_located_control_or_diagnostic_terminal,
+    is_located_control_or_diagnostic_terminal,
     is_located_lambda_statement, is_located_scalar_statement,
     is_located_zero_child_runtime_completion, reason_for_non_box_statement,
 };

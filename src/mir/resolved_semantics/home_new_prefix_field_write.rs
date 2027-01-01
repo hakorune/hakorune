@@ -24,6 +24,7 @@ pub(super) fn observe<E>(
     prefix_known: bool,
     local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     actuals: &mut impl FnMut(
         &OwnedExprSiteV1, BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
@@ -66,7 +67,7 @@ pub(super) fn observe<E>(
                         if text {
                             if !prefix_known || !local_call_flow::stage_expression_actuals_v1(
                                 input, statement, frame.source(), locals, prefix_known,
-                                homes, local_calls, path_calls, scalar_field, actuals,
+                                homes, local_calls, path_calls, scalar_field, staged, actuals,
                             )? { return field_write_declined(input, statement, 1); }
                             let purpose = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
                             let Ok(evaluation) = super::expression_plan::qualify_text_evaluation_v1(

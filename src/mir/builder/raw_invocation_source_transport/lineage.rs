@@ -19,7 +19,7 @@ pub(in crate::mir::builder) enum RawUnlocatedPortalV1 {
 }
 
 impl RawInvocationRootLineageV1 {
-    pub(super) fn allows_bare_function_call_location(&self) -> bool {
+    pub(super) fn allows_expression_statement_location(&self) -> bool {
         matches!(
             self,
             Self::Cataloged(_)

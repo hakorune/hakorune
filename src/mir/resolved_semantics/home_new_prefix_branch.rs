@@ -68,20 +68,27 @@ pub(super) fn stage_unobserved_statement_actuals<E>(
     locals: &PrefixLocalFlow<'_>,
     prefix_known: bool,
     homes: &[LiveHomeV1],
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     borrowed_actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<(), E> {
+    let mut additional = BTreeSet::new();
     stage_subtree_call_actuals(
         input,
         statement.site().node(),
         locals,
         prefix_known,
         homes,
-        |_| true,
-        borrowed_actuals,
-    )
+        |site| !staged.contains(site),
+        &mut |site, request| {
+            additional.insert(site.clone());
+            borrowed_actuals(site, request)
+        },
+    )?;
+    staged.extend(additional);
+    Ok(())
 }
 
 /// Stage outermost calls under a source site prefix — a call
@@ -225,6 +232,7 @@ pub(super) fn observe_if_statement<'a, E>(
     // This set belongs to this walk; it only limits the later lexical census.
     let mut observed = BTreeSet::new();
     let whole_condition = {
+        let mut staged = BTreeSet::new();
         let mut actuals = |site: &OwnedExprSiteV1, request: BorrowedCallActualRequestV1<'_>| {
             if matches!(
                 request,
@@ -241,12 +249,12 @@ pub(super) fn observe_if_statement<'a, E>(
         if let Some(source) = &source {
             let _ = local_call_flow::stage_expression_actuals_v1(
                 input, statement, source, locals, prefix_known, homes,
-                walk.local_calls, path_calls, walk.scalar_field, &mut actuals,
+                walk.local_calls, path_calls, walk.scalar_field, &mut staged, &mut actuals,
             )?;
         }
         super::condition::observe(
             input, source, locals, homes, prefix_known,
-            walk.local_calls, path_calls, walk.scalar_field, &mut actuals,
+            walk.local_calls, path_calls, walk.scalar_field, &mut staged, &mut actuals,
         )?
     };
     // An unselected edge still counts towards incoming coverage. An edge

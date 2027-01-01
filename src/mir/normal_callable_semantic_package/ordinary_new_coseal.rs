@@ -216,6 +216,7 @@ mod container_field_uses;
 mod root_instance_call;
 #[path = "ordinary_new_terminal_access.rs"]
 mod terminal_access;
+pub(in crate::mir) use terminal_access::ReturnValuePreparationV1;
 #[path = "ordinary_new_terminal_home.rs"]
 mod terminal_home;
 use candidate::OrdinaryNewCandidate;

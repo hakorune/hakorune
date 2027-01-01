@@ -67,7 +67,7 @@ pub(in crate::mir::builder) fn emit_owned_rhs_v1(
                 builder, state, ledger, evaluation, call, acquired, values, bindings,
                 consume_receiver, Some(static_source), &[], None, None))?;
     expression_value::materialize_text_root(builder, &mut expression,
-        evaluation.owned_text_root_node_v1().is_none(), evaluation)?;
+        recipe.materializes_text_v1(), evaluation)?;
     let value = match expression.value.as_operand()? {
         crate::mir::instruction::StringInvokeOperand::OwnedString(value) => *value,
         _ => return Err(freeze("field-write/operand-origin")),

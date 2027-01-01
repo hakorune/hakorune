@@ -88,41 +88,57 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
     ) -> Result<bool, String> {
-        // Appending an element can Fault and ends the unfinished Array.
-        if matches!(frame.source().root(),
-            crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::ArrayElement { .. }) {
+        use crate::mir::resolved_value_profile::{
+            expression_plan::ExpressionPlanRootV1 as Root,
+            expression_root::StatementExpressionRoleV1 as Role,
+        };
+        let body_requires_frame = {
+            let rows = self.local_field_reads.rows();
+            frame.body_requires_fault_frame_v1(|site| rows.get(site)
+                .map(|row| row.source().requires_checked_field_read_v1()))
+        };
+        if body_requires_frame {
             return Ok(true);
         }
-        if let Some(call) = frame.source().root().call_argument_at(0) {
-            let site = OwnedExprSiteV1::new(call.owner(), call.site().clone());
-            if self.named_append_array_observation_v1(&site).ok().flatten().is_some_and(|original|
-                matches!(&original, crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Append { value_evaluation: Some(original), .. }
-                    if std::ptr::eq(original.as_ref(), frame)))
-            {
-                return Ok(true);
-            }
+        let source = frame.source();
+        let root = source.root();
+        use crate::mir::resolved_semantics::home_new_prefix::TerminalReturnedSourceV1;
+        let flow = self.completion_for_owner(source.owner())
+            .and_then(|completion| completion.cleanup().root_flow());
+        let (plan, container_operand) = flow.map_or((None, false), |flow| flow.expression_consumer_v1(frame));
+        let initialization = plan.and_then(|plan| plan.initializer_frame());
+        let rebind = plan.and_then(|plan| plan.rebind_frame());
+        let argument = plan.and_then(|plan| plan.argument_frame());
+        let print = plan.and_then(|plan| plan.print_frame());
+        let return_operation = matches!(root, Root::Statement { role: Role::ReturnValue, .. })
+            && !matches!(self.return_value_preparation_v1(frame), ReturnValuePreparationV1::None);
+        let checked_container_use = root.call_argument_at(0).is_some()
+            && (container_operand || matches!(self.terminal_relation_for_owner_at(source.owner(), root.statement()),
+                Some(TerminalRelationV1::Value(value))
+                    if matches!(value.returned(), TerminalReturnedSourceV1::StoredMapGet { key, .. }
+                        if std::ptr::eq(key.as_ref(), frame))));
+        let replaced_home = if let Some(rebind) = rebind {
+            self.lexical_rebind_displaced_end_v2(rebind)?.is_some()
+        } else {
+            false
+        };
+        // The aggregate consumer executes the checked append or New/Birth
+        // in the same construction graph as its evaluated inputs.
+        let checked_construction = matches!(root, Root::ArrayElement { .. } | Root::NewArgument { .. });
+        let sink_requires_frame = return_operation || replaced_home || checked_container_use
+            || checked_construction
+            || print.is_some_and(|print| !print.is_discard())
+            || initialization.is_some_and(|binding| binding.materializes_root() || binding.checks_text_destination_v1())
+            || rebind.is_some_and(|binding| binding.materializes_root())
+            || argument.is_some_and(|value| value.materializes_root())
+            || plan.and_then(|plan| plan.field_write_rhs()).is_some_and(|rhs| rhs.materializes_text_v1());
+        if sink_requires_frame {
+            return Ok(true);
         }
-        let rows = self.local_field_reads.rows();
-        // Root process-result/dispose keeps its frame. A source-issued older
-        // Home cleanup may own it independently of this pure evaluation.
-        let consumer_frame_free_proved = self.root_owner()
-            .is_some_and(|root| root != frame.source().owner())
-            || self.expression_root_cleanup_v1(frame)?.is_some()
-            // A Local initializer only places its settled value in the plain
-            // binding: a Null observation keeps its non-owning protocol, and a
-            // settled I64 or Bool needs no conversion, ownership or cleanup.
-            // Operand, call, checked-operation and owned-result Faults are
-            // still decided by the evaluation below, independently.
-            || matches!(frame.source().root(),
-                crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::LocalInitializer { .. })
-                && (matches!(frame.comparison_plan_v1(0), Ok(Some(plan)) if matches!(plan.kind(),
-                    crate::mir::resolved_semantics::home_new_prefix::ComparisonExecutionKindV1::Null))
-                    || matches!(frame.root_class(),
-                        crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-                            crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::I64
-                            | crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool)));
-        Ok(frame.requires_fault_frame_v1(consumer_frame_free_proved, |site| rows.get(site)
-            .map(|row| row.source().requires_checked_field_read_v1())))
+        // The process root may own a separate exit/cleanup graph.
+        Ok(self.root_owner().is_none_or(|owner| owner == source.owner())
+            && initialization.is_none()
+            && self.expression_root_cleanup_v1(frame)?.is_none())
     }
 
     /// Lend the emitted value for the exact already-issued scalar local field
