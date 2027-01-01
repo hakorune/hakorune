@@ -1049,6 +1049,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
             ExpressionEmissionV1::new(
                 Rc::clone(&frame),
                 crate::mir::builder::EmittedExpressionBodyV1 {
+                    root_site: frame.source().expression_operation_site_v1(0),
                     values: values.clone(),
                     calls: vec![],
                     path_reads: vec![],
@@ -1107,8 +1108,9 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
             );
         }
         assert!(ExpressionEmissionV1::new(
-            frame,
+            Rc::clone(&frame),
             crate::mir::builder::EmittedExpressionBodyV1 {
+                root_site: frame.source().expression_operation_site_v1(0),
                 values: vec![Some(Operand::StaticText { utf8: "別".into() }.into())],
                 calls: vec![],
                 path_reads: vec![],
@@ -1142,6 +1144,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
             ExpressionEmissionV1::new(
                 Rc::clone(packet.frame()),
                 crate::mir::builder::EmittedExpressionBodyV1 {
+                    root_site: packet.frame().source().expression_operation_site_v1(0),
                     values: values.clone(),
                     calls: vec![],
                     path_reads: vec![],
@@ -1186,6 +1189,7 @@ fn literal_print_retains_original_frame_and_requires_physical_membership_without
             let error = ExpressionEmissionV1::new(
                 Rc::clone(packet.frame()),
                 crate::mir::builder::EmittedExpressionBodyV1 {
+                    root_site: packet.frame().source().expression_operation_site_v1(0),
                     values: values.clone(),
                     calls: vec![],
                     path_reads: vec![],

@@ -1,6 +1,6 @@
 //! The retained original scalar operation law, shared across expression purposes.
 use super::*;
-use crate::mir::resolved_semantics::{OwnedExprSiteV1, ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1, ScalarOperationSiteV1};
+use crate::mir::resolved_semantics::{OwnedExprSiteV1, ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1, OperationSiteV1};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExpressionScalarOperationLoanV1 {
@@ -72,12 +72,12 @@ impl ExpressionScalarOperationLoanV1 {
         })))
     }
 
-    pub(crate) fn site_v1(&self) -> ScalarOperationSiteV1 {
+    pub(crate) fn site_v1(&self) -> OperationSiteV1 {
         match self.node {
-            Some(node) => ScalarOperationSiteV1::Binary(OwnedExprSiteV1::new(
+            Some(node) => OperationSiteV1::Expression(OwnedExprSiteV1::new(
                 self.owner(), self.plan.nodes()[node].site().clone(),
             )),
-            None => ScalarOperationSiteV1::Assignment(self.owner(), self.statement().clone()),
+            None => OperationSiteV1::Assignment(self.owner(), self.statement().clone()),
         }
     }
 

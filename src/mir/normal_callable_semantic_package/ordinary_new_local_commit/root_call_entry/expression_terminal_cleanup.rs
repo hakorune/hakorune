@@ -270,7 +270,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     rows.push(current);
                 }
             }
-            ordered.push((*node, rows));
+            ordered.push((node.clone(), rows));
         }
         let frame = self.require_unique(
             |row| matches!(row, MirInstruction::FaultFrameEnter { dst, .. } if *dst == fault_frame),

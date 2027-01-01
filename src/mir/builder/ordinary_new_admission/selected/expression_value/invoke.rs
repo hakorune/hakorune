@@ -5,9 +5,9 @@ pub(super) fn emit_string_value(
     builder: &mut MirBuilder,
     writer: &mut RawRootGraphWriterV1,
     operation: Operation,
-    node: usize,
+    site: OperationSiteV1,
     fault_frame: ValueId,
-    temporaries: &mut Vec<(usize, ExpressionOwnedTemporaryV1)>,
+    temporaries: &mut Vec<(OperationSiteV1, ExpressionOwnedTemporaryV1)>,
     private_prefix: &[HomeCleanupActionV1],
     homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
@@ -16,7 +16,7 @@ pub(super) fn emit_string_value(
         builder,
         writer,
         operation,
-        node,
+        site,
         fault_frame,
         temporaries,
         private_prefix,
@@ -38,9 +38,9 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_string_ope
     builder: &mut MirBuilder,
     writer: &mut RawRootGraphWriterV1,
     operation: Operation,
-    node: usize,
+    site: OperationSiteV1,
     fault_frame: ValueId,
-    temporaries: &mut Vec<(usize, ExpressionOwnedTemporaryV1)>,
+    temporaries: &mut Vec<(OperationSiteV1, ExpressionOwnedTemporaryV1)>,
     private_prefix: &[HomeCleanupActionV1],
     homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<Binding>,
@@ -55,7 +55,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn emit_string_ope
         bindings,
     )?;
     if result == crate::mir::instruction::InvokeNormalResultKind::OwnedString {
-        temporaries.push((node, ExpressionOwnedTemporaryV1::String(value)));
+        temporaries.push((site, ExpressionOwnedTemporaryV1::String(value)));
     }
     Ok((value, result))
 }

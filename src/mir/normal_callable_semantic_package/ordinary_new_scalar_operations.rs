@@ -2,7 +2,7 @@
 //! This is physical correspondence, not execution or derived-reuse authority.
 use super::*;
 use crate::mir::resolved_semantics::{
-    home_new_prefix::ExpressionScalarOperationLoanV1 as Source, ScalarOperationSiteV1,
+    home_new_prefix::ExpressionScalarOperationLoanV1 as Source, OperationSiteV1,
 };
 use crate::mir::{BasicBlockId, BinaryOp, ConstValue, MirFunction, MirInstruction, ValueId};
 
@@ -20,7 +20,7 @@ pub(super) type ScalarConsumerObservationV1 =
 /// their one-time rules and never reaches back to the ledger.
 #[derive(Debug, Default)]
 pub(in crate::mir) struct ScalarEmissionTableV1 {
-    appends: RefCell<BTreeMap<ScalarOperationSiteV1, Rc<OriginalScalarAppendV1>>>,
+    appends: RefCell<BTreeMap<OperationSiteV1, Rc<OriginalScalarAppendV1>>>,
     /// An owner with a row was handed off once (possibly with no consumer);
     /// an owner without a row was not.
     consumers: RefCell<BTreeMap<FunctionOwnerIdV1, Vec<ScalarConsumerObservationV1>>>,
@@ -55,7 +55,7 @@ impl ScalarEmissionTableV1 {
         Ok(())
     }
 
-    fn holds_append_v1(&self, site: &ScalarOperationSiteV1, row: &Rc<OriginalScalarAppendV1>) -> bool {
+    fn holds_append_v1(&self, site: &OperationSiteV1, row: &Rc<OriginalScalarAppendV1>) -> bool {
         self.appends
             .borrow()
             .get(site)
@@ -64,7 +64,7 @@ impl ScalarEmissionTableV1 {
 
     fn record_append_v1(
         &self,
-        site: ScalarOperationSiteV1,
+        site: OperationSiteV1,
         row: OriginalScalarAppendV1,
     ) -> Result<Rc<OriginalScalarAppendV1>, String> {
         let row = Rc::new(row);

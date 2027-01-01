@@ -266,6 +266,7 @@ fn initializer_observation_copy(
             purpose_acquisition: packet.contract.purpose_acquisition.clone(),
         },
         crate::mir::builder::EmittedExpressionBodyV1 {
+            root_site: packet.frame().source().expression_operation_site_v1(0),
             values: packet.values.to_vec(),
             calls: packet.calls.to_vec(),
             dynamic_calls: Vec::new(),

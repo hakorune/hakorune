@@ -1,5 +1,6 @@
 //! Sole ordered expression descent, independent of the terminal consumer.
 //! Returns live acquisitions; the purpose wrapper owns cleanup and publication.
+use crate::mir::resolved_semantics::OperationSiteV1;
 use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
 use super::*;
 use crate::mir::dynamic_operator_contract::{
@@ -59,7 +60,7 @@ pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(
         &mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
+        &LocalCallObservationV1, &[(OperationSiteV1, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
     ) -> Result<T, String>,
 ) -> Result<EmittedExpressionValueV1, String> {
     let (body, assignment_result) = emit_body_with_prefix(builder, state, ledger, frame, None, inherited, fault_prefix, root_cleanup,
@@ -143,7 +144,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     fault_prefix: Option<&[HomeCleanupActionV1]>,
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
-        &LocalCallObservationV1, &[(usize, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
+        &LocalCallObservationV1, &[(OperationSiteV1, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
         -> Result<ExpressionCallEmissionV1, String>,
 ) -> Result<(EmittedExpressionBodyV1, Option<ValueId>), String> {
     let order = match comparison {
@@ -287,7 +288,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             if !frame.node_is_identity(index) {
                 // A final Text hop is an independent copy the expression owns until End.
                 if path_text {
-                    temporaries.push((index, ExpressionOwnedTemporaryV1::String(value)));
+                    temporaries.push((OperationSiteV1::Expression(site.clone()), ExpressionOwnedTemporaryV1::String(value)));
                     }
                 values[index] = Some(EvaluatedExpressionValueV1::field_read_v1(value, &descriptor, frame, index));
             }
@@ -433,7 +434,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     value
                 };
                 if text {
-                    temporaries.push((index, ExpressionOwnedTemporaryV1::String(value)));
+                    temporaries.push((OperationSiteV1::Expression(site.clone()), ExpressionOwnedTemporaryV1::String(value)));
                 }
                 values[index] = Some(EvaluatedExpressionValueV1::field_read_v1(value, &source, frame, index));
                 continue;
@@ -489,7 +490,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 };
                 let value = match operation {
                     InvokeOperation::String(operation) => emit_string_value(builder, &mut writer, operation,
-                        index, require_fault_frame()?, &mut temporaries,
+                        source.expression_operation_site_v1(index), require_fault_frame()?, &mut temporaries,
                         &private_prefix, &homes, &mut bindings)?,
                     operation @ InvokeOperation::DynamicArrayGet { .. } => {
                         let pending = pending(&temporaries, &homes)?;
@@ -498,7 +499,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
                             return Err(freeze("expression-core/array-get-result"));
                         }
-                        temporaries.push((index, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
+                        temporaries.push((source.expression_operation_site_v1(index), ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
                         Operand::DynamicCarrier(value)
                     }
                     // A checked i64 read of a named-local Map: a normal scalar, no
@@ -535,10 +536,10 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                             if call.dynamic_invocation_result_lifecycle_v1().is_none() {
                                 return Err(freeze("print-expression/call-source-missing"));
                             }
-                            temporaries.push((index, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
+                            temporaries.push((source.expression_operation_site_v1(index), ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
                             Operand::DynamicCarrier(value)
                         } else if owned {
-                            temporaries.push((index, ExpressionOwnedTemporaryV1::String(value)));
+                            temporaries.push((OperationSiteV1::Expression(site.clone()), ExpressionOwnedTemporaryV1::String(value)));
                             Operand::OwnedString(value)
                         } else if result == Some(crate::mir::instruction::InvokeCallResultKind::Bool) {
                             values[index] = Some(EvaluatedExpressionValueV1::Bool(value));
@@ -553,7 +554,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         }
                         let value = packet.value();
                         dynamic_calls.push(packet);
-                        temporaries.push((index, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
+                        temporaries.push((source.expression_operation_site_v1(index), ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
                         Operand::DynamicCarrier(value)
                     }
                 }
@@ -590,7 +591,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     }
                     ResultKind::OwnedStringValue => {
                         let right = frame.display_operand_v1(binary.rhs(), right);
-                        emit_string_value(builder, &mut writer, Operation::Add { left, right }, index,
+                        emit_string_value(builder, &mut writer, Operation::Add { left, right }, source.expression_operation_site_v1(index),
                             require_fault_frame()?, &mut temporaries,
                             &private_prefix, &homes, &mut bindings)?
                     }
@@ -618,7 +619,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
                             return Err(freeze("print-expression/dynamic-operator-result"));
                         }
-                        temporaries.push((index, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
+                        temporaries.push((source.expression_operation_site_v1(index), ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
                         Operand::DynamicCarrier(value)
                     }
                     _ => return Err(freeze("print-expression/operator-result")),
@@ -646,7 +647,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         Some(binding.1.dst_value().ok_or_else(|| freeze("rebind-expression/result-definition"))?)
     } else { None };
     let inline_range = cleanup::finish_inline_scope_v1(builder, inline_start)?;
-    Ok((EmittedExpressionBodyV1 { values, calls, dynamic_calls,
+    Ok((EmittedExpressionBodyV1 { root_site: source.expression_operation_site_v1(0), values, calls, dynamic_calls,
         path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup }, assignment_result))
 }
 

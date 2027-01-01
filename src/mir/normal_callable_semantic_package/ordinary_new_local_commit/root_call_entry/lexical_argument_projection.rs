@@ -553,6 +553,7 @@ use crate::mir::normal_callable_semantic_package::HomeCleanupActionV1;
             EmittedArgumentExpressionProjectionV1 {
                 frame: std::rc::Rc::clone(&frames[0]),
                 body: crate::mir::builder::EmittedExpressionBodyV1 {
+                    root_site: frames[0].source().expression_operation_site_v1(0),
                     values: Vec::new(),
                     calls: Vec::new(),
                     dynamic_calls: Vec::new(),

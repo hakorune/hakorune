@@ -14,13 +14,14 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) struct EmittedExpr
 /// inventing a root value or re-rooting the original source expression.
 #[derive(Debug)]
 pub(in crate::mir) struct EmittedExpressionBodyV1 {
+    pub(in crate::mir) root_site: OperationSiteV1,
     pub(in crate::mir) values: Vec<Option<EvaluatedExpressionValueV1>>,
     pub(in crate::mir) calls: Vec<Rc<EmittedLexicalCallProjectionV1>>,
     pub(in crate::mir) dynamic_calls: Vec<Rc<EmittedDynamicInvocationCallProjectionV1>>,
     pub(in crate::mir) path_reads: Vec<Rc<crate::mir::builder::ExactLexicalReadV1>>,
     pub(in crate::mir) reference_reads:
         std::collections::BTreeMap<usize, ExpressionReferenceReadV1>,
-    pub(in crate::mir) temporaries: Vec<(usize, ExpressionOwnedTemporaryV1)>,
+    pub(in crate::mir) temporaries: Vec<(OperationSiteV1, ExpressionOwnedTemporaryV1)>,
     pub(in crate::mir) private_prefix: Vec<HomeCleanupActionV1>,
     pub(in crate::mir) homes: Vec<HomeCleanupActionV1>,
     pub(in crate::mir) fault_frame: Option<ValueId>,
@@ -31,7 +32,7 @@ pub(in crate::mir) struct EmittedExpressionBodyV1 {
 }
 
 impl EmittedExpressionBodyV1 {
-    pub(in crate::mir) fn string_acquisitions_v1(&self) -> Vec<(usize, ValueId)> {
+    pub(in crate::mir) fn string_acquisitions_v1(&self) -> Vec<(OperationSiteV1, ValueId)> {
         string_acquisitions_v1(&self.temporaries)
     }
     /// Borrow the same source-ordered acquisitions for an owned Text destination.
@@ -45,22 +46,25 @@ impl EmittedExpressionBodyV1 {
     ) -> Result<Vec<ExpressionOwnedTemporaryV1>, String> {
         let mut values = Vec::new();
         let mut seen = std::collections::BTreeSet::new();
-        if self.temporaries.iter().map(|(node, _)| *node).ne(frame
+        if self.temporaries.iter().map(|(site, _)| site.clone()).ne(frame
             .ordered_nodes()
             .iter()
             .copied()
-            .filter(|node| frame.owned_result_nodes().contains(node)))
+            .filter(|node| frame.owned_result_nodes().contains(node))
+            .map(|node| frame.source().expression_operation_site_v1(node)))
         {
             return Err(freeze("argument-expression/deferred-value"));
         }
-        for &(node, temporary) in &self.temporaries {
-            if !temporary.matches_value_v1(self.values.get(node).and_then(Option::as_ref)) {
+        for (site, temporary) in &self.temporaries {
+            let value = frame.source().operation_expression_node_v1(site)
+                .and_then(|node| self.values.get(node)?.as_ref());
+            if !temporary.matches_value_v1(value) {
                 return Err(freeze("argument-expression/deferred-value"));
             }
             if !seen.insert(temporary.value()) {
                 return Err(freeze("argument-expression/deferred-duplicate"));
             }
-            values.push(temporary);
+            values.push(*temporary);
         }
         if materialized {
             if !seen.insert(root) {
@@ -117,12 +121,12 @@ impl ExpressionOwnedTemporaryV1 {
 }
 
 pub(super) fn string_acquisitions_v1(
-    temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
-) -> Vec<(usize, ValueId)> {
+    temporaries: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
+) -> Vec<(OperationSiteV1, ValueId)> {
     temporaries
         .iter()
         .filter_map(|(node, temporary)| match temporary {
-            ExpressionOwnedTemporaryV1::String(value) => Some((*node, *value)),
+            ExpressionOwnedTemporaryV1::String(value) => Some((node.clone(), *value)),
             _ => None,
         })
         .collect()

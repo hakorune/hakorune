@@ -1,5 +1,6 @@
 //! Normal-path ordering, complete scope and recorded finishing correspondence.
 use super::*;
+use crate::mir::resolved_semantics::OperationSiteV1;
 
 impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assignment_operation_binding(&self, context: CallValidationContextV1<'_>) -> Result<Option<&Binding>, String> {
@@ -28,8 +29,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     pub(super) fn node_bindings_in_context(
         &self,
         context: CallValidationContextV1<'_>,
-    ) -> Result<Vec<(Option<usize>, Vec<Binding>)>, String> {
-        let mut groups: Vec<(Option<usize>, Vec<Binding>)> = Vec::new();
+    ) -> Result<Vec<(Option<OperationSiteV1>, Vec<Binding>)>, String> {
+        let mut groups: Vec<(Option<OperationSiteV1>, Vec<Binding>)> = Vec::new();
         let source = self.frame.source();
         for &index in self
             .frame
@@ -46,7 +47,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 continue;
             }
             let at = groups.len();
-            groups.push((Some(index), Vec::new()));
+            groups.push((Some(source.expression_operation_site_v1(index)), Vec::new()));
             let (earlier, current) = groups.split_at_mut(at);
             let ordered = &mut current[0].1;
             if self.frame.node_is_identity(index)
@@ -253,7 +254,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 rows.retain(|row| !groups.iter().any(|(_, earlier)| earlier.contains(row)));
             }
             rows.push(row.clone());
-            groups.push((None, rows));
+            groups.push((Some(source.result_operation_site_v1()), rows));
         }
         Ok(groups)
     }
@@ -719,14 +720,14 @@ pub(in crate::mir) fn validate_expression_acquisition_prefix_v1(
     frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>,
     before: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1>,
-    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
+    acquired: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     function: &MirFunction,
 ) -> Result<(), String> {
     let strings: Vec<_> = acquired
         .iter()
-        .filter_map(|&(node, temporary)| match temporary {
-            ExpressionOwnedTemporaryV1::String(value) => Some((node, value)),
+        .filter_map(|(site, temporary)| match temporary {
+            ExpressionOwnedTemporaryV1::String(value) => Some((site.clone(), *value)),
             ExpressionOwnedTemporaryV1::DynamicCarrier(_) => None,
         })
         .collect();
@@ -737,7 +738,7 @@ pub(in crate::mir) fn validate_expression_acquisition_scope_v1(
     frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>,
     before: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1>,
-    acquired: &[(usize, ValueId)],
+    acquired: &[(OperationSiteV1, ValueId)],
     values: &[Option<EvaluatedExpressionValueV1>],
     function: &MirFunction,
 ) -> Result<(), String> {
@@ -776,13 +777,13 @@ pub(in crate::mir) fn validate_expression_acquisition_scope_v1(
                 call.site().site() == frame.source().nodes()[*node].site()
                     && call.dynamic_invocation_result_lifecycle_v1().is_some()
             })
-    });
-    if acquired.iter().map(|(node, _)| *node).ne(expected.clone()) {
+    }).map(|node| frame.source().expression_operation_site_v1(node));
+    if acquired.iter().map(|(site, _)| site.clone()).ne(expected.clone()) {
         if crate::config::env::builder_debug_enabled() {
             eprintln!(
                 "[acquisition-prefix] function={} acquired={:?} expected={:?} owned_results={:?}",
                 function.signature.name,
-                acquired.iter().map(|(node, _)| *node).collect::<Vec<_>>(),
+                acquired.iter().map(|(site, _)| site).collect::<Vec<_>>(),
                 expected.collect::<Vec<_>>(),
                 frame.owned_result_nodes()
             );
@@ -790,8 +791,10 @@ pub(in crate::mir) fn validate_expression_acquisition_scope_v1(
         return Err(freeze("expression-call/acquisition-prefix"));
     }
     let mut seen_values = std::collections::BTreeSet::new();
-    for (node, value) in acquired {
-        if values.get(*node) != Some(&Some(Operand::OwnedString(*value).into())) {
+    for (site, value) in acquired {
+        let node = frame.source().operation_expression_node_v1(site)
+            .ok_or_else(|| freeze("expression-call/acquisition-node-value"))?;
+        if values.get(node) != Some(&Some(Operand::OwnedString(*value).into())) {
             return Err(freeze("expression-call/acquisition-node-value"));
         }
         if !seen_values.insert(*value) || function.params.contains(value) {

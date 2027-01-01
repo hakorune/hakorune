@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
     DeclaredReadValueV1, ExpressionScalarOperationLoanV1 as Scalar, NullableResultReferenceV1,
 };
 use crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1;
-use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, ScalarOperationSiteV1, SourceStmtSiteV1};
+use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, OperationSiteV1, SourceStmtSiteV1};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -20,7 +20,7 @@ pub(super) struct FunctionSourceInventory {
     text_by_site: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
     loop_text: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
     read_flows: BTreeMap<SourceStmtSiteV1, Vec<Rc<ReadFlow>>>,
-    scalars: BTreeMap<ScalarOperationSiteV1, Rc<Scalar>>,
+    scalars: BTreeMap<OperationSiteV1, Rc<Scalar>>,
     scalar_error: Option<String>,
     visitor_error: Option<String>,
     loop_branch_error: Option<String>,
@@ -162,7 +162,7 @@ impl FunctionSourceInventory {
 
     fn scalar_rows(
         &self,
-    ) -> Result<&BTreeMap<ScalarOperationSiteV1, Rc<Scalar>>, String>
+    ) -> Result<&BTreeMap<OperationSiteV1, Rc<Scalar>>, String>
     {
         match self.scalar_error.as_ref().or(self.visitor_error.as_ref()) {
             Some(error) => Err(error.clone()),
@@ -232,7 +232,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn prepare_scalar_operation_source_v1(
         &self,
         owner: FunctionOwnerIdV1,
-        site: &ScalarOperationSiteV1,
+        site: &OperationSiteV1,
         operator: Option<crate::mir::BinaryOp>,
     ) -> Result<Option<Rc<Scalar>>, String> {
         use super::scalar_operations::{reject, source_operator};
