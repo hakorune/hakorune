@@ -300,10 +300,15 @@ impl PrefixLocalFlow<'_> {
             {
                 Some((Mode::DynamicReplacement(Rc::clone(frame)), Class::Dynamic, None))
             }
-            StoredLocal::Null if self.scalar_can_rebind_dynamic_v1(binding)
-                && !homes.iter().any(|home| home.binding() == binding) =>
+            local @ (StoredLocal::Float | StoredLocal::Null)
+                if !homes.iter().any(|home| home.binding() == binding) =>
             {
-                Some((Mode::DynamicLocal { support: None, moved: None }, Class::Null, None))
+                let class = if matches!(local, StoredLocal::Float) {
+                    Class::F64
+                } else {
+                    Class::Null
+                };
+                Some((Mode::Local, class, None))
             }
             StoredLocal::Trivial(Some(SourceScalarKind::Bool))
                 if !homes.iter().any(|home| home.binding() == binding) =>
@@ -331,6 +336,11 @@ impl PrefixLocalFlow<'_> {
             ))),
             _ => None,
         }?;
+        if previous_text.is_some() && self.locals.iter().any(|(other, local)|
+            *other != binding && matches!(local, StoredLocal::Text { root, .. } if *root == binding))
+        {
+            return None;
+        }
         let destination = destination(mode, previous_text);
         destination.matches_text_home_v1(binding, homes).then_some((destination, class))
     }

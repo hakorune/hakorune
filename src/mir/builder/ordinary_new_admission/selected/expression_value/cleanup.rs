@@ -395,7 +395,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
             builder,
             expression,
             None,
-            displaced.filter(|_| frame.replaced_carrier_v1().is_some()),
+            displaced.filter(|_| frame.ends_displaced_home_v1()),
             frame.is_dynamic_rebind_v1(),
         );
     }
@@ -422,6 +422,7 @@ fn finish_continuation(
         EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(_))
             | EvaluatedExpressionValueV1::Bool(_)
             | EvaluatedExpressionValueV1::Float(_)
+            | EvaluatedExpressionValueV1::Null(_)
     ) || dynamic_loop_carrier
         && matches!(
             expression.value,

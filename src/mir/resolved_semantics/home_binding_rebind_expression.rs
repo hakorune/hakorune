@@ -105,6 +105,13 @@ impl BindingRebindDestinationV1 {
         })
     }
 
+    fn admits_lexical_value_v1(&self, binding: BindingRefV1) -> bool {
+        matches!(self.mode, Mode::Local)
+            && matches!(self.declaration, Some(SourceBindingSiteV1::Local { .. }))
+            && self.declared_type.is_none()
+            && self.previous_text.as_ref().is_none_or(|home| home.binding() == binding)
+    }
+
     fn loop_carrier(&self, class: Class) -> Option<&Rc<LoopHeaderValueBasisV1>> {
         match &self.mode {
             Mode::Loop(basis) if basis.entry_producer().class() == class => Some(basis),
@@ -137,6 +144,13 @@ impl CheckedBindingRebindFrameV1 {
         matches!(self.destination.mode, Mode::Local)
             && matches!(self.evaluation.root_class(), Leaf::Value(Class::I64 | Class::Bool))
             || self.replaces_carrier_with_v1(Class::I64)
+    }
+    /// The old Home has an End on Normal without a String replacement edge.
+    pub(crate) fn ends_displaced_home_v1(&self) -> bool {
+        self.replaced_carrier_v1().is_some()
+            || self.destination.previous_text.is_some()
+                && !self.is_text_residence()
+                && !self.evaluation.is_text_constant_v1()
     }
     pub(crate) fn is_text_residence(&self) -> bool {
         self.evaluation.root_class() == Leaf::Value(Class::String)
@@ -235,13 +249,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         TextResidenceAcquisitionV1,
     )>,
     loop_text_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::LoopTextReadV1>,
-    dynamic_invocation_reference: &mut impl FnMut(
-        &SourceExprSiteV1,
-    )
-        -> Option<Rc<CheckedInitializerExpressionFrameV1>>,
-    loop_dynamic_reference: &mut impl FnMut(
-        &SourceExprSiteV1,
-    ) -> Option<super::super::LoopDynamicReadV1>,
+    additional_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<CheckedExpressionReferenceV1>,
     scalar_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::CurrentScalarReadV1>,
     field_request: &mut impl FnMut(&SourceExprSiteV1) -> Option<LocalFieldReadRequestV1>,
     can_install: &mut impl FnMut(&HomeExpressionPlanV1) -> bool,
@@ -344,32 +352,22 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     if !source.children_always_known_v1() {
         reject_rebind!("conditional-expression-child");
     }
-    let mut initial_dynamic_references: std::collections::BTreeMap<_, _> = source
+    let mut references: std::collections::BTreeMap<_, _> = source
         .nodes()
         .iter()
         .enumerate()
         .filter_map(|(node, original)| {
-            prepared.is_active_reference(node).then(|| {
-                dynamic_invocation_reference(original.site())
-                    .map(|frame| {
-                        (
-                            node,
-                            CheckedExpressionReferenceV1::DynamicInvocationResult(frame),
-                        )
-                    })
-                    .or_else(|| {
-                        loop_dynamic_reference(original.site())
-                            .map(|read| (node, CheckedExpressionReferenceV1::LoopDynamic(read)))
-                    })
-            })
-            .flatten()
+            if !prepared.is_active_reference(node) {
+                return None;
+            }
+            additional_reference(original.site()).map(|reference| (node, reference))
         })
         .collect();
     if let Mode::DeclaredRead(read) = &destination.mode {
         if source.nodes().len() != 1
             || read.read().site() != assignment.value_site()
             || prior_homes.iter().any(|home| home.binding() == *target)
-            || initial_dynamic_references
+            || references
                 .insert(
                     0,
                     CheckedExpressionReferenceV1::NullableResult(
@@ -383,7 +381,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     }
     let Ok((mut evaluation, fields, _)) = super::qualification::qualify_expression_evaluation_v1(
         prepared,
-        initial_dynamic_references.into_iter().collect(),
+        references.into_iter().collect(),
         static_reference,
         residence_reference,
         loop_text_reference,
@@ -395,10 +393,13 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
-    let literal_local = destination.is_local_without_text() && current_class == Class::String;
+    let lexical = destination.admits_lexical_value_v1(*target);
+    let unowned_text = destination.is_local_without_text() && current_class == Class::String;
     if destination.previous_text.as_ref().is_some_and(|home|
         matches!(home, LiveHomeV1::TextBranch(_) | LiveHomeV1::LoopCarrier { .. }))
-        || literal_local && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+        || lexical && current_class != Class::String
+        // Keep the existing representations of same-kind Text on join edges.
+        || unowned_text && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
             .is_some_and(|(_, nested)| nested.is_empty())
     {
         evaluation.keep_text_constant_v1();
@@ -412,24 +413,24 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     {
         evaluation.carry_text_literal_v1();
     }
-    if scalar_can_rebind_dynamic && evaluation.root_class() == Leaf::Value(Class::Dynamic)
-        && evaluation.owned_result_nodes().contains(&0)
-        && (matches!(destination.mode, Mode::Local)
-            && matches!(current_class, Class::I64 | Class::Bool) || literal_local && !evaluation.is_text_constant_v1())
+    let Leaf::Value(class) = evaluation.root_class() else {
+        reject_rebind!("root-class-or-transfer");
+    };
+    if scalar_can_rebind_dynamic && class == Class::Dynamic && destination.is_local_without_text()
+        && (current_class == Class::Null || matches!(current_class, Class::I64 | Class::Bool | Class::String)
+            && evaluation.owned_result_nodes().contains(&0))
     {
         destination.mode = Mode::DynamicLocal { support: None, moved: None };
     }
-    let class = match &destination.mode {
-        Mode::DynamicLocal { .. } | Mode::DynamicReplacement(_) => Class::Dynamic,
-        Mode::CarrierReplacement(_) => match evaluation.root_class() {
-            Leaf::Value(Class::I64) => Class::I64,
-            Leaf::Value(Class::Dynamic) => Class::Dynamic,
-            _ => Class::String,
-        },
-        _ => current_class,
+    let contract_matches = match &destination.mode {
+        Mode::Local if lexical => matches!(class, Class::I64 | Class::Bool | Class::F64 | Class::Null | Class::String),
+        Mode::DynamicLocal { .. } | Mode::DynamicReplacement(_) => class == Class::Dynamic,
+        Mode::CarrierReplacement(_) => matches!(class, Class::I64 | Class::Dynamic | Class::String),
+        Mode::Local => class == current_class && !matches!(class, Class::F64 | Class::Null),
+        Mode::DeclaredRead(_) | Mode::Loop(_) => class == current_class,
     };
     let text = class == Class::String;
-    if evaluation.transfers_node(0) || evaluation.root_class() != Leaf::Value(class) {
+    if evaluation.transfers_node(0) || !contract_matches {
         reject_rebind!("root-class-or-transfer");
     }
     if text && !evaluation.is_text_constant_v1()
@@ -668,7 +669,7 @@ mod tests {
             ("x = p", false),
         ] {
             let function = crate::tests::helpers::parser::parse_fixture_method(&format!(
-                "static box Fixture {{ probe(p) {{ local x = 0 {assignment} return x }} }}"
+                "static box Fixture {{ probe(p) {{ local x: i64 = 0 {assignment} return x }} }}"
             ), "Fixture", "probe");
             let unit =
                 VerifiedResolvedSourceUnitV1::resolve_function(function).unwrap();
@@ -719,7 +720,7 @@ mod tests {
                 let mut batches = 0;
                 let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1::<()>(input, prepared, (BindingRebindDestinationV1::new(input, initializer.binding(), Mode::Local, None), Class::I64),
                     locals.scalar_can_rebind_dynamic_v1(initializer.binding()),
-                    &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None,
+                    &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None,
                     &mut |site| locals.current_scalar_read_v1(site, &[]),
                     &mut |_| None, &mut |plan| {
                         let mut pending = locals.expression_installation();
@@ -820,7 +821,6 @@ mod tests {
                 prepared,
                 (BindingRebindDestinationV1::new(input, initializers[0].binding(), Mode::Local, None), Class::I64),
                 locals.scalar_can_rebind_dynamic_v1(initializers[0].binding()),
-                &mut |_| None,
                 &mut |_| None,
                 &mut |_| None,
                 &mut |_| None,

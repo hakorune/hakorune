@@ -3,7 +3,10 @@ use super::*;
 use crate::mir::resolved_value_profile::expression_plan::assignment_expression_source_plan_v1;
 use std::rc::Rc;
 use super::expression_plan::BindingRebindModeV1 as Mode;
-use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+use crate::mir::resolved_value_profile::{
+    expression_class::ExpressionValueClassV1 as Class,
+    expression_projection::ExpressionLeafClassV1 as Leaf,
+};
 
 pub(super) fn observe<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
@@ -105,7 +108,8 @@ pub(super) fn observe<E>(
         return Ok(false);
     };
     let mut installation = None;
-    let Some(plan) = qualify_binding_rebind_expression_with_loop_dynamic_v1(
+    let mut end_issue = None;
+    let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1(
         input,
         prepared,
         (destination, current_class),
@@ -113,13 +117,24 @@ pub(super) fn observe<E>(
         &mut |site| locals.static_text_reference(site),
         &mut |site| locals.text_reference(site),
         &mut |site| locals.loop_text_reference_v1(site, homes),
-        &mut |site| locals.dynamic_invocation_result_reference_v1(site),
-        &mut |site| locals.loop_dynamic_reference_v1(site),
+        &mut |site| {
+            use CheckedExpressionReferenceV1 as Reference;
+            locals.dynamic_invocation_result_reference_v1(site).map(Reference::DynamicInvocationResult)
+                .or_else(|| locals.loop_dynamic_reference_v1(site).map(Reference::LoopDynamic))
+                .or_else(|| locals.float_local_read_v1(site).map(Reference::FloatLocal))
+                .or_else(|| locals.direct_local_read_v1(input.owner(), site, homes)
+                    .filter(|read| read.acquisition.is_none()).map(Reference::Direct))
+        },
         &mut |site| {
             locals.current_scalar_read_v1(site, calls)
         },
         &mut |site| field_read::expression_field_read_request(input, &source, site, locals),
         &mut |plan| {
+            let evaluation = plan.rebind_frame().expect("rebind purpose").evaluation();
+            if let Err(issue) = locals.validate_expression_end_v1(evaluation, homes) {
+                end_issue = Some(issue);
+                return false;
+            }
             let mut pending = locals.expression_installation();
             if !pending.approve(plan) {
                 return false;
@@ -129,10 +144,12 @@ pub(super) fn observe<E>(
         },
         &mut |requests, demand| Ok(fields.local_field_read(requests, demand)?.is_some()),
         refusal,
-    )?
-    else {
-        return Ok(false);
-    };
+    )?;
+    if let Some(issue) = end_issue {
+        unavailable.get_or_insert(issue);
+        return Ok(true);
+    }
+    let Some(plan) = plan else { return Ok(false); };
     let frame = plan.rebind_frame().expect("rebind purpose");
     installation
         .take()
@@ -147,10 +164,7 @@ pub(super) fn observe<E>(
             .map(|call| call.site().clone()),
     );
     calls.extend_from_slice(frame.evaluation().calls());
-    if let Err(issue) = locals.commit_expression_end_v1(frame.evaluation(), homes) {
-        unavailable.get_or_insert(issue);
-        return Ok(true);
-    }
+    locals.apply_expression_end_v1(frame.evaluation(), homes);
     if let Some(read) = frame.declared_read_v1() {
         if !locals.install_declared_read_alias_v1(*target, read.read().site()) { return Ok(false); }
     } else if frame.evaluation().is_text_constant_v1() {
@@ -169,14 +183,16 @@ pub(super) fn observe<E>(
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         }
     } else if !frame.is_dynamic_loop_carrier_v1() {
-        let kind = if frame.evaluation().root_class() == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-            crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) {
-            SourceScalarKind::Bool
-        } else { SourceScalarKind::Integer };
-        if frame.replaced_carrier_v1().is_some() {
+        if frame.ends_displaced_home_v1() {
             locals.release_replaced_home_v1(homes, *target);
         }
-        locals.install_scalar_call_result(*target, kind);
+        match frame.evaluation().root_class() {
+            Leaf::Value(Class::I64) => locals.install_scalar_call_result(*target, SourceScalarKind::Integer),
+            Leaf::Value(Class::Bool) => locals.install_scalar_call_result(*target, SourceScalarKind::Bool),
+            Leaf::Value(Class::F64) => locals.install_float_literal(*target),
+            Leaf::Value(Class::Null) => locals.install_observed(*target, OrdinaryObservation::Null),
+            _ => unreachable!("checked local rebind result"),
+        }
     }
     Ok(true)
 }

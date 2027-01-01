@@ -1660,6 +1660,13 @@
       "token": "ConstValue::Null"
     },
     {
+      "evidence": "dst, value: crate::mir::ConstValue::Null,",
+      "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:ConstValue::Null#2",
+      "evidence_kind": "mir_constant_carrier",
+      "source_path": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs",
+      "token": "ConstValue::Null"
+    },
+    {
       "evidence": "dst, value: crate::mir::ConstValue::Null } if dst == candidate)",
       "evidence_id": "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:ConstValue::Null#1",
       "evidence_kind": "mir_constant_carrier",
@@ -2652,6 +2659,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:ConstValue::Null#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:ConstValue::Null#2",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:ConstValue::Null#1",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:ConstValue::Null#2",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:ConstValue::Null#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:ConstValue::Null#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:ConstValue::Null#2",
@@ -2748,6 +2756,7 @@
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:ConstValue::Null#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/expression_source_values.rs:ConstValue::Null#2",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:ConstValue::Null#1",
+        "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/local_binding_source.rs:ConstValue::Null#2",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_call_entry/owned_array_append_projection.rs:ConstValue::Null#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home/implicit.rs:ConstValue::Void#1",
         "src/mir/normal_callable_semantic_package/ordinary_new_local_commit/root_home_null_return.rs:ConstValue::Null#1",

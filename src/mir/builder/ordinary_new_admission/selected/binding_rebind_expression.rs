@@ -10,6 +10,10 @@ use crate::mir::normal_callable_semantic_package::{
     CallValidationContextV1, ExpressionEmissionV1, LexicalInstanceCallDispositionRowV1,
 };
 use crate::mir::resolved_semantics::home_new_prefix::CheckedBindingRebindFrameV1;
+use crate::mir::resolved_value_profile::{
+    expression_class::ExpressionValueClassV1 as Class,
+    expression_projection::ExpressionLeafClassV1 as Leaf,
+};
 use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
@@ -56,10 +60,8 @@ pub(in crate::mir::builder) fn emit(
         builder, state, ledger, frame.evaluation(), materialization,
         None, None, consume_receiver, static_source, retained_arguments,
     )?;
-    let dynamic_root = frame.evaluation().root_class()
-        == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-            crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic,
-        );
+    let class = frame.evaluation().root_class();
+    let dynamic_root = class == Leaf::Value(Class::Dynamic);
     if dynamic_root != frame.is_dynamic_rebind_v1() {
         return Err(freeze("rebind-expression/dynamic-carrier-source"));
     }
@@ -68,9 +70,9 @@ pub(in crate::mir::builder) fn emit(
     }
     let value = match &expression.value {
         EvaluatedExpressionValueV1::BoxReference(value) if frame.declared_read_v1().is_some() => value.value(),
-        EvaluatedExpressionValueV1::Bool(value)
-            if frame.evaluation().root_class() == crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-                crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) => *value,
+        EvaluatedExpressionValueV1::Bool(value) if class == Leaf::Value(Class::Bool) => *value,
+        EvaluatedExpressionValueV1::Float(value) if class == Leaf::Value(Class::F64) => *value,
+        EvaluatedExpressionValueV1::Null(value) if class == Leaf::Value(Class::Null) => *value,
         EvaluatedExpressionValueV1::Operand(value) => match value {
         Operand::NormalInteger(value) if !frame.is_text_residence() => *value,
         Operand::Dynamic(value) | Operand::DynamicCarrier(value) if frame.is_dynamic_rebind_v1() => *value,

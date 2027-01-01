@@ -1,6 +1,10 @@
 //! Independent expression terminal cleanup.
 use super::*;
 use super::super::super::root_cleanup_graph::FaultOrderV1;
+use crate::mir::resolved_value_profile::{
+    expression_class::ExpressionValueClassV1 as Class,
+    expression_projection::ExpressionLeafClassV1 as Leaf,
+};
 
 impl ExpressionPhysicalProjectionRefV1<'_> {
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_effective_root_v1(
@@ -11,18 +15,16 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         acquisition: Option<&[Binding; 2]>,
     ) -> Result<(), String> {
         let expected = match self.frame.root_class() {
-            crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-                crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Bool) =>
-                    EvaluatedExpressionValueV1::Bool(value),
-            crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-                crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic) =>
+            Leaf::Value(Class::Bool) => EvaluatedExpressionValueV1::Bool(value),
+            Leaf::Value(Class::F64) => EvaluatedExpressionValueV1::Float(value),
+            Leaf::Value(Class::Null) => EvaluatedExpressionValueV1::Null(value),
+            Leaf::Value(Class::Dynamic) =>
                     EvaluatedExpressionValueV1::Operand(if self.frame.holds_carrier_root_v1() {
                         Operand::DynamicCarrier(value)
                     } else {
                         Operand::Dynamic(value)
                     }),
-            crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1::Value(
-                crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::BoxReference) =>
+            Leaf::Value(Class::BoxReference) =>
                     EvaluatedExpressionValueV1::borrowed_reference_v1(value, self.frame.references().get(&0)
                         .ok_or_else(|| freeze("expression/reference-source-node"))?)?,
             _ if self.frame.is_text_constant_v1() => Operand::TextOperand(value).into(),
@@ -99,7 +101,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         policy: ExpressionContinuationPolicyV1<'_, '_>,
     ) -> Result<std::collections::BTreeSet<BasicBlockId>, String> {
         let ExpressionContinuationPolicyV1 {
-            entry, residence, inherited, defer_owned_argument, displaced, replaces_carrier,
+            entry, residence, inherited, defer_owned_argument, displaced, ends_displaced_home,
             purpose_acquisition, forwarded_dynamic_carrier, mut normal_end_bindings,
         } = policy;
         if let Some(entry) = entry {
@@ -369,7 +371,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 ))) => Some(*value),
                 // A replaced carrier is no String residence; only its End runs.
                 Some(HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { .. }))
-                    if replaces_carrier => None,
+                    if ends_displaced_home => None,
                 Some(_) => return Err(freeze("expression/residence-replacement-kind")),
                 None => None,
             };
@@ -454,7 +456,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             &homes,
             normal_indices,
             displaced,
-            residence.is_some() || dynamic_replacement.is_some() || replaces_carrier
+            residence.is_some() || dynamic_replacement.is_some() || ends_displaced_home
                 || self.frame.is_text_constant_v1() && live.is_empty(),
         )?;
         let stop = match finishing {
