@@ -230,16 +230,6 @@ where
             child.lower_checked_bool_condition_v1(builder, frame, condition))
     }
 
-    fn prepare_checked_print_expression_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>>, String> {
-        self.child.prepare_checked_print_expression_v1()
-    }
-    fn lower_checked_print_value_v1(&mut self, builder: &mut MirBuilder,
-        frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>,
-    ) -> Result<ValueId, String> {
-        let source = self.next_expression()?;
-        self.child.with_prepared_child_source_v1(source, |child| child.lower_checked_print_value_v1(builder, frame))
-    }
-
     fn borrowed_integer_comparison_source(
         &self,
     ) -> Result<Option<crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>, String> {

@@ -1,24 +1,51 @@
 //! Invocation-backed ordinary-New emission; the parent owns the port contract.
 use super::*;
+use crate::ast::ASTNode;
+use crate::mir::builder::recursive_child_lowering::RecursiveChildLoweringPortV1;
+use crate::mir::builder::stmts::print_stmt::PreparedRawPrintV1;
+use crate::mir::resolved_semantics::SourceStmtSiteV1;
 
 impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_> {
-    fn try_emit_discarded_frame_v1(
+    fn emit_ledger_statement_v1(
         &mut self,
         builder: &mut crate::mir::MirBuilder,
-    ) -> Result<bool, String> {
-        let (Some(ledger), Some(owner), Some(node)) = (
-            self.ordinary_new_claim_ledger.as_ref(),
-            self.callable_owner_v1(),
-            self.current_source_site_v1(),
-        ) else {
-            return Ok(false);
+        statement: &ASTNode,
+    ) -> Result<Option<crate::mir::ValueId>, String> {
+        let print = matches!(statement, ASTNode::Print { .. });
+        // The current ledger supplies discard frames for these two expression
+        // writers. Keep their original lookup and result allocation here.
+        if !print && !matches!(statement, ASTNode::BinaryOp { .. } | ASTNode::MethodCall { .. }) {
+            return Ok(None);
+        }
+        let (Some(ledger), Some(owner)) =
+            (self.ordinary_new_claim_ledger.as_ref(), self.callable_owner_v1())
+        else {
+            return Ok(None);
         };
-        let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
-        let Some(frame) = ledger.discard_expression_frame_v1(owner, &statement) else {
-            return Ok(false);
+        let Some(node) = self.current_source_site_v1() else {
+            return if print {
+                Err("[freeze:contract][print-expression/statement-site-missing]".into())
+            } else {
+                Ok(None)
+            };
         };
-        self.emit_checked_print_value_v1(builder, frame)?;
-        Ok(true)
+        let source_site = SourceStmtSiteV1::from_node(node);
+        if print {
+            let Some(frame) = ledger.print_expression_frame_v1(owner, &source_site)? else {
+                return Ok(None);
+            };
+            let prepared = PreparedRawPrintV1::prepare(statement.clone())?;
+            let value_source = prepared.prepare_value_source_v1(self)?;
+            self.with_prepared_child_source_v1(value_source, |port| {
+                port.emit_checked_print_value_v1(builder, frame).map(Some)
+            })
+        } else {
+            let Some(frame) = ledger.discard_expression_frame_v1(owner, &source_site) else {
+                return Ok(None);
+            };
+            self.emit_checked_print_value_v1(builder, frame)?;
+            crate::mir::builder::emission::constant::emit_void(builder).map(Some)
+        }
     }
 
     fn try_emit_unit_discard(
@@ -27,9 +54,6 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         method: &str,
         arity: usize,
     ) -> Result<bool, String> {
-        if self.try_emit_discarded_frame_v1(builder)? {
-            return Ok(true);
-        }
         let (Some(ledger), Some(node)) = (
             self.ordinary_new_claim_ledger.as_ref(),
             self.current_source_site_v1(),
