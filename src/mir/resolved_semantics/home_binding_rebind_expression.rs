@@ -6,7 +6,9 @@ use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::resolved_semantics::home_new_prefix::{
     LiveHomeV1, LoopHeaderValueBasisV1, SourceLoopValueProducerV1,
 };
-use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1};
+use crate::mir::resolved_semantics::{
+    ResolvedAssignmentFormV1, ResolvedAssignmentTargetV1, ResolvedLiteralSourceV1, SourceBindingSiteV1,
+};
 use crate::mir::resolved_semantics::SourcePathSegmentV1;
 use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1 as Class, expression_plan::ExpressionPlanRootV1,
@@ -16,7 +18,7 @@ use crate::mir::resolved_value_profile::{
 /// A write to the binding already carried by the checked expression frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BindingRebindDestinationV1 {
-    declaration: Option<crate::mir::resolved_semantics::SourceBindingSiteV1>,
+    declaration: Option<SourceBindingSiteV1>,
     declared_type: Option<Box<str>>,
     previous_text: Option<LiveHomeV1>,
     mode: BindingRebindModeV1,
@@ -70,6 +72,36 @@ impl BindingRebindDestinationV1 {
         self.previous_text.as_ref().is_none_or(|previous| {
             previous.binding() == binding
                 && homes.iter().filter(|home| home.binding() == binding).eq(std::iter::once(previous))
+        })
+    }
+
+    /// Existing Homes remain in declaration order when this first residence is appended.
+    fn admits_first_text_home_v1(
+        &self, input: ResolvedOwnerLoweringInputV1<'_>, binding: BindingRefV1, homes: &[LiveHomeV1],
+    ) -> bool {
+        if !matches!(self.mode, Mode::Local)
+            || self.previous_text.as_ref().is_some_and(|home| home.binding() == binding)
+            || homes.is_empty()
+        {
+            return true;
+        }
+        let source = input.core().expression_source();
+        // Keep the existing exception for declarations initialized by a Text literal.
+        if matches!(source.sole_initializer(binding).and_then(|row| row.initializer_site())
+            .and_then(|site| source.literal(site)), Some(ResolvedLiteralSourceV1::String(_)))
+        {
+            return true;
+        }
+        let Some(SourceBindingSiteV1::Local { statement, ordinal }) = &self.declaration else {
+            return false;
+        };
+        homes.iter().filter(|home| Some(*home) != self.previous_text.as_ref()).all(|home| {
+            let Some(SourceBindingSiteV1::Local { statement: other, ordinal: index }) =
+                source.sole_initializer(home.binding()).map(|row| row.declaration_site())
+            else {
+                return false;
+            };
+            other.node().precedes_in_sequence(statement.node()) || other == statement && index < ordinal
         })
     }
 
@@ -399,6 +431,11 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     let text = class == Class::String;
     if evaluation.transfers_node(0) || evaluation.root_class() != Leaf::Value(class) {
         reject_rebind!("root-class-or-transfer");
+    }
+    if text && !evaluation.is_text_constant_v1()
+        && !destination.admits_first_text_home_v1(input, *target, &prior_homes)
+    {
+        reject_rebind!("text-acquisition-outside-declaration-order");
     }
     if !evaluation.holds_carrier_root_v1() {
         match &mut destination.mode {
