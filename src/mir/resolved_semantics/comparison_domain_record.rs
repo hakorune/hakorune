@@ -49,8 +49,13 @@ impl ComparisonDomainRecordV1 {
         let binaries = source.binaries().filter_map(|binary| {
             let operator = binary.operator();
             let (left, right) = (kind(binary.lhs())?, kind(binary.rhs())?);
-            refuses_v1(OperatorUseV1::Binary(operator.rule_v1(), left, right)).then(|| {
-                let refused = match operator.rule_v1() {
+            // Leave mixed Dynamic uses to the existing checks until their static contract is settled.
+            if [left, right].contains(&OperandKindV1::Dynamic) {
+                return None;
+            }
+            let rule = operator.rule_v1();
+            (operator_law_v1(OperatorUseV1::Binary(rule, left, right)) == OperatorLawV1::TypeError).then(|| {
+                let refused = match rule {
                     BinaryRuleV1::Add => RefusedOperationV1::Addition(left, right),
                     BinaryRuleV1::Ordering => RefusedOperationV1::Ordering(operator, left, right),
                     _ => RefusedOperationV1::Binary(operator, left, right),
@@ -76,7 +81,7 @@ impl ComparisonDomainRecordV1 {
             let operand = kind(operand)?;
             let refused = match op {
                 _ if float_negation => RefusedOperationV1::Negation(OperandKindV1::Float),
-                _ if !refuses_v1(OperatorUseV1::Unary(op, operand)) => return None,
+                _ if operator_law_v1(OperatorUseV1::Unary(op, operand)) != OperatorLawV1::TypeError => return None,
                 UnaryOp::Neg => RefusedOperationV1::Negation(operand),
                 _ => RefusedOperationV1::Unary(op, operand),
             };
@@ -90,24 +95,6 @@ impl ComparisonDomainRecordV1 {
     pub(crate) fn first_refused(&self) -> Option<RefusedOperationV1> {
         self.refused
     }
-}
-
-/// Whether the record refuses this use. Every type error of `+`, unary `-` and
-/// an ordering of two non-null operands is refused; any other one only with a
-/// Float operand, so that no program without a Float becomes a new refusal.
-/// The Float-only limit goes in the round that gives statements one entry.
-fn refuses_v1(used: OperatorUseV1) -> bool {
-    use OperandKindV1::{Float, Null};
-    operator_law_v1(used) == OperatorLawV1::TypeError
-        && match used {
-            OperatorUseV1::Unary(UnaryOp::Neg, _) | OperatorUseV1::Binary(BinaryRuleV1::Add, ..) => true,
-            OperatorUseV1::Unary(_, operand) => operand == Float,
-            OperatorUseV1::Binary(rule, left, right) => {
-                left == Float
-                    || right == Float
-                    || (rule == BinaryRuleV1::Ordering && left != Null && right != Null)
-            }
-        }
 }
 
 /// A known operand kind from the source alone: a literal's own kind, the
