@@ -505,18 +505,22 @@ pub(crate) fn observe_for_test<E>(
     if let Some(binding) = unavailable {
         locals.install_uninitialized(binding);
     }
-    local_call_flow::stage_statement_actuals(
-        input,
-        statement,
-        &locals,
-        prefix_known,
-        &[],
-        &BTreeSet::new(),
-        &mut Vec::new(),
-        &mut BTreeSet::new(),
-        fields,
-        port,
-    )?;
+    let mut staged = BTreeSet::new();
+    for _ in 0..2 {
+        local_call_flow::stage_statement_actuals(
+            input,
+            statement,
+            &locals,
+            prefix_known,
+            &[],
+            &BTreeSet::new(),
+            &mut Vec::new(),
+            &mut BTreeSet::new(),
+            fields,
+            &mut staged,
+            port,
+        )?;
+    }
     Ok(locals.expression_plans())
 }
 

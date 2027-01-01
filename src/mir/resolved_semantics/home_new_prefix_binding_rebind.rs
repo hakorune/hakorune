@@ -14,6 +14,7 @@ pub(super) fn observe<E>(
     calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -74,11 +75,11 @@ pub(super) fn observe<E>(
     // of the root Call; stage every Call in source order.
     let staged_whole = source.has_call_below_operation_v1()
         && local_call_flow::stage_expression_actuals_v1(
-            input, statement, &source, locals, known, homes, calls, path_calls, fields, actuals,
+            input, statement, &source, locals, known, homes, calls, path_calls, fields, staged, actuals,
         )?;
     if !staged_whole {
         local_call_flow::stage_argument_expressions(
-            input, statement, &owned, locals, known, homes, calls, path_calls, fields, actuals,
+            input, statement, &owned, locals, known, homes, calls, path_calls, fields, staged, actuals,
         )?;
     }
     let Some(prepared) = expression_plan::prepare_expression_calls_v1(

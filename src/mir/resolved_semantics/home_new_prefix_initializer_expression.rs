@@ -30,14 +30,14 @@ pub(super) fn prepare_initializer_v1<E>(
     let staged_whole = match &whole {
         Some(plan) => local_call_flow::stage_expression_actuals_v1(
             input, statement, plan, locals, prefix_known, homes, local_calls, path_calls,
-            scalar_source, port,
+            scalar_source, &mut Default::default(), port,
         )?,
         None => false,
     };
     if !staged_whole {
         local_call_flow::stage_argument_expressions(
             input, statement, root, locals, prefix_known, homes, local_calls, path_calls,
-            scalar_source, port,
+            scalar_source, &mut Default::default(), port,
         )?;
     }
     Ok(whole)

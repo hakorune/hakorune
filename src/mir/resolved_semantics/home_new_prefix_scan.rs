@@ -165,9 +165,10 @@ pub(super) fn scan_statement_flow<'a, E>(
             locals.observe_comparison_prefix_homes(statement.site(), homes);
         }
         locals.invalidate_dynamic_field_sources(&statement);
+        let mut staged_actuals = BTreeSet::new();
         local_call_flow::stage_statement_actuals(
             input, &statement, locals, unavailable.is_none(), homes, walk.result_sites,
-            walk.local_calls, path_calls, walk.scalar_field, &mut walk.borrowed_actuals,
+            walk.local_calls, path_calls, walk.scalar_field, &mut staged_actuals, &mut walk.borrowed_actuals,
         )?;
         // Membership already proves the destination-less New belongs to a
         // declared take argument. Every sink borrows that same acquisition.
@@ -270,6 +271,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 walk.local_calls,
                 path_calls,
                 walk.scalar_field,
+                &mut staged_actuals,
                 &mut walk.borrowed_actuals,
             )?;
             if !matches!(printed, Ok(true)) {
@@ -309,7 +311,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 if walk.selected.contains_key(&owned) {
                     local_call_flow::stage_argument_expressions(
                         input, &statement, &owned, locals, unavailable.is_none(), homes,
-                        walk.local_calls, path_calls, walk.scalar_field, &mut walk.borrowed_actuals,
+                        walk.local_calls, path_calls, walk.scalar_field, &mut staged_actuals, &mut walk.borrowed_actuals,
                     )?;
                     super::new_local::observe_selected_new_local(
                         input, write, &owned, walk.selected, walk.results, walk.argument_observations,
@@ -331,6 +333,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 walk.local_calls,
                 path_calls,
                 walk.scalar_field,
+                &mut staged_actuals,
                 &mut walk.borrowed_actuals,
                 &mut rebind_refusal,
             )? {
@@ -398,6 +401,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                     walk.local_calls,
                     path_calls,
                     walk.scalar_field,
+                    &mut staged_actuals,
                     &mut walk.borrowed_actuals,
                 )?;
                 if matches!(printed, Ok(true)) {
@@ -415,6 +419,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 unavailable.is_none(),
                 walk.local_calls,
                 path_calls,
+                &mut staged_actuals,
                 &mut walk.borrowed_actuals,
                 walk.scalar_field,
                 &mut walk.view_use,
@@ -539,6 +544,7 @@ pub(super) fn scan_statement_flow<'a, E>(
                 locals,
                 unavailable.is_none(),
                 homes,
+                &mut staged_actuals,
                 &mut walk.borrowed_actuals,
             )?;
             unavailable.get_or_insert_with(|| {

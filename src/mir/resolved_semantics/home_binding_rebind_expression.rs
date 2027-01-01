@@ -566,6 +566,7 @@ mod tests {
                     assert!(fields.is_empty());
                     Ok(Some(Vec::new()))
                 },
+                &mut Default::default(),
                 &mut |_, _| panic!("fixture has no calls"),
                 &mut None,
             )
@@ -614,6 +615,7 @@ mod tests {
             let accepted = super::super::super::binding_rebind::observe::<()>(
                 input, &statement, &mut locals, &mut homes, &mut [], true, &mut None, &mut Vec::new(), &mut Default::default(),
                 &mut |_: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| panic!("unsupported destination must not evaluate RHS"),
+                &mut Default::default(),
                 &mut |_, _| panic!("unsupported destination must not issue calls"),
                 &mut None,
             ).unwrap();

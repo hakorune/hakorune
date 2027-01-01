@@ -11,53 +11,50 @@ pub(super) fn observe<E>(
     local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Result<bool, &'static str>, E> {
-    // Facts are retained before taking the scoped expression-store borrow.
+    let mut planned = (|| {
+        if !prefix_known {
+            return Err(1);
+        }
+        let Some(shape) = input.body_shape() else {
+            return Err(2);
+        };
+        // The statement's source is read the same way for any resolved owner.
+        let Some(source_reads) = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner()) else {
+            return Err(3);
+        };
+        let Ok(Some(source)) =
+            crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
+                &source_reads,
+                shape,
+                statement.site(),
+            )
+        else {
+            return Err(4);
+        };
+        Ok(source)
+    })();
+    if let Ok(source) = &planned {
+        if !local_call_flow::stage_expression_actuals_v1(
+            input, statement, source, locals, prefix_known, homes, local_calls,
+            path_calls, fields, staged, actuals,
+        )? {
+            planned = Err(5);
+        }
+    }
+    // Only edges outside the qualified plan receive the passive observation.
     super::branch::stage_unobserved_statement_actuals(
-        input,
-        statement,
-        locals,
-        prefix_known,
-        homes,
-        actuals,
+        input, statement, locals, prefix_known, homes, staged, actuals,
     )?;
-    if !prefix_known {
-        return print_declined(statement.site(), 1).map(Ok);
-    }
-    let Some(shape) = input.body_shape() else {
-        return print_declined(statement.site(), 2).map(Ok);
+    let source = match planned {
+        Ok(source) => source,
+        Err(gate) => return print_declined(statement.site(), gate).map(Ok),
     };
-    // The statement's source is read the same way for any resolved owner.
-    let Some(source_reads) = crate::mir::resolved_semantics::OwnerSourceReadsV1::from_forest(input.forest(), input.owner()) else {
-        return print_declined(statement.site(), 3).map(Ok);
-    };
-    let Ok(Some(source)) =
-        crate::mir::resolved_value_profile::expression_plan::statement_expression_source_plan_v1(
-            &source_reads,
-            shape,
-            statement.site(),
-        )
-    else {
-        return print_declined(statement.site(), 4).map(Ok);
-    };
-    if !local_call_flow::stage_expression_actuals_v1(
-        input,
-        statement,
-        &source,
-        locals,
-        prefix_known,
-        homes,
-        local_calls,
-        path_calls,
-        fields,
-        actuals,
-    )? {
-        return print_declined(statement.site(), 5).map(Ok);
-    }
     let mut installation = None;
     let field_seeds = super::field_read::text_field_seeds_v1(input, &source, locals, fields);
     let plan = qualify_print_expression_v1(

@@ -276,13 +276,14 @@ pub(super) fn observe_append<E>(
     }
     let index = source.write_row_v1(&call).and_then(|row| row.index()).cloned();
     let mut index_evaluation = None;
+    let mut staged_actuals = BTreeSet::new();
     if let Some(index) = &index {
         if source.owns_plain_values_v1() && unavailable.is_none() {
             if let Some(plan) = write.index_plan(input).filter(|plan| {
                 plan.nodes().first().is_some_and(|node| node.site() == index)
             }) {
                 if local_call_flow::stage_expression_actuals_v1(
-                    input, statement, &plan, locals, true, homes, calls, path_calls, fields, borrow,
+                    input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut staged_actuals, borrow,
                 )? {
                     let prepared = super::expression_plan::prepare_value_evaluation_v1(
                         input, plan, Default::default(), &call, locals, homes, calls, borrow, None,
@@ -340,7 +341,7 @@ pub(super) fn observe_append<E>(
                 };
                 if index.is_some() {
                     local_call_flow::stage_expression_actuals_v1(
-                        input, statement, &plan, locals, true, homes, calls, path_calls, fields, borrow,
+                        input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut staged_actuals, borrow,
                     )?;
                 }
                 let prepared = super::expression_plan::prepare_value_evaluation_v1(

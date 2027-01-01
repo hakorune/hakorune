@@ -581,6 +581,7 @@ pub(super) fn observe_loop<E>(
     let Ok(statement) = input.source().exact_stmt(source.site()) else {
         return Ok(Ok(None));
     };
+    let mut staged = BTreeSet::new();
     for call in frame.calls() {
         let root = OwnedExprSiteV1::new(input.owner(), call.site().site().clone());
         super::local_call_flow::stage_argument_expressions(
@@ -593,6 +594,7 @@ pub(super) fn observe_loop<E>(
             local_calls,
             path_calls,
             fields,
+            &mut staged,
             actuals,
         )?;
     }
