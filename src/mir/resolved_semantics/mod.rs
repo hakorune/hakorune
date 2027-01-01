@@ -203,7 +203,7 @@ pub(crate) use source_path_policy::{
 pub(in crate::mir) use source_projection::{
     project_source_body_node_v1, project_source_node_v1, ProjectedSourceNodeV1,
 };
-pub(crate) use source_site::SourcePathV1;
+pub(crate) use source_site::{ScalarOperationSiteV1, SourcePathV1};
 pub use source_site::{
     FunctionOriginV1, OwnedExprSiteV1, ResolvedExitSiteV1, SourceBindingSiteV1,
     SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1, SourceStmtSiteV1,

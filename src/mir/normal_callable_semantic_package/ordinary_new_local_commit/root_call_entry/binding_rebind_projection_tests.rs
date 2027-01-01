@@ -13,7 +13,7 @@ fn compound_rebind_rejects_replaced_old_value_and_write_on_rhs_fault() {
     let owner = root.owner().unwrap();
     let packet = root.local_calls[&owner].iter().find_map(|group| group.rebind()).unwrap();
     let expression = packet.expression();
-    let original = expression.assignment_operation_binding().unwrap().unwrap();
+    let original = expression.assignment_operation_binding(CallValidationContextV1::Finalized(root)).unwrap().unwrap();
     let (symbol, (block, operation)) = ledger.finished_binding_for_owner(owner, original).unwrap();
     let mut changed = module.clone();
     let row = changed.functions.get_mut(&symbol).unwrap().blocks.get_mut(&block).unwrap()

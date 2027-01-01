@@ -7,7 +7,7 @@ use crate::mir::dynamic_operator_contract::{
 };
 use crate::mir::instruction::{StringInvokeOperand as Operand, StringInvokeOperation as Operation};
 use crate::mir::normal_callable_semantic_package::{EmittedDynamicInvocationCallProjectionV1, EmittedLexicalCallProjectionV1, ExpressionReferenceReadV1, CallValidationContextV1, ExpressionCallTransientPrefixV1};
-use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionEvaluationV1, CheckedExpressionReferenceV1, ExpressionReadDemandV1, LocalCallObservationV1};
+use crate::mir::resolved_semantics::home_new_prefix::{CheckedExpressionEvaluationV1, CheckedExpressionReferenceV1, ExpressionReadDemandV1, ExpressionScalarOperationLoanV1, LocalCallObservationV1};
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, ResolvedLiteralSourceV1 as Literal};
 use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
 use std::rc::Rc;
@@ -579,29 +579,8 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         let (Operand::NormalInteger(lhs), Operand::NormalInteger(rhs)) = (left, right) else {
                             return Err(freeze("print-expression/integer-operands"));
                         };
-                        let completed = if let Some(scalar) = operation.scalar_source_v1() {
-                            let operator = match scalar.integer_operator_v1() {
-                                Some(crate::mir::BinaryOp::Add) => crate::ast::BinaryOperator::Add,
-                                Some(crate::mir::BinaryOp::Sub) => crate::ast::BinaryOperator::Subtract,
-                                Some(crate::mir::BinaryOp::Div) => crate::ast::BinaryOperator::Divide,
-                                Some(crate::mir::BinaryOp::Mod) => crate::ast::BinaryOperator::Modulo,
-                                _ => return Err(freeze("print-expression/operator-source-missing")),
-                            };
-                            let (completed, relations) = builder.build_source_scalar_with_divisor_from_values_recorded(operator, lhs, rhs, scalar.positive_divisor())?;
-                            for relation in &relations {
-                                relation.append_materialization_chain_v1(&mut bindings);
-                            }
-                            let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
-                            let record = ledger.record_scalar_operation_append_v1(Rc::clone(scalar), (lhs, rhs), relations,
-                                &completed, builder.local_ssa_physical_correspondence_v1(), function)?;
-                            builder.function_state.local_ssa_correspondence.install_scalar_original(function, record)?;
-                            completed
-                        } else {
-                            crate::mir::builder::ops::CompletedOrdinaryBinaryV1::Arithmetic(
-                                crate::mir::builder::ops::arithmetic::build_arithmetic_op_recorded(
-                                    builder, operation.integer_operator_v1().ok_or_else(|| freeze("print-expression/operator-source-missing"))?, lhs, rhs)?)
-                        };
-                        let binding = completed.arithmetic_original().ok_or_else(|| freeze("print-expression/integer-append"))?.clone();
+                        let operator = operation.integer_operator_v1().ok_or_else(|| freeze("print-expression/operator-source-missing"))?;
+                        let binding = emit_integer_operation(builder, ledger, operator, operation.scalar_source_v1(), (lhs, rhs), &mut bindings)?;
                         let value = binding.1.dst_value().ok_or_else(|| freeze("print-expression/integer-result"))?;
                         // A checked operation already proves the result's
                         // scalar kind, including an opaque entry's I64 view.
@@ -662,12 +641,41 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         let (Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(left))),
              Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(right)))) =
             (&values[old], &values[0]) else { return Err(freeze("print-expression/integer-operands")); };
-        let completed = crate::mir::builder::ops::arithmetic::build_arithmetic_op_recorded(builder, operator, *left, *right)?;
-        let binding = completed.original().ok_or_else(|| freeze("print-expression/integer-append"))?;
+        let binding = emit_integer_operation(builder, ledger, operator, frame.assignment_scalar.as_ref(), (*left, *right), &mut bindings)?;
         bindings.push(binding.clone());
         Some(binding.1.dst_value().ok_or_else(|| freeze("rebind-expression/result-definition"))?)
     } else { None };
     let inline_range = cleanup::finish_inline_scope_v1(builder, inline_start)?;
     Ok((EmittedExpressionBodyV1 { values, calls, dynamic_calls,
         path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup }, assignment_result))
+}
+
+fn emit_integer_operation(
+    builder: &mut MirBuilder, ledger: &OrdinaryNewClaimLedgerV1, operator: crate::mir::BinaryOp,
+    scalar: Option<&Rc<ExpressionScalarOperationLoanV1>>, (lhs, rhs): (ValueId, ValueId),
+    bindings: &mut Vec<Binding>,
+) -> Result<Binding, String> {
+    use crate::ast::BinaryOperator as Ast;
+    use crate::mir::BinaryOp;
+    let Some(scalar) = scalar else {
+        return crate::mir::builder::ops::arithmetic::build_arithmetic_op_recorded(builder, operator, lhs, rhs)?
+            .original().cloned().ok_or_else(|| freeze("print-expression/integer-append"));
+    };
+    let operator = match operator {
+        BinaryOp::Add => Ast::Add,
+        BinaryOp::Sub => Ast::Subtract,
+        BinaryOp::Div => Ast::Divide,
+        BinaryOp::Mod => Ast::Modulo,
+        _ => return Err(freeze("print-expression/operator-source-missing")),
+    };
+    let (completed, relations) = builder.build_source_scalar_with_divisor_from_values_recorded(operator, lhs, rhs, scalar.positive_divisor())?;
+    for relation in &relations {
+        relation.append_materialization_chain_v1(bindings);
+    }
+    let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
+    let record = ledger.record_scalar_operation_append_v1(Rc::clone(scalar), (lhs, rhs), relations,
+        &completed, builder.local_ssa_physical_correspondence_v1(), function)?;
+    let binding = record.original().clone();
+    builder.function_state.local_ssa_correspondence.install_scalar_original(function, record)?;
+    Ok(binding)
 }

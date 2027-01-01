@@ -352,7 +352,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_field_write_e
                     .is_some_and(|(_, needs_divisor)| needs_divisor);
             let positive_divisor = if needs_divisor {
                 let Some(divisor) =
-                    ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(&source, binary, None)
+                    ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(&source, binary.rhs(), None)
                 else {
                     return Ok(None);
                 };
@@ -362,7 +362,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_field_write_e
             };
             operations.push(Rc::new(ExpressionScalarOperationLoanV1 {
                 plan: Rc::clone(&source),
-                node: index,
+                node: Some(index),
                 positive_divisor,
                 divisor_read: None,
             }));

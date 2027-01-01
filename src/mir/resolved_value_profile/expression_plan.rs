@@ -173,6 +173,8 @@ impl ExpressionSourcePlanV1 {
         let operator = match assignment.form() {
             ResolvedAssignmentFormV1::Compound(Op::Add) => BinaryOp::Add,
             ResolvedAssignmentFormV1::Compound(Op::Multiply) => BinaryOp::Mul,
+            ResolvedAssignmentFormV1::Compound(Op::Subtract) => BinaryOp::Sub,
+            ResolvedAssignmentFormV1::Compound(Op::Divide) => BinaryOp::Div,
             _ => return None,
         };
         Some((operator, self.assignment_read?))

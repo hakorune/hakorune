@@ -459,6 +459,7 @@ pub(crate) fn qualify_alias_null_initializer_v1(
         return None;
     }
     let evaluation = CheckedExpressionEvaluationV1 {
+        assignment_scalar: None,
         scalar_carrier_return: None,
         literal_carrier: false,
         text_constant: false,

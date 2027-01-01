@@ -12,7 +12,7 @@ fn original_scalar_append_requires_same_source_and_exact_ordered_producer() {
     assert!(sources.iter().all(|source| source_operator(source).unwrap() != BinaryOp::Add));
     for source in sources {
         let op = source_operator(&source).unwrap();
-        let site = OwnedExprSiteV1::new(source.owner(), source.binary().site().clone());
+        let site = source.site_v1();
         assert!(ledger
             .prepare_scalar_operation_source_v1(source.owner(), &site, Some(BinaryOp::Mul))
             .is_err());

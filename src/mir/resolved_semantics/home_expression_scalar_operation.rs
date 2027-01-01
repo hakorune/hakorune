@@ -1,10 +1,12 @@
 //! The retained original scalar operation law, shared across expression purposes.
 use super::*;
+use crate::mir::resolved_semantics::{OwnedExprSiteV1, ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1, ScalarOperationSiteV1};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExpressionScalarOperationLoanV1 {
     pub(super) plan: Rc<ExpressionSourcePlanV1>,
-    pub(super) node: usize,
+    /// The original binary node, or the enclosing assignment operation.
+    pub(super) node: Option<usize>,
     pub(super) positive_divisor: Option<i64>,
     pub(super) divisor_read: Option<super::super::CurrentScalarReadV1>,
 }
@@ -30,7 +32,7 @@ impl ExpressionScalarOperationLoanV1 {
         }
         let (_, needs_divisor) = Self::original_integer_operator_law_v1(binary.operator())?;
         if needs_divisor {
-            let proven = Self::proven_positive_divisor_v1(&source, binary, divisor_read.as_ref());
+            let proven = Self::proven_positive_divisor_v1(&source, binary.rhs(), divisor_read.as_ref());
             if proven.is_none() || proven != positive_divisor {
                 return None;
             }
@@ -40,22 +42,55 @@ impl ExpressionScalarOperationLoanV1 {
 
         let loan = Rc::new(Self {
             plan: Rc::clone(&source),
-            node: node_index,
+            node: Some(node_index),
             positive_divisor,
             divisor_read,
         });
         Some(loan)
     }
+    pub(super) fn issue_assignment_v1(
+        evaluation: &CheckedExpressionEvaluationV1, assignment: &ResolvedAssignmentSourceV1,
+    ) -> Result<Option<Rc<Self>>, &'static str> {
+        let ResolvedAssignmentFormV1::Compound(operator) = assignment.form() else { return Ok(None) };
+        let Some((_, needs_divisor)) = Self::original_integer_operator_law_v1(operator)
+            .filter(|_| Self::operator_owes_scalar_source_v1(operator)) else { return Ok(None) };
+        let source = evaluation.source();
+        let divisor_read = match evaluation.references().get(&0) {
+            Some(CheckedExpressionReferenceV1::Scalar(read)) => read.original_read()
+                .filter(|read| read.exact_integer_value_v1().is_some()).cloned(),
+            _ => None,
+        };
+        let positive_divisor = if needs_divisor {
+            Some(Self::proven_positive_divisor_v1(source, assignment.rhs_site(), divisor_read.as_ref())
+                .ok_or("scalar-original/divisor-unproven")?)
+        } else {
+            None
+        };
+        Ok(Some(Rc::new(Self {
+            plan: Rc::clone(source), node: None, positive_divisor,
+            divisor_read: positive_divisor.and(divisor_read),
+        })))
+    }
+
+    pub(crate) fn site_v1(&self) -> ScalarOperationSiteV1 {
+        match self.node {
+            Some(node) => ScalarOperationSiteV1::Binary(OwnedExprSiteV1::new(
+                self.owner(), self.plan.nodes()[node].site().clone(),
+            )),
+            None => ScalarOperationSiteV1::Assignment(self.owner(), self.statement().clone()),
+        }
+    }
+
     /// The divisor of a Div or Mod node when the source proves it positive:
     /// an Integer literal, or the exact Integer value of the current read.
     /// Selection, qualification and issue all ask this one question.
     pub(crate) fn proven_positive_divisor_v1(
         source: &ExpressionSourcePlanV1,
-        binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+        rhs: &SourceExprSiteV1,
         divisor_read: Option<&super::super::CurrentScalarReadV1>,
     ) -> Option<i64> {
         let read = divisor_read.map(|read| (read, source.owner()));
-        Self::positive_divisor_v1(binary, read, |site| {
+        Self::positive_divisor_v1(rhs, read, |site| {
             source.nodes().iter().find_map(|node| {
                 (node.site() == site)
                     .then(|| match node.source() {
@@ -77,7 +112,7 @@ impl ExpressionScalarOperationLoanV1 {
         if !Self::original_integer_operator_law_v1(binary.operator()).is_some_and(|(_, needs)| needs) {
             return None;
         }
-        Self::positive_divisor_v1(binary, None, |site| match source.literal(site) {
+        Self::positive_divisor_v1(binary.rhs(), None, |site| match source.literal(site) {
             Some(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
             _ => None,
         })
@@ -85,16 +120,16 @@ impl ExpressionScalarOperationLoanV1 {
     /// The one positive-divisor decision: the exact Integer value of the
     /// current read of the divisor, else the divisor's Integer literal.
     fn positive_divisor_v1(
-        binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+        rhs: &SourceExprSiteV1,
         read: Option<(&super::super::CurrentScalarReadV1, FunctionOwnerIdV1)>,
         literal: impl Fn(&crate::mir::resolved_semantics::SourceExprSiteV1) -> Option<i64>,
     ) -> Option<i64> {
         let value = match read {
-            Some((read, owner)) if read.read() == binary.rhs() && read.binding().owner() == owner => {
+            Some((read, owner)) if read.read() == rhs && read.binding().owner() == owner => {
                 read.exact_integer_value_v1()
             }
             Some(_) => None,
-            None => literal(binary.rhs()),
+            None => literal(rhs),
         };
         value.filter(|value| *value > 0)
     }
@@ -121,8 +156,17 @@ impl ExpressionScalarOperationLoanV1 {
     }
     /// The same law, with this retained source's positive-divisor proof.
     pub(crate) fn integer_operator_v1(&self) -> Option<crate::mir::BinaryOp> {
-        let (operator, needs_divisor) =
-            Self::original_integer_operator_law_v1(self.binary().operator())?;
+        let resolved = match self.node {
+            Some(_) => self.binary().operator(),
+            None => match self.plan.root() {
+                ExpressionPlanRootV1::Assignment { assignment } => match assignment.form() {
+                    ResolvedAssignmentFormV1::Compound(operator) => operator,
+                    _ => return None,
+                },
+                _ => return None,
+            },
+        };
+        let (operator, needs_divisor) = Self::original_integer_operator_law_v1(resolved)?;
         (if needs_divisor {
             self.positive_divisor.is_some_and(|n| n > 0)
         } else {
@@ -145,7 +189,7 @@ impl ExpressionScalarOperationLoanV1 {
         self.plan.root().initializer()
     }
     pub(crate) fn binary(&self) -> &ResolvedBinaryExpressionSourceV1 {
-        self.plan.nodes()[self.node]
+        self.plan.nodes()[self.node.expect("original expression node")]
             .binary()
             .expect("qualified original binary node")
     }
@@ -161,12 +205,7 @@ impl CheckedExpressionOperationLoanV1 {
             return None;
         };
         (Rc::ptr_eq(source.plan(), &self.plan)
-            && self
-                .plan
-                .nodes()
-                .get(self.node)
-                .and_then(|node| node.binary())
-                == Some(source.binary()))
+            && source.node == Some(self.node))
         .then_some(source)
     }
 }

@@ -386,7 +386,7 @@ pub(super) fn qualify_expression_operations_v1(
                 .filter(|read| read.exact_integer_value_v1().is_some())
                 .cloned();
             let divisor = if needs_divisor {
-                ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(source, binary, divisor_read.as_ref())
+                ExpressionScalarOperationLoanV1::proven_positive_divisor_v1(source, binary.rhs(), divisor_read.as_ref())
             } else {
                 None
             };

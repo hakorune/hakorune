@@ -205,18 +205,8 @@ impl CheckedExpressionOperationLoanV1 {
             DynamicOperatorFamilyV1 as Family, DynamicOperatorNormalResultV1 as ResultKind,
             DynamicOperatorValueClassV1 as Class,
         };
-        if let CheckedExpressionOperationProofV1::Scalar(source) = &self.proof {
-            if !Rc::ptr_eq(source.plan(), &self.plan)
-                || self
-                    .plan
-                    .nodes()
-                    .get(self.node)
-                    .and_then(|node| node.binary())
-                    != Some(source.binary())
-            {
-                return None;
-            }
-            return source.integer_operator_v1();
+        if matches!(&self.proof, CheckedExpressionOperationProofV1::Scalar(_)) {
+            return self.scalar_source_v1()?.integer_operator_v1();
         }
         let envelope = self.single_envelope()?;
         let domain = envelope.domain();
