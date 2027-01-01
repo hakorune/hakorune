@@ -48,12 +48,14 @@ fn raw_binary_asks_the_type_rules_about_settled_kinds() {
     };
     let null = || literal(crate::ast::LiteralValue::Null);
     let text = || string("3");
+    let float = || literal(crate::ast::LiteralValue::Float(1.5));
     for (operator, left, right) in [
         (BinaryOperator::Subtract, text(), integer(3)),
         (BinaryOperator::Less, null(), integer(3)),
         (BinaryOperator::Equal, integer(0), null()),
         (BinaryOperator::NotEqual, text(), integer(1)),
         (BinaryOperator::Add, text(), null()),
+        (BinaryOperator::Subtract, float(), text()),
     ] {
         let error = lower(operator, left, right).unwrap_err();
         assert!(error.contains("[operator/operand-domain-unsupported]"), "{error}");
@@ -62,6 +64,8 @@ fn raw_binary_asks_the_type_rules_about_settled_kinds() {
         (BinaryOperator::Add, text(), integer(3)),
         (BinaryOperator::Equal, null(), null()),
         (BinaryOperator::Less, text(), text()),
+        (BinaryOperator::Add, float(), integer(1)),
+        (BinaryOperator::Equal, float(), text()),
     ] {
         lower(operator, left, right).unwrap();
     }
