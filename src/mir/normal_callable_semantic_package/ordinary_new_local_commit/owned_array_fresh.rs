@@ -141,18 +141,6 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn record_owned_array_literal_element_v1(
         &self,
         site: &OwnedExprSiteV1,
-        array: ValueId,
-        frame: Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
-        body: crate::mir::builder::EmittedExpressionBodyV1,
-        invoke: (BasicBlockId, MirInstruction),
-        continuation: (BasicBlockId, MirInstruction),
-    ) -> Result<(), String> {
-        self.record_owned_array_construction(site, array, body.bindings.clone())?;
-        self.retain_owned_array_literal_element_v1(site, frame, body, invoke, continuation)
-    }
-    pub(crate) fn retain_owned_array_literal_element_v1(
-        &self,
-        site: &OwnedExprSiteV1,
         frame: Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
         body: crate::mir::builder::EmittedExpressionBodyV1,
         invoke: Binding,

@@ -122,12 +122,13 @@ pub(in crate::mir::builder) fn emit_construction(
             })?;
         ledger.record_owned_array_construction(&site, array, bindings)?;
         for (evaluation, body, invoke, continuation) in details {
-            ledger.retain_owned_array_literal_element_v1(&site, evaluation, body, invoke, continuation)?;
+            ledger.record_owned_array_literal_element_v1(&site, evaluation, body, invoke, continuation)?;
         }
     } else {
         for evaluation in elements.by_ref() {
             let (evaluation, body, invoke, continuation) = emit_leaf(builder, array, evaluation, &release)?;
-            ledger.record_owned_array_literal_element_v1(&site, array, evaluation, body, invoke, continuation)?;
+            ledger.record_owned_array_construction(&site, array, body.bindings.clone())?;
+            ledger.record_owned_array_literal_element_v1(&site, evaluation, body, invoke, continuation)?;
         }
     }
     if elements.next().is_some() {
