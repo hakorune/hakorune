@@ -464,6 +464,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                         batches += 1;
                         Ok(field_ok.then(Vec::new))
                     },
+                    &mut Default::default(),
                     &mut |site, _| {
                         demands.insert(site.clone());
                         Ok(None)
