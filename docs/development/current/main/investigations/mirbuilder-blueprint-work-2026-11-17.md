@@ -31,7 +31,7 @@ Related:
 
 | 順 | 回 | やる事 |
 |---|---|---|
-| 1 | E2a-2・E2a-3・O2d-3 | 整数の単項 `-`。捨てる式の入口を 1 つに。その時、E2a-1 で残した絞り(`comparison_domain_record.rs` の `refuses_v1`)を外し、`true \|\| null`・`!null`・到達しない所の `true - 1` も、仕様どおり断る。`true + a`(a は Dynamic)は types.md 4.1 では実行時の誤りなので、決まりの関数の答えを直す |
+| 1 | E2a-3・O2d-3 | 捨てる式の入口を 1 つに(「`print(式)` から表示を除いた物」。`print` なら動くのに式だけだと断る形が、174 本中 73 本)。箱の method の真偽を `local` に置く形。E2a-1 で残した絞り(`comparison_domain_record.rs` の `refuses_v1`)を外し、`true \|\| null`・`!null`・到達しない所の `true - 1` も断る。`true + a`(a は Dynamic)を compile で断るか実行時の誤りかは、types.md の読みが分かれるので Astra に相談。整数の単項 `-`(E2a-2)は loop の回で済んでいた |
 | 2 | LP-1 の段 3 | 初めに、loop の頭と後ろの表を分ける(`break` の前だけで種類が変わる形のため)。その後、loop が運ぶ値の種類を、歩く前に決める |
 | 3 | O3・O4 | `new` と配列を、`if`・`{ }`・loop の中でも。先に、配列の決まりが何か所にあるかの表。**field の配列の範囲外が `null` でなく `0` になる不具合**も、ここで直す。`new Pair { a: 3, b: 4 }`(名前つきの field で作る形)が `OverridesNotCovered` で断られるのも、ここで通す |
 | 4 | E2b → E1 | 始める前に、`return` の無い `main` を閉じると失う本数を測り直す(12-28 は 173 本)。先に、loop の片付けの許可表を原典から引く形に(FC-3 の残り)。別の種類への入れ直し。その後、`return` の無い `main` を新しい道だけにする(失う物の一覧を先にメンテナへ)。`local x = null` で始めて別の種類を入れる 18 本も、ここで通す。閉じた後、診断の道はいつも持ち主の記録を渡す形にして、loop で文字列を足す program を `--verify` が断る不具合を直す |
