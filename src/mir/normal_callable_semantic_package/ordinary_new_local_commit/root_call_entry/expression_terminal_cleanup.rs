@@ -375,17 +375,12 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 Some(_) => return Err(freeze("expression/residence-replacement-kind")),
                 None => None,
             };
-            let original_root = self
-                .values
-                .first()
-                .and_then(Option::as_ref)
-                .map(|value| value.as_operand().cloned())
-                .transpose()?;
-            let effective = purpose_acquisition
-                .and_then(|pair| pair[1].1.dst_value())
-                .map(Operand::OwnedString)
-                .or(self.assignment_operation_binding(context)?.and_then(|(_, row)| row.dst_value()).map(Operand::OwnedString))
-                .or(original_root);
+            let assignment_result = self.assignment_operation_binding(context)?;
+            let effective = match purpose_acquisition.map(|pair| &pair[1]).or(assignment_result) {
+                Some((_, result)) => result.dst_value().map(Operand::OwnedString),
+                None => self.values.first().and_then(Option::as_ref)
+                    .map(|value| value.as_operand().cloned()).transpose()?,
+            };
             if replaces != expected_previous
                 || effective != Some(Operand::OwnedString(value))
                 || live.pop() != Some(ExpressionOwnedTemporaryV1::String(value))
