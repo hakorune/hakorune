@@ -13,58 +13,79 @@ use crate::mir::resolved_value_profile::{
     expression_projection::ExpressionLeafClassV1 as Leaf,
 };
 
+/// A write to the binding already carried by the checked expression frame.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum BindingRebindDestinationV1 {
+pub(crate) struct BindingRebindDestinationV1 {
+    declaration: Option<crate::mir::resolved_semantics::SourceBindingSiteV1>,
+    declared_type: Option<Box<str>>,
+    previous_text: Option<LiveHomeV1>,
+    mode: BindingRebindModeV1,
+}
+
+/// Further evidence needed by a checked write or an existing carrier port.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in crate::mir::resolved_semantics::home_new_prefix) enum BindingRebindModeV1 {
+    Local,
     DeclaredRead(super::super::BorrowedResultReadV1),
-    Integer,
-    Bool,
     DynamicLocal {
         support: Option<LiveHomeV1>,
         moved: Option<Rc<CheckedInitializerExpressionFrameV1>>,
     },
     DynamicReplacement(Rc<CheckedBindingRebindFrameV1>),
-    /// The target owns the carrier of its initializer. The right-hand class
-    /// decides what takes its place; the old carrier ends after the install.
     CarrierReplacement(Rc<CheckedInitializerExpressionFrameV1>),
-    DynamicLoopCarrier(Rc<LoopHeaderValueBasisV1>),
-    TextStatic(SourceExprSiteV1),
-    /// A non-owning slot takes another literal; no residence and no End.
-    TextConstant,
-    TextRetiresScope {
-        definition: SourceExprSiteV1,
-        previous: TextResidenceAcquisitionV1,
-    },
-    TextResidence(TextResidenceAcquisitionV1),
-    TextCarrier(LiveHomeV1),
-    TextLoopCarrier(Rc<LoopHeaderValueBasisV1>),
+    Loop(Rc<LoopHeaderValueBasisV1>),
 }
 
+use BindingRebindModeV1 as Mode;
+
 impl BindingRebindDestinationV1 {
-    fn same_binding_text_home_v1(&self) -> Option<LiveHomeV1> {
-        match self {
-            Self::TextResidence(previous) => Some(LiveHomeV1::Text(previous.clone())),
-            Self::TextCarrier(previous) => Some(previous.clone()),
-            _ => None,
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn new(
+        input: ResolvedOwnerLoweringInputV1<'_>,
+        binding: BindingRefV1,
+        mode: Mode,
+        previous_text: Option<LiveHomeV1>,
+    ) -> Self {
+        let row = input.core().expression_source().sole_initializer(binding);
+        Self {
+            declaration: row.map(|row| row.declaration_site().clone()),
+            declared_type: row.and_then(|row| row.declared_type_name()).map(Into::into),
+            previous_text,
+            mode,
         }
     }
 
-    pub(in crate::mir::resolved_semantics) fn matches_text_home_v1(
-        &self,
-        binding: BindingRefV1,
-        homes: &[LiveHomeV1],
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_local_without_text(&self) -> bool {
+        matches!(self.mode, Mode::Local) && self.previous_text.is_none()
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn retire_scope_text(
+        &mut self, previous: TextResidenceAcquisitionV1,
+    ) {
+        self.previous_text = Some(LiveHomeV1::Text(previous));
+    }
+
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn matches_text_home_v1(
+        &self, binding: BindingRefV1, homes: &[LiveHomeV1],
     ) -> bool {
-        self.same_binding_text_home_v1().is_none_or(|previous| {
+        self.previous_text.as_ref().is_none_or(|previous| {
             previous.binding() == binding
-                && homes.iter().filter(|home| home.binding() == binding).eq(std::iter::once(&previous))
+                && homes.iter().filter(|home| home.binding() == binding).eq(std::iter::once(previous))
         })
+    }
+
+    fn loop_carrier(&self, class: Class) -> Option<&Rc<LoopHeaderValueBasisV1>> {
+        match &self.mode {
+            Mode::Loop(basis) if basis.entry_producer().class() == class => Some(basis),
+            _ => None,
+        }
     }
 }
 
 pub(crate) type CheckedBindingRebindFrameV1 = CheckedBindingWriteV1<BindingRebindDestinationV1>;
 impl CheckedBindingRebindFrameV1 {
     pub(crate) fn declared_read_v1(&self) -> Option<&super::super::BorrowedResultReadV1> {
-        match &self.destination {
-            BindingRebindDestinationV1::DeclaredRead(read) => Some(read),
+        match &self.destination.mode {
+            Mode::DeclaredRead(read) => Some(read),
             _ => None,
         }
     }
@@ -72,8 +93,8 @@ impl CheckedBindingRebindFrameV1 {
         self.binding()
     }
     pub(crate) fn replaced_carrier_v1(&self) -> Option<&Rc<CheckedInitializerExpressionFrameV1>> {
-        match &self.destination {
-            BindingRebindDestinationV1::CarrierReplacement(initializer) => Some(initializer),
+        match &self.destination.mode {
+            Mode::CarrierReplacement(initializer) => Some(initializer),
             _ => None,
         }
     }
@@ -81,44 +102,31 @@ impl CheckedBindingRebindFrameV1 {
         self.replaced_carrier_v1().is_some() && self.evaluation.root_class() == Leaf::Value(class)
     }
     pub(crate) fn is_trivial_scalar_rebind_v1(&self) -> bool {
-        matches!(self.destination, BindingRebindDestinationV1::Integer | BindingRebindDestinationV1::Bool)
+        matches!(self.destination.mode, Mode::Local)
+            && matches!(self.evaluation.root_class(), Leaf::Value(Class::I64 | Class::Bool))
             || self.replaces_carrier_with_v1(Class::I64)
     }
     pub(crate) fn is_text_residence(&self) -> bool {
-        !self.evaluation.is_text_constant_v1()
-            && (matches!(
-                self.destination,
-                BindingRebindDestinationV1::TextStatic(_)
-                    | BindingRebindDestinationV1::TextRetiresScope { .. }
-                    | BindingRebindDestinationV1::TextResidence(_)
-                    | BindingRebindDestinationV1::TextCarrier(_)
-                    | BindingRebindDestinationV1::TextLoopCarrier(_)
-            ) || self.replaces_carrier_with_v1(Class::String))
+        self.evaluation.root_class() == Leaf::Value(Class::String)
+            && !self.evaluation.is_text_constant_v1()
     }
     pub(crate) fn materializes_root(&self) -> bool {
         self.is_text_residence() && self.evaluation.owned_text_root_node_v1().is_none()
     }
     pub(crate) fn previous_text_home_v1(&self) -> Option<LiveHomeV1> {
-        self.destination.same_binding_text_home_v1()
-            .or_else(|| self.retired_scope_text_v1().map(|previous| LiveHomeV1::Text(previous.clone())))
+        self.destination.previous_text.clone()
     }
     pub(crate) fn retired_scope_text_v1(&self) -> Option<&TextResidenceAcquisitionV1> {
-        match &self.destination {
-            BindingRebindDestinationV1::TextRetiresScope { previous, .. } => Some(previous),
+        match &self.destination.previous_text {
+            Some(LiveHomeV1::Text(previous)) if previous.binding() != self.target() => Some(previous),
             _ => None,
         }
     }
     pub(crate) fn text_loop_carrier_v1(&self) -> Option<&Rc<LoopHeaderValueBasisV1>> {
-        match &self.destination {
-            BindingRebindDestinationV1::TextLoopCarrier(basis) => Some(basis),
-            _ => None,
-        }
+        self.destination.loop_carrier(Class::String)
     }
     pub(crate) fn is_dynamic_loop_carrier_v1(&self) -> bool {
-        matches!(
-            self.destination,
-            BindingRebindDestinationV1::DynamicLoopCarrier(_)
-        )
+        self.destination.loop_carrier(Class::Dynamic).is_some()
     }
     pub(crate) fn retains_dynamic_root_v2(&self) -> bool {
         self.is_dynamic_rebind_v1() && self.evaluation.holds_carrier_root_v1()
@@ -143,8 +151,8 @@ impl CheckedBindingRebindFrameV1 {
     }
 
     pub(crate) fn moved_dynamic_initializer_v2(&self) -> Option<&Rc<CheckedInitializerExpressionFrameV1>> {
-        match &self.destination {
-            BindingRebindDestinationV1::DynamicLocal { moved, .. } => moved.as_ref(),
+        match &self.destination.mode {
+            Mode::DynamicLocal { moved, .. } => moved.as_ref(),
             _ => None,
         }
     }
@@ -157,10 +165,10 @@ impl CheckedBindingRebindFrameV1 {
         self.replaces_carrier_with_v1(Class::Dynamic)
     }
     pub(crate) fn previous_dynamic_home_v2(&self) -> Option<LiveHomeV1> {
-        match &self.destination {
-            BindingRebindDestinationV1::CarrierReplacement(_) if self.replaces_carrier_with_dynamic_v1() =>
+        match &self.destination.mode {
+            Mode::CarrierReplacement(_) if self.replaces_carrier_with_dynamic_v1() =>
                 Some(LiveHomeV1::Stable(self.target())),
-            BindingRebindDestinationV1::DynamicReplacement(previous) =>
+            Mode::DynamicReplacement(previous) =>
                 Some(LiveHomeV1::DynamicRebind(Rc::clone(previous))),
             _ => None,
         }
@@ -169,15 +177,12 @@ impl CheckedBindingRebindFrameV1 {
         self.is_dynamic_loop_carrier_v1() || self.is_lexical_dynamic_rebind_v1()
     }
     pub(crate) fn is_lexical_dynamic_rebind_v1(&self) -> bool {
-        matches!(self.destination, BindingRebindDestinationV1::DynamicLocal { .. }
-            | BindingRebindDestinationV1::DynamicReplacement(_))
+        matches!(self.destination.mode, Mode::DynamicLocal { .. }
+            | Mode::DynamicReplacement(_))
             || self.replaces_carrier_with_dynamic_v1()
     }
     pub(crate) fn owned_dynamic_loop_carrier_v2(&self) -> Option<&Rc<LoopHeaderValueBasisV1>> {
-        match &self.destination {
-            BindingRebindDestinationV1::DynamicLoopCarrier(basis) if self.retains_dynamic_root_v2() => Some(basis),
-            _ => None,
-        }
+        self.destination.loop_carrier(Class::Dynamic).filter(|_| self.retains_dynamic_root_v2())
     }
     pub(crate) fn text_acquisition_v1(self: &Rc<Self>) -> TextResidenceAcquisitionV1 {
         TextResidenceAcquisitionV1::from_rebind(Rc::clone(self))
@@ -187,7 +192,7 @@ impl CheckedBindingRebindFrameV1 {
 pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
     prepared: super::leaves::PreparedExpressionCallsV1,
-    mut destination: BindingRebindDestinationV1,
+    (mut destination, current_class): (BindingRebindDestinationV1, Class),
     scalar_can_rebind_dynamic: bool,
     static_reference: &mut impl FnMut(&SourceExprSiteV1) -> Option<super::super::StaticTextReadV1>,
     residence_reference: &mut impl FnMut(
@@ -256,45 +261,35 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     if !source.admits_prior_homes_v1(&prior_homes) {
         reject_rebind!("prior-homes");
     }
-    if !destination.matches_text_home_v1(*target, &prior_homes) {
+    if let Some(previous) = &destination.previous_text {
+        if previous.binding() == *target {
+            if !destination.matches_text_home_v1(*target, &prior_homes) {
+                return Ok(None);
+            }
+        } else if prior_homes.iter().any(|home| home.binding() == *target)
+            || prior_homes.last() != Some(previous)
+        {
+            return Ok(None);
+        }
+    } else if matches!(destination.mode, Mode::Local)
+        && prior_homes.iter().any(|home| home.binding() == *target)
+    {
         return Ok(None);
     }
-    match &destination {
-        BindingRebindDestinationV1::Integer
-        | BindingRebindDestinationV1::Bool
-        | BindingRebindDestinationV1::TextStatic(_)
-            if prior_homes.iter().any(|home| home.binding() == *target) =>
-        {
-            return Ok(None)
-        }
-        BindingRebindDestinationV1::TextRetiresScope { previous, .. }
-            if previous.binding() == *target
-                || prior_homes.iter().any(|home| home.binding() == *target)
-                || prior_homes.last() != Some(&super::super::LiveHomeV1::Text(previous.clone())) =>
-        {
-            return Ok(None)
-        }
-        BindingRebindDestinationV1::TextLoopCarrier(basis)
+    match &destination.mode {
+        Mode::Loop(basis)
             if basis.binding() != *target
                 || basis.source().owner() != source.owner()
-                || basis.entry_producer().class() != Class::String =>
+                || current_class == Class::Dynamic && !basis.admits_dynamic_rebind_home_v2(&prior_homes) =>
         {
-            return Ok(None)
+            return Ok(None);
         }
-        BindingRebindDestinationV1::DynamicLoopCarrier(basis)
-            if basis.binding() != *target
-                || basis.source().owner() != source.owner()
-                || basis.entry_producer().class() != Class::Dynamic
-                || !basis.admits_dynamic_rebind_home_v2(&prior_homes) =>
-        {
-            return Ok(None)
-        }
-        BindingRebindDestinationV1::DynamicReplacement(previous)
+        Mode::DynamicReplacement(previous)
             if !previous.is_replaceable_dynamic_home_v1(*target, &prior_homes) =>
         {
             return Ok(None);
         }
-        BindingRebindDestinationV1::DynamicLocal { support, moved }
+        Mode::DynamicLocal { support, moved }
             if moved.is_some()
                 || support.as_ref().is_some_and(|support| support.binding() == *target
                     || support.owner() != source.owner()
@@ -303,7 +298,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         {
             return Ok(None)
         }
-        BindingRebindDestinationV1::CarrierReplacement(_)
+        Mode::CarrierReplacement(_)
             if prior_homes.iter().filter(|home| **home == LiveHomeV1::Stable(*target)).count() != 1
                 || !SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
                     .is_some_and(|(_, nested)| nested.iter().all(|segment| matches!(segment,
@@ -338,7 +333,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
             .flatten()
         })
         .collect();
-    if let BindingRebindDestinationV1::DeclaredRead(read) = &destination {
+    if let Mode::DeclaredRead(read) = &destination.mode {
         if source.nodes().len() != 1
             || read.read().site() != assignment.value_site()
             || prior_homes.iter().any(|home| home.binding() == *target)
@@ -368,20 +363,18 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     else {
         reject_rebind!("expression-qualification");
     };
-    if matches!(destination, BindingRebindDestinationV1::TextCarrier(_)) {
-        // A Text carrier can end before publishing a non-owning literal.
-        evaluation.keep_text_constant_v1();
-    } else if matches!(destination, BindingRebindDestinationV1::TextStatic(_))
-        && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
+    let literal_local = destination.is_local_without_text() && current_class == Class::String;
+    if destination.previous_text.as_ref().is_some_and(|home|
+        matches!(home, LiveHomeV1::TextBranch(_) | LiveHomeV1::LoopCarrier { .. }))
+        || literal_local && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
             .is_some_and(|(_, nested)| nested.is_empty())
-        && evaluation.keep_text_constant_v1()
     {
-        destination = BindingRebindDestinationV1::TextConstant;
+        evaluation.keep_text_constant_v1();
     }
     // A literal replacing a Dynamic carrier becomes one; so does a literal
     // inside an If, whose other path keeps the carrier.
-    if matches!(destination, BindingRebindDestinationV1::DynamicReplacement(_))
-        || matches!(destination, BindingRebindDestinationV1::CarrierReplacement(_))
+    if matches!(destination.mode, Mode::DynamicReplacement(_))
+        || matches!(destination.mode, Mode::CarrierReplacement(_))
             && SourcePathSegmentV1::root_statement(assignment.statement_site().node().segments())
                 .is_some_and(|(_, nested)| !nested.is_empty())
     {
@@ -389,50 +382,46 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     }
     if scalar_can_rebind_dynamic && evaluation.root_class() == Leaf::Value(Class::Dynamic)
         && evaluation.owned_result_nodes().contains(&0)
-        && matches!(destination, BindingRebindDestinationV1::Integer
-            | BindingRebindDestinationV1::Bool | BindingRebindDestinationV1::TextStatic(_))
+        && (matches!(destination.mode, Mode::Local)
+            && matches!(current_class, Class::I64 | Class::Bool) || literal_local && !evaluation.is_text_constant_v1())
     {
-        destination = BindingRebindDestinationV1::DynamicLocal { support: None, moved: None };
+        destination.mode = Mode::DynamicLocal { support: None, moved: None };
     }
-    let class = match destination {
-        BindingRebindDestinationV1::DeclaredRead(_) => Class::BoxReference,
-        BindingRebindDestinationV1::Integer => Class::I64,
-        BindingRebindDestinationV1::Bool => Class::Bool,
-        BindingRebindDestinationV1::DynamicLoopCarrier(_)
-        | BindingRebindDestinationV1::DynamicLocal { .. }
-        | BindingRebindDestinationV1::DynamicReplacement(_) => Class::Dynamic,
-        BindingRebindDestinationV1::CarrierReplacement(_) => match evaluation.root_class() {
+    let class = match &destination.mode {
+        Mode::DynamicLocal { .. } | Mode::DynamicReplacement(_) => Class::Dynamic,
+        Mode::CarrierReplacement(_) => match evaluation.root_class() {
             Leaf::Value(Class::I64) => Class::I64,
             Leaf::Value(Class::Dynamic) => Class::Dynamic,
             _ => Class::String,
         },
-        _ => Class::String,
+        _ => current_class,
     };
     let text = class == Class::String;
     if evaluation.transfers_node(0) || evaluation.root_class() != Leaf::Value(class) {
         reject_rebind!("root-class-or-transfer");
     }
     if !evaluation.holds_carrier_root_v1() {
-        match &mut destination {
-            BindingRebindDestinationV1::DynamicLocal { moved, .. } => {
+        match &mut destination.mode {
+            Mode::DynamicLocal { moved, .. } => {
                 let Some(original) = lexical_dynamic_move_source_v2(input, *target, &evaluation) else {
                     reject_rebind!("owned-result-destination");
                 };
                 *moved = Some(Rc::clone(original));
             }
-            BindingRebindDestinationV1::DynamicReplacement(_) => {
+            Mode::DynamicReplacement(_) => {
                 reject_rebind!("owned-result-destination");
             }
             // An alias owns no result to take the replaced carrier's place.
-            BindingRebindDestinationV1::CarrierReplacement(_) if class == Class::Dynamic => {
+            Mode::CarrierReplacement(_) if class == Class::Dynamic => {
                 reject_rebind!("owned-result-destination");
             }
             // The same inside a loop, when the carried value is owned here:
             // from the entry, or from an earlier rebind of this iteration.
-            BindingRebindDestinationV1::DynamicLoopCarrier(basis)
-                if basis.owned_dynamic_entry_home_v2().is_some()
+            Mode::Loop(basis)
+                if basis.entry_producer().class() == Class::Dynamic
+                    && (basis.owned_dynamic_entry_home_v2().is_some()
                     || prior_homes.iter().any(|home| home.binding() == *target
-                        && matches!(home, LiveHomeV1::DynamicRebind(_))) =>
+                        && matches!(home, LiveHomeV1::DynamicRebind(_)))) =>
             {
                 reject_rebind!("owned-result-destination");
             }
@@ -442,11 +431,11 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     // Rebinding a non-owning Text root keeps its original read and child
     // acquisitions; the destination decides whether an owned root is legal.
     if !text && evaluation.owned_result_nodes().contains(&0) {
-        let supported = match &destination {
-            BindingRebindDestinationV1::DynamicLocal { .. }
-            | BindingRebindDestinationV1::DynamicReplacement(_)
-            | BindingRebindDestinationV1::CarrierReplacement(_) => true,
-            BindingRebindDestinationV1::DynamicLoopCarrier(basis) => match basis.entry_producer() {
+        let supported = match &destination.mode {
+            Mode::DynamicLocal { .. }
+            | Mode::DynamicReplacement(_)
+            | Mode::CarrierReplacement(_) => true,
+            Mode::Loop(basis) => match basis.entry_producer() {
                 SourceLoopValueProducerV1::Dynamic(entry) => entry.invocation_home_v1()
                     .is_some_and(|support| {
                         if support == *target {
@@ -465,7 +454,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         }
     }
     // A scalar installs nothing, so its Ends cannot wrap other temporaries.
-    if matches!(destination, BindingRebindDestinationV1::CarrierReplacement(_))
+    if matches!(destination.mode, Mode::CarrierReplacement(_))
         && class == Class::I64 && !evaluation.owned_result_nodes().is_empty()
     {
         reject_rebind!("carrier-replacement-scalar-with-temporaries");
@@ -691,7 +680,7 @@ mod tests {
                 .unwrap();
                 let mut installation = None;
                 let mut batches = 0;
-                let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1::<()>(input, prepared, BindingRebindDestinationV1::Integer,
+                let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1::<()>(input, prepared, (BindingRebindDestinationV1::new(input, initializer.binding(), Mode::Local, None), Class::I64),
                     locals.scalar_can_rebind_dynamic_v1(initializer.binding()),
                     &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None, &mut |_| None,
                     &mut |site| locals.current_scalar_read_v1(site, &[]),
@@ -792,7 +781,7 @@ mod tests {
             let plan = qualify_binding_rebind_expression_with_loop_dynamic_v1::<()>(
                 input,
                 prepared,
-                BindingRebindDestinationV1::Integer,
+                (BindingRebindDestinationV1::new(input, initializers[0].binding(), Mode::Local, None), Class::I64),
                 locals.scalar_can_rebind_dynamic_v1(initializers[0].binding()),
                 &mut |_| None,
                 &mut |_| None,

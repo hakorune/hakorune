@@ -253,9 +253,12 @@ impl PrefixLocalFlow<'_> {
         &self,
         binding: BindingRefV1,
         homes: &HomesV1,
-    ) -> Option<BindingRebindDestinationV1> {
+    ) -> Option<(BindingRebindDestinationV1, crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1)> {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        use super::super::expression_plan::BindingRebindModeV1 as Mode;
+        let destination = |mode, previous_text| BindingRebindDestinationV1::new(self.input, binding, mode, previous_text);
         if self.can_rebind_integer_v1(binding, homes) {
-            return Some(BindingRebindDestinationV1::Integer);
+            return Some((destination(Mode::Local, None), Class::I64));
         }
         if binding.owner() != self.input.owner() {
             return None;
@@ -263,7 +266,7 @@ impl PrefixLocalFlow<'_> {
         if let Some(basis) = self.source_loop_header_basis_v1(binding)
             .filter(|basis| basis.entry_producer().class()
                 == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::String) {
-            return Some(BindingRebindDestinationV1::TextLoopCarrier(Rc::clone(basis)));
+            return Some((destination(Mode::Loop(Rc::clone(basis)), None), Class::String));
         }
         if matches!(self.locals.get(&binding), Some(StoredLocal::TaggedDynamic | StoredLocal::DynamicInvocationResult { .. }))
         {
@@ -272,10 +275,10 @@ impl PrefixLocalFlow<'_> {
                     == crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1::Dynamic
                     && basis.admits_dynamic_rebind_home_v2(homes)
             }) {
-                return Some(BindingRebindDestinationV1::DynamicLoopCarrier(Rc::clone(basis)));
+                return Some((destination(Mode::Loop(Rc::clone(basis)), None), Class::Dynamic));
             }
         }
-        let destination = match self.locals.get(&binding)? {
+        let (mode, class, previous_text) = match self.locals.get(&binding)? {
             StoredLocal::DynamicInvocationResult { frame }
                 if self.source_loop_header_basis_v1(binding).is_none() =>
             {
@@ -285,52 +288,51 @@ impl PrefixLocalFlow<'_> {
                         && matches!(local, StoredLocal::DynamicInvocationResult { frame }
                             if frame.dynamic_home_binding_v1() == Some(binding)));
                     return (!aliased && support.supports_dynamic_read_v1(homes))
-                        .then(|| BindingRebindDestinationV1::CarrierReplacement(Rc::clone(frame)));
+                        .then(|| (destination(Mode::CarrierReplacement(Rc::clone(frame)), None), Class::Dynamic));
                 }
                 (support.binding() != binding && support.supports_dynamic_read_v1(homes))
-                    .then_some(BindingRebindDestinationV1::DynamicLocal {
-                        support: Some(support), moved: None,
-                    })
+                    .then_some((Mode::DynamicLocal { support: Some(support), moved: None }, Class::Dynamic, None))
             }
             StoredLocal::LexicalDynamic(SourceLoopDynamicProducerV1::BindingRebind(frame))
                 if frame.is_replaceable_dynamic_home_v1(binding, homes)
                     && !homes.iter().skip_while(|home| **home != LiveHomeV1::DynamicRebind(Rc::clone(frame)))
                         .any(|home| matches!(home, LiveHomeV1::TextBranch(_))) =>
             {
-                Some(BindingRebindDestinationV1::DynamicReplacement(Rc::clone(frame)))
+                Some((Mode::DynamicReplacement(Rc::clone(frame)), Class::Dynamic, None))
             }
             StoredLocal::Null if self.scalar_can_rebind_dynamic_v1(binding)
                 && !homes.iter().any(|home| home.binding() == binding) =>
             {
-                Some(BindingRebindDestinationV1::DynamicLocal { support: None, moved: None })
+                Some((Mode::DynamicLocal { support: None, moved: None }, Class::Null, None))
             }
             StoredLocal::Trivial(Some(SourceScalarKind::Bool))
                 if !homes.iter().any(|home| home.binding() == binding) =>
             {
-                Some(BindingRebindDestinationV1::Bool)
+                Some((Mode::Local, Class::Bool, None))
             }
-            StoredLocal::StaticText { definition }
+            StoredLocal::StaticText { .. }
                 if !homes.iter().any(|home| home.binding() == binding) =>
             {
-                Some(BindingRebindDestinationV1::TextStatic(definition.clone()))
+                Some((Mode::Local, Class::String, None))
             }
             StoredLocal::Text { root, acquisition } if *root == binding => {
-                Some(BindingRebindDestinationV1::TextResidence(acquisition.clone()))
+                Some((Mode::Local, Class::String, Some(LiveHomeV1::Text(acquisition.clone()))))
             }
             StoredLocal::TextBranch { source } => {
-                Some(BindingRebindDestinationV1::TextCarrier(LiveHomeV1::TextBranch(source.clone())))
+                Some((Mode::Local, Class::String, Some(LiveHomeV1::TextBranch(source.clone()))))
             }
-            StoredLocal::LoopText { product } => Some(BindingRebindDestinationV1::TextCarrier(
+            StoredLocal::LoopText { product } => Some((Mode::Local, Class::String, Some(
                 LiveHomeV1::LoopCarrier {
                     binding,
                     producer: SourceLoopValueProducerV1::Text(
                         SourceLoopTextProducerV1::After { product: product.clone(), binding },
                     ),
                 },
-            )),
+            ))),
             _ => None,
         }?;
-        destination.matches_text_home_v1(binding, homes).then_some(destination)
+        let destination = destination(mode, previous_text);
+        destination.matches_text_home_v1(binding, homes).then_some((destination, class))
     }
     /// Untyped lexical slots can replace a Home-neutral value with a fresh
     /// Dynamic result. Existing logical Loop ports retain their class.

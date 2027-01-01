@@ -55,6 +55,7 @@ pub(crate) use initializer_expression::{
 };
 #[path = "home_binding_rebind_expression.rs"]
 mod binding_rebind_expression;
+pub(super) use binding_rebind_expression::BindingRebindModeV1;
 pub(crate) use binding_rebind_expression::{
     qualify_binding_rebind_expression_with_loop_dynamic_v1, BindingRebindDestinationV1,
     CheckedBindingRebindFrameV1,

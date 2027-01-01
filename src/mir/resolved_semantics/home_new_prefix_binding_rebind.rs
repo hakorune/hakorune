@@ -2,6 +2,8 @@
 use super::*;
 use crate::mir::resolved_value_profile::expression_plan::assignment_expression_source_plan_v1;
 use std::rc::Rc;
+use super::expression_plan::BindingRebindModeV1 as Mode;
+use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
 
 pub(super) fn observe<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
@@ -43,7 +45,7 @@ pub(super) fn observe<E>(
         return Ok(false);
     };
     let destination = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
-        .map(BindingRebindDestinationV1::DeclaredRead)
+        .map(|read| (BindingRebindDestinationV1::new(input, *target, Mode::DeclaredRead(read), None), Class::BoxReference))
         .or_else(|| locals.rebind_destination_v1(*target, homes));
     if destination.is_none() && input.counted_direct_object().is_none()
         && !locals.is_map_local(*target) && !locals.is_named_array_holder(*target) {
@@ -62,15 +64,14 @@ pub(super) fn observe<E>(
         }
         return Ok(true);
     }
-    let Some(destination) = destination else { return Ok(false); };
-    let destination = match (destination, &locals.tail_text_retirement) {
-        (BindingRebindDestinationV1::TextStatic(definition), Some(retirement))
-            if &retirement.assignment == statement.site() && retirement.target == *target =>
+    let Some((mut destination, current_class)) = destination else { return Ok(false); };
+    if let Some(retirement) = &locals.tail_text_retirement {
+        if current_class == Class::String && destination.is_local_without_text()
+            && &retirement.assignment == statement.site() && retirement.target == *target
         {
-            BindingRebindDestinationV1::TextRetiresScope { definition, previous: retirement.prior.clone() }
+            destination.retire_scope_text(retirement.prior.clone());
         }
-        (destination, _) => destination,
-    };
+    }
     // A Call below an operation of the right-hand side is not a direct argument
     // of the root Call; stage every Call in source order.
     let staged_whole = source.has_call_below_operation_v1()
@@ -107,7 +108,7 @@ pub(super) fn observe<E>(
     let Some(plan) = qualify_binding_rebind_expression_with_loop_dynamic_v1(
         input,
         prepared,
-        destination,
+        (destination, current_class),
         locals.scalar_can_rebind_dynamic_v1(*target),
         &mut |site| locals.static_text_reference(site),
         &mut |site| locals.text_reference(site),
