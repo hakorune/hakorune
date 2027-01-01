@@ -94,14 +94,10 @@ impl OrdinaryNewClaimLedgerV1 {
         };
         let source = frame.source();
         let root = source.root();
-        use crate::mir::resolved_semantics::home_new_prefix::{
-            NamedArrayHomeObservationV1 as Array, TerminalReturnedSourceV1,
-        };
+        use crate::mir::resolved_semantics::home_new_prefix::TerminalReturnedSourceV1;
         let flow = self.completion_for_owner(source.owner())
             .and_then(|completion| completion.cleanup().root_flow());
-        let same_body = |evaluation: &_| std::ptr::eq(evaluation, frame);
-        let plan = flow.and_then(|flow| flow.expression_plans().iter()
-            .find(|plan| plan.evaluation().is_some_and(same_body)));
+        let (plan, container_operand) = flow.map_or((None, false), |flow| flow.expression_consumer_v1(frame));
         let initialization = plan.and_then(|plan| plan.initializer_frame());
         let rebind = plan.and_then(|plan| plan.rebind_frame());
         let argument = plan.and_then(|plan| plan.argument_frame());
@@ -109,17 +105,10 @@ impl OrdinaryNewClaimLedgerV1 {
         let return_operation = matches!(root, Root::Statement { role: Role::ReturnValue, .. })
             && !matches!(self.return_value_preparation_v1(frame), ReturnValuePreparationV1::None);
         let checked_container_use = root.call_argument_at(0).is_some()
-            && (flow.is_some_and(|flow| {
-                flow.maps().iter().filter_map(|row| row.field_key_v1()).any(same_body)
-                    || flow.named_arrays().iter().any(|row| match row {
-                        Array::Append { value_evaluation: Some(original), .. } => same_body(original),
-                        Array::FieldTextAppend(original) => same_body(original.evaluation()),
-                        _ => false,
-                    })
-            }) || matches!(self.terminal_relation_for_owner_at(source.owner(), root.statement()),
+            && (container_operand || matches!(self.terminal_relation_for_owner_at(source.owner(), root.statement()),
                 Some(TerminalRelationV1::Value(value))
                     if matches!(value.returned(), TerminalReturnedSourceV1::StoredMapGet { key, .. }
-                        if same_body(key))));
+                        if std::ptr::eq(key.as_ref(), frame))));
         let replaced_home = if let Some(rebind) = rebind {
             self.lexical_rebind_displaced_end_v2(rebind)?.is_some()
         } else {

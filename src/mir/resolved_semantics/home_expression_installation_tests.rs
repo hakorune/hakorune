@@ -89,6 +89,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                 local_calls: Vec::new(),
                 plugin_calls: Default::default(),
                 initializer_scalar_call_dependencies: RootHomeFlow::initializer_scalar_call_dependencies_v1(&installed),
+                expression_consumers: RootHomeFlow::index_expression_consumers_v1(&installed, &[], &[]),
                 expression_plans: installed,
             };
             let expected = root.lifecycle_prefixes(&[]).unwrap();
@@ -266,6 +267,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
             local_calls: Vec::new(),
             plugin_calls: Default::default(),
             initializer_scalar_call_dependencies: RootHomeFlow::initializer_scalar_call_dependencies_v1(&installed),
+            expression_consumers: RootHomeFlow::index_expression_consumers_v1(&installed, &[], &[]),
             expression_plans: installed,
         };
         let prefixes = root.lifecycle_prefixes(&[]).unwrap();
@@ -366,6 +368,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
                     local_calls: Vec::new(),
                     plugin_calls: Default::default(),
                     initializer_scalar_call_dependencies: RootHomeFlow::initializer_scalar_call_dependencies_v1(&installed),
+                    expression_consumers: RootHomeFlow::index_expression_consumers_v1(&installed, &[], &[]),
                     expression_plans: installed,
                 };
                 let prefixes = root.lifecycle_prefixes(&[]).unwrap();

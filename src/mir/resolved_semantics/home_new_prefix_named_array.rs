@@ -35,6 +35,14 @@ pub(crate) enum NamedArrayHomeObservationV1 {
 }
 
 impl NamedArrayHomeObservationV1 {
+    pub(super) fn append_value_evaluation_v1(&self) -> Option<&CheckedExpressionEvaluationV1> {
+        match self {
+            Self::Append { value_evaluation, .. } => value_evaluation.as_deref(),
+            Self::FieldTextAppend(frame) => Some(frame.evaluation()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn append_call_v1(&self) -> Option<&OwnedExprSiteV1> {
         match self {
             Self::Append { call, .. } | Self::FieldIntegerAppend { call, .. } => Some(call),
