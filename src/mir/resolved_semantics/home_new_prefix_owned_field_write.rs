@@ -48,7 +48,7 @@ pub(super) fn observe<E>(
     let Some(frame) = CheckedFieldWriteFrameV1::for_owned_local(local, homes) else {
         return Ok(Some(false));
     };
-    if let Some(array) = locals.available_named_array_holder(assignment.value_site()) {
+    if let Some(array) = locals.available_named_array_holder(assignment.rhs_site()) {
         if !prefix_known {
             return Ok(Some(false));
         }

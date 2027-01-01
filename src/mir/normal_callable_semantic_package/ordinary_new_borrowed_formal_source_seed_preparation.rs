@@ -424,7 +424,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             && matches!(input.core().assignment_target(assignment.target_site()),
                                 Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind(binding)) if binding.owner() == input.owner())) {
                         expression_roots.push(classify_original_actual_seed_in_scope(input, batch, selected, results, input.owner(),
-                            local_candidates, receiver, definitions, contracts, assignment.value_site(), None, Some(inventory), Some(&source_context)));
+                            local_candidates, receiver, definitions, contracts, assignment.rhs_site(), None, Some(inventory), Some(&source_context)));
                     }
                 }
                 // Field RHS reads borrow solved original points from this SAME
@@ -434,7 +434,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         assignment.form() == crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain
                             && matches!(input.core().assignment_target(assignment.target_site()),
                                 Some(crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::FieldWrite { .. }))) {
-                        let prefix = assignment.value_site().node().segments();
+                        let prefix = assignment.rhs_site().node().segments();
                         for (site, binding) in input.core().variable_refs().filter(|(site, _)|
                             site.node().segments().starts_with(prefix)) {
                             let crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) = binding else { continue };
@@ -482,14 +482,14 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                         let Ok(plan) = write.source() else { return Ok(OriginalFormalActualSeedV1::Conflict); };
                         if assignment.form() != crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain
                             || plan.owner() != input.owner() || plan.root().statement() != assignment.statement_site()
-                            || plan.nodes().first().is_none_or(|node| node.site() != assignment.value_site())
+                            || plan.nodes().first().is_none_or(|node| node.site() != assignment.rhs_site())
                             || shape.assignment_sources().iter().filter(|row| *row == assignment).count() != 1 {
                             return Ok(OriginalFormalActualSeedV1::Conflict);
                         }
                         let declared = source.declared_type_name();
                         let nominal = declared.and_then(crate::mir::declared_type_storage::declared_object_field_type_v1);
                         if declared.is_none() || nominal.is_some() {
-                            let site = assignment.value_site();
+                            let site = assignment.rhs_site();
                             if let Some(construction) = input.core().expression_source().construction(site) {
                                 let acquisition = OwnedExprSiteV1::new(input.owner(), site.clone());
                                 let class = construction.class();
@@ -503,7 +503,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             }
                         }
                         if let Some(origin) = new_seeds::stable_constructor_formal_v1(
-                            input, assignment.value_site(), constructors,
+                            input, assignment.rhs_site(), constructors,
                         ) {
                             return Ok(OriginalFormalActualSeedV1::Forward { origin, declared_constraint: None });
                         }
@@ -511,7 +511,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                             static_claims, app_main, omitted)?.map(|context| context.with_field_array_accesses_v1(&field_array_access).with_read_values_v1(&read_value)).map(|context| context.for_point_premise());
                         let (local_candidates, receiver) = instance_source_inputs(context.declaration_slot(), input.owner());
                         Ok(classify_original_actual_seed_in_scope(input, batch, selected, results, input.owner(),
-                            local_candidates, receiver, definitions, contracts, assignment.value_site(), None, Some(inventory), source_context.as_ref()))
+                            local_candidates, receiver, definitions, contracts, assignment.rhs_site(), None, Some(inventory), source_context.as_ref()))
                     })??;
                 seeds.push(seed);
             }

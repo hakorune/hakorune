@@ -355,7 +355,7 @@ fn issue_one(
         let plan = write.source().map_err(|_| Issue::OriginalPlan)?;
         if plan.owner() != write.owner()
             || plan.root().statement() != write.assignment().statement_site()
-            || plan.nodes().first().is_none_or(|node| node.site() != write.assignment().value_site())
+            || plan.nodes().first().is_none_or(|node| node.site() != write.assignment().rhs_site())
         { return Err(Issue::OriginalPlan); }
         let reference = if let Some(source) = write.birth_source() {
             let Some((ordinal, _)) = birth_store_for_writer(constructors, source, Some(class), write, field)? else {

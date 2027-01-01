@@ -324,7 +324,7 @@ impl OriginalFieldWriteSourceLoanV1 {
         if self.inventory.opaque || self.inventory.value_incomplete
             || self.inventory.unattributed_fields.contains(field)
             || !write.is_attributed() || write.owner_box() != Some(owner_box)
-            || write.field() != field || write.assignment().value_site() != provider_site
+            || write.field() != field || write.assignment().rhs_site() != provider_site
             || write.assignment().form() != crate::mir::resolved_semantics::ResolvedAssignmentFormV1::Plain
             || !write.birth_source().is_some_and(|source| source.same_as(constructor))
             || !matches!(&write.object_store, ObservedFieldStoreV1::Construction(stored) if stored.as_ref() == class)
@@ -568,16 +568,16 @@ impl OrdinaryNewFieldWriteClaimDraftV1 {
             };
             let store = match function
                 .expression_source()
-                .construction(assignment.value_site())
+                .construction(assignment.rhs_site())
             {
                 Some(construction) => {
                     ObservedFieldStoreV1::Construction(construction.class().into())
                 }
-                None if matches!(function.expression_source().literal(assignment.value_site()),
+                None if matches!(function.expression_source().literal(assignment.rhs_site()),
                     Some(crate::mir::resolved_semantics::ResolvedLiteralSourceV1::Null)) => ObservedFieldStoreV1::Null,
                 None => {
                     let provided = matches!(
-                        shape.expression_shape(function.expression_source().stored_value_operand(assignment.value_site())),
+                        shape.expression_shape(function.expression_source().stored_value_operand(assignment.rhs_site())),
                         Some(BodyExpressionShapeV1::Variable {
                             resolved: crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding),
                             ..
@@ -675,7 +675,7 @@ impl OriginalFieldWriterInventoryV1 {
             if rows.next().is_some() { continue; }
             let input = row.lowering_input(program)?;
             let loan = OriginalFieldWriteSourceLoanV1 { inventory: Rc::clone(self), index };
-            let site = write.assignment().value_site();
+            let site = write.assignment().rhs_site();
             if !loan.corroborates_sole_array_provider_v1(owner_box, &field.name, row.source_id(), site)
                 || input.owner() != write.owner()
                 || input.core().expression_source().construction(site).is_none_or(|new|

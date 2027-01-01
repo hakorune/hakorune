@@ -131,7 +131,7 @@ impl HomeExpressionPlanV1 {
             || source
                 .nodes()
                 .first()
-                .is_none_or(|node| node.site() != assignment.value_site())
+                .is_none_or(|node| node.site() != assignment.rhs_site())
         {
             return None;
         }

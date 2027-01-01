@@ -5,6 +5,7 @@
 //! emitted during the same shadow traversal as the body-shape inventory.
 
 use super::body_shape::{ShadowBodyShapeDraftV0, VerifiedResolvedBodyShapeInventoryV1};
+use super::expression_source::ResolvedBinaryOperatorV1;
 use super::source_site::{SourceExprSiteV1, SourceStmtSiteV1};
 use super::source_site::{SourcePathSegmentV1, SourcePathV1};
 use super::{
@@ -16,14 +17,14 @@ use crate::ast::ASTNode;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ResolvedAssignmentFormV1 {
     Plain,
-    Compound,
+    Compound(ResolvedBinaryOperatorV1),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ResolvedAssignmentSourceV1 {
     statement_site: SourceStmtSiteV1,
     target_site: SourceExprSiteV1,
-    value_site: SourceExprSiteV1,
+    rhs_site: SourceExprSiteV1,
     form: ResolvedAssignmentFormV1,
 }
 
@@ -36,8 +37,8 @@ impl ResolvedAssignmentSourceV1 {
         &self.target_site
     }
 
-    pub(crate) const fn value_site(&self) -> &SourceExprSiteV1 {
-        &self.value_site
+    pub(crate) const fn rhs_site(&self) -> &SourceExprSiteV1 {
+        &self.rhs_site
     }
 
     pub(crate) const fn form(&self) -> ResolvedAssignmentFormV1 {
@@ -99,7 +100,7 @@ impl super::product::VerifiedResolvedOwnerCoreV1 {
         Some(ResolvedLocalWriteV1 {
             binding: *binding,
             declaration,
-            value: assignment.value_site(),
+            value: assignment.rhs_site(),
             replacement: Some(assignment),
         })
     }
@@ -131,48 +132,27 @@ impl super::product::VerifiedResolvedOwnerCoreV1 {
     }
 }
 
-fn issue_assignment_source_v1(
-    statement_site: SourceStmtSiteV1,
-    target_site: SourceExprSiteV1,
-    value_site: SourceExprSiteV1,
-    form: ResolvedAssignmentFormV1,
-) -> ResolvedAssignmentSourceV1 {
-    ResolvedAssignmentSourceV1 {
-        statement_site,
-        target_site,
-        value_site,
-        form,
-    }
-}
-
 pub(super) fn record_shadow_assignment_source(
     body_shape: &mut ShadowBodyShapeDraftV0,
     statement: &ASTNode,
     site: SourceStmtSiteV1,
-) {
-    let Some((target_segment, value_segment, form)) = (match statement {
-        ASTNode::Assignment { .. } => Some((
-            SourcePathSegmentV1::Target,
-            SourcePathSegmentV1::Value,
-            ResolvedAssignmentFormV1::Plain,
-        )),
-        ASTNode::CompoundAssignment { .. } => Some((
-            SourcePathSegmentV1::Target,
-            SourcePathSegmentV1::Value,
-            ResolvedAssignmentFormV1::Compound,
-        )),
-        _ => None,
-    }) else {
-        return;
+) -> Option<ResolvedAssignmentFormV1> {
+    let form = match statement {
+        ASTNode::Assignment { .. } => ResolvedAssignmentFormV1::Plain,
+        ASTNode::CompoundAssignment { operator, .. } => {
+            ResolvedAssignmentFormV1::Compound(operator.into())
+        }
+        _ => return None,
     };
     let source = SourcePathV1::from_node(site.node());
     body_shape.assignment_sources.insert(
         site.clone(),
-        issue_assignment_source_v1(
-            site,
-            source.child(target_segment).expr(),
-            source.child(value_segment).expr(),
+        ResolvedAssignmentSourceV1 {
+            statement_site: site,
+            target_site: source.child(SourcePathSegmentV1::Target).expr(),
+            rhs_site: source.child(SourcePathSegmentV1::Value).expr(),
             form,
-        ),
+        },
     );
+    Some(form)
 }

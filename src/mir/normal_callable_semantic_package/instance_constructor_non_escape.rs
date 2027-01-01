@@ -106,7 +106,7 @@ pub(super) fn capture_receiver_uses_v1(
             function.assignment_target(row.target_site())
         {
             if is_local(function, *binding) {
-                alias_edges.push((row.value_site().clone(), *binding));
+                alias_edges.push((row.rhs_site().clone(), *binding));
                 local_targets.insert(row.target_site().clone());
             }
         }

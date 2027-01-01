@@ -93,7 +93,7 @@ impl ExpressionPlanRootV1 {
             Self::CallArgument { call, .. } => Some(call.site()),
             Self::NewArgument { construction, .. } => Some(construction.site()),
             Self::LocalInitializer { initializer, .. } => initializer.initializer_site(),
-            Self::Assignment { assignment } => Some(assignment.value_site()),
+            Self::Assignment { assignment } => Some(assignment.rhs_site()),
             Self::IndexSubscript { subscript, .. } => Some(subscript),
             Self::ArrayElement { element, .. } => Some(element),
             Self::IfCondition { condition, .. } | Self::LoopCondition { condition, .. } => Some(condition),
@@ -463,9 +463,9 @@ pub(crate) fn assignment_expression_source_plan_v1(
         || rows.next().is_some()
         || !inventory.contains_statement(assignment.statement_site())
         || assignment.target_site() != &path.child(SourcePathSegmentV1::Target).expr()
-        || assignment.value_site() != &path.child(SourcePathSegmentV1::Value).expr()
+        || assignment.rhs_site() != &path.child(SourcePathSegmentV1::Value).expr()
         || !inventory.contains_expression(assignment.target_site())
-        || !inventory.contains_expression(assignment.value_site())
+        || !inventory.contains_expression(assignment.rhs_site())
         || ledger.assignment_target(assignment.target_site()).is_none()
     {
         return Err(Issue::ChildIdentity);
@@ -476,7 +476,7 @@ pub(crate) fn assignment_expression_source_plan_v1(
         ExpressionPlanRootV1::Assignment {
             assignment: assignment.clone(),
         },
-        assignment.value_site(),
+        assignment.rhs_site(),
     )
 }
 

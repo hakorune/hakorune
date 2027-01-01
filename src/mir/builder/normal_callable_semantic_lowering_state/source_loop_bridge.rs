@@ -220,7 +220,7 @@ fn issue_call_free_coverage(
         covered_statements.push(statement.site().clone());
         write_targets.insert(assignment.target_site().clone());
         covered_expressions.insert(assignment.target_site().clone());
-        covered_expressions.insert(assignment.value_site().clone());
+        covered_expressions.insert(assignment.rhs_site().clone());
     }
 
     // Every remaining expression site under the loop must sit inside the

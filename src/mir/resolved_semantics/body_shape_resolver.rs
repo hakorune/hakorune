@@ -3,7 +3,7 @@
 //! Keeping traversal mutation separate from the sealed inventory keeps the
 //! inventory module focused on its passive source rows and seal operations.
 
-use super::assignment_source::record_shadow_assignment_source;
+use super::assignment_source::{record_shadow_assignment_source, ResolvedAssignmentFormV1};
 use super::body_shape::{
     BodyEffectKindV1, BodyShapeRelationV0, ShadowExpressionShapeV0,
     ShadowStatementShapeV0,
@@ -17,7 +17,7 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
         &mut self,
         statement: &crate::ast::ASTNode,
         site: SourceStmtSiteV1,
-    ) {
+    ) -> Option<ResolvedAssignmentFormV1> {
         let reachable = self.expression_source.value_flow.reaches_current_point();
         let shape = match statement {
             crate::ast::ASTNode::Return { value, .. } => ShadowStatementShapeV0::Return {
@@ -39,7 +39,7 @@ impl<'ast, 'schema> super::shadow::resolver::ShadowResolverV0<'ast, 'schema> {
             _ => ShadowStatementShapeV0::SequenceItem { site: site.clone(), reachable },
         };
         self.body_shape.statements.insert(site.clone(), shape);
-        record_shadow_assignment_source(&mut self.body_shape, statement, site);
+        record_shadow_assignment_source(&mut self.body_shape, statement, site)
     }
 
     pub(super) fn record_expression_shape(

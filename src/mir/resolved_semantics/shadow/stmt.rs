@@ -70,7 +70,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
     ) -> Result<(), ShadowResolveErrorV0> {
         let statement_site = path.stmt();
         self.record_statement_site(statement_site.clone());
-        self.record_statement_shape(statement, statement_site);
+        let assignment = self.record_statement_shape(statement, statement_site);
         match statement {
             ASTNode::Local {
                 variables,
@@ -99,53 +99,28 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 true,
                 false,
             ),
-            ASTNode::Assignment { target, value, .. } => {
+            ASTNode::Assignment { target, value, .. }
+            | ASTNode::CompoundAssignment { target, value, .. } => {
+                use crate::mir::resolved_semantics::{ResolvedAssignmentFormV1, SourcePathSegmentV1};
+                let target_path = path.child(SourcePathSegmentV1::Target);
+                let rhs_path = path.child(SourcePathSegmentV1::Value);
                 self.record_effect(
-                    Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentTarget).expr(),
+                    target_path.expr(),
                     crate::mir::resolved_semantics::body_shape::BodyEffectKindV1::Write,
                 );
-                self.resolve_assignment_target(
-                    target,
-                    &Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentTarget),
-                )?;
-                self.resolve_expr(
-                    value,
-                    &Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentValue),
-                )?;
+                let identity_rhs = match assignment.expect("assignment source is recorded above") {
+                    ResolvedAssignmentFormV1::Plain => {
+                        self.resolve_assignment_target(target, &target_path)?;
+                        Some(rhs_path.expr())
+                    }
+                    ResolvedAssignmentFormV1::Compound(_) => {
+                        self.resolve_compound_assignment_target(target, &target_path)?;
+                        None
+                    }
+                };
+                self.resolve_expr(value, &rhs_path)?;
                 self.commit_source_assignment(
-                    &Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentTarget).expr(),
-                    Some(Self::stmt_expr_path(statement, path, ExprChildRoleV1::AssignmentValue).expr()),
-                );
-                Ok(())
-            }
-            ASTNode::CompoundAssignment { target, value, .. } => {
-                self.record_effect(
-                    Self::stmt_expr_path(
-                        statement,
-                        path,
-                        ExprChildRoleV1::CompoundAssignmentTarget,
-                    )
-                    .expr(),
-                    crate::mir::resolved_semantics::body_shape::BodyEffectKindV1::Write,
-                );
-                self.resolve_compound_assignment_target(
-                    target,
-                    &Self::stmt_expr_path(
-                        statement,
-                        path,
-                        ExprChildRoleV1::CompoundAssignmentTarget,
-                    ),
-                )?;
-                self.resolve_expr(
-                    value,
-                    &Self::stmt_expr_path(
-                        statement,
-                        path,
-                        ExprChildRoleV1::CompoundAssignmentValue,
-                    ),
-                )?;
-                self.commit_source_assignment(
-                    &Self::stmt_expr_path(statement, path, ExprChildRoleV1::CompoundAssignmentTarget).expr(), None,
+                    &target_path.expr(), identity_rhs,
                 );
                 Ok(())
             }

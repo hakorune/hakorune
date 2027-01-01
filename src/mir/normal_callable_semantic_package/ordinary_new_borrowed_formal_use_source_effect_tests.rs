@@ -91,7 +91,7 @@ fn opaque_return_receiver_condition_and_store_are_not_transport_uses() {
             assert!(ledger.recheck_borrowed_field_write_frame_v1(&reconstructed, write).is_err());
 
             assert_eq!(pair.receiver.2.site(), write.write().receiver_site());
-            assert_eq!(pair.value.2.site(), write.write().assignment().value_site());
+            assert_eq!(pair.value.2.site(), write.write().assignment().rhs_site());
             assert!(checked_field_write_pair_v1(owner, &[], draft, frames[0]).is_err());
             let foreign = issue_fixture(&text);
             let foreign_ledger = &foreign.ordinary_new_claim_ledger;

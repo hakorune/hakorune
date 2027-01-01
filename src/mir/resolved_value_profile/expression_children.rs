@@ -54,6 +54,17 @@ pub(crate) fn binary_children_v1<'a>(
         .then_some([row.lhs(), row.rhs()])
 }
 
+pub(crate) fn checked_binary_children_v1<'a>(
+    root: &SourceExprSiteV1,
+    row: &'a ResolvedBinaryExpressionSourceV1,
+    children: &[ExpressionChildV1],
+) -> Option<[&'a SourceExprSiteV1; 2]> {
+    let sites = binary_children_v1(root, row)?;
+    (children.len() == 2 && &children[0].site == sites[0]
+        && &children[1].site == sites[1] && children[0].reach == ExpressionChildReachV1::Always)
+        .then_some(sites)
+}
+
 pub(crate) fn expression_children_v1(
     ledger: &OwnerSourceReadsV1<'_>,
     shape: Option<&VerifiedResolvedBodyShapeInventoryV1>,

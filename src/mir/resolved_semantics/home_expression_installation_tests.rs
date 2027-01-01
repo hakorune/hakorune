@@ -222,7 +222,7 @@ fn complete_expression_installation_publishes_only_after_the_final_field_batch()
         };
         let homes = [
             LiveHomeV1::Stable(binding(receiver)),
-            LiveHomeV1::Stable(binding(assignment.value_site())),
+            LiveHomeV1::Stable(binding(assignment.rhs_site())),
         ];
         let ledger = input
             .forest()

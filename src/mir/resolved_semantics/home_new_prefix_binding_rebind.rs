@@ -47,7 +47,7 @@ pub(super) fn observe<E>(
     else {
         return Ok(false);
     };
-    let destination = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
+    let destination = locals.declared_read_rebind_v1(*target, assignment.rhs_site(), homes)
         .map(|read| (BindingRebindDestinationV1::new(input, *target, Mode::DeclaredRead(read), None), Class::BoxReference))
         .or_else(|| locals.rebind_destination_v1(*target, homes));
     if destination.is_none() && input.counted_direct_object().is_none()
@@ -60,7 +60,7 @@ pub(super) fn observe<E>(
     let Ok(source) = assignment_expression_source_plan_v1(&ledger, shape, assignment) else {
         return Ok(false);
     };
-    let owned = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
+    let owned = OwnedExprSiteV1::new(input.owner(), assignment.rhs_site().clone());
     if let Some(installed) = locals.install_counted_rebind(Rc::clone(&source), *target, owned.clone(), homes, maps) {
         if !installed {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
@@ -171,7 +171,7 @@ pub(super) fn observe<E>(
         if frame.previous_home_v1().is_some() {
             locals.release_replaced_home_v1(homes, *target);
         }
-        locals.install_static_text(*target, assignment.value_site().clone());
+        locals.install_static_text(*target, assignment.rhs_site().clone());
     } else if frame.is_text_residence() {
         locals.rebind_text(homes, frame);
     } else if frame.is_lexical_dynamic_rebind_v1() {

@@ -38,7 +38,7 @@ pub(in crate::mir::normal_callable_semantic_package) fn checked_field_write_pair
     if values.next().is_some() || original.write().owner() != owner
         || !Rc::ptr_eq(original.write().source().map_err(|_| fail())?, frame.source())
         || original.write().receiver_site() != receiver.site.site()
-        || assignment.value_site() != value.site.site()
+        || assignment.rhs_site() != value.site.site()
         || reach.operand() != (value.binding, value.formal, &value.site)
         || [receiver, value].iter().any(|row| row.site.owner() != owner
             || definition.origins.get(&row.binding) != Some(&row.formal)

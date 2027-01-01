@@ -136,12 +136,12 @@ pub(super) fn closed_groups<'core>(
         let assignment = assignments.get(site);
         write(
             *binding,
-            assignment.map(|row| row.value_site()),
+            assignment.map(|row| row.rhs_site()),
             assignment.is_some_and(|row| row.form() == ResolvedAssignmentFormV1::Plain),
             assignment.is_some_and(|row| row.form() == ResolvedAssignmentFormV1::Plain
                 && crate::mir::resolved_semantics::SourcePathSegmentV1::root_statement(row.statement_site().node().segments())
                     .is_some_and(|(_, nested)| nested.is_empty())
-                && (non_array_value(row.value_site()) || allocations.contains_key(row.value_site()))),
+                && (non_array_value(row.rhs_site()) || allocations.contains_key(row.rhs_site()))),
         );
     }
 

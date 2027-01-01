@@ -283,7 +283,7 @@ fn construction_plan_retains_declaration_order_and_source_store_cutpoints() {
         let ConstructionStoreRhsV1::Parameter { site, .. } = parameter.rhs() else {
             panic!("expected parameter RHS at field index {parameter_index}");
         };
-        assert_eq!(site, parameter.assignment().unwrap().value_site());
+        assert_eq!(site, parameter.assignment().unwrap().rhs_site());
         assert_ne!(parameter.receiver_site(), Some(site));
         assert!(plan.reclaims_unpublished_outer_storage());
         let row = batch.birth_for(parent, 1).unwrap().unwrap();

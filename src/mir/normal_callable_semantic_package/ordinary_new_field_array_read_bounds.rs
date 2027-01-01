@@ -184,7 +184,7 @@ impl LoopBoundsV1 {
         function.assignment_targets().all(|(site, target)| {
             if !matches!(target, ResolvedAssignmentTargetV1::BindingRebind(binding) if *binding == self.index) { return true; }
             let Some(assignment) = shape.assignment_sources().iter().find(|row| row.target_site() == site) else { return false; };
-            let Some(step) = function.expression_source().binary(assignment.value_site()) else { return false; };
+            let Some(step) = function.expression_source().binary(assignment.rhs_site()) else { return false; };
             let statement = assignment.statement_site().node();
             assignment.form() == ResolvedAssignmentFormV1::Plain
                 && step.operator() == Op::Add

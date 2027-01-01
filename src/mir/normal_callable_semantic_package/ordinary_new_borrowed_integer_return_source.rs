@@ -109,7 +109,7 @@ impl PreparedBorrowedFormalIngressV1 {
                         && matches!(&row.kind, BorrowedFormalUseDraftKindV1::FieldWriteValue { source, reach }
                             if source.write().owner() == input.owner()
                                 && source.write().assignment().target_site() == target
-                                && source.write().assignment().value_site() == site.site()
+                                && source.write().assignment().rhs_site() == site.site()
                                 && input.body_shape().is_some_and(|shape|
                                     shape.assignment_sources().contains(source.write().assignment()))
                                 && reach.operand() == (row.binding, row.formal, site)

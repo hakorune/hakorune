@@ -320,7 +320,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         || source
             .nodes()
             .first()
-            .is_none_or(|root| root.site() != assignment.value_site())
+            .is_none_or(|root| root.site() != assignment.rhs_site())
         || input.body_shape().is_none_or(|shape| {
             shape
                 .assignment_sources()
@@ -399,7 +399,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         .collect();
     if let Mode::DeclaredRead(read) = &destination.mode {
         if source.nodes().len() != 1
-            || read.read().site() != assignment.value_site()
+            || read.read().site() != assignment.rhs_site()
             || prior_homes.iter().any(|home| home.binding() == *target)
             || references
                 .insert(

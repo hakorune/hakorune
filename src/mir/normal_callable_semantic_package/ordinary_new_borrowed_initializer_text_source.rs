@@ -248,7 +248,7 @@ fn original_entry_read_origin_v1(
             let ledger = input.forest().callable_source_ledger(input.owner()).map_err(|_| reject())?;
             let original = crate::mir::resolved_value_profile::expression_plan::assignment_expression_source_plan_v1(
                 &ledger, input.body_shape().ok_or_else(reject)?, assignment).map_err(|_| reject())?;
-            assignment.value_site() == site.site() && original.as_ref() == plan.as_ref()
+            assignment.rhs_site() == site.site() && original.as_ref() == plan.as_ref()
         }
         ExpressionPlanRootV1::IfCondition { statement, condition, .. } => {
             let original = crate::mir::resolved_value_profile::expression_plan::condition_expression_source_plan_v1(

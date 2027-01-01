@@ -205,17 +205,18 @@ fn assignment_expression_plan_preserves_original_target_rhs_and_form() {
     let shape = input.body_shape().unwrap();
     assert_eq!(shape.assignment_sources().len(), 2);
     for (row, form) in shape.assignment_sources().iter().zip([
-        ResolvedAssignmentFormV1::Plain, ResolvedAssignmentFormV1::Compound,
+        ResolvedAssignmentFormV1::Plain,
+        ResolvedAssignmentFormV1::Compound(crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Add),
     ]) {
         let plan = assignment_expression_source_plan_v1(&ledger, shape, row).unwrap();
         assert_eq!(plan.owner(), input.owner());
         assert_eq!(plan.root().statement(), row.statement_site());
-        assert_eq!(plan.nodes()[0].site(), row.value_site());
+        assert_eq!(plan.nodes()[0].site(), row.rhs_site());
         assert!(plan.root().initializer().is_none());
         assert!(matches!(plan.root(), ExpressionPlanRootV1::Assignment { assignment }
             if assignment == row && assignment.form() == form));
         assert_eq!(row.target_site().node().segments().last(), Some(&Role::Target));
-        assert_eq!(row.value_site().node().segments().last(), Some(&Role::Value));
+        assert_eq!(row.rhs_site().node().segments().last(), Some(&Role::Value));
         assert!(!plan.has_opaque_obligations());
         assert_eq!(plan.nodes().len(), if form == ResolvedAssignmentFormV1::Plain { 3 } else { 1 });
         // A Compound RHS plan intentionally does not invent a target read or

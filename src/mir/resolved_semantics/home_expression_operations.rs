@@ -192,17 +192,11 @@ pub(super) fn qualify_expression_operations_v1(
             continue;
         };
         let [lhs_site, rhs_site] =
-            crate::mir::resolved_value_profile::expression_children::binary_children_v1(
+            crate::mir::resolved_value_profile::expression_children::checked_binary_children_v1(
                 node.site(),
                 binary,
+                children,
             )?;
-        if children.len() != 2
-            || children[0].site != *lhs_site
-            || children[1].site != *rhs_site
-            || children[0].reach != ExpressionChildReachV1::Always
-        {
-            return None;
-        }
         if matches!(binary.operator(), Op::And | Op::Or) {
             if !coverage.covers_short_circuit_v1()
                 || children[1].reach
