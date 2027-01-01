@@ -837,7 +837,6 @@
   "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_scalar_loan.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal_result*",
   "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_tests.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal_result*",
   "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_result_unit.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal_result*",
-  "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_return_source.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal (rest: actual*, incoming*, candidate, profile...)",
   "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_source.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal_source*",
   "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_source_checked_input.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal_source*",
   "src/mir/normal_callable_semantic_package/ordinary_new_borrowed_formal_source_drafts.rs": "normal_callable_semantic_package/ordinary_new_borrowed_formal_source*",
