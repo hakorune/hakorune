@@ -44,6 +44,19 @@ impl ResolvedBinaryOperatorV1 {
         matches!(self, Self::Add)
     }
 
+    /// Which kind rule of the operator law this operator follows.
+    pub(crate) const fn rule_v1(self) -> crate::mir::dynamic_operator_contract::BinaryRuleV1 {
+        use crate::mir::dynamic_operator_contract::BinaryRuleV1 as Rule;
+        match self {
+            Self::Add => Rule::Add,
+            Self::Subtract | Self::Multiply | Self::Divide | Self::Modulo => Rule::Arithmetic,
+            Self::BitAnd | Self::BitOr | Self::BitXor | Self::Shl | Self::Shr => Rule::Bitwise,
+            Self::Less | Self::Greater | Self::LessEqual | Self::GreaterEqual => Rule::Ordering,
+            Self::Equal | Self::NotEqual => Rule::Equality,
+            Self::And | Self::Or => Rule::Logical,
+        }
+    }
+
     /// The one table from a comparison operator to its published compare; every
     /// other operator answers `None`.
     pub(crate) const fn compare_op(self) -> Option<crate::mir::CompareOp> {

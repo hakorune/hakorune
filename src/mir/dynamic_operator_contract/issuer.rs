@@ -2,8 +2,8 @@ use crate::mir::dynamic_carrier_contract::DynamicCarrierLifecycleObligationV1;
 
 use super::{
     DynamicOperatorDomainV1, DynamicOperatorFamilyV1, DynamicOperatorFaultV1,
-    DynamicOperatorNormalResultV1, DynamicOperatorSuspensionV1, DynamicOperatorValueClassV1,
-    VerifiedDynamicOperatorExecutionEnvelopeV1,
+    BinaryRuleV1, DynamicOperatorNormalResultV1, DynamicOperatorSuspensionV1, DynamicOperatorValueClassV1,
+    OperandKindV1, OperatorLawV1, OperatorUseV1, VerifiedDynamicOperatorExecutionEnvelopeV1,
 };
 
 /// `+` with a Dynamic side decides integer addition or concatenation at run
@@ -484,35 +484,76 @@ pub(crate) const fn issue_dynamic_operator_execution_envelope_v1(
     }
 }
 
-/// The law's answer for one comparison site: permitted with its envelope;
-/// refused, when both operand classes are fixed, neither is Dynamic and the
-/// ordering law has no envelope for the pair; or undetermined, when a class
-/// is unknown or Dynamic. Equality across classes is never refused here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ComparisonDomainVerdictV1 {
-    Permitted(&'static VerifiedDynamicOperatorExecutionEnvelopeV1),
-    Refused {
-        family: DynamicOperatorFamilyV1,
-        left: DynamicOperatorValueClassV1,
-        right: DynamicOperatorValueClassV1,
-    },
-    Undetermined,
+/// The language's one answer for an operator over its operand kinds (types.md
+/// 3 and 4). It says nothing about whether a route can execute an allowed use:
+/// Float computation, checked Dynamic contracts and divisor proofs stay with
+/// their owners.
+pub(crate) fn operator_law_v1(used: OperatorUseV1) -> OperatorLawV1 {
+    use crate::mir::UnaryOp as Unary;
+    use BinaryRuleV1 as Rule;
+    use OperandKindV1::{Bool, Dynamic, Float, Null, Reference, String, I64};
+    use OperatorLawV1::{Allowed, RuntimeCheck, TypeError};
+    match used {
+        OperatorUseV1::Unary(Unary::Neg, operand) => match operand {
+            I64 | Float => Allowed(operand),
+            Dynamic => RuntimeCheck(Dynamic),
+            _ => TypeError,
+        },
+        OperatorUseV1::Unary(Unary::BitNot, operand) => match operand {
+            I64 => Allowed(I64),
+            Dynamic => RuntimeCheck(I64),
+            _ => TypeError,
+        },
+        OperatorUseV1::Unary(Unary::Not, operand) => truth_law_v1(operand, operand),
+        OperatorUseV1::Binary(rule, left, right) => match rule {
+            Rule::Equality => Allowed(Bool),
+            Rule::Logical => truth_law_v1(left, right),
+            Rule::Add => match (left, right) {
+                (Null, _) | (_, Null) => TypeError,
+                // `String + <any>`. A Reference has no decided display yet, so
+                // the pair is neither accepted as known nor refused.
+                (String, Reference | Dynamic) | (Dynamic, String) => RuntimeCheck(String),
+                (String, _) => Allowed(String),
+                _ => numeric_law_v1(left, right),
+            },
+            Rule::Arithmetic => numeric_law_v1(left, right),
+            Rule::Bitwise => match (left, right) {
+                (I64, I64) => Allowed(I64),
+                (Dynamic, I64 | Dynamic) | (I64, Dynamic) => RuntimeCheck(I64),
+                _ => TypeError,
+            },
+            Rule::Ordering => match (left, right) {
+                (I64 | Float, I64 | Float) | (String, String) => Allowed(Bool),
+                (Dynamic, I64 | Float | String | Dynamic) | (I64 | Float | String, Dynamic) => {
+                    RuntimeCheck(Bool)
+                }
+                _ => TypeError,
+            },
+        },
+    }
 }
 
-pub(crate) fn comparison_domain_verdict_v1(
-    family: DynamicOperatorFamilyV1,
-    left: Option<DynamicOperatorValueClassV1>,
-    right: Option<DynamicOperatorValueClassV1>,
-) -> ComparisonDomainVerdictV1 {
-    let (Some(left), Some(right)) = (left, right) else {
-        return ComparisonDomainVerdictV1::Undetermined;
-    };
-    match issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(family, left, right)) {
-        Ok(envelope) => ComparisonDomainVerdictV1::Permitted(envelope),
-        Err(_) if comparison_index(family).is_some_and(|index| index >= ORDERING_START)
-            && left != DynamicOperatorValueClassV1::Dynamic
-            && right != DynamicOperatorValueClassV1::Dynamic =>
-            ComparisonDomainVerdictV1::Refused { family, left, right },
-        Err(_) => ComparisonDomainVerdictV1::Undetermined,
+/// `+ - * / %` over numbers; a Float operand makes the result Float.
+fn numeric_law_v1(left: OperandKindV1, right: OperandKindV1) -> OperatorLawV1 {
+    use OperandKindV1::{Dynamic, Float, I64};
+    use OperatorLawV1::{Allowed, RuntimeCheck, TypeError};
+    match (left, right) {
+        (I64, I64) => Allowed(I64),
+        (Float, I64 | Float) | (I64, Float) => Allowed(Float),
+        (Dynamic, Float) | (Float, Dynamic) => RuntimeCheck(Float),
+        (Dynamic, I64 | Dynamic) | (I64, Dynamic) => RuntimeCheck(Dynamic),
+        _ => TypeError,
+    }
+}
+
+/// A Boolean context has no truth for `null` or an object.
+fn truth_law_v1(left: OperandKindV1, right: OperandKindV1) -> OperatorLawV1 {
+    use OperandKindV1::{Bool, Dynamic, Null, Reference};
+    if matches!(left, Null | Reference) || matches!(right, Null | Reference) {
+        OperatorLawV1::TypeError
+    } else if left == Dynamic || right == Dynamic {
+        OperatorLawV1::RuntimeCheck(Bool)
+    } else {
+        OperatorLawV1::Allowed(Bool)
     }
 }

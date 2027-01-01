@@ -1,14 +1,13 @@
 //! Resolve's one record of the operand-domain law for a function: every
-//! comparison site with the law's answer (permitted, refused, undetermined),
-//! and every `+` whose fixed operand pair is a type error.
+//! comparison and `+` whose known operand kinds the law calls a type error.
 //! The record is built from the function's own resolved source, so it exists
 //! for every function whether or not a lifecycle walk kept a root flow; a
 //! Local the source leaves open takes the class that walk observed, if any.
 use super::{ResolvedLiteralSourceV1, SourceExprSiteV1};
 use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::dynamic_operator_contract::{
-    comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorFamilyV1,
-    DynamicOperatorValueClassV1,
+    operator_law_v1, DynamicOperatorFamilyV1, DynamicOperatorValueClassV1, OperatorLawV1,
+    OperatorUseV1,
 };
 use std::collections::BTreeMap;
 
@@ -18,7 +17,7 @@ pub(crate) type RefusedComparisonV1 =
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ComparisonDomainRecordV1 {
-    verdicts: BTreeMap<SourceExprSiteV1, ComparisonDomainVerdictV1>,
+    orderings: BTreeMap<SourceExprSiteV1, RefusedComparisonV1>,
     additions: BTreeMap<SourceExprSiteV1, RefusedAdditionV1>,
     refused_negation: Option<crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1>,
 }
@@ -33,18 +32,19 @@ impl ComparisonDomainRecordV1 {
     ) -> Self {
         let class = |site: &SourceExprSiteV1| operand_class_v1(input, site).or_else(|| observed(site));
         let source = input.core().expression_source();
-        let verdicts = source
+        let type_error = |operator: super::ResolvedBinaryOperatorV1, left: DynamicOperatorValueClassV1, right: DynamicOperatorValueClassV1| {
+            operator_law_v1(OperatorUseV1::Binary(operator.rule_v1(), left.into(), right.into()))
+                == OperatorLawV1::TypeError
+        };
+        let orderings = source
             .binaries()
             .filter_map(|binary| {
                 let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
                     binary.operator(),
                 )?;
-                let verdict = comparison_domain_verdict_v1(
-                    family,
-                    class(binary.lhs()),
-                    class(binary.rhs()),
-                );
-                Some((binary.site().clone(), verdict))
+                let (left, right) = (class(binary.lhs())?, class(binary.rhs())?);
+                type_error(binary.operator(), left, right)
+                    .then(|| (binary.site().clone(), (family, left, right)))
             })
             .collect();
         let additions = source
@@ -64,12 +64,7 @@ impl ComparisonDomainRecordV1 {
                     }
                 };
                 let (left, right) = (operand(binary.lhs())?, operand(binary.rhs())?);
-                // types.md 4.1: with no Dynamic side, only Integer + Integer
-                // and String + non-null join.
-                let integer = |class| matches!(class, Class::I64 | Class::NormalInteger);
-                let permitted = (integer(left) && integer(right))
-                    || (left == Class::String && right != Class::Null);
-                (left != Class::Dynamic && right != Class::Dynamic && !permitted)
+                type_error(binary.operator(), left, right)
                     .then(|| (binary.site().clone(), (left, right)))
             })
             .collect();
@@ -96,7 +91,7 @@ impl ComparisonDomainRecordV1 {
             };
             unary_expression_class_v1(crate::mir::UnaryOp::Neg, value).is_err().then_some(value)
         });
-        Self { verdicts, additions, refused_negation }
+        Self { orderings, additions, refused_negation }
     }
 
     pub(crate) fn refused_negation(&self) -> Option<crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1> {
@@ -110,10 +105,7 @@ impl ComparisonDomainRecordV1 {
 
     /// The first refused ordering of the function, by source site.
     pub(crate) fn first_refused(&self) -> Option<RefusedComparisonV1> {
-        self.verdicts.iter().find_map(|(_, verdict)| match verdict {
-            ComparisonDomainVerdictV1::Refused { family, left, right } => Some((*family, *left, *right)),
-            _ => None,
-        })
+        self.orderings.values().next().copied()
     }
 }
 
