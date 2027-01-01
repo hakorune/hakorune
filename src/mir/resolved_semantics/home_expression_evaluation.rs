@@ -54,24 +54,10 @@ impl CheckedExpressionEvaluationV1 {
         consumer_frame_free_proved: bool,
         mut checked_field: impl FnMut(&OwnedExprSiteV1) -> Option<bool>,
     ) -> bool {
-        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1;
-        use crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1;
-        if self.scalar_carrier_return.is_some() || !consumer_frame_free_proved
-            || !matches!(
-                self.root_class(),
-                ExpressionLeafClassV1::Value(
-                    ExpressionValueClassV1::I64 | ExpressionValueClassV1::Bool
-                )
-            )
+        if !consumer_frame_free_proved
+            || self.materializes_dynamic_root_v1()
             || !self.calls.is_empty()
             || !self.owned_results.is_empty()
-            || matches!(
-                self.source.root(),
-                ExpressionPlanRootV1::Statement {
-                    role: StatementExpressionRoleV1::PrintValue,
-                    ..
-                }
-            )
             || self
                 .cores
                 .values()

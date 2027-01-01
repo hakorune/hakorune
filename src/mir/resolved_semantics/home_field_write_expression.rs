@@ -41,6 +41,9 @@ impl QualifiedFieldWriteRhsV1 {
     pub(crate) fn evaluation(&self) -> Option<&CheckedExpressionEvaluationV1> {
         self.evaluation.as_deref()
     }
+    pub(crate) fn materializes_text_v1(&self) -> bool {
+        self.evaluation().is_some_and(|evaluation| evaluation.owned_text_root_node_v1().is_none())
+    }
     pub(crate) fn ordered_nodes(&self) -> &[usize] {
         self.evaluation()
             .map_or(&self.order, |evaluation| evaluation.ordered_nodes())

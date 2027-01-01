@@ -62,12 +62,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
             for original in flow.maps() {
-                let key = match original {
-                    MapHomeObservation::FieldInstall(frame) => Some(frame.key()),
-                    MapHomeObservation::FieldGet(frame) => Some(frame.key()),
-                    _ => None,
-                };
-                if let Some(key) = key {
+                if let Some(key) = original.field_key_v1() {
                     if !lend(key)? {
                         return Ok(false);
                     }

@@ -278,6 +278,15 @@ pub(crate) enum MapHomeObservation {
     },
 }
 impl MapHomeObservation {
+    pub(crate) fn field_key_v1(&self) -> Option<&CheckedExpressionEvaluationV1> {
+        match self {
+            Self::FieldInstall(frame) => Some(frame.key()),
+            Self::FieldGet(frame) => Some(frame.key()),
+            _ => None,
+        }
+    }
+
+
     pub(crate) fn site(&self) -> &OwnedExprSiteV1 {
         match self {
             Self::Complete(row) => row.site(),

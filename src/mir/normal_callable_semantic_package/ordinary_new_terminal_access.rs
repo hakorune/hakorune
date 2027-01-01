@@ -15,7 +15,37 @@ pub(super) struct TerminalScalarLiteralEmissionV1 {
     pub(super) returned: Option<(crate::mir::BasicBlockId, crate::mir::MirInstruction)>,
 }
 
+/// The Return's operation on the value produced by the evaluation.
+#[derive(Clone, Copy)]
+pub(in crate::mir) enum ReturnValuePreparationV1 {
+    None,
+    AcquireCarrier,
+    CheckInteger,
+    SnapshotText,
+}
+
 impl OrdinaryNewClaimLedgerV1 {
+    pub(in crate::mir) fn return_value_preparation_v1(
+        &self,
+        frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+    ) -> ReturnValuePreparationV1 {
+        use crate::mir::resolved_value_profile::{
+            expression_class::ExpressionValueClassV1 as Class,
+            expression_projection::ExpressionLeafClassV1 as Leaf,
+        };
+        use ReturnValuePreparationV1 as Preparation;
+        let source = frame.source();
+        match self.owned_carrier_materialization_v1(source.owner(), source.root().statement()) {
+            Some(true) => Preparation::AcquireCarrier,
+            Some(false) => Preparation::None,
+            None => match frame.root_class() {
+                Leaf::Value(Class::Dynamic) => Preparation::CheckInteger,
+                Leaf::Value(Class::String) if frame.owned_text_root_node_v1().is_none() => Preparation::SnapshotText,
+                _ => Preparation::None,
+            },
+        }
+    }
+
     pub(in crate::mir) fn root_owner(
         &self,
     ) -> Option<crate::mir::resolved_semantics::FunctionOwnerIdV1> {

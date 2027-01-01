@@ -74,10 +74,6 @@ pub(super) fn reason_for_non_box_statement(statement: &ASTNode) -> RawUnlocatedP
     }
 }
 
-pub(super) fn is_bare_function_call_statement(statement: &ASTNode) -> bool {
-    matches!(statement, ASTNode::FunctionCall { .. })
-}
-
 pub(super) fn is_located_scalar_statement(statement: &ASTNode) -> bool {
     matches!(
         statement,
@@ -161,8 +157,6 @@ mod tests {
             reason_for_non_box_statement(&method),
             RawUnlocatedPortalV1::CallObject
         );
-        assert!(is_bare_function_call_statement(&function));
-        assert!(!is_bare_function_call_statement(&method));
         assert!(!is_located_scalar_statement(&function));
         assert!(!is_located_control_or_diagnostic_terminal(&method));
     }
