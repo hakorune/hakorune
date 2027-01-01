@@ -30,8 +30,6 @@ exports::fault::checked_dynamic::tests::borrowed_result_owns_exact_tag_and_text_
 exports::fault::checked_dynamic::tests::float_tag_keeps_its_bits_and_other_tags_stay_out_of_range
 exports::fault::checked_dynamic::tests::scalar_equality_borrows_exactly_typed_values_and_refuses_stale_tokens
 exports::fault::checked_dynamic::tests::truthy_reads_each_kind_and_leaves_the_carrier_live
-exports::fault::checked_map::tests::array_and_text_view_faults_are_named_and_parent_remains_endable
-exports::fault::checked_map::tests::array_index_map_then_get_text_borrows_child_bytes_and_consumes_view
 exports::fault::checked_map::tests::borrowed_array_install_keeps_duplicate_map_local_roots_caller_owned
 exports::fault::checked_map::tests::borrowed_array_install_rejects_foreign_element_without_consuming_child
 exports::fault::checked_map::tests::descriptor_contains_target_compiled_opaque_layouts

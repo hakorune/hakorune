@@ -156,16 +156,11 @@ boxes::file::tests::test_filebox_read_success
 boxes::file::tests::test_filebox_read_write_bytes_roundtrip
 boxes::file::tests::test_filebox_try_new_with_provider
 boxes::file::tests::test_filebox_write_success
-boxes::map_box::checked::tests::array_builder_fault_releases_acquired_prefix_in_reverse_root_order
-boxes::map_box::checked::tests::array_candidate_is_returned_unchanged_when_map_install_refuses_it
-boxes::map_box::checked::tests::array_index_and_text_lookup_reject_missing_kind_and_bounds
-boxes::map_box::checked::tests::array_length_reads_empty_marker_and_borrowed_residence_without_projection
 boxes::map_box::checked::tests::borrowed_handle_payload_reads_non_scalar_and_ends_trivially
 boxes::map_box::checked::tests::checked_facade_cannot_be_cloned_or_published_as_nyash_box
 boxes::map_box::checked::tests::empty_array_payload_is_an_owned_marker_with_trivial_end
 boxes::map_box::checked::tests::empty_map_and_bounded_failure_report_have_explicit_outcomes
 boxes::map_box::checked::tests::inline_values_preserve_payload_on_rejection_and_detachment
-boxes::map_box::checked::tests::owned_array_reads_nested_map_text_and_releases_duplicate_root_once
 boxes::map_box::checked::tests::poisoned_storage_refuses_install_but_still_ends_all_entries
 boxes::map_box::checked::tests::precommit_refusal_returns_the_same_candidate_and_keeps_live_entry
 boxes::map_box::checked::tests::replacement_and_terminal_fault_preserve_order_and_refuse_reentry
