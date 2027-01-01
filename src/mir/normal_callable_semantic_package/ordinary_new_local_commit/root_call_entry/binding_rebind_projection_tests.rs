@@ -36,6 +36,81 @@ fn compound_rebind_rejects_replaced_old_value_and_write_on_rhs_fault() {
 }
 
 #[test]
+fn owned_compound_rebind_rejects_lifetime_and_write_mutations() {
+    use crate::mir::{instruction::StringInvokeOperation as Text, BasicBlock};
+    let text = r#"static box Main { main() {
+        local s = "ol" + "d" s += ("r" + "s") == "rs" print(s) return 0
+    } }"#;
+    let (completed, ledger) = crate::mir::builder::lexical_call_projection_document_completion_fixture(text);
+    let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
+    let handoff = ledger.seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new()).unwrap();
+    let root = handoff.root_source().unwrap();
+    let verify = |module: &crate::mir::MirModule| root.visit_finalized_lexical_call_nodes_v1(module, |_, _, _, _, _, _, _| Ok(()));
+    verify(&module).unwrap();
+    let owner = root.owner().unwrap();
+    let packet = root.local_calls[&owner].iter().find_map(|group| group.rebind()).unwrap();
+    let expression = packet.expression();
+    let result = expression.assignment_operation_binding(CallValidationContextV1::Finalized(root)).unwrap().unwrap();
+    let (_, (result_block, MirInstruction::InvokeNormalResult { invoke_block: add, dst: result })) =
+        ledger.finished_binding_for_owner(owner, result).unwrap() else { panic!("compound Add result") };
+    let (symbol, (write, install)) = ledger.finished_binding_for_owner(owner, packet.contract.install.as_ref().unwrap()).unwrap();
+    let MirInstruction::StringResidenceInstall { replaces: Some(old), .. } = install else { panic!("owned replacement") };
+    let rhs = packet.original.iter().find(|(_, row)| matches!(row, MirInstruction::Invoke {
+        operation: InvokeOperation::String(Text::Add { .. }), ..
+    })).unwrap();
+    let (_, (rhs_add, MirInstruction::Invoke { fault_landing, normal_landing, .. })) =
+        ledger.finished_binding_for_owner(owner, rhs).unwrap() else { panic!("RHS Add") };
+    let function = module.get_function(&symbol).unwrap();
+    let rhs_value = function.blocks[&normal_landing].instructions.iter().find_map(|row| match row {
+        MirInstruction::InvokeNormalResult { invoke_block, dst } if *invoke_block == rhs_add => Some(*dst),
+        _ => None,
+    }).unwrap();
+    assert_ne!(result, rhs_value);
+    let ends = |value| function.blocks.values().find(|block| matches!(block.terminator.as_ref(),
+        Some(MirInstruction::Invoke { operation: InvokeOperation::String(Text::End { value: ended }), .. }) if *ended == value));
+    let dom = crate::mir::function::cfg::compute_dominators(function);
+    let old_end = function.blocks.values().find(|block| dom.is_reachable(block.id)
+        && dom.dominates(write, block.id) && matches!(block.terminator.as_ref(),
+            Some(MirInstruction::Invoke { operation: InvokeOperation::String(Text::End { value }), .. }) if *value == old)).unwrap();
+    let new_end = ends(result).unwrap();
+    let extra = BasicBlockId(function.blocks.keys().map(|block| block.0).max().unwrap() + 1);
+    for (end, before) in [(old_end, add), (new_end, new_end.id)] {
+        let mut changed = module.clone();
+        let function = changed.get_function_mut(&symbol).unwrap();
+        let mut moved = end.terminator.clone().unwrap();
+        let MirInstruction::Invoke { normal_landing, .. } = &mut moved else { unreachable!() };
+        if before == add {
+            function.blocks.get_mut(&end.id).unwrap().set_terminator(MirInstruction::Jump {
+                target: *normal_landing, edge_args: None,
+            });
+            let projection = function.blocks.get_mut(&result_block).unwrap().instructions.iter_mut()
+                .find(|row| matches!(row, MirInstruction::InvokeNormalResult { dst, .. } if *dst == result)).unwrap();
+            *projection = MirInstruction::InvokeNormalResult { invoke_block: extra, dst: result };
+        }
+        *normal_landing = extra;
+        let mut continuation = BasicBlock::new(extra);
+        let block = function.blocks.get_mut(&before).unwrap();
+        continuation.set_terminator(block.terminator.clone().unwrap());
+        block.set_terminator(moved);
+        function.add_block(continuation);
+        assert!(verify(&changed).is_err(), "invalid End before {before:?}");
+    }
+    for destination in [None, Some(fault_landing)] {
+        let mut changed = module.clone();
+        let function = changed.get_function_mut(&symbol).unwrap();
+        let rows = &mut function.blocks.get_mut(&write).unwrap().instructions;
+        let index = rows.iter().position(|row| *row == install).unwrap();
+        if let Some(fault) = destination {
+            let row = rows.remove(index);
+            function.blocks.get_mut(&fault).unwrap().instructions.push(row);
+        } else if let MirInstruction::StringResidenceInstall { value, .. } = &mut rows[index] {
+            *value = rhs_value;
+        }
+        assert!(verify(&changed).is_err(), "invalid assignment write at {destination:?}");
+    }
+}
+
+#[test]
 fn rebind_record_rejects_shared_and_replacement_mutations() {
     use super::super::expression_projection::mutation_evidence::check_observation_mutations;
     let text = "static box Values { read(a: i64): i64 { return copy a } }
