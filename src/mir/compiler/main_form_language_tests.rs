@@ -158,6 +158,33 @@ fn integer_of(function: &MirFunction, mut value: ValueId) -> Option<i64> {
     }
 }
 
+/// The operator law speaks whether or not a value is used or `main` returns.
+#[test]
+fn a_float_operand_type_error_is_refused_without_a_use() {
+    let compile = |member: &str, body: &str| {
+        compile_file(&format!("static box Main {{\n{member}\n main() {{\n{body}\n }}\n }}"))
+    };
+    for (expression, tag) in [
+        ("1.5 - \"a\"", "operator/operand-domain-unsupported"),
+        ("1.5 & 1", "operator/operand-domain-unsupported"),
+        ("~1.5", "operator/operand-domain-unsupported"),
+        ("1.5 < \"a\"", "comparison/operand-domain-unsupported"),
+        ("(1.5 * 2) + true", "addition/operand-domain-unsupported"),
+    ] {
+        let local = format!("local v = {expression}");
+        for error in [
+            compile("", &local),
+            compile(&format!(" uncalled() {{ {local}\n return 0 }}"), "print(1)"),
+        ] {
+            let error = error.expect_err(expression);
+            assert!(error.contains(tag), "{expression}: {error}");
+        }
+    }
+    for expression in ["~1", "1.5 + 1", "1 < 1.5", "1.5 == \"a\""] {
+        compile("", &format!("local v = {expression}")).unwrap_or_else(|error| panic!("{expression}: {error}"));
+    }
+}
+
 #[test]
 fn a_rebound_local_reads_its_new_value() {
     let module = module_of("local x = 1\nx = 2\nprint(x)");
