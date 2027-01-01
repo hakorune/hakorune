@@ -28,8 +28,6 @@ Scope: `.hako` ring1 collection core for user-visible collection semantics on th
 - `RuntimeDataBox` stays protocol / facade only; do not turn it into a collection-semantics owner.
 - Runtime/provider current-truth and `0rust` cutover order are tracked in:
   - `docs/development/current/main/design/array-map-owner-and-ring-cutover-ssot.md`
-  - `docs/development/current/main/design/collection-raw-substrate-contract-ssot.md`
-  - `docs/development/current/main/design/recipe-scope-effect-policy-ssot.md`
 
 Rule:
 - keep this layer ring1

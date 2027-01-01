@@ -4,9 +4,7 @@ Decision: accepted
 Date: 2026-05-14
 Scope: MIMAP-001 upstream mimalloc source pin and untracked local checkout policy.
 Related:
-  - docs/development/current/main/design/mimalloc-hakorune-blueprint-task-breakdown-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-mimalloc-port-taskboard.md
-  - docs/development/current/main/phases/phase-293x/293x-331-MIMAP-001-UPSTREAM-SOURCE-PIN.md
 ---
 
 # mimalloc Upstream Source Pin

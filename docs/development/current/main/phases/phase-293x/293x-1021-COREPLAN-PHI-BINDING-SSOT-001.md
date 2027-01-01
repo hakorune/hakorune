@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/workstreams/compiler-foundation-current.md
   - docs/development/current/main/design/phi-lifecycle-ssot.md
   - docs/development/current/main/design/local-patch-prevention-ssot.md
-  - docs/development/current/main/design/compiler-pipeline-ssot.md
   - src/mir/policies/loop_body_lowering_policy.rs
   - src/mir/builder/control_flow/plan/features/loop_cond_bc.rs
   - src/mir/builder/control_flow/plan/features/nested_loop_depth1_preheader.rs

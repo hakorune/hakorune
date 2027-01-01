@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/design/stage1-mir-authority-boundary-ssot.md
   - docs/development/current/main/design/language-minimal-surface-ssot.md
   - docs/development/current/main/design/delegation-no-inheritance-ssot.md
-  - docs/development/current/main/design/language-feature-implementation-order-ssot.md
   - docs/reference/language/low-level-capabilities.md
 ---
 

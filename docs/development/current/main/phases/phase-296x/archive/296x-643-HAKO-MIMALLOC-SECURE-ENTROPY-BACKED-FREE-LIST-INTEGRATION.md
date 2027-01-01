@@ -6,7 +6,6 @@ Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/phases/phase-296x/296x-66-HAKO-MIMALLOC-PORT-FEATURE-GAP-INVENTORY.md
   - docs/development/current/main/design/mimalloc-secure-entropy-inventory-ssot.md
-  - docs/development/current/main/design/mimalloc-port-remaining-inventory-ssot.md
 ---
 
 # 296x-643 HAKO Mimalloc Secure Entropy Backed Free List Integration

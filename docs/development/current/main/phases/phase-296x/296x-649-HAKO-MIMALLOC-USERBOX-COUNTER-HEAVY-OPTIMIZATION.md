@@ -6,8 +6,6 @@ Blocker: HAKO-MIMALLOC-USERBOX-COUNTER-HEAVY-OPTIMIZATION-296X-001
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/investigations/hako-vs-c-mimalloc-direct-exact-comparison-2026-06-09.md
-  - docs/development/current/main/investigations/docs-pointer-inventory-2026-06-09.md
-  - docs/development/current/main/design/hako-optimization-toolbox-usability-ssot.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
   - tools/perf/bench_compare_c_vs_hako.sh
   - tools/perf/bench_micro_c_vs_aot_stat.sh

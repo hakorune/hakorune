@@ -10,7 +10,6 @@ Related:
   - docs/development/current/main/design/stage2-selfhost-and-hako-alloc-ssot.md
   - docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md
   - docs/development/current/main/design/allocator-provider-post-m101-implementation-ladder-ssot.md
-  - docs/development/current/main/design/allocator-provider-implementation-family-selection-future-ssot.md
   - docs/development/current/main/design/hakorune-provider-package-abi-v1-future-ssot.md
   - lang/src/hako_alloc/
 ---

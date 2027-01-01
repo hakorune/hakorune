@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-02-28
 Scope: PLG-HM2-min1 として plugin de-rust 後の Rust recovery line（Core+Wave2）を CI で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29cc/29cc-209-plg-hm1-core8-module-provider-lock-ssot.md
   - docs/development/current/main/design/code-retirement-history-policy-ssot.md
   - .github/workflows/portability-ci.yml
   - tools/checks/phase29cc_plg_hm2_rust_recovery_line_guard.sh

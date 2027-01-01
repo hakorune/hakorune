@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-05-11
 Scope: allocator provider lane docs sync policy after M86.
 Related:
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
   - docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md
   - docs/development/current/main/CURRENT_STATE.toml
 ---

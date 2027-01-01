@@ -46,22 +46,17 @@ Rust VM、PyVM、vm-hako、`--backend vm`、`--repl` は退役しました。こ
 | 場所 | 中身 | 読み方 |
 |---|---|---|
 | [`reference/`](reference/README.md) | 仕様 | 正本。退役した VM の頁など、古い記録も残っている |
-| [`guides/`](guides/README.md) | 読み物 | 今の頁と履歴を、入口で分けてある |
+| [`guides/`](guides/README.md) | 読み物 | 今の頁 |
 | [`how-to/`](how-to/README.md) | 手順書 | 今の手順 |
 | [`tools/`](tools/README.md) | 開発の道具 | 今の道具 |
 | [`development/`](development/README.md) | 開発の記録と設計 | 今の作業は `development/current/main/` |
-| `architecture/`、`abi/`、`checklists/`、`quick-reference/` | 補助のメモ | 仕様と食い違う時は `reference/` が正しい |
-| [`assets/`](assets/) | 画像 | — |
+| `architecture/`、[`quick-reference/`](quick-reference/README.md) | 補助のメモ | 仕様と食い違う時は `reference/` が正しい |
+| `assets/` | 画像 | — |
 
 ## 履歴
 
-次の場所は、当時の記録です。今の仕様や手順として使わないでください。
-
-- [`archive/`](archive/README.md): 古い文書
-- [`design/`](design/): Rust VM の時代の設計メモ
-- [`updates/`](updates/)、[`releases/`](releases/): 当時の変更の報告
-- [`specs/`](specs/README.md): 古い仕様案
-- `development/archive/`、`development/roadmap/`: 終わった段階の記録
+古い文書は 2027-01-01 にまとめて消しました。読み方は [DOCS_LAYOUT](development/current/main/DOCS_LAYOUT.md) の最後にあります。
+`archive/` に残る物も当時の記録です。今の仕様や手順として使わないでください。
 
 ほかの場所でも、先頭に `Historical` か「履歴」と書いてある頁は、当時の記録です。
 Nyash はこの言語の前の名前です。古い頁にはこの名前が残っています。

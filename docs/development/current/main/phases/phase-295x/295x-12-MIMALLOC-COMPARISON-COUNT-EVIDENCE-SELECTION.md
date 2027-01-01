@@ -4,7 +4,6 @@ Date: 2026-05-24
 Scope: select the next comparison seam after repeated same-workload RSS evidence.
 Blocker: MIMALLOC-COMPARISON-COUNT-EVIDENCE-SELECTION-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-11-MIMALLOC-COMPARISON-REPEATED-RUN-CLOSEOUT.md
   - tools/allocator/hako_exe_memory_runner.sh
   - tools/allocator/mimalloc_comparison_memory_report.py
 ---

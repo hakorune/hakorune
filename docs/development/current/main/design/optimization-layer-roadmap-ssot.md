@@ -10,7 +10,7 @@ Owner: `phase-163x optimization-resume`
 - `string` / `sum` / `user-box` / `array` / `map` は top-level row ではなく pilot として読む
 - `.hako owner -> canonical MIR contract -> Rust mechanics -> LLVM generic optimization` の分業を roadmap に反映する
 - current row を 1 次元の列として読まず、`substrate / producer / exporter / consumer` の 2 軸で読む
-- live optimization work は [optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md) の task-card OS で回し、row taxonomy と運用を混ぜない
+- live optimization work は optimization-task-card-os-ssot.md の task-card OS で回し、row taxonomy と運用を混ぜない
 
 ## Two-Axis Reading
 
@@ -34,7 +34,7 @@ It does not answer `how to run the next optimization cut`.
 
 For live cuts:
 
-1. use [optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md) to fix `primary owner`, `proof delta`, `rewrite target`, and `reject condition`
+1. use optimization-task-card-os-ssot.md to fix `primary owner`, `proof delta`, `rewrite target`, and `reject condition`
 2. use [llvm-line-ownership-and-boundary-ssot.md](llvm-line-ownership-and-boundary-ssot.md) to keep daily/keep lanes separated
 3. only then place the cut on one row below
 

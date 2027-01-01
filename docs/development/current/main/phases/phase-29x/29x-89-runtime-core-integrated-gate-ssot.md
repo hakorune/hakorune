@@ -4,9 +4,7 @@ Decision: accepted
 Date: 2026-02-13
 Scope: X62 runtime core integrated gate（ABI + RC + observability）を single-entry で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-86-abi-borrowed-owned-conformance-extension-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-87-rc-insertion-phase2-queue-lock-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-88-observability-drift-guard-ssot.md
   - tools/checks/phase29x_runtime_core_gate_guard.sh
   - tools/smokes/v2/profiles/integration/apps/phase29x_runtime_core_gate_vm.sh

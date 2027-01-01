@@ -53,7 +53,6 @@ The actual coverage lives in semantic homes; this file only points at them.
   - `tools/compat/legacy-codegen/run_compat_pure_pack.sh`
   - old alias `tools/selfhost/run_all.sh` is retired
 - SSOT:
-  - `docs/development/current/main/phases/phase-29ck/P5-COMPAT-PURE-PACK-LOCK.md`
 
 ## Non-goals
 

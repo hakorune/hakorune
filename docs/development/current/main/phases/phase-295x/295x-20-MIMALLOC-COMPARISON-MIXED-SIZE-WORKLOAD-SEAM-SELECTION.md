@@ -4,8 +4,6 @@ Date: 2026-05-24
 Scope: select the next mixed-size comparison workload seam.
 Blocker: MIMALLOC-COMPARISON-MIXED-SIZE-WORKLOAD-SEAM-SELECTION-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-19-MIMALLOC-COMPARISON-REALLOC-ALIGNED-CLOSEOUT.md
-  - docs/development/current/main/phases/phase-294x/294x-53-MIMALLOC-COMPARISON-VERTICAL-SLICE-WORKLOAD-PACK.md
 ---
 
 # 295x-20 Mimalloc Comparison Mixed-Size Workload Seam Selection

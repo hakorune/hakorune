@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/design/lowering-plan-json-v0-ssot.md
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
-  - docs/development/current/main/phases/phase-291x/291x-131-hotline-core-method-contract-task-plan.md
   - lang/src/runtime/meta/README.md
   - lang/src/runtime/collections/method_policy_box.hako
   - lang/c-abi/shims/hako_llvmc_ffi_generic_method_policy.inc

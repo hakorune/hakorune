@@ -78,7 +78,6 @@ small so the eventual split is a packaging step, not a redesign.
 
 SSOT:
 
-- `docs/development/current/main/design/mir-crate-split-prep-ssot.md`
 
 Prep rule:
 

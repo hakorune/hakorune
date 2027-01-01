@@ -5,7 +5,6 @@ Date: 2026-08-16
 Scope: deeper substrate capability workの前提として、runtime value representation と ABI manifest の正本を固定する。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/abi-export-inventory.md
   - docs/development/current/main/design/abi-export-manifest-v0.toml
@@ -17,8 +16,6 @@ Related:
   - crates/nyash_kernel/src/plugin/value_codec/encode.rs
   - lang/src/vm/boxes/abi_adapter_registry.hako
   - docs/development/current/main/phases/phase-289x/289x-90-runtime-value-object-design-brief.md
-  - docs/development/current/main/investigations/callable-text-formal-physical-signature-d0-2026-08-15.md
-  - docs/development/current/main/investigations/callable-text-formal-call-residence-d0-2026-08-15.md
 ---
 
 # Value Repr And ABI Manifest (SSOT)

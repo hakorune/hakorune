@@ -348,7 +348,7 @@ resolved by Pair success or moved to another backend.
 
 ## Ordered tasks
 
-1. Resume the [rolling backend/runtime order](../workstreams/mirbuilder-inplace-replacement-current.md#backendruntime-feedback-and-task-order-2026-09-06):
+1. Resume the rolling backend/runtime order:
    canonical/compatibility -> compile-call state/
    options -> runtime-hook single storage -> runtime dependency reduction order.
    Published Global-required-row and Extern Stop are already landed; do not

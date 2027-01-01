@@ -93,6 +93,5 @@ Core contracts gate（fixed order）:
 ## 5. Related
 
 - `docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md`
-- `docs/development/current/main/phases/phase-29y/20-RC-INSERTION-SSOT.md`
 - `docs/development/current/main/phases/phase-29y/30-OBSERVABILITY-SSOT.md`
 - `docs/development/current/main/phases/phase-29y/40-OPTIONAL-GC-LANE-ENTRY-SSOT.md`

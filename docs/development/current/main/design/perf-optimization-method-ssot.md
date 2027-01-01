@@ -3,27 +3,10 @@ Status: SSOT
 Scope: `kilo` / `micro kilo` を起点にした exe 最適化の測定順序・判断順序・止め線
 Related:
 - docs/development/current/main/DOCS_LAYOUT.md
-- docs/development/current/main/design/optimization-task-card-os-ssot.md
 - docs/development/current/main/design/llvm-line-ownership-and-boundary-ssot.md
-- docs/development/current/main/design/stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md
-- docs/development/current/main/design/optimization-tag-flow-ssot.md
 - docs/development/current/main/design/optimization-hints-contracts-intrinsic-ssot.md
-- docs/development/current/main/design/optimization-ssot-string-helper-density.md
-- docs/development/current/main/design/stage2-aot-core-proof-vocabulary-ssot.md
-- docs/development/current/main/design/stage2-optimization-debug-bundle-ssot.md
-- docs/development/current/main/design/stage2-aot-native-thin-path-design-note.md
-- docs/development/current/main/design/stage2-aot-fast-lane-crossing-inventory.md
-- docs/development/current/main/design/stage2-string-route-split-plan.md
-- docs/development/current/main/design/transient-text-pieces-ssot.md
-- docs/development/current/main/design/retained-boundary-and-birth-placement-ssot.md
-- docs/development/current/main/design/post-store-observer-facts-ssot.md
-- docs/development/current/main/design/concat3-array-store-placement-window-ssot.md
-- docs/development/current/main/design/kilo-meso-benchmark-ladder-ssot.md
-- docs/development/current/main/design/transient-string-chain-boxless-wave-ssot.md
-- docs/development/current/main/phases/phase-29ck/README.md
 - docs/development/current/main/investigations/phase29ck-array-substrate-rejected-optimizations-2026-03-27.md
 - CURRENT_TASK.md
-- docs/development/current/main/phases/phase-29ck/P8-PERF-REOPEN-JUDGMENT.md
 - docs/development/current/main/design/stage1-mir-dialect-contract-ssot.md
 ---
 
@@ -41,7 +24,7 @@ Related:
 ## Task-Card OS Anchor
 
 live optimization work is now governed by
-[optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md).
+optimization-task-card-os-ssot.md.
 
 This doc owns:
 
@@ -52,7 +35,6 @@ This doc owns:
 It does not replace the task-card OS fields themselves.
 For every live cut, read these together:
 
-1. [optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md)
 2. this document
 3. [llvm-line-ownership-and-boundary-ssot.md](llvm-line-ownership-and-boundary-ssot.md)
 
@@ -257,10 +239,6 @@ for the active `phase-137x` front, read the current counters like this:
 - `P11-SMALL-ENTRY-STARTUP-INVENTORY.md` is now closed.
 - current perf-kilo design front has moved to `transient-text-pieces-ssot.md`; the measurement snapshots below remain historical evidence until the next proof lands.
 - current docs-first perf-kilo design front is the pair:
-  - `post-store-observer-facts-ssot.md`
-  - `concat3-array-store-placement-window-ssot.md`
-  - `retained-boundary-and-birth-placement-ssot.md`
-  - `string-birth-sink-ssot.md`
   `freeze.str` remains the canonical sink target, but the current parent question is now `BoundaryKind` vs `RetainedForm`, plus the separate post-store observer contract, not sink re-home.
 - when the lane is on `freeze.str`, do not mix sink canonicalization with route/helper splitting in the same commit series.
 - historical retained-boundary sink-local ordering below remains evidence only.
@@ -382,7 +360,7 @@ for the active `phase-137x` front, read the current counters like this:
 
 ## Tag Coverage
 
-最適化 tag / knob の到達範囲は [optimization-tag-flow-ssot.md](optimization-tag-flow-ssot.md) を正本にする。
+最適化 tag / knob の到達範囲は optimization-tag-flow-ssot.md を正本にする。
 
 この wave での短い読みは次。
 

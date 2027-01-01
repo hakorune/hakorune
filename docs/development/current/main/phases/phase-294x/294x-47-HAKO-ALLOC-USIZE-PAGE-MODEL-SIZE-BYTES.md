@@ -6,7 +6,6 @@ Related:
   - lang/src/hako_alloc/memory/page_box.hako
   - tools/checks/k2_wide_mimalloc_page_model_guard.sh
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
-  - docs/development/current/main/phases/phase-294x/294x-46-HAKO-ALLOC-USIZE-REQUEST-BYTE-SUM-PROBE.md
 ---
 
 # 294x-47 Hako Alloc Usize Page Model Size Bytes

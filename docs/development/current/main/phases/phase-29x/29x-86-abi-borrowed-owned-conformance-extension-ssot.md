@@ -4,8 +4,6 @@ Decision: accepted
 Date: 2026-02-13
 Scope: X59 ABI borrowed/owned conformance matrix を Phase29x gate-first 運用へ拡張する。
 Related:
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-78-core-cabi-delegation-inventory-guard-ssot.md
   - docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md
   - tools/checks/phase29x_abi_borrowed_owned_matrix_cases.txt
   - tools/checks/phase29x_abi_borrowed_owned_matrix_guard.sh

@@ -7,23 +7,12 @@ Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
   - docs/development/current/main/design/execution-lanes-and-axis-separation-ssot.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-roadmap-ssot.md
-  - docs/development/current/main/design/de-rust-master-task-map-ssot.md
   - docs/development/current/main/design/de-rust-scope-decision-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-94-derust-non-plugin-done-sync-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-95-plugin-lane-bootstrap-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-96-plugin-abi-loader-acceptance-lock-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-97-plugin-gate-pack-lock-ssot.md
   - docs/development/current/main/design/de-rust-compiler-thin-rust-roadmap-ssot.md
   - docs/development/current/main/design/hako-runtime-c-abi-cutover-order-ssot.md
   - docs/development/current/main/design/joinir-port-task-pack-ssot.md
   - docs/development/current/main/design/selfhost-parser-mirbuilder-migration-order-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md
   - docs/development/current/main/phases/phase-29y/60-NEXT-TASK-PLAN.md
-  - docs/development/current/main/phases/archive/phase-29cf/README.md
-  - docs/development/current/main/phases/phase-29y/80-RUST-VM-FEATURE-AUDIT-AND-HAKO-PORT-SSOT.md
-  - docs/development/current/main/phases/phase-29y/81-RUST-VM-TO-HAKO-VM-FEATURE-MATRIX.md
-  - docs/development/current/main/phases/phase-29bq/29bq-116-emit-mir-entry-order-blocker.md
 ---
 
 # De-Rust Lane Map (SSOT)
@@ -65,7 +54,6 @@ Related:
 ## Full Rust 0 Tracking Split (non-blocking)
 
 - top-level future pointer:
-  - `docs/development/current/main/design/de-rust-full-rust-zero-roadmap-ssot.md`
 - runtime-zero:
   - `accepted pointer / inventory-ready`
   - primary docs は `de-rust-post-g1-runtime-plan-ssot.md` / `29cc-220` / `29cc-253`

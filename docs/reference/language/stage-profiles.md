@@ -8,7 +8,6 @@ Related:
 - `docs/reference/language/EBNF.md`
 - `docs/development/current/main/design/language-minimal-surface-ssot.md`
 - `docs/development/current/main/design/stage0-stage1-feature-responsibility-split-ssot.md`
-- `docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md`
 - `docs/reference/language/low-level-capabilities.md`
 - `docs/reference/concurrency/semantics.md`
 

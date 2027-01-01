@@ -3,8 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: phase-295x long process-repeat timing observation pack.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - docs/development/current/main/phases/phase-295x/295x-69-MIMALLOC-COMPARISON-HIGH-RES-TIMING-SEAM-SELECTION.md
 ---
 
 # 295x-70 Long Process-Repeat Timing Pack

@@ -7,7 +7,7 @@ Status: `Generic G0 source-backed normal-package consumer and bounded helper sou
 ## Current Capsule
 
 - **Current decision:** the source-called Generic G0 helper is one bounded profile, not all-family Loop readiness.
-- **Current implementation status:** `Main.main -> generic_g0(0, 0)` reaches Single publication and LLVM18 EXE exits `3` ([helper backend-reach I1](../investigations/mirbuilder-loop-g0-helper-backend-reach-i1-2026-09-12.md)).
+- **Current implementation status:** `Main.main -> generic_g0(0, 0)` reaches Single publication and LLVM18 EXE exits `3` (helper backend-reach I1).
 - **Next ordered task:** `CURRENT_STATE.toml` and its selected card own global selection; this SSOT does not choose another lane.
 - **Production stop line:** the G0 witness does not select all Loop families, prove backend parity, or authorize compatibility fallback.
 - **Retirement finish line:** complete ordered M8/M9 coverage, production selection, M10b-M12, and final convergence in their owner cards.
@@ -39,7 +39,7 @@ dispatches to retired Legacy VM Keep and seals a Compatibility AST root; its
 terminal is outside the selected source-backed compiler lane. Caller/site
 identity remains unresolved for that retired observation. The former proposal
 to make a same-run observation the next prerequisite is superseded by
-[`GENERIC-LOOP-MAINLINE-SOURCE-FRONT-D0`](../investigations/generic-loop-mainline-source-front-d0-2026-09-23.md):
+`GENERIC-LOOP-MAINLINE-SOURCE-FRONT-D0`:
 `NoExistingObserver` records missing exact-run evidence, not missing source or
 consumer authority and not an external wait. E has now selected the existing
 Main0 Continue source profile for design. Complete Facts/registry review

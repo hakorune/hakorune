@@ -6,7 +6,6 @@ Scope: MIMAP-004 substrate and representation gap ledger for mimalloc-shaped Hak
 Related:
   - docs/development/current/main/investigations/mimalloc-source-concept-inventory.md
   - docs/development/current/main/design/mimalloc-lifecycle-rewrite-blueprint-ssot.md
-  - docs/development/current/main/design/mimalloc-hakorune-blueprint-task-breakdown-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-mimalloc-port-taskboard.md
 ---
 

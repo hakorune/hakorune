@@ -5,7 +5,6 @@ Scope: compact observe-only guardrail entry for phase-137x.
 Moved full ledger to: `archive/README-full-ledger-2026-05-18.md`
 Related:
 - docs/development/current/main/CURRENT_STATE.toml
-- docs/development/current/main/phases/phase-137x/137x-current.md
 - docs/development/current/main/phases/phase-137x/137x-91-task-board.md
 - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
 

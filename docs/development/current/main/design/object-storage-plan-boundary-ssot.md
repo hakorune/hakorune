@@ -6,7 +6,6 @@ Scope: Exact-AOT object boundary thinning and ObjectStoragePlan ownership.
 Related:
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
-  - docs/development/current/main/design/box-object-model-replacement-map-ssot.md
   - docs/development/current/main/design/arc-retirement-and-ownership-substrate-ssot.md
   - docs/development/current/main/design/record-box-two-surface-one-substrate-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-709-MIMALLOC-POST-ARRAY-LEN-HELPER-OWNER-REFRESH-001.md

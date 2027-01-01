@@ -5,7 +5,6 @@ Scope: Hakorune implementation naming, stage-term disambiguation, and
   `nyash` -> `hakorune` rename task order.
 Related:
   - docs/development/current/main/DOCS_LAYOUT.md
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
   - docs/tools/check-scripts-index.md
   - tools/checks/naming_charter_guard.sh
 ---

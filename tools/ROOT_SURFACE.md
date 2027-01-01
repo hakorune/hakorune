@@ -5,7 +5,6 @@ Date: 2026-05-01
 Scope: root-level tool entrypoint inventory.
 Related:
   - docs/development/current/main/design/tool-entrypoint-lifecycle-ssot.md
-  - docs/development/current/main/phases/phase-29cv/P53-ROOT-TOOL-SURFACE-MANIFEST.md
 ---
 
 # Tools Root Surface

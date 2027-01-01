@@ -4,13 +4,9 @@ Scope: `Stage0 keep` / `Stage1 mainline` で受け入れる MIR call dialect を
 Decision: accepted
 Updated: 2026-08-30
 Related:
-- docs/development/current/main/design/mir-canonical-callsite-lane-ssot.md
-- docs/development/current/main/design/mir-callsite-retire-lane-ssot.md
 - docs/development/current/main/design/stage1-mir-authority-boundary-ssot.md
 - docs/development/current/main/design/perf-optimization-method-ssot.md
 - docs/development/current/main/design/selfhost-compiler-structure-ssot.md
-- docs/development/current/main/phases/phase-29ck/README.md
-- docs/development/current/main/phases/phase-29ck/P14-PURE-FIRST-NO-REPLAY-CUTOVER.md
 - lang/src/runner/stage1_cli_env.hako
 - lang/src/mir/builder/MirBuilderBox.hako
 - lang/src/mir/builder/func_lowering/call_methodize_box.hako

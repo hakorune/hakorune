@@ -41,8 +41,6 @@ Related authorities:
   `docs/development/current/main/design/box-lifecycle-cprime-terminal-home-finalization-ssot.md`
 - parked execution order:
   `docs/development/current/main/investigations/hakorune-home-ownership-task-2026-08-04.md`
-- superseded B′ history:
-  `docs/development/current/main/design/box-lifecycle-bprime-tombstone-adaptive-ownership-ssot.md`
 
 ## Core rule
 

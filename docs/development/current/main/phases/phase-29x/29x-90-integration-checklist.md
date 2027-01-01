@@ -3,37 +3,16 @@ Status: Active
 Scope: Phase 29x の日次運用と週次マイルストーンを 1 枚で固定するチェックリスト。
 Related:
   - docs/development/current/main/phases/phase-29x/README.md
-  - docs/development/current/main/phases/phase-29x/29x-67-post29x-cache-lane-sequencing-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-68-cache-key-determinism-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-69-l1-mir-cache-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-70-l2-object-cache-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-71-l3-link-cache-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-72-cache-gate-integration-done-sync-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-73-postx46-runtime-handoff-sequencing-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-74-postx46-runtime-handoff-done-sync-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-75-vm-route-pin-inventory-guard-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-76-vm-hako-strict-dev-replay-gate-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-77-newclosure-contract-lock-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-78-core-cabi-delegation-inventory-guard-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-79-runtime-handoff-gate-integration-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-81-vm-hako-s6-vocabulary-inventory-guard-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-82-vm-hako-s6-dual-run-parity-gate-pack-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-83-vm-hako-newclosure-runtime-lane-decision-refresh-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-85-vm-hako-s6-first-vocabulary-promotion-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-86-abi-borrowed-owned-conformance-extension-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-87-rc-insertion-phase2-queue-lock-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-88-observability-drift-guard-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-89-runtime-core-integrated-gate-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-92-optimization-allowlist-lock-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-93-optimization-parity-fixtures-lock-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-94-optimization-gate-integration-rollback-lock-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-95-optional-gc-lane-bootstrap-ssot.md
   - docs/development/current/main/design/hako-module-cache-build-ssot.md
   - docs/development/current/main/design/de-rust-post-g1-runtime-plan-ssot.md
   - docs/development/current/main/design/de-rust-compiler-thin-rust-roadmap-ssot.md
   - docs/development/current/main/design/runtime-gc-policy-and-order-ssot.md
-  - docs/development/current/main/phases/phase-29y/20-RC-INSERTION-SSOT.md
   - docs/development/current/main/phases/phase-29y/30-OBSERVABILITY-SSOT.md
 ---
 

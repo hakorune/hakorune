@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-05-03
 Scope: Stage0 LLVM line size guard, `GlobalCallTargetShape` inventory, and multi-function emitter boundary.
 Related:
-  - docs/development/current/main/phases/phase-29cv/P207A-STAGE0-SIZE-GUARD.md
   - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
   - docs/development/current/main/design/lowering-plan-json-v0-ssot.md
   - src/mir/global_call_route_plan/model.rs

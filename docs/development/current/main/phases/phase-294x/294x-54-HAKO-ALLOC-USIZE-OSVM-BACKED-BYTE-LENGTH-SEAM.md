@@ -3,7 +3,6 @@ Status: Landed
 Date: 2026-05-23
 Scope: comparison-required OSVM-backed fast-path byte-length exact `usize` seam.
 Related:
-  - docs/development/current/main/phases/phase-294x/294x-53-MIMALLOC-COMPARISON-VERTICAL-SLICE-WORKLOAD-PACK.md
   - lang/src/hako_alloc/memory/osvm_backed_fast_path_heap_box.hako
   - lang/src/hako_alloc/memory/page_source_policy_box.hako
   - tools/checks/k2_wide_mimalloc_osvm_page_source_composition_guard.sh

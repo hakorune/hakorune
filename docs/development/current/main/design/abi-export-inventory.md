@@ -5,7 +5,6 @@ Date: 2026-03-23
 Scope: `phase-29ct` の V0 として、current kernel/plugin ABI export surface を inventory 化し、mainline substrate / runtime-facade / compat-only / adapter-default を分けて読む。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
   - docs/development/current/main/design/abi-export-manifest-v0.toml
   - lang/src/vm/boxes/abi_adapter_registry.hako

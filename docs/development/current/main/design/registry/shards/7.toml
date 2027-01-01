@@ -35,32 +35,10 @@ superseded_by = ""
 retire_when = "this proof/pilot row is explicitly replaced; owned sidecars retire with it"
 
 [[documents]]
-path = "array-runtime-single-thread-store-backend-ssot.md"
-role = "supporting"
-owner = "raw-array-substrate-ssot.md"
-precedence_parent = "raw-array-substrate-ssot.md"
-classification_basis = "C2-singleton-al: provisional ArrayBox runtime single-thread store backend boundary for exact-EXE diagnostics"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review replaces or supersedes this support note"
-
-[[documents]]
-path = "box-identity-view-allocation-design-note.md"
-role = "supporting"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "C2-singleton-al: BoxBase::new / StringViewBox::new optimization premise as in-repo contract note (draft)"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review replaces or supersedes this support note"
-
-[[documents]]
 path = "concurrency-async-pre-selfhost-ssot.md"
 role = "status-ledger"
-owner = "thread-and-tls-capability-ssot.md"
-precedence_parent = "thread-and-tls-capability-ssot.md"
+owner = "INDEX.md"
+precedence_parent = "INDEX.md"
 classification_basis = "C2-singleton-al: execution ledger for pre-selfhost VM+LLVM concurrency stabilization"
 sidecars = []
 supersedes = []
@@ -79,33 +57,11 @@ superseded_by = ""
 retire_when = "owner-family review explicitly replaces this authority"
 
 [[documents]]
-path = "exception-cleanup-async.md"
-role = "superseded"
-owner = "language-result-propagation-and-exit-transaction-ssot.md"
-precedence_parent = "language-result-propagation-and-exit-transaction-ssot.md"
-classification_basis = "Historical catch/Invoke proposal; C′ supersedes its failure/cleanup route"
-sidecars = []
-supersedes = []
-superseded_by = "language-result-propagation-and-exit-transaction-ssot.md"
-retire_when = "C′ failure/cleanup closeout and separate async authority no longer need this combined proposal"
-
-[[documents]]
 path = "fastmem-layout-table-contract-v0-ssot.md"
 role = "supporting"
 owner = "contract-region-v0-ssot.md"
 precedence_parent = "contract-region-v0-ssot.md"
 classification_basis = "C2-singleton-al: memory-profile layout/table contract resolver for MIR-FMEM-008B"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review replaces or supersedes this support note"
-
-[[documents]]
-path = "frontend-owner-proof-index.md"
-role = "supporting"
-owner = "selfhost-lift-boundary-and-task-order-ssot.md"
-precedence_parent = "selfhost-lift-boundary-and-task-order-ssot.md"
-classification_basis = "C2-singleton-al: frontend/bootstrap owner buckets + smallest canonical proofs that reopen them (proof index)"
 sidecars = []
 supersedes = []
 superseded_by = ""
@@ -150,7 +106,7 @@ role = "supporting"
 owner = "mimalloc-hako-port-implementation-plan-ssot.md"
 precedence_parent = "mimalloc-hako-port-implementation-plan-ssot.md"
 classification_basis = "C2-MF:hako-alloc-real; MIMAP-415A first real external provider API call pilot; its closeout is an owned sidecar"
-sidecars = ["hako-alloc-real-external-provider-api-call-first-pattern-closeout-ssot.md"]
+sidecars = []
 supersedes = []
 superseded_by = ""
 retire_when = "this proof/pilot row is explicitly replaced; owned sidecars retire with it"
@@ -255,28 +211,6 @@ superseded_by = ""
 retire_when = "this ledger/inventory is replaced by an explicit durable owner"
 
 [[documents]]
-path = "json-v0-route-map-ssot.md"
-role = "status-ledger"
-owner = "selfhost-lift-boundary-and-task-order-ssot.md"
-precedence_parent = "selfhost-lift-boundary-and-task-order-ssot.md"
-classification_basis = "C2-singleton-al: Program(JSON v0) compat routes + MIR(JSON) mainline routes artifact route map"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "this ledger/inventory is replaced by an explicit durable owner"
-
-[[documents]]
-path = "kernel-authority-cutover-external-consultation-question.md"
-role = "supporting"
-owner = "de-rust-kernel-authority-cutover-ssot.md"
-precedence_parent = "de-rust-kernel-authority-cutover-ssot.md"
-classification_basis = "C2-singleton-al: external consultation prompt for remaining kernel-family migration to .hako"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review replaces or supersedes this support note"
-
-[[documents]]
 path = "mimalloc-capability-taskboard-ssot.md"
 role = "authority"
 owner = "INDEX.md"
@@ -299,39 +233,6 @@ superseded_by = ""
 retire_when = "this ledger/inventory is replaced by an explicit durable owner"
 
 [[documents]]
-path = "mimalloc-osvm-release-capability-inventory-ssot.md"
-role = "status-ledger"
-owner = "mimalloc-capability-taskboard-ssot.md"
-precedence_parent = "mimalloc-capability-taskboard-ssot.md"
-classification_basis = "C2-singleton-mz: MIMAP-048A OSVM release-capability inventory (OS release inactive)"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "this ledger/inventory is replaced by an explicit durable owner"
-
-[[documents]]
-path = "mir-diagnostics-contract-ssot.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:Diagnostics / Contracts（入口）"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "mir-vm-llvm-instruction-contract-fix-ssot.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:Diagnostics / Contracts（入口）"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
 path = "mirbuilder-final-pipeline-ssot.md"
 role = "authority"
 owner = "INDEX.md"
@@ -343,21 +244,10 @@ superseded_by = ""
 retire_when = "MirBuilder final production pipeline is replaced explicitly"
 
 [[documents]]
-path = "nested-argument-single-evaluation-ssot.md"
-role = "authority"
-owner = "normalized-expr-lowering.md"
-precedence_parent = "normalized-expr-lowering.md"
-classification_basis = "C2-singleton-mz: (Active) correctness contract: nested call arguments evaluated exactly once"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
 path = "object-handle-box-identity-contract-ssot.md"
 role = "authority"
-owner = "lifecycle-typed-value-language-ssot.md"
-precedence_parent = "lifecycle-typed-value-language-ssot.md"
+owner = "INDEX.md"
+precedence_parent = "INDEX.md"
 classification_basis = "C2-singleton-mz: ObjectHandle / BoxIdentity ownership-substrate token contract (ARC-RETIRE-003)"
 sidecars = []
 supersedes = []
@@ -367,64 +257,9 @@ retire_when = "owner-family review explicitly replaces this authority"
 [[documents]]
 path = "optimization-hints-contracts-intrinsic-ssot.md"
 role = "authority"
-owner = "optimization-task-card-os-ssot.md"
-precedence_parent = "optimization-task-card-os-ssot.md"
+owner = "INDEX.md"
+precedence_parent = "INDEX.md"
 classification_basis = "C2-singleton-mz: (Provisional) canonical `@rune` optimization-metadata surface + legacy compat aliases"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "optimization-portability-classification-ssot.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:Diagnostics / Contracts（入口）"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "phi-carrier-lifecycle-consumer-inventory.md"
-role = "superseded"
-owner = "phi-lifecycle-ssot.md"
-precedence_parent = "phi-lifecycle-ssot.md"
-classification_basis = "C2-singleton-mz: lifecycle-sensitive CarrierInfo PHI-carrier consumer inventory"
-sidecars = []
-supersedes = []
-superseded_by = "archive/phi-carrier-lifecycle-consumer-inventory.md"
-retire_when = "retire this stub after reachable-reference closure"
-
-[[documents]]
-path = "phi-input-strategy-ssot.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:現役の設計図（入口）"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "plan-lowering-entry-ssot.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:Diagnostics / Contracts（入口）"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "raw-map-truthful-native-seam-inventory.md"
-role = "authority"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:現役の設計図（入口）"
 sidecars = []
 supersedes = []
 superseded_by = ""
@@ -436,28 +271,6 @@ role = "authority"
 owner = "record-and-packed-array-lowering-ssot.md"
 precedence_parent = "record-and-packed-array-lowering-ssot.md"
 classification_basis = "C2-singleton-mz: compiler-owned record-local scalarization contract"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "representation-direct-storage-substrate-ssot.md"
-role = "authority"
-owner = "value-repr-and-abi-manifest-ssot.md"
-precedence_parent = "value-repr-and-abi-manifest-ssot.md"
-classification_basis = "C2-singleton-mz: (Active) storage substrate contract for NativeDirect representation"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "owner-family review explicitly replaces this authority"
-
-[[documents]]
-path = "result-option-expected-type-diagnostics-ssot.md"
-role = "authority"
-owner = "result-option-prelude-diagnostics-ssot.md"
-precedence_parent = "result-option-prelude-diagnostics-ssot.md"
-classification_basis = "C2-singleton-mz: RESULT-002D generic-enum expected-type diagnostics"
 sidecars = []
 supersedes = []
 superseded_by = ""
@@ -484,25 +297,3 @@ sidecars = []
 supersedes = []
 superseded_by = ""
 retire_when = "selfhost bootstrap route contract is replaced explicitly"
-
-[[documents]]
-path = "selfhost-smoke-retirement-inventory-ssot.md"
-role = "status-ledger"
-owner = "INDEX.md"
-precedence_parent = "INDEX.md"
-classification_basis = "README:Diagnostics / Contracts（入口）"
-sidecars = []
-supersedes = []
-superseded_by = ""
-retire_when = "mutable status ledger is replaced by an explicit registry row"
-
-[[documents]]
-path = "substring-concat-len-closed-form-lowering-ssot.md"
-role = "superseded"
-owner = "string-canonical-mir-corridor-and-placement-pass-ssot.md"
-precedence_parent = "string-canonical-mir-corridor-and-placement-pass-ssot.md"
-classification_basis = "C2-singleton-mz: stable-length exact-route closed-form lowering decision"
-sidecars = []
-supersedes = []
-superseded_by = "archive/substring-concat-len-closed-form-lowering-ssot.md"
-retire_when = "retire this stub after reachable-reference closure"

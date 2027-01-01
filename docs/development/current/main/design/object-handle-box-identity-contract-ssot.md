@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/design/arc-retirement-and-ownership-substrate-ssot.md
   - docs/development/current/main/workstreams/arc-retirement-current.md
   - docs/development/current/main/design/box-lifecycle-cprime-terminal-home-finalization-ssot.md
-  - docs/development/current/main/design/box-lifecycle-bprime-tombstone-adaptive-ownership-ssot.md
   - src/runtime/object_identity.rs
 ---
 

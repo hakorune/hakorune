@@ -6,7 +6,6 @@ Scope: WSM-P5-min8（.hako-only roadmap P5）として legacy-wasm-rust lane の
 Related:
   - docs/development/current/main/phases/phase-29cc/29cc-166-wsm-p5-min7-shape-trace-lock-ssot.md
   - docs/development/current/main/design/wasm-hako-only-output-roadmap-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-133-wsm-g2-browser-demo-task-plan.md
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
   - tools/smokes/v2/profiles/integration/phase29cc_wsm/p5/phase29cc_wsm_p5_min8_legacy_retire_readiness_lock_vm.sh

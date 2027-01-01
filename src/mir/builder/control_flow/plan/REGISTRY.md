@@ -190,7 +190,6 @@ SSOT: `docs/development/current/main/design/coreplan-skeleton-feature-model.md`
 - `ExitBranch`（planned）: If/BranchN/Loop 内の “exit 付きブランチ” を共通 feature として抽出し、exit_if/match/loop の重複を減らす（“例外パターンの堆積” を防ぐ）
   - SSOT: `docs/development/current/main/design/exitbranch-ssot.md`
 - helper boundary SSOT（join/exit/phi/carrier の“一箇所化”ルール）:
-  - `docs/development/current/main/design/feature-helper-boundary-ssot.md`
 
 ## Remaining legacy normalizers / vocabulary hotspots (planned lego-ization)
 

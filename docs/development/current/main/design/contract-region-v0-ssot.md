@@ -4,13 +4,7 @@ Decision: accepted
 Date: 2026-08-18
 Scope: Common contract-region envelope for fast memory and future fastpath profiles.
 Related:
-  - docs/development/current/main/design/mir-fastmem-memop-dialect-ssot.md
-  - docs/development/current/main/design/fastmem-verified-direct-default-retirement-ssot.md
-  - docs/development/current/main/design/value-corridor-generic-optimization-contract.md
   - docs/development/current/main/design/string-canonical-mir-corridor-and-placement-pass-ssot.md
-  - docs/development/current/main/design/fastpath-eligibility-resolver-ssot.md
-  - docs/development/current/main/phases/phase-296x/archive/296x-458-CONTRACT-REGION-V0-DOCS.md
-  - docs/development/current/main/design/mimalloc-hako-port-capability-gap-inventory-ssot.md
   - docs/development/current/main/investigations/scalar-kernel-region-d0-task-map-2026-08-18.md
   - docs/reference/language/low-level-capabilities.md
 ---

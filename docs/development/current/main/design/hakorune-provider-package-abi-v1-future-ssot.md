@@ -8,7 +8,6 @@ Related:
   - docs/development/current/main/design/provider-package-artifact-ssot.md
   - docs/development/current/main/design/provider-runtime-load-ssot.md
   - docs/development/current/main/design/mimalloc-hako-port-purpose-ssot.md
-  - docs/development/current/main/design/hako-alloc-optional-process-allocator-replacement-proposal-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-1073-MIMAP-451A-ALLOCATOR-COMPARISON-C-MIMALLOC-EXPLICIT-RUNNER-EXECUTION-PILOT.md
 ---
 

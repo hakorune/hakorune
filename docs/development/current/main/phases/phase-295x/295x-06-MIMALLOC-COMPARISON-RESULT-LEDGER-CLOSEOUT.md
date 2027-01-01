@@ -4,8 +4,6 @@ Date: 2026-05-24
 Scope: close the refreshed C-vs-Hako comparison result ledger pack for phase-295x.
 Blocker: MIMALLOC-COMPARISON-RESULT-LEDGER-CLOSEOUT-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-05-MIMALLOC-COMPARISON-METHOD-CONSOLIDATION.md
-  - docs/development/current/main/phases/phase-295x/295x-04-MIMALLOC-COMPARISON-RESULT-LEDGER-REFRESH.md
 ---
 
 # 295x-06 Mimalloc Comparison Result Ledger Closeout

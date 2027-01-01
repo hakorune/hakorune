@@ -6,13 +6,10 @@ Scope: Arc retirement / ownership substrate boundary. This is a design
 side-lane and does not change the active exact-AOT optimization lane.
 Related:
   - docs/development/current/main/design/runtime-gc-policy-and-order-ssot.md
-  - docs/development/current/main/phases/phase-29y/20-RC-INSERTION-SSOT.md
   - docs/development/current/main/phases/phase-29y/40-OPTIONAL-GC-LANE-ENTRY-SSOT.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
   - docs/development/current/main/design/type-abi-catalog-planning-spine-ssot.md
   - docs/development/current/main/design/object-handle-box-identity-contract-ssot.md
-  - docs/development/current/main/design/box-object-model-replacement-map-ssot.md
-  - docs/development/current/main/design/arc-retirement-family-gate-and-first-family-ssot.md
   - docs/development/current/main/workstreams/arc-retirement-current.md
   - docs/development/current/main/design/box-lifecycle-cprime-terminal-home-finalization-ssot.md
   - docs/development/current/main/investigations/hakorune-home-ownership-task-2026-08-04.md

@@ -3,7 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: phase-295x exact-EXE minimal runtime config evidence.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
   - docs/development/current/main/phases/phase-295x/295x-47-MIMALLOC-COMPARISON-EXACT-EXE-MINIMAL-CONFIG-PILOT.md
 ---
 

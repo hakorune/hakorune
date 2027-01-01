@@ -5,8 +5,6 @@ Date: 2026-06-10
 Scope: exact-AOT link option contract and startup attribution ladder for PERF-USERBOX rows.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
-  - docs/development/current/main/phases/phase-296x/296x-651-HAKO-MIMALLOC-TYPED-OBJECT-EXACT-SLOT-ABI-SPLIT.md
-  - docs/development/current/main/design/optimization-tag-flow-ssot.md
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
   - docs/reference/environment-variables.md
   - docs/tools/check-scripts-index.md
@@ -126,7 +124,6 @@ Rules:
 
 1. `docs/development/current/main/CURRENT_STATE.toml`
 2. this SSOT
-3. `docs/development/current/main/phases/phase-296x/296x-651-HAKO-MIMALLOC-TYPED-OBJECT-EXACT-SLOT-ABI-SPLIT.md`
 4. `docs/reference/environment-variables.md`
 5. `tools/checks/current_state_pointer_guard.sh`
 

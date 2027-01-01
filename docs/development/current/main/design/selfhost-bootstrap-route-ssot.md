@@ -7,23 +7,13 @@ Scope: selfhost を「.hako コンパイラ → JoinIR → JSON v0 → VM」ま�
 
 Related:
 - CURRENT_TASK.md
-- docs/development/current/main/design/selfhost-authority-facade-compat-inventory-ssot.md
 - docs/development/current/main/design/execution-lanes-and-axis-separation-ssot.md
 - docs/development/current/main/design/selfhost-compiler-structure-ssot.md
-- docs/development/current/main/design/archive/selfhost-bootstrap-route-evidence-and-legacy-lanes.md
 - docs/development/current/main/10-Now.md
-- docs/development/current/main/phases/phase-29bq/README.md
 - docs/development/current/main/design/compiler-expressivity-first-policy.md
-- docs/development/current/main/design/ai-handoff-and-debug-contract.md
 - docs/development/current/main/design/selfhost-language-v1-freeze-ssot.md
-- docs/development/current/main/design/hako-mirbuilder-migration-phase0-entry-contract-ssot.md
 - docs/development/current/main/design/selfhost-parser-mirbuilder-migration-order-ssot.md
-- docs/development/current/main/phases/archive/phase-29cf/README.md
-- docs/development/current/main/phases/archive/phase-29ch/README.md
-- docs/development/current/main/phases/archive/phase-29ci/README.md
-- docs/development/current/main/phases/phase-29ch/29ch-20-route-evidence-and-probes.md
 - docs/development/current/main/design/concurrency-async-pre-selfhost-ssot.md
-- docs/development/current/main/design/archive/pyvm-retreat-ssot.md
 
 ## Goal
 
@@ -68,11 +58,8 @@ Restart / handoff では次の順で読む。
    - current route authority and compatibility boundaries
 4. `docs/development/current/main/design/selfhost-compiler-structure-ssot.md`
    - `.hako` / Rust ownership map and mainline structure
-5. `docs/development/current/main/phases/archive/phase-29ch/README.md`
    - current authority lock / closeout-ready MIR-direct bootstrap unification slice
-6. `docs/development/current/main/phases/archive/phase-29ci/README.md`
    - separate future-wave JSON v0 retirement pointer
-7. `docs/development/current/main/phases/archive/phase-29cg/README.md`
    - solved reduced slice that must stay closed
 
 ## Policy (Steady State)
@@ -192,11 +179,8 @@ SSOT:
   - `.hako` / Rust ownership map:
     - `docs/development/current/main/design/selfhost-compiler-structure-ssot.md`
   - active phase truth:
-    - `docs/development/current/main/phases/archive/phase-29ch/README.md`
   - detailed evidence / diagnostics probes:
-    - `docs/development/current/main/phases/phase-29ch/29ch-20-route-evidence-and-probes.md`
   - legacy lane / binary-only / blocker capture supplement:
-    - `docs/development/current/main/design/archive/selfhost-bootstrap-route-evidence-and-legacy-lanes.md`
 - `tools/selfhost_identity_check.sh` は reduced case として artifact-kind=`stage1-cli` smoke lane で `NYASH_BIN=<stage1-cli>` bridge-first bootstrap を使う。raw direct `stage1-cli` replacement ではなく、helper-driven Stage1 bridge contract を Stage2 build に昇格した narrow reduction として扱う
 - archived exact probe では `target/selfhost/hakorune.stage1_cli` の raw direct contract (`emit ...` / `--emit-mir-json`) は `97` を返す。`tools/archive/legacy-selfhost/engineering/phase29ch_raw_direct_stage1_cli_probe.sh` はその diagnostics-only evidence であり、live authority route ではない。`tools/selfhost/compat/run_stage1_cli.sh` は raw `emit program-json` / `emit mir-json` surface を env contract に変換する compatibility wrapper であり、新しい authority route ではない
 - `tools/selfhost/mainline/build_stage1.sh` の `stage1-cli bridge-first` bootstrap path は current reduced source (`lang/src/runner/stage1_cli_env.hako`) を single-step source→MIR へ通し、`tools/ny_mir_builder.sh` には MIR(JSON) だけを渡す。reduced artifact 自体は runnable bootstrap output として扱い、payload proof は stage0 bootstrap route に置く
@@ -404,7 +388,6 @@ Directory note:
 - `tools/selfhost/stage3_same_result_check.sh --skip-build --stage2-bin target/selfhost/hakorune.stage1_cli.stage2 --stage3-bin <explicit-prebuilt-pair>` PASS (explicit pair compare)
 
 Detailed evidence / monitor-only lane packs:
-- `docs/development/current/main/design/archive/selfhost-bootstrap-route-evidence-and-legacy-lanes.md`
 
 ## Boundary shrink order (SSOT)
 

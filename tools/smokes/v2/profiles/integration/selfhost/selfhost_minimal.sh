@@ -42,19 +42,16 @@ rc=$?
 set -e
 
 # Phase S0: Conditional SKIP for known route-shape gaps (該当ログの時だけ)
-# SSOT: docs/development/current/main/investigations/selfhost-integration-limitations.md
 if [ $rc -ne 0 ]; then
   # Legacy loop_continue_only label: argument list too long (OS limitation)
   if echo "$output" | grep -q "Argument list too long"; then
     warn "[SKIP] selfhost_minimal: legacy loop_continue_only label (OS limitation - Argument list too long)"
-    echo "# SSOT: docs/development/current/main/investigations/selfhost-integration-limitations.md" >&2
     exit 0
   fi
 
   # Legacy loop_simple_while label: lowering failed / StepTree lowering returned None
   if echo "$output" | grep -qE "(Loop lowering failed|StepTree lowering returned None)"; then
     warn "[SKIP] selfhost_minimal: loop_simple_while legacy gap (Phase 188 limitation)"
-    echo "# SSOT: docs/development/current/main/investigations/selfhost-integration-limitations.md" >&2
     exit 0
   fi
 

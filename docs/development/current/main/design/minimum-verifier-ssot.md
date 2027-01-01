@@ -6,10 +6,7 @@ Scope: `phase-29ct` の C1.5 として、capability substrate 導入時に必須
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
-  - docs/development/current/main/design/minimal-capability-modules-ssot.md
-  - docs/development/current/main/design/raw-array-substrate-ssot.md
   - lang/src/runtime/substrate/README.md
   - lang/src/runtime/substrate/verifier/README.md
 ---
@@ -107,9 +104,7 @@ minimum verifier の順番は次で固定する。
 - first consumer:
   - `RawArray`
   - docs-side truth:
-    - [`raw-array-substrate-ssot.md`](raw-array-substrate-ssot.md)
   - `RawMap`
   - docs-side truth:
-    - [`raw-map-substrate-ssot.md`](raw-map-substrate-ssot.md)
 - later:
   - `GC/TLS/atomic widening`

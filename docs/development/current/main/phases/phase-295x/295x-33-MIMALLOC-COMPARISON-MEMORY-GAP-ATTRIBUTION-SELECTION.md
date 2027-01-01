@@ -4,8 +4,6 @@ Date: 2026-05-25
 Scope: select RSS gap attribution plan.
 Blocker: MIMALLOC-COMPARISON-MEMORY-GAP-ATTRIBUTION-SELECTION-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-32-MIMALLOC-COMPARISON-REPEATED-MEASUREMENT-PRESENTATION.md
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
 ---
 
 # 295x-33 Mimalloc Comparison Memory Gap Attribution Selection

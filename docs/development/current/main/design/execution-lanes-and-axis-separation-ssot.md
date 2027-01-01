@@ -6,15 +6,10 @@ Scope: `stage axis` / `owner-substrate axis` / `artifact-lane axis` を 1 枚で
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/design/artifact-policy-ssot.md
-  - docs/development/current/main/design/stage2-aot-native-thin-path-design-note.md
-  - docs/development/current/main/design/de-rust-stage-and-owner-axis-ssot.md
   - docs/development/current/main/design/stage2-selfhost-and-hako-alloc-ssot.md
   - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
   - docs/development/current/main/design/de-rust-lane-map-ssot.md
   - docs/development/current/main/design/hakoruneup-release-distribution-ssot.md
-  - docs/development/current/main/design/execution-lanes-migration-task-pack-ssot.md
-  - docs/development/current/main/design/execution-lanes-legacy-retirement-inventory-ssot.md
   - lang/README.md
 ---
 
@@ -125,11 +120,9 @@ Implementation rule:
 ## 3. Child Ownership Map
 
 - This parent SSOT owns the shared vocabulary only.
-- `de-rust-stage-and-owner-axis-ssot.md`
   - owns the `stage vs owner` split
 - `stage2-selfhost-and-hako-alloc-ssot.md`
   - owns stage/distribution layering plus `hako_core/alloc/std` reading
-- `stage2-aot-fast-lane-crossing-inventory.md`
   - owns backend lane vocabulary and AOT hot-path bucketing
 - `docs/reference/architecture/llvm-harness.md`
   - owns explicit llvmlite keep-lane usage
@@ -139,11 +132,8 @@ Implementation rule:
   - own runtime operation policy and reopen rules
 - `hakoruneup-release-distribution-ssot.md`
   - owns stage2-mainline package/distribution shape and the `stage2+` umbrella reading
-- `artifact-policy-ssot.md`
   - owns artifact-role detail and future interpreter reservation
-- `execution-lanes-migration-task-pack-ssot.md`
   - owns the cross-phase implementation order
-- `execution-lanes-legacy-retirement-inventory-ssot.md`
   - owns migration-discovered legacy/delete-candidate triage
 
 ## 3.5 Placement Rule

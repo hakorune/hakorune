@@ -7,8 +7,6 @@ Related:
   - docs/development/current/main/10-Now.md
   - docs/development/current/main/phases/phase-137x/README.md
   - docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md
-  - docs/development/current/main/design/string-hot-corridor-runtime-carrier-ssot.md
-  - docs/development/current/main/design/string-value-model-phased-rollout-ssot.md
 ---
 
 # Phase 137x Text Lane Rollout Checklist

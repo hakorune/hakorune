@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-02-13
 Scope: X65 optimization gate integration + rollback lock を guard + gate で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-92-optimization-allowlist-lock-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-93-optimization-parity-fixtures-lock-ssot.md
   - tools/checks/phase29x_optimization_gate_guard.sh

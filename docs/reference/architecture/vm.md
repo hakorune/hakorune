@@ -97,4 +97,4 @@ tools/engineering/run_vm_stats.sh local_tests/vm_stats_http_err.hako vm_stats_er
 - unreachable（接続不可/タイムアウト）: `Result.Err(ErrorBox)`
 - 404/500 等のHTTPエラー: `Result.Ok(Response)`（アプリ側で `response.status` を評価）
 
-詳細: `docs/reference/architecture/mir-to-vm-mapping.md` と `docs/guides/examples/http_result_patterns.md` を参照。
+詳細: `docs/reference/architecture/mir-to-vm-mapping.md` を参照。

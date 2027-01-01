@@ -4,10 +4,7 @@ Decision: accepted
 Date: 2026-03-26
 Scope: `P12` close 後の small-entry lane を raw/net numbers でもう一度固定し、small-entry perf lane を monitor-only close できるかを判断する。
 Related:
-  - docs/development/current/main/phases/phase-29ck/README.md
-  - docs/development/current/main/phases/phase-29ck/P12-SMALL-ENTRY-GC-SECTIONS-CANDIDATE.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
-  - docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md
   - benchmarks/baselines/method_call_only_small.latest.json
   - benchmarks/baselines/box_create_destroy_small.latest.json
   - tools/archive/legacy-selfhost/engineering/phase29ck_small_entry_startup_probe.sh

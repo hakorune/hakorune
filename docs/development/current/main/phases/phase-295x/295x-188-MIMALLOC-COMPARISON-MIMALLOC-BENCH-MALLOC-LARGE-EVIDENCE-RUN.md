@@ -6,8 +6,6 @@ Blocker: MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-EVIDENCE-295X-RUN-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-187-MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-WORKLOAD-CONTRACT.md
   - docs/development/current/main/phases/phase-295x/295x-189-MIMALLOC-COMPARISON-MALLOC-LARGE-CLOSEOUT.md
-  - docs/development/current/main/phases/phase-295x/295x-87-MIMALLOC-COMPARISON-HAKMEM-EXTERNAL-CORPUS-CATALOG.md
-  - docs/development/current/main/phases/phase-295x/295x-hakmem-external-results-catalog-v0.toml
   - apps/hako-alloc-mimalloc-comparison-huge-ish-exe-proof/main.hako
   - tools/allocator/hakmem_external_bench.py
   - tools/allocator/hakmem_benchres_adapter.py

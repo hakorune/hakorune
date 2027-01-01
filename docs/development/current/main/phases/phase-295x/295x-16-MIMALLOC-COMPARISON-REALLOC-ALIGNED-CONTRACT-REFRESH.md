@@ -4,7 +4,6 @@ Date: 2026-05-24
 Scope: refresh the representative realloc/aligned workload contract.
 Blocker: MIMALLOC-COMPARISON-REALLOC-ALIGNED-CONTRACT-295X-REFRESH-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-15-MIMALLOC-COMPARISON-NEXT-WORKLOAD-SEAM-SELECTION.md
   - tools/allocator/c_mimalloc_explicit_runner.c
   - tools/allocator/c_mimalloc_explicit_runner.sh
   - tools/allocator/hako_exe_memory_runner.sh

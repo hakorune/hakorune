@@ -6,7 +6,6 @@ Scope: first-class enum/sum declarations and generic surface syntax after the pr
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/phases/phase-163x/README.md
-  - docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md
   - docs/reference/language/EBNF.md
   - docs/reference/language/option.md
   - docs/reference/language/types.md

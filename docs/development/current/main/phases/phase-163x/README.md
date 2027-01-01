@@ -7,8 +7,6 @@
   - `docs/development/current/main/05-Restart-Quick-Resume.md`
   - `docs/development/current/main/10-Now.md`
   - `docs/development/current/main/15-Workstream-Map.md`
-  - `docs/development/current/main/design/lifecycle-typed-value-language-ssot.md`
-  - `docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md`
   - `src/mir/storage_class.rs`
   - `src/mir/instruction.rs`
   - `src/llvm_py/instructions/binop.py`
@@ -27,9 +25,7 @@
 ## Restart Handoff
 
 - design owner:
-  - `docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md`
 - lifecycle/value parent design owner:
-  - `docs/development/current/main/design/lifecycle-typed-value-language-ssot.md`
 - post-primitive backlog design owner:
   - `docs/development/current/main/design/enum-sum-and-generic-surface-ssot.md`
 - sibling guardrail lane:

@@ -8,13 +8,10 @@ Related:
   - docs/development/current/main/design/recipe-tree-and-parts-ssot.md
   - docs/development/current/main/design/joinir-loop-selfhost-recipe-pipeline-ssot.md
   - docs/development/current/main/design/loop-common-physical-demand-and-session-ssot.md
-  - docs/development/current/main/design/mirbuilder-inplace-replacement-policy-ssot.md
   - docs/development/current/main/design/compiler-pipeline-thinning-ssot.md
   - docs/reference/language/function-exit-and-entry-result.md
   - docs/development/current/main/design/repo-physical-structure-cleanup-ssot.md
   - docs/development/current/main/design/mir-root-facade-contract-ssot.md
-  - docs/development/current/main/investigations/function-exit-f1-draft-seal0-s0-execution-task-2026-07-25.md
-  - docs/development/current/main/investigations/normal-source-plan0-design-stop-2026-07-26.md
   - src/mir/builder/README.md
 ---
 
@@ -3234,7 +3231,7 @@ This records dependencies only; CURRENT_STATE still selects execution.
 `MIRBUILDER-FINAL-PIPELINE-v1` の完了は Loop の production cutover だけで
 終わらない。下図は既存owner間の依存の参照であり、閉じた行を再実行する
 queueではない。現在の未完条件と既存IDの対応は
-[workstreamの残作業](../workstreams/mirbuilder-inplace-replacement-current.md#dependency-ordered-remaining-development)
+workstreamの残作業
 に集約する。各ownerのaccepted証拠を再利用し、最初の未完dependencyから
 接続・切替・選択退役を閉じる。図の順番だけで新しいsliceを増やさない。
 

@@ -43,7 +43,6 @@ Related:
   - docs/development/current/main/design/allocator-provider-post-m101-implementation-ladder-ssot.md
   - docs/development/current/main/design/allocator-provider-selected-provider-precondition-ssot.md
   - docs/development/current/main/design/allocator-provider-lightweight-doc-sync-policy-ssot.md
-  - docs/development/current/main/design/allocator-provider-implementation-family-selection-future-ssot.md
   - docs/development/current/main/design/mimalloc-hako-port-purpose-ssot.md
   - docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md
 ---

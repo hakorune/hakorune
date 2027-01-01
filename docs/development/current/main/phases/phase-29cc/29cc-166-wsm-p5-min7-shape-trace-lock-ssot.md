@@ -6,7 +6,6 @@ Scope: WSM-P5-min7（.hako-only roadmap P5）として wasm compile route の sh
 Related:
   - docs/development/current/main/phases/phase-29cc/29cc-165-wsm-p5-min6-shape-expand-lock-ssot.md
   - docs/development/current/main/design/wasm-hako-only-output-roadmap-ssot.md
-  - docs/development/current/main/design/ai-handoff-and-debug-contract.md
   - docs/reference/environment-variables.md
   - src/backend/wasm/mod.rs
   - src/runner/modes/wasm.rs

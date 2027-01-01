@@ -8,7 +8,6 @@ Successor: docs/development/current/main/investigations/dynamic-v2-w6-production
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
   - docs/reference/plugin-abi/plugin-abi.md
   - docs/reference/mir/loop-recipe-contract.md

@@ -43,7 +43,6 @@ this reference page to avoid duplicating semantics.
 | `docs/development/current/main/design/language-minimal-surface-ssot.md` | Canonical minimal keyword/surface rule. |
 | `docs/development/current/main/design/delegation-no-inheritance-ssot.md` | Canonical behavior-reuse rule: no inheritance, explicit field delegation only. |
 | `docs/development/current/main/design/stage0-stage1-feature-responsibility-split-ssot.md` | Canonical rule for what Stage0 may carry as syntax / metadata and what Stage1 must own as meaning. |
-| `docs/development/current/main/design/language-feature-implementation-order-ssot.md` | Canonical Wave A/B/C task order and full feature inventory. |
 | `docs/development/current/main/design/type-system-policy-ssot.md` | Type meaning policy. `MirType` is not language semantics. |
 | `docs/development/current/main/design/record-and-packed-array-lowering-ssot.md` | Record and PackedArray lowering owner. |
 | `docs/development/current/main/design/rune-profile-effect-capability-plan-ssot.md` | Rune effect/capability metadata lane. |

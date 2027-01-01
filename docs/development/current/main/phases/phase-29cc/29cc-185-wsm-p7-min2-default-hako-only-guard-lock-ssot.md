@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-02-27
 Scope: WSM-P7-min2 として default route の hako-only guard を lock し、portability gate に接続する。
 Related:
-  - docs/development/current/main/phases/phase-29cc/29cc-184-wsm-p7-min1-hako-only-done-criteria-lock-ssot.md
   - docs/development/current/main/phases/phase-29cc/29cc-170-wsm-p6-min1-route-policy-default-noop-lock-ssot.md
   - tools/checks/phase29cc_wsm_p7_default_hako_only_guard.sh
   - tools/smokes/v2/profiles/integration/phase29cc_wsm/p7/phase29cc_wsm_p7_min2_default_hako_only_guard_vm.sh

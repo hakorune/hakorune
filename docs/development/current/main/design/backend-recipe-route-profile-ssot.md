@@ -5,10 +5,6 @@ Date: 2026-03-18
 Scope: backend-zero の `.hako` policy owner と transport-only C substrate の責務分離を、route profile という canonical object で固定する。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md
-  - docs/development/current/main/phases/phase-29ck/README.md
-  - docs/development/current/main/phases/phase-29ck/P1-NY-LLVMC-NATIVE-EMITTER-TASK-PACK.md
-  - docs/development/current/main/phases/phase-29ck/P2-NATIVE-EMITTER-ACCEPTANCE-AND-REOPEN-RULE.md
   - lang/src/shared/backend/README.md
   - lang/src/shared/backend/backend_recipe_box.hako
   - lang/src/shared/backend/llvm_backend_box.hako

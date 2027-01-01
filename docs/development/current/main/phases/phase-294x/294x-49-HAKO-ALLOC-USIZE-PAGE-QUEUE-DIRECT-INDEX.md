@@ -6,7 +6,6 @@ Related:
   - lang/src/hako_alloc/memory/page_queue_box.hako
   - tools/checks/k2_wide_mimalloc_page_queue_guard.sh
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
-  - docs/development/current/main/phases/phase-294x/294x-17-DIRECT-PAGE-SENTINEL-SPLIT.md
 ---
 
 # 294x-49 Hako Alloc Usize Page Queue Direct Index

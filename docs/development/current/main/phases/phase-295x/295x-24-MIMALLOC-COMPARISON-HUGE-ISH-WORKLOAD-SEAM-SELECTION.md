@@ -4,7 +4,6 @@ Date: 2026-05-24
 Scope: select the next huge-ish comparison workload seam.
 Blocker: MIMALLOC-COMPARISON-HUGE-ISH-WORKLOAD-SEAM-SELECTION-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-23-MIMALLOC-COMPARISON-MIXED-SIZE-CLOSEOUT.md
   - docs/development/current/main/phases/phase-294x/294x-58-MIMALLOC-COMPARISON-HUGE-OSVM-SLICE-PILOT.md
   - apps/hako-alloc-mimalloc-comparison-huge-osvm-slice-proof/main.hako
 ---

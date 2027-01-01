@@ -245,7 +245,7 @@ Global("Calculator.add/2")
 
 ## 関連ドキュメント
 
-- **Phase 21.7++ チェックリスト**: [phase-21.7-naming-ssot-checklist.md](../../development/current/main/phase-21.7-naming-ssot-checklist.md)
+- **Phase 21.7++ チェックリスト**: phase-21.7-naming-ssot-checklist.md
 - **NamingBox 実装**: [src/mir/naming.rs](../../../src/mir/naming.rs)
 - **StaticMethodId テスト**: [src/tests/namingbox_static_method_id.rs](../../../src/tests/namingbox_static_method_id.rs)
 

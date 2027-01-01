@@ -10,10 +10,7 @@ Parent:
   - docs/development/current/main/investigations/fastmem-v1-contracted-borrow-design-2026-07-20.md
 Related:
   - docs/development/current/main/investigations/llvm-native-library-llvmlite-graduation-task-2026-07-22.md
-  - docs/development/current/main/design/mir-fastmem-memop-dialect-ssot.md
   - docs/development/current/main/design/fastmem-layout-table-contract-v0-ssot.md
-  - docs/development/current/main/design/fastmem-verified-direct-default-retirement-ssot.md
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
 ---
 
 # FastMem V1 Execution Task Board

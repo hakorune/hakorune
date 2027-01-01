@@ -5,8 +5,6 @@ Date: 2026-08-05
 Scope: Canonical surface for `Array<T>`, `PackedArray<T>`, `Result<T,E>`, `Option<T>`, and enum variants.
 Related:
   - docs/reference/language/EBNF.md
-  - docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md
-  - docs/development/current/main/design/generic-arity-checker-ssot.md
   - docs/development/current/main/design/enum-sum-and-generic-surface-ssot.md
   - docs/development/current/main/design/language-result-propagation-and-exit-transaction-ssot.md
 ---

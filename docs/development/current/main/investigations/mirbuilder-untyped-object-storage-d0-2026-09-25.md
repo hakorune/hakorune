@@ -64,7 +64,7 @@ D0 acceptance authorizes implementation, not execution of an unverified profile.
   insertion and borrowed results require their separate source support proofs.
 - These are necessary common semantics, not a claim that storage fixes every stop.
 - Sentinel still fails before artifact/link/runtime; its changing first stop and
-  matching binary evidence belong in [the active app card](app-json-stream-aggregator.md).
+  matching binary evidence belong in the active app card.
   Do not infer an I64 field declaration to bypass missing Dynamic execution.
 - Keep unchanged sources, expected outputs/exit-7 sentinel and safety negatives.
   Existing suites/focused cases are reused; no new checker/test file/card selected.
@@ -79,5 +79,5 @@ No app rewrite, phase-293x MIR inference revival, Text/Array negative weakening,
 or unsupported runtime activation is authorized.
 
 Current WIP, build/focused results and remaining publication/execution obligations
-are recorded only in [the active app card](app-json-stream-aggregator.md).
+are recorded only in the active app card.
 Historical options/costs and earlier decisions remain in this file's Git history.

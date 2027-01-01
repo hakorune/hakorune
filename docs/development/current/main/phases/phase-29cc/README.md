@@ -7,5 +7,3 @@ Related:
 # Moved
 
 This phase front moved to:
-
-- `docs/development/current/main/phases/archive/phase-29cc/README.md`

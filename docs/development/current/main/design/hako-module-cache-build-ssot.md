@@ -1,14 +1,8 @@
 Status: SSOT
 Scope: hakorune/selfhost line の「モジュール単位オブジェクト化 + リンク + 3層キャッシュ」設計を固定する。
 Related:
-- docs/development/current/main/design/selfhost-stageb-json-streaming-design.md
 - docs/development/current/main/design/de-rust-compiler-thin-rust-roadmap-ssot.md
 - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
-- docs/development/current/main/phases/phase-29x/29x-68-cache-key-determinism-ssot.md
-- docs/development/current/main/phases/phase-29x/29x-69-l1-mir-cache-ssot.md
-- docs/development/current/main/phases/phase-29x/29x-70-l2-object-cache-ssot.md
-- docs/development/current/main/phases/phase-29x/29x-71-l3-link-cache-ssot.md
-- docs/development/current/main/phases/phase-29x/29x-72-cache-gate-integration-done-sync-ssot.md
 - tools/cache/phase29x_cache_keys.sh
 - tools/checks/phase29x_cache_key_determinism_guard.sh
 - tools/cache/phase29x_l1_mir_cache.sh

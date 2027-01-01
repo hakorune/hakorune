@@ -29,7 +29,6 @@ Entry pointers
 - C helper side:
   - `lang/c-abi/shims/hako_aot.c`
 - boundary SSOT:
-  - `docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md`
 
 Fail-fast
 - archived route を daily route に戻す変更はここで受けない。

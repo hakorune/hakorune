@@ -4,10 +4,6 @@ Decision: accepted
 Date: 2026-03-26
 Scope: `P8/P9` close 後の最初の perf re-entry を small-entry lane だけに固定し、`kilo` 全体へ広げる前の exact front を narrow に保つ。
 Related:
-  - docs/development/current/main/phases/phase-29ck/README.md
-  - docs/development/current/main/phases/phase-29ck/P8-PERF-REOPEN-JUDGMENT.md
-  - docs/development/current/main/phases/phase-29ck/P9-METHOD-CALL-ONLY-PERF-ENTRY-INVENTORY.md
-  - docs/development/current/main/phases/phase-29ck/P11-SMALL-ENTRY-STARTUP-INVENTORY.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
   - tools/archive/legacy-selfhost/engineering/phase29ck_small_entry_startup_probe.sh
 ---

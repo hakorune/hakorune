@@ -5,9 +5,7 @@ Date: 2026-06-13
 Scope: compiler pipeline thinning tasks after MIR-CLEAN-018.
 Related:
   - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
-  - docs/development/current/main/design/mir-cleanup-policy-ssot.md
   - docs/development/current/main/design/current-optimization-mechanisms-ssot.md
-  - docs/development/current/main/design/joinir-observation-layer-ssot.md
   - docs/development/current/main/design/recipe-first-entry-contract-ssot.md
   - docs/reference/mir/metadata-facts-ssot.md
   - src/mir/semantic_refresh.rs

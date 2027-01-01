@@ -6,10 +6,8 @@ Scope: Long-term product and compiler direction for converging on correct high-p
 Related:
   - docs/development/current/main/design/compiler-expressivity-first-policy.md
   - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
-  - docs/development/current/main/design/ai-handoff-and-debug-contract.md
   - docs/development/current/main/design/language-minimal-surface-ssot.md
   - docs/development/current/main/design/ownership-home-model-ssot.md
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
 ---
 
 # AI-verifiable development North Star

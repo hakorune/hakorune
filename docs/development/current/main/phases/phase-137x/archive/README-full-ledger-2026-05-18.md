@@ -16,7 +16,6 @@
   - `docs/development/current/main/10-Now.md`
   - `docs/development/current/main/15-Workstream-Map.md`
   - `docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md`
-  - `docs/development/current/main/design/value-corridor-generic-optimization-contract.md`
   - `crates/nyash_kernel/src/exports/string.rs`
   - `crates/nyash_kernel/src/plugin/map_substrate.rs`
   - `crates/nyash_kernel/src/plugin/map_aliases.rs`
@@ -2241,7 +2240,6 @@ Rules:
   2. `docs/development/current/main/10-Now.md`
   3. this README
   4. `docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md`
-  5. `docs/development/current/main/design/string-value-model-phased-rollout-ssot.md`
   6. `docs/development/current/main/phases/phase-137x/phase137x-text-lane-rollout-checklist.md`
   7. `docs/development/current/main/design/perf-owner-first-optimization-ssot.md`
 
@@ -2388,17 +2386,12 @@ Rules:
 - current owner snapshot is kept separately at:
   - `docs/development/current/main/investigations/phase137x-array-store-owner-snapshot-2026-04-18.md`
 - runtime-wide pattern anchor is now:
-  - `docs/development/current/main/design/runtime-hot-lane-optimization-patterns-ssot.md`
 - hot-corridor carrier design anchor is now:
-  - `docs/development/current/main/design/string-hot-corridor-runtime-carrier-ssot.md`
 - current upstream string corridor design anchor is now:
   - `docs/development/current/main/design/string-canonical-mir-corridor-and-placement-pass-ssot.md`
 - current sibling/background lanes:
-  - `docs/development/current/main/phases/phase-29bq/29bq-90-selfhost-checklist.md`
   - `docs/development/current/main/phases/phase-163x/README.md`
-  - `docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md`
 - pre-optimization cleanup anchor is now:
-  - `docs/development/current/main/design/vm-fallback-lane-separation-ssot.md`
 - perf release gate now builds `ny-llvmc` as well; do not run exact/asm probes after editing compiler sources without refreshing release artifacts first
 - mixed accept gate stays `kilo_micro_substring_only`
 - substring exact fronts are now keeper checks, not active blockers:
@@ -3027,7 +3020,6 @@ The next perf cut should not start until these mechanical contracts are fixed.
 - safe restart order:
   1. `git status -sb`
   2. `tools/checks/dev_gate.sh quick`
-  3. `docs/development/current/main/design/runtime-hot-lane-optimization-patterns-ssot.md`
   4. `docs/development/current/main/design/string-canonical-mir-corridor-and-placement-pass-ssot.md`
   5. `docs/development/current/main/phases/phase-163x/README.md`
   6. `src/mir/string_corridor.rs`

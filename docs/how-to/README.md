@@ -7,8 +7,5 @@ Short task pages: prerequisites, commands, check.
 - Run the smoke tests: [smokes.md](smokes.md)
 - Developer tools: [tools entry](../tools/README.md)
 
-History:
-- [self-hosting.md](self-hosting.md): pointer to an archived page
-
 Keep each guide short (1-2 screens). Start with prerequisites and end with a
 way to check the result.

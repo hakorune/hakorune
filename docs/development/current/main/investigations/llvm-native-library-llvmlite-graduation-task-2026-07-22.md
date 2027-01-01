@@ -13,7 +13,6 @@ Related:
   - crates/nyash-llvm-compiler/README.md
   - src/host_providers/llvm_codegen/README.md
   - src/llvm_py/README.md
-  - docs/development/current/main/investigations/dynamic-v2-w6-production-activation-task-2026-08-13.md
 ---
 
 # LLVM Native Library And llvmlite Graduation Task Board

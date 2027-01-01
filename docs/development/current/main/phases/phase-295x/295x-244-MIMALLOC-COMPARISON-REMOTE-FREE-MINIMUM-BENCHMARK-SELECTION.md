@@ -4,7 +4,6 @@ Date: 2026-05-26
 Scope: select the smallest remote-free benchmark pack through an implementation-first `.hako` proof surface.
 Blocker: MIMALLOC-COMPARISON-REMOTE-FREE-MINIMUM-BENCHMARK-SELECTION-295X-002
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-243-MIMALLOC-COMPARISON-REMOTE-FREE-PRODUCTION-FACADE-EVIDENCE.md
   - apps/mimalloc-remote-free-minimum-benchmark-selection-proof/main.hako
   - apps/mimalloc-remote-free-minimum-benchmark-selection-proof/test.sh
 ---

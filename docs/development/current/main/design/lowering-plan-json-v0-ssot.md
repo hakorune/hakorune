@@ -6,7 +6,6 @@ Scope: backend-facing LoweringPlan JSON v0 contract for pure-first ny-llvmc.
 Related:
   - docs/development/current/main/design/hotline-core-method-contract-ssot.md
   - docs/development/current/main/design/backend-recipe-route-profile-ssot.md
-  - docs/development/current/main/design/ai-handoff-and-debug-contract.md
   - src/mir/core_method_op.rs
   - src/mir/generic_method_route_plan.rs
   - src/runner/mir_json_emit/root.rs

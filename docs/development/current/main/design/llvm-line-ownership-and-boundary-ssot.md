@@ -6,9 +6,6 @@ Scope: Hakorune の LLVM daily lane / keep lane / bootstrap lane と ABI/boundar
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/investigations/llvm-native-library-llvmlite-graduation-task-2026-07-22.md
-  - docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md
-  - docs/development/current/main/design/stage2-aot-native-thin-path-design-note.md
-  - docs/development/current/main/design/stage2-fast-leaf-manifest-ssot.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
   - docs/development/current/main/phases/phase-137x/README.md

@@ -3,8 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: define the reuse-cycle small-block same-workload contract before implementation.
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-78-MIMALLOC-COMPARISON-PORT-RESUME-SEAM-SELECTION.md
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
 ---
 
 # 295x-79 Reuse-Cycle Small Workload Contract

@@ -61,14 +61,14 @@ Historical references:
 - [LANGUAGE_REFERENCE_2025.md](LANGUAGE_REFERENCE_2025.md) is a historical snapshot. It is
   useful for old Phase 12/15 context, but it is not the current canonical source
   when it conflicts with the files above.
-- [syntax-cheatsheet.md](../../quick-reference/syntax-cheatsheet.md) is a historical stub that redirects to
+- syntax-cheatsheet.md is a historical stub that redirects to
   [quick-reference.md](quick-reference.md).
-- [language-guide.md](../../guides/language-guide.md) and [language-core-and-sugar.md](../../guides/language-core-and-sugar.md) are historical
+- language-guide.md and language-core-and-sugar.md are historical
   stubs. They are not permission to use legacy sugar or inheritance surfaces.
 - Phase 12.7 Grammar Specs (ternary, sugar; peek → match に統合):
-  - Overview: [grammar-specs/README.md](../../archive/roadmap/phases/phase-12.7/grammar-specs/README.md)
-  - Token/Grammar: [ANCP-Token-Specification-v1.md](../../archive/roadmap/phases/phase-12.7/ancp-specs/ANCP-Token-Specification-v1.md)
-- Legacy sugar notes (?., ??, |> and friends): `src/parser/sugar.rs` (source) and [NYFMT_POC_ROADMAP.md](../../tools/nyfmt/NYFMT_POC_ROADMAP.md).
+  - Overview: grammar-specs/README.md
+  - Token/Grammar: ANCP-Token-Specification-v1.md
+- Legacy sugar notes (?., ??, |> and friends): `src/parser/sugar.rs` (source) and NYFMT_POC_ROADMAP.md.
   These are not permission to add new canonical surfaces.
 - Match Expression (pattern matching): see [EBNF.md](EBNF.md) (peek was replaced by match). Design notes on guard chains: [match-guards.md](match-guards.md)
 
@@ -99,7 +99,7 @@ Variables and scope
 - See: [repl.md, File Mode](repl.md#file-mode-a-file-holds-declarations-only) — the file rule: a
   file holds declarations only. The rest of that page describes the retired
   REPL, reserved until after self-hosting. Earlier implementation records:
-  [vm-active-lane-retirement-ssot.md](../../development/current/main/design/vm-active-lane-retirement-ssot.md) and
+  vm-active-lane-retirement-ssot.md and
   [repl-mir-interpreter-interactive-session-ssot.md](../../development/current/main/design/repl-mir-interpreter-interactive-session-ssot.md).
 
 Type system (SSOT)

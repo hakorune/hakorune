@@ -6,7 +6,6 @@ Scope: common Hakorune provider ABI v1 vocabulary shared by package artifacts an
 Related:
   - docs/development/current/main/design/provider-package-artifact-ssot.md
   - docs/development/current/main/design/provider-runtime-load-ssot.md
-  - docs/development/current/main/design/provider-abi-shim-boundary-ssot.md
   - docs/development/current/main/design/type-abi-route-descriptor-plane-ssot.md
   - docs/development/current/main/design/hakorune-provider-package-abi-v1-future-ssot.md
 ---

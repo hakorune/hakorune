@@ -4,8 +4,6 @@ Status: SSOT
 Date: 2026-09-01
 Scope: Rust/.hako 実装の縮退・置換時に「どこに残すか」を固定する。  
 Related:
-- `docs/development/current/main/design/compiler-cleanliness-campaign-ssot.md`
-- `docs/development/current/main/design/ai-handoff-and-debug-contract.md`
 - `CURRENT_TASK.md`
 
 ## Purpose

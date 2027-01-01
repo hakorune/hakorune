@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-02-13
 Scope: X64 optimization parity fixtures/reject fixture を guard + gate で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-92-optimization-allowlist-lock-ssot.md
   - apps/tests/phase29x_optimization_parity_const_fold_min.hako
   - apps/tests/phase29x_optimization_parity_cfg_min.hako

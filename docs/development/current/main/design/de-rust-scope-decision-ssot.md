@@ -4,14 +4,7 @@ Decision: accepted
 Date: 2026-02-25
 Scope: de-rust done 宣言の対象範囲（non-plugin / plugin）を固定する。
 Related:
-  - docs/development/current/main/design/de-rust-master-task-map-ssot.md
   - docs/development/current/main/design/de-rust-lane-map-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-95-plugin-lane-bootstrap-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-96-plugin-abi-loader-acceptance-lock-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-97-plugin-gate-pack-lock-ssot.md
-  - docs/development/current/main/phases/archive/phase-29cc/README.md
-  - docs/development/current/main/phases/phase-29cc/29cc-92-non-plugin-rust-residue-task-set.md
-  - docs/development/current/main/phases/phase-29x/29x-62-derust-done-sync-ssot.md
   - CURRENT_TASK.md
 ---
 

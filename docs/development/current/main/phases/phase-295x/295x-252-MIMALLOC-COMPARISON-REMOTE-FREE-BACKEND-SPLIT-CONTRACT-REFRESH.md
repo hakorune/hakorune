@@ -4,7 +4,6 @@ Date: 2026-05-26
 Scope: refresh backend-split comparison contract on existing remote-free minimum benchmark workloads.
 Blocker: MIMALLOC-COMPARISON-REMOTE-FREE-BACKEND-SPLIT-CONTRACT-REFRESH-295X-002
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-251-MIMALLOC-COMPARISON-REMOTE-FREE-BACKEND-SPLIT-SELECTION.md
   - apps/mimalloc-remote-free-minimum-benchmark-run-proof/main.hako
   - apps/mimalloc-remote-free-minimum-benchmark-run-proof/remote_free_publish_only.hako
   - apps/mimalloc-remote-free-minimum-benchmark-run-proof/remote_free_collect_only.hako

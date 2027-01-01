@@ -80,7 +80,6 @@ by `rg` and a targeted JoinIR test stays green.
 
 Target-specific lowerer cleanup order is owned by:
 
-- `docs/development/current/main/design/joinir-target-lowerer-thinning-ssot.md`
 
 Observation / support surfaces:
 

@@ -6,7 +6,6 @@ Scope: post-M101 allocator provider activation implementation ladder.
 Related:
   - docs/development/current/main/design/allocator-provider-current-task-breakdown-ssot.md
   - docs/development/current/main/design/allocator-provider-proof-consumption-failfast-entry-ssot.md
-  - docs/development/current/main/design/allocator-provider-implementation-family-selection-future-ssot.md
   - docs/development/current/main/design/mimalloc-hako-port-purpose-ssot.md
   - docs/tools/check-scripts-index.md
   - src/runtime/allocator_provider_activation.rs

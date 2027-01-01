@@ -7,7 +7,6 @@ Related:
 - CURRENT_TASK.md
 - docs/development/current/main/phases/phase-137x/README.md
 - docs/development/current/main/design/perf-optimization-method-ssot.md
-- docs/development/current/main/investigations/optimization-structure-chatgpt-pro-consult-2026-04-16.md
 - crates/nyash_kernel/src/exports/string_helpers.rs
 - crates/nyash_kernel/src/exports/string_helpers/cache.rs
 - crates/nyash_kernel/src/exports/string_view.rs

@@ -27,7 +27,7 @@ _SAFE_RESOLVER_EXC = (AttributeError, KeyError, RuntimeError, TypeError, ValueEr
 class Resolver:
     """
     Centralized value resolution with per-block caching.
-    Following the Core Invariants from docs/development/design/legacy/LLVM_LAYER_OVERVIEW.md:
+    Core invariants:
     - Resolver-only reads
     - Localize at block start (PHI creation)
     - Cache per (block, value) to avoid redundant PHIs

@@ -4,7 +4,6 @@ Date: 2026-05-27
 Scope: import one selected hakozuna_compare log family into the accepted result contract.
 Blocker: MIMALLOC-BENCHMARK-HAKOZUNA-COMPARE-LOG-ADAPTER-296X-001
 Related:
-  - docs/development/current/main/design/mimalloc-benchmark-dll-roadmap-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-03-MIMALLOC-BENCHMARK-HAKMEM-BENCHRES-ADAPTER.md
   - docs/development/current/main/phases/phase-296x/296x-90-mimalloc-benchmark-taskboard.md
   - tools/allocator/hakmem_hakozuna_compare_log_adapter.py

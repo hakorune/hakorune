@@ -251,7 +251,6 @@ HOME-CONTEXTUAL-HTRIVIA-PARITY-R0
 
 The reconciliation authority and exact task cards are:
 
-- `own-home-parser-cleanliness-reconciliation-2026-08-10.md`
 - `home-contextual-htrivia-parity-r0-task-2026-08-10.md`
 - `parser-direct-method-observation-recut-r0-task-2026-08-10.md`
 - `hako-parameter-transfer-typed-seal-d0-task-2026-08-10.md`

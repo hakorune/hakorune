@@ -6,12 +6,9 @@ Scope: `phase-29ct` の C6 として、`.hako owner` と `native metal keep` の
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/design/rune-and-stage2plus-final-shape-ssot.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/gc-tls-atomic-capability-ssot.md
   - docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md
-  - docs/development/current/main/design/collection-raw-substrate-contract-ssot.md
   - lang/src/runtime/substrate/README.md
 ---
 

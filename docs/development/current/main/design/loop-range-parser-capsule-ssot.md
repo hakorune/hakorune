@@ -4,8 +4,6 @@ Decision: accepted
 Date: 2026-05-14
 Scope: LOOP-002 Stage0 LoopRange parser capsule.
 Related:
-  - docs/development/current/main/design/language-minimal-lane-switch-after-m215-ssot.md
-  - docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md
   - docs/reference/language/EBNF.md
   - src/parser/statements/control_flow.rs
 ---

@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-02-13
 Scope: Phase 29x X23 Rust-optional done 判定と docs 同期の基準固定。
 Related:
-  - docs/development/current/main/design/de-rust-master-task-map-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-44-vm-route-three-day-gate-evidence.md
   - docs/development/current/main/design/de-rust-post-g1-runtime-plan-ssot.md
   - docs/development/current/main/design/runtime-gc-policy-and-order-ssot.md
@@ -44,7 +43,6 @@ X23 完了時は次を更新する。
 
 1. `docs/development/current/main/phases/phase-29x/README.md`
 2. `docs/development/current/main/phases/phase-29x/29x-90-integration-checklist.md`
-3. `docs/development/current/main/phases/phase-29x/29x-91-task-board.md`
 4. `CURRENT_TASK.md`
 
 ## 4. Sync Rule with Master Map

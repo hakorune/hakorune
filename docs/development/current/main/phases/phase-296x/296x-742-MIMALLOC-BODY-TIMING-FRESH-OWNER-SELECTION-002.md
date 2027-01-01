@@ -6,7 +6,6 @@ Scope: Refresh the object-lifecycle body timing owner after the exact-object
   pilot closeout and decide whether implementation may reopen.
 Related:
   - docs/development/current/main/phases/phase-296x/296x-731-EXACT-OBJECT-PILOT-CLOSEOUT-001.md
-  - docs/development/current/main/phases/phase-296x/296x-738-SIMPLE-BOX-EXACT-OBJECT-CANDIDATE-001.md
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
 ---
 

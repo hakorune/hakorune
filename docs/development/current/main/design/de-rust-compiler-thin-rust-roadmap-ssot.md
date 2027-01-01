@@ -3,12 +3,10 @@ Status: Historical (was Active (docs-first))
 Scope: 脱Rust（compiler lane）として、Stage1 bridge の Rust 依存を薄くし、`.hako` compiler が Program/MIR を自力生成するまでの順序を固定する。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-roadmap-ssot.md
   - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
   - docs/development/current/main/design/de-rust-post-g1-runtime-plan-ssot.md
   - docs/development/current/main/design/de-rust-runtime-meaning-decision-red-inventory-ssot.md
   - docs/development/current/main/design/selfhost-parser-mirbuilder-migration-order-ssot.md
-  - docs/development/current/main/phases/phase-29bq/29bq-115-selfhost-to-go-checklist.md
   - docs/development/current/main/phases/phase-29y/README.md
 ---
 

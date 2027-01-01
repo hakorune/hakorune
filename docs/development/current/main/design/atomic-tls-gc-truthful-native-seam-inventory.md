@@ -6,9 +6,7 @@ Scope: `K2-wide` metal keep review の truthful seam inventory として、`hako
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/design/gc-tls-atomic-capability-ssot.md
-  - docs/development/current/main/design/thread-and-tls-capability-ssot.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - lang/src/runtime/substrate/gc/README.md
   - lang/src/runtime/substrate/tls/README.md

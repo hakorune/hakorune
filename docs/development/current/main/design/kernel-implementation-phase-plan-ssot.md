@@ -6,14 +6,9 @@ Scope: stage axis と owner axis を混線させずに、kernel authority wave �
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/design/kernel-replacement-axis-ssot.md
-  - docs/development/current/main/design/stage2plus-entry-and-first-optimization-wave-task-pack-ssot.md
-  - docs/development/current/main/design/de-rust-stage-and-owner-axis-ssot.md
   - docs/development/current/main/design/de-rust-kernel-authority-cutover-ssot.md
-  - docs/development/current/main/design/stage2-hako-owner-vs-inc-thin-shim-ssot.md
   - docs/development/current/main/design/stage2-selfhost-and-hako-alloc-ssot.md
   - docs/development/current/main/design/array-map-owner-and-ring-cutover-ssot.md
-  - docs/development/current/main/design/collection-raw-substrate-contract-ssot.md
   - docs/development/current/main/design/rune-v1-metadata-unification-ssot.md
   - lang/README.md
   - lang/src/runtime/README.md

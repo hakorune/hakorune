@@ -1,7 +1,4 @@
 //! Phase 29ai P3: Typed Freeze (Fail-Fast) — SSOT implementation
-//!
-//! Tag taxonomy SSOT:
-//! - docs/development/current/main/design/planfrag-freeze-taxonomy.md
 
 use std::fmt;
 

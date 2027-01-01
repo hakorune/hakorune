@@ -4,9 +4,6 @@ Decision: accepted
 Date: 2026-02-27
 Scope: WSM-G4-min1（projects/nyash-wasm）として nyash_playground run loop の Console baseline + 1 fixture parity を docs-first で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29cc/29cc-130-wsm02d-min2-demo-min-fixture-lock-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-134-wsm-g2-min1-bridge-run-loop-lock-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-135-wsm-g2-min2-headless-run-lock-ssot.md
   - projects/nyash-wasm/nyash_playground.html
   - tools/smokes/v2/profiles/integration/phase29cc_wsm/g4/phase29cc_wsm_g4_min1_playground_console_baseline_vm.sh
   - tools/checks/dev_gate.sh

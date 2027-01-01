@@ -4,7 +4,6 @@
 - Date: 2026-04-19
 - Purpose: string で証明中の `value world -> publish/promote -> object world` 思想を、runtime 全体へ安全に広げるための phase/taskboard を切る。
 - Parent SSOT:
-  - `docs/development/current/main/design/lifecycle-typed-value-language-ssot.md`
 - First proving ground:
   - `docs/development/current/main/phases/phase-137x/README.md`
   - `docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md`
@@ -90,7 +89,6 @@ Preferred widening order after string-only closeout:
 
 Read this phase in this order:
 
-1. `docs/development/current/main/design/lifecycle-typed-value-language-ssot.md`
 2. `docs/development/current/main/phases/phase-289x/289x-90-runtime-value-object-design-brief.md`
 3. `docs/development/current/main/phases/phase-289x/289x-91-runtime-value-object-task-board.md`
 4. `docs/development/current/main/phases/phase-289x/289x-92-value-boundary-inventory-ledger.md`

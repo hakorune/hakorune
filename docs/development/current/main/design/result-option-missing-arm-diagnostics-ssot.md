@@ -4,10 +4,8 @@ Decision: accepted
 Date: 2026-05-14
 Scope: RESULT-002A prelude enum missing-arm diagnostics.
 Related:
-  - docs/development/current/main/design/result-option-prelude-diagnostics-ssot.md
   - docs/development/current/main/design/enum-sum-and-generic-surface-ssot.md
   - docs/reference/language/option.md
-  - docs/development/current/main/phases/phase-293x/293x-319-RESULT-002A-PRELUDE-ENUM-MISSING-ARM-DIAGNOSTICS.md
 ---
 
 # Result / Option Missing-Arm Diagnostics SSOT

@@ -7,17 +7,9 @@ Related:
   - CURRENT_TASK.md
   - lang/src/runtime/kernel/README.md
   - docs/development/current/main/design/de-rust-kernel-authority-cutover-ssot.md
-  - docs/development/current/main/design/de-rust-stage-and-owner-axis-ssot.md
-  - docs/development/current/main/design/collection-raw-substrate-contract-ssot.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
-  - docs/development/current/main/phases/phase-29ct/README.md
-  - docs/development/current/main/design/de-rust-zero-buildability-contract-ssot.md
-  - docs/development/current/main/design/de-rust-backend-zero-fixed-order-and-buildability-ssot.md
   - docs/development/current/main/design/array-map-owner-and-ring-cutover-ssot.md
-  - docs/development/current/main/design/build-lane-separation-ssot.md
-  - docs/development/current/main/design/rep-mir-string-lowering-ssot.md
-  - docs/development/current/main/phases/phase-29ck/README.md
 ---
 
 # Phase 29cm: Kernel Authority Migration (kernel-mainline)
@@ -33,7 +25,6 @@ Related:
 
 - `stage0/stage1/stage2-mainline/stage2+` と `owner/substrate` は別軸で読む。
 - current matrix SSOT:
-  - `docs/development/current/main/design/de-rust-stage-and-owner-axis-ssot.md`
 - this phase owns only the kernel owner axis.
 - `done-enough stop line` here means phase-local owner progress, not end-state completion for stage2-mainline daily mainline.
 

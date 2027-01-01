@@ -3,8 +3,6 @@ Scope: final MirBuilder pipelineの前半契約 (Facts → Recipe → Verify →
 Related:
 - `docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md`
 - `docs/development/current/main/design/recipe-tree-and-parts-ssot.md`
-- `docs/development/current/main/design/planfrag-freeze-taxonomy.md`
-- `docs/development/current/main/design/archive/domainplan-thinning-ssot.md`
 - `docs/development/current/main/design/generic-loop-source-to-portable-recipe-ssot.md`
 
 # Recipe-first Entry Contract (SSOT)
@@ -217,7 +215,6 @@ Note: Phase C* sections below use route names as canonical labels, and keep migr
 ## Historical migration notes
 
 - Phase-by-phase migration notes for the legacy planner payload -> recipe-first migration were moved to:
-  - `docs/development/current/main/design/archive/recipe-first-entry-contract-history.md`
 - Current runtime contract is defined by the sections above plus:
   - `docs/development/current/main/design/recipe-tree-and-parts-ssot.md`
   - `CURRENT_TASK.md`

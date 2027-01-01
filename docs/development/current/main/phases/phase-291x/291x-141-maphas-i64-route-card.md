@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/design/hotline-core-method-contract-ssot.md
   - docs/development/current/main/phases/phase-291x/291x-138-hcm7-maphas-preflight-evidence-card.md
   - docs/development/current/main/phases/phase-291x/291x-139-receiver-origin-proof-metadata-card.md
-  - docs/development/current/main/phases/phase-291x/291x-140-key-route-value-demand-metadata-card.md
   - src/mir/generic_method_route_plan.rs
   - lang/c-abi/shims/hako_llvmc_ffi_generic_method_has_policy.inc
 ---

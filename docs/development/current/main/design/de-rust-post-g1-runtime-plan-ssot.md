@@ -4,7 +4,6 @@ Decision: accepted
 Scope: compiler selfhost（G1）達成後に、runtime de-Rust と VM/LLVM 最適化を迷走なく進めるための実行順序と受け入れ基準を固定する。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-roadmap-ssot.md
   - docs/development/current/main/design/de-rust-compiler-thin-rust-roadmap-ssot.md
   - docs/development/current/main/design/runtime-gc-policy-and-order-ssot.md
   - docs/development/current/main/phases/phase-29y/README.md

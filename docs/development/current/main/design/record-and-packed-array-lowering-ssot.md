@@ -5,10 +5,7 @@ Date: 2026-05-13
 Scope: `record` surface semantics, ordinary `box` boundary, and the implementation order for packed/local aggregate lowering.
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/lifecycle-typed-value-language-ssot.md
-  - docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
-  - docs/development/current/main/design/box-identity-view-allocation-design-note.md
   - docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md
   - docs/development/current/main/design/record-box-two-surface-one-substrate-ssot.md
   - lang/src/hako_alloc/memory/page_map_aligned_small_path_box.hako

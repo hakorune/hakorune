@@ -6,7 +6,6 @@ Scope: Phase 29x X22（3日連続 gate green）の証跡台帳。
 Related:
   - docs/development/current/main/phases/phase-29x/README.md
   - docs/development/current/main/phases/phase-29x/29x-90-integration-checklist.md
-  - docs/development/current/main/phases/phase-29x/29x-91-task-board.md
   - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_observability_vm.sh
   - tools/smokes/v2/profiles/integration/phase29x/observability/phase29x_vm_route_strict_dev_priority_vm.sh
   - tools/smokes/v2/profiles/integration/selfhost/phase29x_vm_route_non_strict_compat_boundary_vm.sh

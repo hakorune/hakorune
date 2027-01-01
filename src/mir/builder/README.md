@@ -65,13 +65,10 @@ Pointers:
 - final production pipeline north star:
   - `docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md`
 - active in-place replacement policy:
-  - `docs/development/current/main/design/mirbuilder-inplace-replacement-policy-ssot.md`
 - active replacement task map:
-  - `docs/development/current/main/investigations/mirbuilder-inplace-replacement0-task-map-2026-07-28.md`
 - repo-wide selfhost compiler ownership map:
   - `docs/development/current/main/design/selfhost-compiler-structure-ssot.md`
 - parked clean-architecture consolidation task:
-  - `docs/development/current/main/investigations/mirbuilder-clean-architecture-consolidation-task-2026-07-19.md`
 - current selfhost bootstrap authority:
   - `docs/development/current/main/design/selfhost-bootstrap-route-ssot.md`
 - collection literal construction (intrinsic Array implementation; wider source acceptance open):
@@ -1233,7 +1230,6 @@ orchestration stays here for now.
 
 SSOT:
 
-- `docs/development/current/main/design/mir-crate-split-prep-ssot.md`
 
 Prep rule:
 

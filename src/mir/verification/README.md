@@ -124,4 +124,3 @@ SSOT:
 
 - `docs/development/current/main/design/compiler-pipeline-thinning-ssot.md`
 - `docs/development/current/main/design/recipe-first-entry-contract-ssot.md`
-- `docs/development/current/main/design/joinir-observation-layer-ssot.md`

@@ -40,3 +40,8 @@ Scope: `docs/` の置き場所と、文書の書き方の決まり。作業の�
 6. 入口と作業カードは 1,000 行まで。1 行は 500 字まで。
 7. 名前の決まりは `design/hakorune-naming-and-rename-task-order-ssot.md`。
 8. smoke の置き場は `tools/smokes/v2/README.md`、`lang/` の置き場は `lang/README.md`。
+
+## 名前だけが残る、今は無い文書
+
+2027-01-01 に、置き換え済みの記録 3,861 本を消した。残した文書や comment に名前だけが出てくる物は、
+消す前の commit から読む: `git show 3bc92b2021:<path>`。今の根拠には使わない。

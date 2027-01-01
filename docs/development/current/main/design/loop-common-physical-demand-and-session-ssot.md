@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/design/joinir-loop-selfhost-recipe-pipeline-ssot.md
   - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
-  - docs/development/current/main/design/archive/loop-common-physical-demand-and-session-history-2026-08-18.md
   - docs/reference/mir/loop-recipe-contract.md
   - docs/reference/mir/generic-loop-stage-matrix.md
   - src/mir/builder/resolved_lowering/README.md
@@ -767,7 +766,7 @@ This stable path remains the current authority. It now contains only durable
 contract, live execution brief, bounded queue, and compact landed status.
 
 The former append-only D0/I0 consultation and closeout body is indexed by the
-[historical ledger](archive/loop-common-physical-demand-and-session-history-2026-08-18.md).
+historical ledger.
 The exact 5,108-line pre-compaction snapshot is commit `44e4df38a0`; use
 `git show 44e4df38a0:docs/development/current/main/design/loop-common-physical-demand-and-session-ssot.md`
 when exact historical prose is required.

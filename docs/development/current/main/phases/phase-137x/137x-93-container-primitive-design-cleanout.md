@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/10-Now.md
   - docs/development/current/main/phases/phase-137x/README.md
   - docs/development/current/main/phases/phase-137x/137x-91-task-board.md
-  - docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md
   - docs/development/current/main/phases/phase-163x/README.md
   - docs/development/current/main/phases/phase-289x/README.md
   - docs/development/current/main/phases/phase-289x/289x-94-container-demand-table.md

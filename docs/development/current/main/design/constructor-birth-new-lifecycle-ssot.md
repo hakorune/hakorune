@@ -1043,7 +1043,7 @@ Parser/profile completion does not activate that consumer.
 
 #### After this family
 
-Follow the existing [workstream order](../workstreams/mirbuilder-inplace-replacement-current.md#backendruntime-feedback-and-task-order-2026-09-06):
+Follow the existing workstream order:
 canonical/explicit-compatibility separation -> compile-owned state/options ->
 single kernel hook storage. Retire each replaced old edge within its own series.
 Runtime/compiler crate separation stays later. A demonstrated blocker on this
@@ -1197,7 +1197,7 @@ legacy route metadata, so its result cannot certify the typed published caller.
 No new runtime tests were run for this read-only audit/documentation change.
 
 The bounded next task, gated sequence, acceptance and exclusive deletion sets
-are owned by the [workstream](../workstreams/mirbuilder-inplace-replacement-current.md#acceptance-incident-and-bounded-repair-order-2026-09-05).
+are owned by the workstream.
 
 ## Reuse is explicit
 

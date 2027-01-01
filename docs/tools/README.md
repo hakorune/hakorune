@@ -38,7 +38,7 @@ CARGO_BUILD_JOBS=4 cargo test --profile quick --lib <filter>
 
 `--release`、`--exact`、`--nocapture`、`RUSTFLAGS`切替の条件、およびOOM時の
 停止線は
-[`agent-current-entry-contract-ssot.md`](../development/current/main/design/agent-current-entry-contract-ssot.md#local-cargo-resource-safety-contract)
+`agent-current-entry-contract-ssot.md`
 を唯一の運用policyとして参照する。
 
 `Waiting for background terminal` は成功表示ではない。強制終了や中断からの再開は、
@@ -85,7 +85,6 @@ CLI の現行オプションは `hakorune --help` を見る。定義は `src/cli
 ## 5. Module Registry Hygiene
 
 SSOT:
-- `docs/development/current/main/phases/phase-29y/84-MODULE-REGISTRY-HYGIENE-SSOT.md`
 
 ## 6. Ring1 Provider Scope Guard
 

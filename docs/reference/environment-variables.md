@@ -46,35 +46,7 @@ compat を直接読む実装を増やさないこと。
 | `NYASH_NYRT_MINIMAL_STARTUP=1` | OFF | NyRT exact-EXE / diagnostic | NyRT exact-EXE entry の minimal startup mode。`1` は perf/startup 診断専用で default registry startup を bypass して startup floor を押し下げる。 |
 | `NYASH_NYRT_SILENT_RESULT=1` | OFF | NyRT exact-EXE / tests | NyRT exact-EXE の標準 `Result: <code>` 行を抑止する。stdout を JSON 等に固定したい selfhost/test/perf runner 用。 |
 
-NyRT exact-EXE startup の direct env read / path probe inventory owner は
-`docs/development/current/main/design/nyrt-startup-env-read-inventory-ssot.md`
-に置く。この参照は user-facing knob list の補足で、Knob 追加の正本
-ではない。
-
-NyRT exact-EXE startup の centralization priority は
-`docs/development/current/main/design/nyrt-startup-env-centralization-priority-ssot.md`
-を参照する。ここでは優先順位の説明だけを固定し、実装順を暗黙に
-拡張しない。P0 の `NYASH_NYRT_SILENT_RESULT` は
-`crates/hakorune_runtime/src/config/env/nyrt.rs` の shared helper で扱い、NyRT entry tail と
-phase-1 compatibility bridge defaults は同じ helper を通す。
-P0 の landed slice は
-`docs/development/current/main/design/nyrt-startup-env-p0-centralization-ssot.md`
-に置く。
-P1 の metrics cluster landed slice は
-`docs/development/current/main/design/nyrt-startup-env-p1-centralization-ssot.md`
-に置く。
-P2 の GC telemetry / warning threshold cluster landed slice は
-`docs/development/current/main/design/nyrt-startup-env-p2-centralization-ssot.md`
-に置く。
-P3 の minimal-startup knob landed slice は
-`docs/development/current/main/design/nyrt-startup-env-p3-centralization-ssot.md`
-に置く。
-P4 の startup gates landed slice は
-`docs/development/current/main/design/nyrt-startup-env-p4-centralization-ssot.md`
-に置く。
-P5 の path-shaping landed slice は
-`docs/development/current/main/design/nyrt-startup-env-p5-centralization-ssot.md`
-に置く。
+`NYASH_NYRT_SILENT_RESULT` などの読み取りは、`crates/hakorune_runtime/src/config/env/nyrt.rs` の共有の関数で扱う。
 
 ### ダンプの使い分け
 - Rust AST 直通（compile-only）: `./target/release/hakorune --dump-mir apps/tests/minimal.hako`（env は不要、stdout のみ）
@@ -290,7 +262,7 @@ NYASH_LLVM_DEBUG_PHI=1 NYASH_LLVM_DEBUG_PHI_TRACE=1 \
 
 ## LLVM Build Pipeline
 
-`tools/build_llvm.sh` で使用される環境変数。詳細は [`phase87-selfhost-llvm-exe-line.md`](../development/current/main/phase87-selfhost-llvm-exe-line.md) を参照。
+`tools/build_llvm.sh` で使用される環境変数。詳細は `phase87-selfhost-llvm-exe-line.md` を参照。
 この節の `NYASH_LLVM_COMPILER` は build-helper の mode selector だけを指すよ。backend-zero daily boundary の ny-llvmc path truth は `NYASH_NY_LLVM_COMPILER` だよ。
 
 ### Control Variables
@@ -610,8 +582,8 @@ NYASH_MACRO_BOX_NY=1 NYASH_MACRO_BOX_NY_PATHS=legacy_macros.ny \
 ./target/release/hakorune --dump-mir program.hako
 ```
 
-参考: [docs/guides/macro-profiles.md](../guides/macro-profiles.md) / [docs/guides/macro-box.md](../guides/macro-box.md) / [docs/guides/macro-box-nyash.md](../guides/macro-box-nyash.md)
+参考: [docs/guides/macro-profiles.md](../guides/macro-profiles.md)
 
 ---
 
-参考: [docs/development/architecture/mir-logs-observability.md](../development/architecture/mir-logs-observability.md) / [src/mir/verification/](../../src/mir/verification/)
+参考: [src/mir/verification/](../../src/mir/verification/)

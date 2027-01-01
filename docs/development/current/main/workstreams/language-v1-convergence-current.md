@@ -5,7 +5,6 @@ Scope: Hakorune language v1 semantic convergence before selfhost migration.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/design/selfhost-language-v1-freeze-ssot.md
-  - docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md
   - docs/development/current/main/design/language-result-propagation-and-exit-transaction-ssot.md
   - docs/development/current/main/design/box-lifecycle-cprime-terminal-home-finalization-ssot.md
   - docs/reference/language/EBNF.md
@@ -206,7 +205,7 @@ with exit and tracker completion prepared before one infallible BODY commit;
 parser grammar is unchanged. App/entry/public activation follows its own queue.
 Full detail is retained in this file at immutable commit
 `2585448d618ddf1dbd6581fd43b95c3664da5e74` and the
-[closed Script-tail card](../investigations/script-result-tail0-s0-execution-task-2026-07-25.md).
+closed Script-tail card.
 All unfinished branches remain below.
 
 Closed function-exit milestones: RETURN0/DRAFT-SEAL, Script-tail,
@@ -244,7 +243,7 @@ ENTRY-RESULT-PROJECTION0-D0
 -> NORMAL-FILE-VM0-FAMILY-D0-FORGE-FRONTDOOR (accepted; active after docs closeout)
   create NormalFileVmFrontDoorV1 with no legacy caller mapping. The first forge
   row keeps production caller=0 and reuses the closed Raw VM-reference kernel.
-  See [normal-file-vm0-frontdoor-forge-task-2026-07-26.md](../investigations/normal-file-vm0-frontdoor-forge-task-2026-07-26.md).
+  See normal-file-vm0-frontdoor-forge-task-2026-07-26.md.
 
 -> LANGUAGE-RESULT-EXIT-C-PRIME0-D0 (accepted target; production 0)
   Result-only `?`, no catch, standalone cleanup, one exit owner. Parked exact
@@ -266,7 +265,7 @@ ENTRY-RESULT-PROJECTION0-D0
   The accepted classifier keeps the narrow profile frozen, separates profile
   admission, and seals exactly Script/Main0/CallableModule. The durable
   corrected task order is in
-  [normal-source-plan0-design-stop-2026-07-26.md](../investigations/normal-source-plan0-design-stop-2026-07-26.md);
+  normal-source-plan0-design-stop-2026-07-26.md;
   the exact active slice is in the card named by
   `CURRENT_STATE.latest_card_path`.
 

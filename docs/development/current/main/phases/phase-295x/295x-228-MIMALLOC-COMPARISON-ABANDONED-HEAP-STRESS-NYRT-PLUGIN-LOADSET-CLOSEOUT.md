@@ -4,7 +4,6 @@ Date: 2026-05-25
 Scope: phase-295x plugin load-set closeout on the abandoned-heap stress path.
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-CLOSEOUT-295X-002
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-227-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-NYRT-PLUGIN-LOADSET-FOOTPRINT-DIAGNOSTIC.md
 ---
 
 # 295x-228 Abandoned Heap Stress NyRT Plugin Load-Set Closeout

@@ -3,7 +3,6 @@ Status: SSOT
 Scope: Prevent repeated local patches from bypassing compiler ownership
 Related:
   - docs/development/current/main/design/compiler-expressivity-first-policy.md
-  - docs/development/current/main/design/ai-handoff-and-debug-contract.md
   - docs/development/current/main/design/phi-lifecycle-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-1021-COREPLAN-PHI-BINDING-SSOT-001.md
 ---

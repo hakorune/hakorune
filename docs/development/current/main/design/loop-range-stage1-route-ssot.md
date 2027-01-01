@@ -5,8 +5,6 @@ Date: 2026-05-14
 Scope: LOOP-003A Stage1 LoopRange route decision.
 Related:
   - docs/development/current/main/design/loop-range-parser-capsule-ssot.md
-  - docs/development/current/main/design/loop-cleanup-before-packedarray-ssot.md
-  - docs/development/current/main/joinir-architecture-overview.md
 ---
 
 # LoopRange Stage1 Route SSOT

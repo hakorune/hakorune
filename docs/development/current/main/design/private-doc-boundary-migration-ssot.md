@@ -26,7 +26,6 @@ Updated: 2026-02-25
 3. `docs/development/current/main/design/de-rust-lane-map-ssot.md`
 4. `docs/development/current/main/design/joinir-port-task-pack-ssot.md`
 5. `docs/development/current/main/phases/phase-29y/60-NEXT-TASK-PLAN.md`
-6. `docs/development/current/main/phases/phase-29y/81-RUST-VM-TO-HAKO-VM-FEATURE-MATRIX.md`
 7. `docs/development/current/main/phases/phase-29y/README.md`
 
 ## Script Dependencies (current)

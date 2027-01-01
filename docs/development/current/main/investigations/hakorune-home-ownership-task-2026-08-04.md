@@ -51,10 +51,6 @@ Authorities:
 
 Supersedes as execution order:
 
-- `hakorune-sparse-ownership-surface-task-2026-07-15.md`
-- `hakorune-ownership-v2-anchored-view-return-abi-task-2026-07-15.md`
-- `ownership-view-missing-grammar-inventory-2026-07-28.md`
-- `ownership-view-performance-compatibility-design-2026-08-04.md`
 
 Those files remain historical evidence. They do not select work or restore
 the former `move/share/view` target.
@@ -1934,9 +1930,9 @@ issue `VerifiedHomeAbi`; those remain the next `OWN-HOME-ABI0-S0` boundary.
 ### `OWN-HOME-ABI0-S0`
 
 Design/implementation boundary:
-[`own-home-abi0-s0-design-task-2026-08-09.md`](own-home-abi0-s0-design-task-2026-08-09.md).
+`own-home-abi0-s0-design-task-2026-08-09.md`.
 The design stop is closed; the bounded implementation task is
-[`own-home-abi0-s0-implementation-task-2026-08-09.md`](own-home-abi0-s0-implementation-task-2026-08-09.md).
+`own-home-abi0-s0-implementation-task-2026-08-09.md`.
 
 The design stop fixes one `CallableHomeAbiIssuerV1`, one same-resolver-brand
 capability environment, and one non-`Clone` `VerifiedHomeAbiV1` catalog. The
@@ -1949,7 +1945,7 @@ canonical issuer seals the product. The bounded ABI0 implementation is
 caller-zero and does not open Query behavior, target, Recipe, or Home Flow.
 
 The next design stop is
-[`own-home-query-behavior-d0-design-task-2026-08-09.md`](own-home-query-behavior-d0-design-task-2026-08-09.md),
+`own-home-query-behavior-d0-design-task-2026-08-09.md`,
 which must co-seal typed Query behavior without reissuing Home relations.
 
 ### `OWN-HOME-BOUNDARY0-S0`

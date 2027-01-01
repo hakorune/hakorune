@@ -4,7 +4,6 @@ Date: 2026-05-23
 Scope: V2 small-path comparison slice pilot for the mimalloc comparison vertical slice.
 Blocker: MIMALLOC-COMPARISON-VSLICE-003
 Related:
-  - docs/development/current/main/phases/phase-294x/294x-53-MIMALLOC-COMPARISON-VERTICAL-SLICE-WORKLOAD-PACK.md
   - apps/hako-alloc-mimalloc-comparison-small-path-slice-proof/main.hako
   - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_small_path_slice_guard.sh
 ---

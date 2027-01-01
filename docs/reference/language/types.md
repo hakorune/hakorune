@@ -688,7 +688,6 @@ Runtime behavior:
 
 Backend note:
 - Every backend must match this SSOT; if one differs, treat it as a bug.
-- Tracking: Phase 274 P2 (`docs/development/current/main/phases/phase-274/P2-INSTRUCTIONS.md`).
 
 ---
 

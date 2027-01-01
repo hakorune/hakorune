@@ -5,7 +5,6 @@ Scope: compact restart surface for the phase-296x mimalloc source-level lane.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/investigations/phase-296x-90-taskboard-history-2026-06-08.md
-  - docs/development/current/main/investigations/docs-pointer-inventory-2026-06-09.md
   - docs/development/current/main/workstreams/mimalloc-current.md
 ---
 

@@ -4,7 +4,6 @@ Date: 2026-05-23
 Scope: V3 realloc/aligned comparison schema pilot.
 Blocker: MIMALLOC-COMPARISON-VSLICE-005
 Related:
-  - docs/development/current/main/phases/phase-294x/294x-56-MIMALLOC-COMPARISON-V2-L3-DEFERRAL-AND-V3-SELECTION.md
   - apps/hako-alloc-mimalloc-comparison-realloc-aligned-slice-proof/main.hako
   - tools/checks/k2_wide_hako_alloc_mimalloc_comparison_realloc_aligned_slice_guard.sh
 ---

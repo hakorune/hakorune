@@ -4,7 +4,6 @@ Date: 2026-06-28
 Scope: Rust-to-Hako converter implementation roles and Python growth control.
 Related:
   - docs/development/current/main/design/derived-to-native-hako-artifact-model-ssot.md
-  - docs/development/current/main/design/mirbuilder-rust-to-hako-converter-task-order-ssot.md
 ---
 
 # Rust-to-Hako Converter Implementation Role SSOT

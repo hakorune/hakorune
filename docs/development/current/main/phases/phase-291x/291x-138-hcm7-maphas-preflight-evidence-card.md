@@ -5,7 +5,6 @@ Scope: HCM-7 owner-first perf/asm preflight for MapBox get/has hot lowering.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/design/hotline-core-method-contract-ssot.md
-  - docs/development/current/main/phases/phase-291x/291x-137-lowering-tier-metadata-card.md
   - benchmarks/bench_kilo_leaf_map_getset_has.hako
 ---
 

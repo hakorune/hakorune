@@ -4,9 +4,6 @@ Decision: accepted
 Date: 2026-05-14
 Scope: M215 read-only thread heap owner-token inventory surface.
 Related:
-  - docs/development/current/main/design/mimalloc-migration-closeout-check-ssot.md
-  - docs/development/current/main/design/mimalloc-port-remaining-inventory-ssot.md
-  - docs/development/current/main/design/purge-lifecycle-ladder-closeout-ssot.md
   - lang/src/hako_alloc/memory/thread_heap_owner_inventory_box.hako
   - apps/hako-alloc-thread-heap-owner-inventory-proof/
 ---

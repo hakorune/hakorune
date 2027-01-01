@@ -4,7 +4,6 @@ Pointers:
 - selfhost compiler ownership map (repo-wide SSOT):
   - `docs/development/current/main/design/selfhost-compiler-structure-ssot.md`
 - file-level responsibility inventory:
-  - `docs/development/current/main/design/selfhost-authority-facade-compat-inventory-ssot.md`
 - current bootstrap/authority contract:
   - `docs/development/current/main/design/selfhost-bootstrap-route-ssot.md`
 

@@ -3,13 +3,10 @@ Status: SSOT
 Scope: “Language completion” boundary for selfhost + `.hako` mirbuilder migration (surface syntax + AST/JSON v0 contract + fail-fast tags).
 Related:
   - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
-  - docs/development/current/main/design/map-literal-eviction-and-blockexpr-roadmap-ssot.md
-  - docs/development/current/main/design/cond-block-view-prelude-ssot.md
   - docs/development/current/main/design/concurrency-async-pre-selfhost-ssot.md
   - docs/development/current/main/design/optimization-hints-contracts-intrinsic-ssot.md
   - docs/development/current/main/design/rune-v0-contract-rollout-ssot.md
   - docs/development/current/main/design/parser-extensions-param-implements-interface-generic-ssot.md
-  - docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md
   - docs/development/current/main/workstreams/language-v1-convergence-current.md
   - docs/reference/language/semantic-contract-charter.md
   - docs/reference/language/semantic-kernel.md

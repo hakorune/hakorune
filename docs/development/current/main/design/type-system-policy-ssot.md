@@ -4,9 +4,6 @@ Scope: Type system responsibilities (compiler-first / fail-fast / no rewrite)
 Related:
 - docs/reference/language/types.md
 - docs/development/current/main/design/compiler-expressivity-first-policy.md
-- docs/development/current/main/design/lego-composability-policy.md
-- docs/development/current/main/design/coreplan-skeleton-feature-model.md
-- docs/development/current/main/design/planner-entry-guards-ssot.md
 ---
 
 # Type System Policy (SSOT)

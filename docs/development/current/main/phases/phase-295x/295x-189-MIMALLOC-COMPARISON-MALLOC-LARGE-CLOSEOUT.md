@@ -5,7 +5,6 @@ Scope: close the malloc-large evidence alignment family and choose the next work
 Blocker: MIMALLOC-COMPARISON-MALLOC-LARGE-CLOSEOUT-295X-001
 Related:
   - docs/development/current/main/phases/phase-295x/295x-188-MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-EVIDENCE-RUN.md
-  - docs/development/current/main/phases/phase-295x/295x-190-MIMALLOC-COMPARISON-MALLOC-LARGE-MEMORY-GAP-ATTRIBUTION-SELECTION.md
   - docs/development/current/main/phases/phase-295x/295x-90-mimalloc-comparison-execution-taskboard.md
   - tools/checks/k2_wide_phase295x_malloc_large_evidence_run_guard.sh
 ---

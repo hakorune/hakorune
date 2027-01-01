@@ -5,7 +5,6 @@ Scope: migrate one huge-threshold router counter field group from `i64` to
   exact `usize`.
 Related:
   - docs/development/current/main/design/usize-semantic-foundation-ssot.md
-  - docs/development/current/main/phases/phase-294x/294x-26-HAKO-ALLOC-USIZE-ALIGNED-SMALL-PATH-COUNTERS.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/huge_threshold_router_box.hako

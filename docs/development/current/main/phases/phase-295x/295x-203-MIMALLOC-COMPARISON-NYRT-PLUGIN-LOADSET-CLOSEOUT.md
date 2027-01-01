@@ -4,7 +4,6 @@ Date: 2026-05-25
 Scope: phase-295x plugin load-set closeout on the external malloc-large path
 Blocker: MIMALLOC-COMPARISON-NYRT-PLUGIN-LOADSET-CLOSEOUT-295X-002
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-202-MIMALLOC-COMPARISON-NYRT-PLUGIN-LOADSET-FOOTPRINT-DIAGNOSTIC.md
 ---
 
 # 295x-203 NyRT Plugin Load-Set Closeout

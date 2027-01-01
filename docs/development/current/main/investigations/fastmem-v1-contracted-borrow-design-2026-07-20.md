@@ -6,11 +6,8 @@ Scope: FastMem naming, capability semantics, backend boundary, V1 task order, an
 Current-lane effect: none; FINALIZE0 CFGSTREAM0 remains authoritative
 Related:
   - docs/development/current/main/investigations/fastmem-v1-execution-task-2026-07-22.md
-  - docs/development/current/main/design/mir-fastmem-memop-dialect-ssot.md
   - docs/development/current/main/design/contract-region-v0-ssot.md
   - docs/development/current/main/design/fastmem-layout-table-contract-v0-ssot.md
-  - docs/development/current/main/design/fastmem-verified-direct-default-retirement-ssot.md
-  - docs/development/current/main/design/fastmem-source-syntax-smoke-taxonomy-ssot.md
   - docs/reference/language/low-level-capabilities.md
   - docs/reference/language/EBNF.md
   - src/mir/builder/fastmem.rs

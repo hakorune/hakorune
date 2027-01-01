@@ -7,11 +7,6 @@ Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
   - docs/development/current/main/design/execution-lanes-and-axis-separation-ssot.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-roadmap-ssot.md
-  - docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md
-  - docs/development/current/main/design/hako-fullstack-host-abi-completion-ssot.md
-  - docs/development/current/main/design/backend-legacy-preservation-and-archive-ssot.md
-  - docs/development/current/main/design/de-rust-stage-and-owner-axis-ssot.md
 ---
 
 # Hakoruneup Self-Contained Release Distribution (SSOT)

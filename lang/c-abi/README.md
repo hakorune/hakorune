@@ -411,7 +411,7 @@ does not prove populated Map execution. The constructor V4
 execution/retirement receipt above supersedes the old lifecycle-pending review.
 
 Ordered tasks are owned by the current
-[workstream](../../docs/development/current/main/workstreams/mirbuilder-inplace-replacement-current.md#backendruntime-feedback-and-task-order-2026-09-06).
+workstream.
 Each selected slice must retire its own replaced production edge:
 
 1. Close constructor source/result handoff, physical consumer and actual typed

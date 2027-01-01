@@ -4,14 +4,9 @@ Date: 2026-06-14
 Scope: Compiler foundation workstream after pausing exact-front optimization.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
-  - docs/development/current/main/phases/phase-293x/293x-1004-COMPILER-FOUNDATION-SELECTION-001.md
-  - docs/development/current/main/phases/phase-293x/293x-1006-COREPLAN-FOUND-002-REMAINING-FAMILY-INVENTORY.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
   - docs/development/current/main/design/type-abi-catalog-planning-spine-ssot.md
   - docs/development/current/main/design/type-abi-naming-and-box-descriptor-ssot.md
-  - docs/development/current/main/design/selfhost-lift-boundary-and-task-order-ssot.md
-  - docs/development/current/main/design/coreplan-migration-roadmap-ssot.md
-  - docs/development/current/main/design/coreplan-flowbox-interface-ssot.md
   - docs/development/current/main/design/compiler-expressivity-first-policy.md
   - docs/development/current/main/design/local-patch-prevention-ssot.md
 ---

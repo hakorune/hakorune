@@ -4,7 +4,6 @@ Date: 2026-05-25
 Scope: phase-295x speed/stability observation closeout on the abandoned-heap stress path.
 Blocker: MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-SPEED-STABILITY-OBSERVATION-CLOSEOUT-295X-002
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-231-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-SPEED-STABILITY-OBSERVATION-PACK.md
 ---
 
 # 295x-232 Abandoned Heap Stress Speed / Stability Observation Closeout

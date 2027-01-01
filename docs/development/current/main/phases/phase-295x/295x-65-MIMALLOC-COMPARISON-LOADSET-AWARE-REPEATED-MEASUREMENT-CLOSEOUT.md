@@ -3,9 +3,7 @@ Status: Landed
 Date: 2026-05-25
 Scope: phase-295x loadset-aware repeated measurement closeout.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
   - docs/reference/runtime/plugin-loadsets.md
-  - docs/development/current/main/phases/phase-295x/295x-64-MIMALLOC-COMPARISON-LOADSET-AWARE-REPEATED-MEASUREMENT-PACK.md
 ---
 
 # 295x-65 Loadset-Aware Repeated Measurement Closeout

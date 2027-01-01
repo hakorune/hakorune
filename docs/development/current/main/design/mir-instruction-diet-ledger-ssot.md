@@ -9,7 +9,6 @@ Related:
 - docs/reference/mir/INSTRUCTION_SET.md
 - docs/reference/mir/json_v0.schema.json
 - src/mir/verification/legacy.rs
-- docs/development/current/main/design/mir-vm-llvm-instruction-contract-fix-ssot.md
 ---
 
 # MIR Instruction Diet Ledger (SSOT)

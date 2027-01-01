@@ -5,22 +5,12 @@ Date: 2026-03-31
 Scope: `hakorune` の独り立ちを「repo から Rust を即 delete すること」ではなく、kernel meaning/policy の owner を `.hako` 側へ移し、`K-axis` / task pack / owner cutover の読みを混線させない policy に固定する。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/kernel-replacement-axis-ssot.md
   - docs/development/current/main/design/kernel-implementation-phase-plan-ssot.md
-  - docs/development/current/main/design/collection-raw-substrate-contract-ssot.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-roadmap-ssot.md
-  - docs/development/current/main/design/de-rust-stage-and-owner-axis-ssot.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-remaining-rust-task-pack-ssot.md
   - docs/development/current/main/design/de-rust-post-g1-runtime-plan-ssot.md
-  - docs/development/current/main/design/de-rust-zero-buildability-contract-ssot.md
   - docs/development/current/main/design/array-map-owner-and-ring-cutover-ssot.md
-  - docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
-  - docs/development/current/main/design/rep-mir-string-lowering-ssot.md
-  - docs/development/current/main/design/stage2-hako-owner-vs-inc-thin-shim-ssot.md
-  - docs/development/current/main/design/recipe-scope-effect-policy-ssot.md
   - lang/README.md
   - lang/src/runtime/kernel/
 ---
@@ -109,7 +99,6 @@ Related:
     - `nyash.map.entry_count_h` / `nyash.map.size_h` are compat-only
   - raw substrate perf stays parked until that deeper boundary is fixed
 - raw boundary naming / demotion contract is pinned in:
-  - `docs/development/current/main/design/collection-raw-substrate-contract-ssot.md`
 - したがって、次に固定すべきは `kernel authority zero` であり、`substrate zero` ではない。
 
 ## 3. What Moves First

@@ -5,7 +5,6 @@ Date: 2026-05-17
 Scope: MIMAP-054A no-execution reclaim atomic-claim contract.
 Related:
   - docs/development/current/main/design/hako-alloc-reclaim-owner-transfer-contract-ssot.md
-  - docs/development/current/main/design/reclaim-execution-preflight-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-541-MIMAP-054A-RECLAIM-ATOMIC-CLAIM-CONTRACT.md
   - lang/src/hako_alloc/memory/reclaim_atomic_claim_contract_box.hako
   - apps/hako-alloc-reclaim-atomic-claim-contract-proof/

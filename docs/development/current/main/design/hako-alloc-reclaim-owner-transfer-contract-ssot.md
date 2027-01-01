@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-05-17
 Scope: MIMAP-051A read-only reclaim owner-transfer contract inventory.
 Related:
-  - docs/development/current/main/design/purge-lifecycle-ladder-closeout-ssot.md
   - docs/development/current/main/design/hako-alloc-thread-heap-owner-inventory-ssot.md
   - docs/development/current/main/design/mimalloc-hakorune-joint-task-order-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-535-MIMAP-051A-RECLAIM-OWNER-TRANSFER-CONTRACT-INVENTORY.md

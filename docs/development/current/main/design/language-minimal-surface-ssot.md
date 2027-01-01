@@ -6,9 +6,7 @@ Scope: Minimal canonical Hakorune language surface for low-level and selfhost wo
 Related:
   - docs/development/current/main/design/delegation-no-inheritance-ssot.md
   - docs/development/current/main/design/hako-check-mir-observation-boundary-ssot.md
-  - docs/development/current/main/design/language-minimal-surface-task-breakdown-ssot.md
   - docs/development/current/main/design/stage0-stage1-feature-responsibility-split-ssot.md
-  - docs/development/current/main/design/language-feature-implementation-order-ssot.md
   - docs/development/current/main/design/language-result-propagation-and-exit-transaction-ssot.md
   - docs/development/current/main/design/box-lifecycle-cprime-terminal-home-finalization-ssot.md
   - docs/reference/boxes-system/delegation-system.md

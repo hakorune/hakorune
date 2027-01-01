@@ -4,7 +4,6 @@ Date: 2026-05-25
 Scope: phase-295x plugin loadset preflight plan closeout.
 Related:
   - docs/development/current/main/design/plugin-loadset-linking-ssot.md
-  - docs/development/current/main/phases/phase-295x/295x-56-MIMALLOC-COMPARISON-PLUGIN-LOADSET-PREFLIGHT-PLAN.md
 ---
 
 # 295x-57 Plugin Loadset Preflight Closeout

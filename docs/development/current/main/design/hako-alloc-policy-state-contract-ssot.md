@@ -4,19 +4,12 @@ Decision: provisional
 Date: 2026-05-12
 Scope: `stage2` allocator/handle wave and `phase-293x` real-app allocator port stop-lineとして、`hako_alloc` policy/state owner と native metal keep の concrete rows を固定する。
 Related:
-  - docs/development/current/main/design/stage2-aot-native-thin-path-design-note.md
-  - docs/development/current/main/design/stage2-aot-fast-lane-crossing-inventory.md
   - docs/development/current/main/design/stage2-selfhost-and-hako-alloc-ssot.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md
-  - docs/development/current/main/design/minimal-capability-modules-ssot.md
   - docs/development/current/main/design/minimum-verifier-ssot.md
-  - docs/development/current/main/design/raw-array-substrate-ssot.md
-  - docs/development/current/main/design/raw-map-substrate-ssot.md
   - docs/development/current/main/design/gc-tls-atomic-capability-ssot.md
   - docs/development/current/main/design/final-metal-split-ssot.md
-  - docs/development/current/main/design/helper-boundary-policy-ssot.md
-  - docs/development/current/main/design/recipe-scope-effect-policy-ssot.md
   - lang/src/hako_alloc/README.md
   - src/runtime/host_handles.rs
   - src/runtime/host_handles_policy.rs

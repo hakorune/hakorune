@@ -2,10 +2,6 @@
 Status: SSOT (design-only)
 Scope: ValueFlow (SSA merge) representation SSOT for Stage-B / JoinIR lowering
 Related:
-- docs/development/current/main/design/compiler-cleanliness-campaign-ssot.md
-- docs/development/current/main/design/compiler-task-map-ssot.md
-- docs/development/current/main/design/ai-handoff-and-debug-contract.md
-- docs/development/current/main/design/planfrag-freeze-taxonomy.md
 ---
 
 # ValueFlow SSOT: BlockParams + edge_args (design-only)

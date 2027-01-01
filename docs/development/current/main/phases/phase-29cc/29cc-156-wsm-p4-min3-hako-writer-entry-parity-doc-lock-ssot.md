@@ -4,9 +4,7 @@ Decision: accepted
 Date: 2026-02-26
 Scope: WSM-P4-min3（.hako-only roadmap P4）として `.hako` writer 入口と parity gate の最小契約を docs-first で lock する。
 Related:
-  - docs/development/current/main/phases/phase-29cc/29cc-155-wsm-p4-min2-binary-writer-skeleton-lock-ssot.md
   - docs/development/current/main/design/wasm-hako-only-output-roadmap-ssot.md
-  - docs/guides/wasm-guide/planning/unsupported_features.md
   - tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_p4_min3_hako_writer_docs_lock_vm.sh
   - tools/checks/dev_gate.sh
 ---

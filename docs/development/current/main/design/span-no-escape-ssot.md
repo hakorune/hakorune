@@ -6,7 +6,6 @@ Scope: No-escape Span contract for the direct-memory language substrate.
 Related:
   - docs/reference/language/low-level-capabilities.md
   - docs/development/current/main/workstreams/direct-memory-current.md
-  - docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md
 ---
 
 # Span No-Escape SSOT

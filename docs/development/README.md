@@ -10,7 +10,7 @@
 |---|---|
 | `current/main/` | 今の作業、設計、調査 |
 | [`adr/`](adr/) | 大きな決定の記録 |
-| `archive/`、`roadmap/` | 終わった段階の記録。今の作業の根拠にしない |
 
 文書の置き場所は [DOCS_LAYOUT.md](current/main/DOCS_LAYOUT.md) が決めます。
 2026-12-24 に消した古い記録は、git の履歴にあります: `git checkout 24d3a40d4f -- <path>`
+2027-01-01 に消した 3,861 本の読み方は [DOCS_LAYOUT.md](current/main/DOCS_LAYOUT.md) の最後にあります。

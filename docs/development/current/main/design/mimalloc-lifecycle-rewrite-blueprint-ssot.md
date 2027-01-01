@@ -6,7 +6,6 @@ Scope: MIMAP-003 lifecycle rewrite blueprint for mimalloc-shaped Hakorune alloca
 Related:
   - docs/development/current/main/investigations/mimalloc-upstream-pin.md
   - docs/development/current/main/investigations/mimalloc-source-concept-inventory.md
-  - docs/development/current/main/design/mimalloc-hakorune-blueprint-task-breakdown-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-mimalloc-port-taskboard.md
 ---
 

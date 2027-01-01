@@ -4,7 +4,6 @@ Date: 2026-05-23
 Scope: select the next owner-local production exact `usize` field group after the page-source alloc-miss fallback counter closeout.
 Related:
   - docs/development/current/main/design/usize-semantic-foundation-ssot.md
-  - docs/development/current/main/phases/phase-294x/294x-83-HAKO-ALLOC-USIZE-OBJECT-LIFECYCLE-FACADE-PAGE-SOURCE-ALLOC-MISS-COUNTERS.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/purge_recommit_failfast_box.hako

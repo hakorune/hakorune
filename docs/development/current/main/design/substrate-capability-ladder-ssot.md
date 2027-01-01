@@ -7,23 +7,16 @@ Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
   - docs/development/current/main/phases/phase-29cm/README.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/phases/phase-293x/README.md
   - docs/development/current/main/design/abi-export-inventory.md
-  - docs/development/current/main/design/handle-cache-metal-helper-contract-ssot.md
   - docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md
   - docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md
-  - docs/development/current/main/design/minimal-capability-modules-ssot.md
   - docs/development/current/main/design/minimum-verifier-ssot.md
-  - docs/development/current/main/design/raw-array-substrate-ssot.md
-  - docs/development/current/main/design/raw-map-substrate-ssot.md
   - docs/development/current/main/design/gc-tls-atomic-capability-ssot.md
   - docs/development/current/main/design/final-metal-split-ssot.md
-  - docs/development/current/main/design/collection-raw-substrate-contract-ssot.md
   - docs/development/current/main/design/de-rust-kernel-authority-cutover-ssot.md
   - docs/development/current/main/design/hako-runtime-c-abi-cutover-order-ssot.md
   - docs/development/current/main/design/static-const-table-syntax-ssot.md
-  - docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md
   - lang/src/runtime/collections/README.md
   - lang/src/hako_alloc/README.md
   - crates/nyash_kernel/src/plugin/handle_cache.rs
@@ -90,7 +83,6 @@ allocator-specific.
 Concrete implementation ordering now lives in:
 
 - [`mimalloc-capability-taskboard-ssot.md`](mimalloc-capability-taskboard-ssot.md)
-- [`typed-numeric-memory-substrate-task-order-ssot.md`](typed-numeric-memory-substrate-task-order-ssot.md)
 
 The accepted design is capability-module based:
 
@@ -299,7 +291,6 @@ Do not introduce parser syntax first and leave backend meaning implicit.
 - `hako.buf`
 - `hako.ptr`
 - current docs lock:
-  - [`minimal-capability-modules-ssot.md`](minimal-capability-modules-ssot.md)
 - current implementation note:
   - `MemCoreBox.alloc_i64/realloc_i64/free_i64` is live
   - `BufCoreBox.len_i64/cap_i64/reserve_i64/grow_i64` is live
@@ -334,7 +325,6 @@ current implementation note:
 - slot load/store
 - append-at-end policy
 - current docs lock:
-  - [`raw-array-substrate-ssot.md`](raw-array-substrate-ssot.md)
 
 collection owner の次の本命はここ。
 
@@ -364,7 +354,6 @@ TLS/atomic/OS VM, and double-free verification remain future rows.
 - rehash
 - bucket walk
 - current docs lock:
-  - [`raw-map-substrate-ssot.md`](raw-map-substrate-ssot.md)
 
 `MapBox` semantics を `.hako` に deeper cut する土台。
 
@@ -426,7 +415,6 @@ This pack is the substrate foundation order. It is not the active
    - `crates/nyash_kernel/src/plugin/value_codec/`
 3. handle cache/downcast を metal helper contract として固定する
    - `crates/nyash_kernel/src/plugin/handle_cache.rs`
-   - [`handle-cache-metal-helper-contract-ssot.md`](handle-cache-metal-helper-contract-ssot.md)
 4. `RawArray` 用の substrate module layout を docs で確定する
    - future physical home: `lang/src/runtime/substrate/`
 

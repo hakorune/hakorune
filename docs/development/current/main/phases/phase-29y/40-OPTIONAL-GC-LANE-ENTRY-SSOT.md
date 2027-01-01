@@ -66,7 +66,6 @@ Scope: optional GC 実装レーンへ進むための入口条件・順序・非�
 - `docs/development/current/main/design/rc-gc-alignment-g2-fast-milestone-gate-ssot.md`
 - `docs/development/current/main/design/rc-gc-alignment-g5-gc-mode-semantics-invariance-ssot.md`
 - `docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md`
-- `docs/development/current/main/phases/phase-29y/20-RC-INSERTION-SSOT.md`
 - `docs/development/current/main/phases/phase-29y/30-OBSERVABILITY-SSOT.md`
 
 ## 6. Integration gate

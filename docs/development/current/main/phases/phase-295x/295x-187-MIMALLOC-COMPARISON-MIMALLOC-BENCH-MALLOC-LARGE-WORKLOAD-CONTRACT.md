@@ -4,9 +4,6 @@ Date: 2026-05-25
 Scope: define the first `.hako` workload alignment contract against external `mimalloc-bench` `malloc-large`.
 Blocker: MIMALLOC-COMPARISON-MIMALLOC-BENCH-MALLOC-LARGE-WORKLOAD-CONTRACT-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-87-MIMALLOC-COMPARISON-HAKMEM-EXTERNAL-CORPUS-CATALOG.md
-  - docs/development/current/main/phases/phase-295x/295x-88-MIMALLOC-COMPARISON-HAKO-RECORD-ERGONOMICS-CLEANUP.md
-  - docs/development/current/main/phases/phase-295x/295x-hakmem-external-results-catalog-v0.toml
   - apps/hako-alloc-mimalloc-comparison-huge-ish-exe-proof/main.hako
   - tools/allocator/hakmem_external_bench.py
   - tools/allocator/mimalloc_comparison_memory_report.py

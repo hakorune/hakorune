@@ -58,6 +58,4 @@ Pointers
 - C helper:
   - `lang/c-abi/shims/hako_aot.c`
 - boundary SSOT:
-  - `docs/development/current/main/design/de-rust-backend-zero-boundary-lock-ssot.md`
  - legacy ledger:
-   - `docs/development/current/main/phases/phase-29x/29x-96-backend-owner-legacy-ledger-ssot.md`

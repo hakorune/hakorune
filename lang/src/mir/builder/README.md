@@ -21,7 +21,6 @@ Pointers
 - current bootstrap/authority contract:
   - `docs/development/current/main/design/selfhost-bootstrap-route-ssot.md`
 - active reduction phase:
-  - `docs/development/current/main/phases/phase-29ch/README.md`
 
 Responsibility
 - Convert Stage‑B Program(JSON v0) into MIR(JSON v0) for VM/LLVM lines.

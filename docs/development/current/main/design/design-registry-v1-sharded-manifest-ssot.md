@@ -5,10 +5,6 @@ Date: 2026-07-14
 Scope: design-root membership registry storage, loading, mutation, migration,
   validation, and V0 retirement boundary
 Related:
-  - current-docs-archive-policy-ssot.md
-  - agent-current-entry-contract-ssot.md
-  - ../workstreams/repository-artifact-lifecycle-current.md
-  - ../investigations/design-registry-v1-sharded-manifest-task-2026-07-14.md
 ---
 
 # Design Registry V1 — Sharded Manifest Constitution

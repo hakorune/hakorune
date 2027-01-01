@@ -5,10 +5,6 @@ Scope: `perf-kilo` current wave の string birth hot path について、accepte
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/design/concat3-array-store-placement-window-ssot.md
-  - docs/development/current/main/design/retained-boundary-and-birth-placement-ssot.md
-  - docs/development/current/main/design/post-store-observer-facts-ssot.md
-  - docs/development/current/main/design/string-birth-sink-ssot.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
   - docs/development/current/main/investigations/perf-kilo-string-leaf-rejected-followups-2026-03-28.md
   - crates/nyash_kernel/src/exports/string.rs

@@ -2,8 +2,6 @@
 Status: Provisional SSOT
 Scope: optimization metadata の最小導入仕様（canonical `@rune` surface + legacy compat aliases）
 Related:
-- docs/development/current/main/design/optimization-ssot-string-helper-density.md
-- docs/development/current/main/design/auto-specialize-box-ssot.md
 - docs/development/current/main/design/selfhost-language-v1-freeze-ssot.md
 - docs/development/current/main/design/selfhost-parser-mirbuilder-migration-order-ssot.md
 - docs/development/current/main/design/rune-v0-contract-rollout-ssot.md

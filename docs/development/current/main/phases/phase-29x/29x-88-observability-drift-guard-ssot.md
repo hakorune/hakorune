@@ -4,9 +4,6 @@ Decision: accepted
 Date: 2026-02-13
 Scope: X61 observability drift guard（5 root categories）を guard + gate で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-30-observability-extension-ssot.md
-  - docs/development/current/main/phases/phase-29x/29x-87-rc-insertion-phase2-queue-lock-ssot.md
   - docs/development/current/main/phases/phase-29y/30-OBSERVABILITY-SSOT.md
   - src/runtime/leak_tracker.rs
   - tools/checks/phase29x_observability_categories.txt

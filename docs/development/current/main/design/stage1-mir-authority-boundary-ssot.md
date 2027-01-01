@@ -7,8 +7,6 @@ Related:
   - docs/development/current/main/design/stage1-mir-dialect-contract-ssot.md
   - docs/development/current/main/design/de-rust-kernel-authority-cutover-ssot.md
   - docs/development/current/main/design/selfhost-compiler-structure-ssot.md
-  - docs/development/current/main/phases/phase-29ck/README.md
-  - docs/development/current/main/phases/phase-29ck/P16-STAGE1-CANONICAL-MIR-CUTOVER.md
   - lang/src/runner/stage1_cli_env.hako
   - lang/src/mir/builder/MirBuilderBox.hako
   - lang/src/mir/builder/func_lowering/call_methodize_box.hako

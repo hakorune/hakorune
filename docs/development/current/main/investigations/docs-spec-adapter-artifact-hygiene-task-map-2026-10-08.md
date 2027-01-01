@@ -8,7 +8,6 @@ Related:
 - docs/development/RULES.md
 - docs/development/current/main/CURRENT_STATE.toml
 - docs/development/current/main/design/repo-physical-structure-cleanup-ssot.md
-- docs/development/current/main/design/current-docs-archive-policy-ssot.md
 - docs/reference/language/variables-and-scope.md
 - docs/reference/language/failure-outcome-relations.md
 - docs/development/current/main/workstreams/language-v1-convergence-current.md

@@ -7,7 +7,6 @@ Scope: User-facing `record` / `box` distinction and shared aggregate/object
 Related:
   - docs/development/current/main/design/record-and-packed-array-lowering-ssot.md
   - docs/development/current/main/design/record-local-scalarization-ssot.md
-  - docs/development/current/main/design/record-construction-ergonomics-ssot.md
   - docs/development/current/main/design/object-storage-plan-boundary-ssot.md
   - docs/development/current/main/design/box-callable-registry-ssot.md
 ---

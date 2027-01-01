@@ -6,12 +6,8 @@ Scope: `phase-29ct` の C4 として、`hako.atomic` / `hako.tls` / `hako.gc` / 
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/phases/phase-29ct/README.md
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/atomic-tls-gc-truthful-native-seam-inventory.md
-  - docs/development/current/main/design/thread-and-tls-capability-ssot.md
-  - docs/development/current/main/design/raw-array-substrate-ssot.md
-  - docs/development/current/main/design/raw-map-substrate-ssot.md
   - docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md
   - lang/src/runtime/substrate/README.md
   - lang/src/runtime/substrate/atomic/README.md
@@ -178,7 +174,6 @@ current implementation order is seam-first:
 - truthful seam guard now lives in:
   - `atomic-tls-gc-truthful-native-seam-inventory.md`
 - final TLS end-state guard now lives in:
-  - `thread-and-tls-capability-ssot.md`
 
 ## Physical Staging
 

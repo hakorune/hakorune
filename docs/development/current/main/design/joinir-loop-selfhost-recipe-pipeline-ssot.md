@@ -8,11 +8,7 @@ Related:
   - docs/development/current/main/design/selfhost-parser-mirbuilder-migration-order-ssot.md
   - docs/development/current/main/design/recipe-first-entry-contract-ssot.md
   - docs/development/current/main/design/recipe-tree-and-parts-ssot.md
-  - docs/development/current/main/design/joinir-loop-pre-effect-product-ssot.md
-  - docs/development/current/main/design/joinir-generic-post-effect-debt-classification-ssot.md
-  - docs/development/current/main/design/joinir-loop-scoped-nongeneric-cutover-ssot.md
   - docs/development/current/main/design/loop-common-physical-demand-and-session-ssot.md
-  - docs/development/current/main/workstreams/mirbuilder-inplace-replacement-current.md
 ---
 
 # JoinIR Loop Selfhost-Ready Recipe Pipeline
@@ -1818,7 +1814,7 @@ production switch by itself.
 
 The separately selected Call migration is B3
 `StringHelpers.split_lines/1`, tracked by the
-[active B3 D2 card](../investigations/mir-call-parser-array-push-b3-loopcond-carrier-relation-d2-2026-09-23.md).
+active B3 D2 card.
 Its natural imported static-method batch and named nested-ArrayPush stop are
 asserted by the existing test, but the current dynamic first terminal is not
 re-observed; LoopCond physical success remains unproven. The card names

@@ -4,7 +4,6 @@ Date: 2026-05-27
 Scope: run one already-landed .hako workload through the shared benchmark harness using the accepted result contract.
 Blocker: MIMALLOC-BENCHMARK-EXACT-EXE-HARNESS-PILOT-296X-001
 Related:
-  - docs/development/current/main/design/mimalloc-benchmark-dll-roadmap-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-04-MIMALLOC-BENCHMARK-HAKOZUNA-COMPARE-LOG-ADAPTER.md
   - docs/development/current/main/phases/phase-296x/296x-90-mimalloc-benchmark-taskboard.md
   - tools/allocator/mimalloc_repeated_measurement_runner.py

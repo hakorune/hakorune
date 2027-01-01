@@ -6,9 +6,7 @@ Scope: mimalloc-grade allocator substrate task order, capability-module boundary
 Related:
   - docs/development/current/main/design/substrate-capability-ladder-ssot.md
   - docs/development/current/main/design/hako-alloc-policy-state-contract-ssot.md
-  - docs/development/current/main/design/minimal-capability-modules-ssot.md
   - docs/development/current/main/design/minimum-verifier-ssot.md
-  - docs/development/current/main/design/raw-array-substrate-ssot.md
   - docs/development/current/main/design/gc-tls-atomic-capability-ssot.md
   - docs/development/current/main/design/optimization-hints-contracts-intrinsic-ssot.md
   - docs/development/current/main/design/static-const-table-syntax-ssot.md

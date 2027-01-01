@@ -5,7 +5,6 @@ Date: 2026-08-04
 Scope: Canonical behavior-reuse surface for boxes, replacing inheritance-style mental models with explicit delegation.
 Related:
   - docs/development/current/main/design/language-minimal-surface-ssot.md
-  - docs/development/current/main/design/language-feature-implementation-order-ssot.md
   - docs/development/current/main/design/stage0-stage1-feature-responsibility-split-ssot.md
   - docs/reference/boxes-system/delegation-system.md
   - docs/reference/core-language/override-delegation-syntax.md

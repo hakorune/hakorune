@@ -4,12 +4,8 @@ Decision: accepted
 Date: 2026-06-09
 Scope: typed-object exact slot ABI split for C-speed user-box field access.
 Related:
-  - docs/development/current/main/design/primitive-family-and-user-box-fast-path-ssot.md
-  - docs/development/current/main/design/representation-direct-lowering-ssot.md
-  - docs/development/current/main/design/representation-direct-storage-substrate-ssot.md
   - docs/development/current/main/design/pinned-typed-object-arena-ssot.md
   - docs/development/current/main/design/perf-owner-first-optimization-ssot.md
-  - docs/development/current/main/phases/phase-296x/296x-651-HAKO-MIMALLOC-TYPED-OBJECT-EXACT-SLOT-ABI-SPLIT.md
 ---
 
 # Typed Object Exact Slot ABI SSOT

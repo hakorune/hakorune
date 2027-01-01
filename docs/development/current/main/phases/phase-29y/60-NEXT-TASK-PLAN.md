@@ -8,10 +8,6 @@ Related:
   - docs/development/current/main/design/runtime-gc-policy-and-order-ssot.md
   - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
   - docs/development/current/main/phases/phase-29y/README.md
-  - docs/development/current/main/phases/phase-29y/61-NEXT-TASK-HISTORY.md
-  - docs/development/current/main/phases/phase-29y/70-APP-FIRST-OUTSOURCE-INSTRUCTIONS.md
-  - docs/development/current/main/phases/phase-29y/80-RUST-VM-FEATURE-AUDIT-AND-HAKO-PORT-SSOT.md
-  - docs/development/current/main/phases/phase-29y/81-RUST-VM-TO-HAKO-VM-FEATURE-MATRIX.md
   - docs/development/current/main/phases/phase-29y/85-RING1-PROMOTION-DRYRUN-TASK-PACKS.md
   - CURRENT_TASK.md
 ---
@@ -195,7 +191,6 @@ Related:
   - `tools/smokes/v2/profiles/archive/core/phase2160/registry_optin_method_arraymap_direct_canary_vm.sh` (tombstone)
 - latest completed pin:
     - `tools/smokes/v2/profiles/integration/apps/phase291x_mapbox_hako_bad_key_vm.sh`
-    - `docs/development/current/main/phases/phase-291x/291x-100-mapbox-bad-key-contract-card.md`
 - already returned after `RVP-C19`:
   - `map_basic_get_set_vm.sh`
   - `map_len_size_vm.sh`
@@ -217,7 +212,6 @@ Related:
 - latest complete: `RVP-C28`（`MapBox.setField(non-string key, value)` now returns stable `[map/bad-key] field name must be string` text and is pinned）
 - next-1: `parked`
 - full timeline archive:
-  - `docs/development/current/main/phases/phase-29y/61-NEXT-TASK-HISTORY.md`
 
 ## 3. Ops Rule
 
@@ -242,7 +236,6 @@ Related:
 ## 4. Detailed History (do not duplicate here)
 
 - next-task timeline（phase-29y）:
-  - `docs/development/current/main/phases/phase-29y/61-NEXT-TASK-HISTORY.md`
 - X1-X66 契約履歴:
   - `docs/development/current/main/phases/phase-29x/README.md`
 - optional GC queue 履歴:
@@ -251,7 +244,6 @@ Related:
 ## 5. App-first Pointer
 
 - APP-1 指示書:
-  - `docs/development/current/main/phases/phase-29y/70-APP-FIRST-OUTSOURCE-INSTRUCTIONS.md`
 - APP-1 実装:
   - `apps/tools/gate_log_summarizer/README.md`
 - APP-1 smoke:

@@ -6,10 +6,8 @@ Scope: repo の物理構造を docs/設計の責務分離に追いつかせる�
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/10-Now.md
-  - docs/development/current/main/phases/archive/phase-29cr/README.md
   - docs/development/current/main/DOCS_LAYOUT.md
   - docs/development/current/main/design/compiler-expressivity-first-policy.md
-  - docs/development/current/main/design/current-docs-archive-policy-ssot.md
   - docs/development/current/main/design/code-retirement-history-policy-ssot.md
 ---
 
@@ -742,7 +740,6 @@ Goal:
 
 Prep doc:
 
-- `docs/development/current/main/design/mir-crate-split-prep-ssot.md`
 
 Future targets:
 

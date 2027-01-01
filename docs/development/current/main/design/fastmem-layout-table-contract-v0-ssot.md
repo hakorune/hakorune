@@ -3,7 +3,6 @@ Status: Active
 Date: 2026-06-06
 Scope: memory-profile layout/table contract resolver for MIR-FMEM-008B.
 Related:
-  - docs/development/current/main/design/mir-fastmem-memop-dialect-ssot.md
   - docs/development/current/main/design/contract-region-v0-ssot.md
   - docs/development/current/main/design/mir-proof-envelope-v0-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-457-VERIFIED-MEM-ACCESS-PLAN.md

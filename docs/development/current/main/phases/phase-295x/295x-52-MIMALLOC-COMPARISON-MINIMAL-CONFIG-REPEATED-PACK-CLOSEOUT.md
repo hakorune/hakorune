@@ -3,8 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: phase-295x minimal runtime config repeated pack closeout.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - docs/development/current/main/phases/phase-295x/295x-51-MIMALLOC-COMPARISON-MINIMAL-CONFIG-REPEATED-PACK-RUN.md
 ---
 
 # 295x-52 Minimal Config Repeated Pack Closeout

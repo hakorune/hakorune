@@ -5,9 +5,7 @@ Date: 2026-05-14
 Scope: MIMAP-002 source concept inventory for mimalloc blueprint work.
 Related:
   - docs/development/current/main/investigations/mimalloc-upstream-pin.md
-  - docs/development/current/main/design/mimalloc-hakorune-blueprint-task-breakdown-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-mimalloc-port-taskboard.md
-  - docs/development/current/main/phases/phase-293x/293x-332-MIMAP-002-SOURCE-CONCEPT-INVENTORY.md
 ---
 
 # mimalloc Source Concept Inventory

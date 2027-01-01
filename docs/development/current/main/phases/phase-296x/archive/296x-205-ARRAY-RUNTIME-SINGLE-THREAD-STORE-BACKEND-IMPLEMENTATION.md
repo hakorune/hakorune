@@ -4,7 +4,6 @@ Date: 2026-05-28
 Scope: implement the ArrayBox helper-side single-thread exact backend selected by row204.
 Blocker: ARRAY-RUNTIME-SINGLE-THREAD-STORE-BACKEND-IMPLEMENTATION-296X-001
 Related:
-  - docs/development/current/main/design/array-runtime-single-thread-store-backend-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-204-ARRAY-RUNTIME-SINGLE-THREAD-STORE-BACKEND-SSOT.md
 ---
 

@@ -5,8 +5,6 @@ Date: 2026-02-26
 Scope: WSM-P4-min1（.hako-only roadmap P4）として wasm binary writer の最小契約を docs-first で lock する。
 Related:
   - docs/development/current/main/design/wasm-hako-only-output-roadmap-ssot.md
-  - docs/development/current/main/phases/phase-29cc/29cc-153-wsm-p3-min1-import-object-lock-ssot.md
-  - docs/guides/wasm-guide/planning/unsupported_features.md
   - tools/smokes/v2/profiles/integration/apps/phase29cc_wsm_p4_min1_docs_lock_vm.sh
 ---
 

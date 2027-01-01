@@ -4,7 +4,6 @@ Date: 2026-04-19
 Scope: runtime-wide `value world / object world` rollout を、実装前に phase/card 粒度へ分割する taskboard。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/lifecycle-typed-value-language-ssot.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
   - docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md
   - docs/development/current/main/phases/phase-137x/phase137x-text-lane-rollout-checklist.md

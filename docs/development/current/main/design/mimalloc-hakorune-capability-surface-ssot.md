@@ -5,8 +5,6 @@ Date: 2026-05-14
 Scope: MIMAP-005D capability surface for mimalloc-shaped Hakorune allocator blueprint.
 Related:
   - docs/development/current/main/design/mimalloc-substrate-representation-gap-ledger-ssot.md
-  - docs/development/current/main/design/mimalloc-hakorune-lifecycle-skeleton-ssot.md
-  - docs/development/current/main/design/mimalloc-hakorune-blueprint-task-breakdown-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-mimalloc-port-taskboard.md
 ---
 

@@ -4,7 +4,6 @@ Date: 2026-05-12
 Scope: taskboard for exact `usize` / pointer-sized unsigned semantics.
 Related:
   - docs/development/current/main/design/usize-semantic-foundation-ssot.md
-  - docs/development/current/main/phases/phase-294x/README.md
 ---
 
 # 294x-90 Usize Semantics Taskboard

@@ -25,7 +25,7 @@ Use this order for normal work:
 1. Start from `docs/development/current/main/CURRENT_STATE.toml` and `CURRENT_TASK.md`.
 2. Run `tools/checks/dev_gate.sh quick` or `current_state_pointer_guard.sh` unless the active card names a heavier gate.
 3. Use the current-family quick index below for active selfhost / ProgramJSON / AOT work.
-4. Use [`check-scripts-legacy-ledger.md`](./check-scripts-legacy-ledger.md) for the old-ledger lookup policy; use git history when a removed long-form row description is actually needed.
+4. Use `check-scripts-legacy-ledger.md` for the old-ledger lookup policy; use git history when a removed long-form row description is actually needed.
 
 Compatibility vocabulary retained for the naming charter: phase-1 compatibility selfhost sources; phase-1 compatibility bridge runtime defaults; bootstrap cleanup/catch boundary; phase-1 compatibility Program(JSON v0) runtime helper route; GlobalCallTarget shape inventory SSOT; mode-B compatibility Program(JSON) stdout capture helper; mode-B compatibility `.hako` parser; mode-B compatibility FuncScanner / JSON builder; mode-B compatibility enrichment seam; phase-1 compatibility Program(JSON) compat execution helper.
 
@@ -85,7 +85,7 @@ Do not add a dedicated shell guard for every inventory or selection row.
 - Keep this file short and navigational.
 - Add only stable public entries or active-family quick-index rows.
 - Do not paste every row-specific guard description here.
-- Do not re-expand this file with old row details; [`check-scripts-legacy-ledger.md`](./check-scripts-legacy-ledger.md) records the lookup policy.
+- Do not re-expand this file with old row details; `check-scripts-legacy-ledger.md` records the lookup policy.
 - Keep the compatibility block below machine-readable because historical guards grep this file for script-name presence.
 
 ## Legacy Guard Name Compatibility

@@ -172,7 +172,6 @@ compatibility-expression tag is added to the v0 wire schema.
 
 The concrete migration schedule is tracked in design SSOT:
 
-- `docs/development/current/main/design/map-literal-eviction-and-blockexpr-roadmap-ssot.md`
 
 ## 4. Collection literal construction identity
 

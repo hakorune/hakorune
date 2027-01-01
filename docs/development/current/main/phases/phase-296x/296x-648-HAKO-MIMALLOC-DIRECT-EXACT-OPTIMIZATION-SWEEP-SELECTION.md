@@ -6,7 +6,6 @@ Blocker: HAKO-MIMALLOC-DIRECT-EXACT-OPTIMIZATION-SWEEP-296X-001
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - docs/development/current/main/investigations/hako-vs-c-mimalloc-direct-exact-comparison-2026-06-09.md
-  - docs/development/current/main/investigations/docs-pointer-inventory-2026-06-09.md
   - tools/perf/bench_compare_c_vs_hako.sh
   - tools/allocator/hako_mimalloc_direct_exact_pair.sh
 ---

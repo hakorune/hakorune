@@ -4,7 +4,6 @@ Status: Active
 Scope: long-form exact `usize` field-group selection and migration history.
 Related:
 - `NUMERIC_FIELDS.md`
-- `docs/development/current/main/phases/phase-294x/294x-usize-field-group-ledger.md`
 
 This file owns the detailed field-group history that used to make
 `NUMERIC_FIELDS.md` too large. Keep `NUMERIC_FIELDS.md` focused on policy,

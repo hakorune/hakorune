@@ -214,7 +214,7 @@ result, Recipe, carrier, or physical meaning. A callable Home ABI consumes or
 projects their `HomeDemand` view one-way and must not restate them through a
 second issuer.
 The callable Home ABI design stop is now closed by
-[`OWN-HOME-CALLABLE-ABI-D0`](../investigations/own-home-callable-abi-d0-design-task-2026-08-09.md).
+`OWN-HOME-CALLABLE-ABI-D0`.
 The next design/implementation sequence consumes the landed resolver
 `VerifiedInstanceMethodDeclarationCatalogV1` together with an explicit,
 same-brand resolver Home-capability classification environment. One canonical

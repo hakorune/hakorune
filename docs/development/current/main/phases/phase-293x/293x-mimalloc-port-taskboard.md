@@ -3,10 +3,8 @@ Status: Active
 Date: 2026-05-16
 Lane: phase-293x mimalloc blueprint / port preparation
 Canonical SSOT:
-  - docs/development/current/main/design/mimalloc-hakorune-blueprint-task-breakdown-ssot.md
   - docs/development/current/main/design/mimalloc-allocator-first-task-granularity-ssot.md
   - docs/development/current/main/design/mimalloc-concurrency-substrate-boundary-ssot.md
-  - docs/development/current/main/design/mimalloc-blueprint-lane-close-criteria-ssot.md
 ---
 
 # Phase 293x mimalloc Port Taskboard

@@ -4,13 +4,10 @@ Pointers:
 - repo-wide selfhost compiler ownership map:
   - `docs/development/current/main/design/selfhost-compiler-structure-ssot.md`
 - file-level responsibility inventory:
-  - `docs/development/current/main/design/selfhost-authority-facade-compat-inventory-ssot.md`
 - current bootstrap/authority contract:
   - `docs/development/current/main/design/selfhost-bootstrap-route-ssot.md`
 - owner/proof reopen index:
-  - `docs/development/current/main/design/frontend-owner-proof-index.md`
 - active MIR-direct bootstrap phase:
-  - `docs/development/current/main/phases/phase-29ch/README.md`
 
 ## Responsibility
 - Provide script-side orchestration primitives for execution:

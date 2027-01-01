@@ -2,7 +2,6 @@
 Status: Active
 Scope: Phase 29bq parser handoff Tier-2（式網羅）の在庫表 SSOT。
 Related:
-  - docs/development/current/main/phases/phase-29bq/29bq-92-parser-handoff-checklist.md
   - CURRENT_TASK.md
 ---
 

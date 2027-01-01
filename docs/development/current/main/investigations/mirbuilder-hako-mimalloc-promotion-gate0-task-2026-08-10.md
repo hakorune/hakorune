@@ -6,7 +6,6 @@ Parent: `docs/development/current/main/design/selfhost-parser-mirbuilder-migrati
 Related:
   - `docs/development/current/main/workstreams/mimalloc-current.md`
   - `docs/development/current/main/design/perf-owner-first-optimization-ssot.md`
-  - `docs/development/current/main/design/hako-mimalloc-performance-parity-ssot.md`
 
 ## Purpose
 

@@ -4,7 +4,6 @@ Date: 2026-05-22
 Scope: migrate one page queue counter field group from `i64` to exact `usize`.
 Related:
   - docs/development/current/main/design/usize-semantic-foundation-ssot.md
-  - docs/development/current/main/phases/phase-294x/294x-17-DIRECT-PAGE-SENTINEL-SPLIT.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/page_queue_box.hako

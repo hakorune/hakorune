@@ -4,10 +4,8 @@ Decision: accepted
 Date: 2026-05-14
 Scope: RESULT-002B prelude enum payload diagnostics.
 Related:
-  - docs/development/current/main/design/result-option-prelude-diagnostics-ssot.md
   - docs/development/current/main/design/result-option-missing-arm-diagnostics-ssot.md
   - docs/reference/language/option.md
-  - docs/development/current/main/phases/phase-293x/293x-320-RESULT-002B-PRELUDE-ENUM-PAYLOAD-DIAGNOSTICS.md
 ---
 
 # Result / Option Payload Diagnostics SSOT

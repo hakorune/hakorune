@@ -4,7 +4,6 @@ Date: 2026-05-23
 Scope: page-queue bin exact `usize` migration.
 Related:
   - docs/development/current/main/design/usize-semantic-foundation-ssot.md
-  - docs/development/current/main/phases/phase-294x/294x-70-HAKO-ALLOC-USIZE-PAGE-QUEUE-BIN-SELECTION.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/page_queue_box.hako

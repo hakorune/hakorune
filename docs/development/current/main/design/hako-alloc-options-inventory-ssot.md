@@ -4,8 +4,6 @@ Decision: accepted
 Date: 2026-05-14
 Scope: M214 read-only allocator options/defaults inventory surface.
 Related:
-  - docs/development/current/main/design/mimalloc-next-row-selection-ssot.md
-  - docs/development/current/main/design/mimalloc-port-remaining-inventory-ssot.md
   - docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md
   - lang/src/hako_alloc/memory/options_inventory_box.hako
   - apps/hako-alloc-options-inventory-proof/

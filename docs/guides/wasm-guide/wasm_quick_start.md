@@ -9,8 +9,6 @@
 5. `tools/checks/dev_gate.sh wasm-demo-g3-core`（最小）または `tools/checks/dev_gate.sh wasm-demo-g3-full`（フル）
 
 参照SSOT:
-- `docs/development/current/main/phases/phase-29cc/29cc-134-wsm-g2-min1-bridge-run-loop-lock-ssot.md`
-- `docs/development/current/main/phases/phase-29cc/29cc-135-wsm-g2-min2-headless-run-lock-ssot.md`
 
 ---
 

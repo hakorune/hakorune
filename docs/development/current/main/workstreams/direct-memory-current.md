@@ -6,7 +6,6 @@ Related:
   - docs/development/current/main/CURRENT_STATE.toml
   - CURRENT_TASK.md
   - docs/reference/language/low-level-capabilities.md
-  - docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md
   - docs/development/current/main/design/span-no-escape-ssot.md
   - docs/development/current/main/workstreams/mimalloc-current.md
 ---

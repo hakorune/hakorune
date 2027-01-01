@@ -23,7 +23,6 @@ Purpose
     `tools/selfhost/lib/program_json_mir_bridge.sh`,
     `tools/dev/phase29cg_stage2_bootstrap_phi_verify.sh`.
 - file-level responsibility inventory:
-  - `docs/development/current/main/design/selfhost-authority-facade-compat-inventory-ssot.md`
 - shell split reading:
   - `tools/selfhost/mainline/build_stage1.sh` = strategy shell
   - `tools/selfhost/lib/stage1_contract.sh` = contract shell

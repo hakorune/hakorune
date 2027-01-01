@@ -3,8 +3,6 @@ Status: Active
 Date: 2026-05-26
 Scope: taskboard for phase-295x mimalloc comparison execution.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - docs/development/current/main/phases/phase-295x/README.md
 ---
 
 # 295x-90 Mimalloc Comparison Execution Taskboard

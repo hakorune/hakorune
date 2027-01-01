@@ -1,7 +1,7 @@
 # S4 Loop: 現状と設計の比較（2026-11-08）
 
 Status: **調査のみ・未選択**。main `d21376de4a`、productionは`b4ba7283b6`と同一。実装・受理・仕様は変更しない。
-参照: [S4の承認範囲](mirbuilder-structure-refactor-queue-d0-2026-08-23.md)、[S3bの比較](s3b-analysis-options-2026-11-07.md)、[経路調査](mirbuilder-route-selection-survey-2026-11-06.md)。
+参照: [S4の承認範囲](mirbuilder-structure-refactor-queue-d0-2026-08-23.md)、S3bの比較、[経路調査](mirbuilder-route-selection-survey-2026-11-06.md)。
 
 **推薦は案B（物理側から）。最初の一責務はPlanLowererの未完PHI管理を既存PhiTxnへ統合すること。置換候補5関数は実測177行。ただし、それだけでS4完了とはしない。次に、実アプリで使われるchecked-source経路のincoming・CFG・操作契約を移し、その専用計算を消す必要がある。** 案Aは長期の共通意味CFGに近いが、今のobserverを不動点で繰り返し呼ぶだけでは正しくならず、最初の置換が大きい。
 

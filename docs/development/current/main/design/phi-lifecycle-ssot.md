@@ -3,8 +3,6 @@ Status: SSOT
 Scope: MIR builder における PHI の “予約→定義→入力確定” ライフサイクルの SSOT。責務混線（Reserve-only PHI dst の露出）を構造で防ぐ。
 Related:
 - docs/development/current/main/design/mirbuilder-final-pipeline-ssot.md
-- docs/development/current/main/design/phi-input-strategy-ssot.md
-- docs/development/current/main/design/ai-handoff-and-debug-contract.md
 - src/mir/ssot/cf_common.rs
 - src/mir/builder/control_flow/plan/lowerer/loop_lowering.rs
 - src/mir/builder/control_flow/plan/features/loop_cond_bc.rs

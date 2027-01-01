@@ -6,9 +6,6 @@ Status: Current implementation SSOT (legacy authority until M10; not the final p
 Scope: Recipe の再帰構造と Parts/Verifier の責務境界を固定する。
 
 Related:
-- docs/development/current/main/design/lego-composability-policy.md
-- docs/development/current/main/design/feature-helper-boundary-ssot.md
-- docs/development/current/main/design/verified-recipe-port-sig-ssot.md
 - docs/development/current/main/design/selfhost-bootstrap-route-ssot.md
 - docs/development/current/main/design/joinir-loop-selfhost-recipe-pipeline-ssot.md
 - src/mir/builder/control_flow/plan/REGISTRY.md
@@ -1082,5 +1079,4 @@ Status: exception routes = 0 (all entry-gate migrations complete; the temporary 
 ## CleanupWrap + cleanup region boundary (SSOT pointer)
 
 - Cleanup 責務境界の正本は専用SSOTへ移動:
-  - `docs/development/current/main/design/cleanupwrap-cleanup-region-boundary-ssot.md`
 - 本書では pointer のみを維持し、受理/境界契約の重複定義をしない。

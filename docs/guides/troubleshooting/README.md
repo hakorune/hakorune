@@ -4,7 +4,6 @@
 
 ## 現在のガイド
 
-- `stage3-local-keyword-guide.md`  
   - 履歴。`local` に環境変数は、もう要らない。
 - `using-resolution.md`  
   - 大部分は履歴。モジュール未解決の時の `NYASH_DEBUG_USING=1` は今も使える。

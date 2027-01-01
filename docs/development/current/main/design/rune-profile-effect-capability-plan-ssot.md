@@ -7,7 +7,6 @@ Related:
   - docs/development/current/main/design/mimalloc-capability-taskboard-ssot.md
   - docs/development/current/main/design/inline-plan-ssot.md
   - docs/development/current/main/design/optimization-hints-contracts-intrinsic-ssot.md
-  - docs/development/current/main/design/minimal-capability-modules-ssot.md
   - docs/development/current/main/design/return-proof-vocabulary-ssot.md
   - docs/reference/runtime/substrate-capabilities.md
 ---

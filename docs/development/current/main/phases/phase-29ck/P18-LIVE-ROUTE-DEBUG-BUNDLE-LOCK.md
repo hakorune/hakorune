@@ -4,11 +4,7 @@ Decision: accepted
 Date: 2026-03-27
 Scope: `phase-29ck` perf wave を blind fixed-cost reduction から live-route proof first に戻し、optimization debug bundle と semantic window probe を current exact front に固定する。
 Related:
-  - docs/development/current/main/phases/phase-29ck/README.md
-  - docs/development/current/main/phases/phase-29ck/P17-AOT-CORE-PROOF-VOCABULARY-LOCK.md
-  - docs/development/current/main/design/stage2-optimization-debug-bundle-ssot.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
-  - docs/development/current/main/design/ai-handoff-and-debug-contract.md
   - docs/development/current/main/investigations/phase29ck-array-substrate-rejected-optimizations-2026-03-27.md
   - tools/perf/trace_optimization_bundle.sh
   - lang/c-abi/shims/hako_llvmc_ffi_pure_compile.inc

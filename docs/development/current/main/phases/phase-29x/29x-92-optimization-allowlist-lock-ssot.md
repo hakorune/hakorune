@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-02-13
 Scope: X63 optimization allowlist lock（const_fold / dce / cfg_simplify）を guard + gate で固定する。
 Related:
-  - docs/development/current/main/phases/phase-29x/29x-80-postx53-runtime-core-sequencing-ssot.md
   - docs/development/current/main/phases/phase-29x/29x-89-runtime-core-integrated-gate-ssot.md
   - src/mir/optimizer.rs
   - tools/checks/phase29x_optimization_allowlist.txt

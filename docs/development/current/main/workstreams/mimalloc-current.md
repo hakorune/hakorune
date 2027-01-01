@@ -4,9 +4,6 @@ Date: 2026-06-09
 Scope: active mimalloc migration pointers and thin restart surface.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
-  - docs/development/current/main/investigations/docs-pointer-inventory-2026-06-09.md
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
-  - docs/development/current/main/phases/phase-296x/README.md
   - docs/development/current/main/phases/phase-296x/296x-90-mimalloc-benchmark-taskboard.md
 ---
 

@@ -86,7 +86,7 @@ phases/phase-141x/
 1. **現在の Phase を知りたい** → [../10-Now.md](../10-Now.md)
 2. **該当 Phase を詳しく知りたい** → フォルダを開く
 3. **設計背景を知りたい** → [../design/](../design/README.md)
-4. **調査ログを見たい** → [../investigations/](../investigations/README.md)
+4. **調査ログを見たい** → ../investigations/
 
 ---
 

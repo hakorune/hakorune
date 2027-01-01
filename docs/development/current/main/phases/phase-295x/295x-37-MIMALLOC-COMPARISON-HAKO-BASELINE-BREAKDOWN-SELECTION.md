@@ -4,8 +4,6 @@ Date: 2026-05-25
 Scope: select a narrow `.hako` exact-EXE baseline breakdown seam.
 Blocker: MIMALLOC-COMPARISON-HAKO-BASELINE-BREAKDOWN-SELECTION-295X-001
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-36-MIMALLOC-COMPARISON-MEMORY-GAP-CLOSEOUT.md
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
 ---
 
 # 295x-37 Mimalloc Comparison Hako Baseline Breakdown Selection

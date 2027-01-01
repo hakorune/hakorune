@@ -4,7 +4,6 @@ Date: 2026-04-19
 Scope: phase-289x の runtime-wide `value world / object world` 設計を、実装前に 1 枚で読める形へ圧縮する。
 Related:
   - CURRENT_TASK.md
-  - docs/development/current/main/design/lifecycle-typed-value-language-ssot.md
   - docs/development/current/main/design/value-repr-and-abi-manifest-ssot.md
   - docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md
   - docs/development/current/main/phases/phase-137x/README.md

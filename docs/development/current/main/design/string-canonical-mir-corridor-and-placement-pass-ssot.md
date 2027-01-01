@@ -6,16 +6,10 @@ Scope: borrowed-view hot corridor を `.hako policy -> canonical MIR facts -> re
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/design/string-semantic-value-and-publication-boundary-ssot.md
-  - docs/development/current/main/design/optimization-task-card-os-ssot.md
   - docs/development/current/main/design/llvm-line-ownership-and-boundary-ssot.md
   - docs/development/current/main/phases/phase-137x/README.md
-  - docs/development/current/main/design/birth-placement-ssot.md
-  - docs/development/current/main/design/string-birth-sink-ssot.md
-  - docs/development/current/main/design/nyash-kernel-semantic-owner-ssot.md
-  - docs/development/current/main/design/runtime-hot-lane-optimization-patterns-ssot.md
   - docs/development/current/main/design/rune-v1-metadata-unification-ssot.md
   - docs/development/current/main/design/rune-v0-contract-rollout-ssot.md
-  - docs/development/current/main/design/rep-mir-string-lowering-ssot.md
   - crates/hakorune_mir_core/src/effect.rs
   - crates/hakorune_mir_ir/src/call_unified.rs
   - crates/nyash_kernel/src/exports/string_helpers.rs
@@ -57,7 +51,7 @@ Reading lock:
   `freeze.str` as the string birth sink
 - generic contract vocabulary such as `same-corridor unpublished outcome` is
   owned by
-  [optimization-task-card-os-ssot.md](optimization-task-card-os-ssot.md)
+  optimization-task-card-os-ssot.md
 - this lane-specific SSOT may refine that contract as
   `string-lane unpublished text outcome`
 - box-on-demand on this lane means objectize only at `publication_boundary`

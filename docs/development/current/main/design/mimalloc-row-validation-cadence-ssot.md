@@ -4,7 +4,6 @@ Decision: accepted
 Date: 2026-05-17
 Scope: MIMAP-ROW-CADENCE-001 mimalloc / hako_alloc row validation cadence.
 Related:
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
   - docs/development/current/main/design/pure-first-mir-artifact-and-diagnostics-ssot.md
   - docs/tools/check-scripts-index.md
   - tools/checks/run_proof_app.sh

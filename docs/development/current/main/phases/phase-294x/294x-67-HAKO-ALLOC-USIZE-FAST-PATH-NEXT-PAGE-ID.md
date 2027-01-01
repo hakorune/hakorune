@@ -4,7 +4,6 @@ Date: 2026-05-23
 Scope: fast-path heap next-page id exact `usize` migration.
 Related:
   - docs/development/current/main/design/usize-semantic-foundation-ssot.md
-  - docs/development/current/main/phases/phase-294x/294x-66-HAKO-ALLOC-USIZE-FAST-PATH-NEXT-PAGE-ID-SELECTION.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
   - lang/src/hako_alloc/memory/NUMERIC_FIELDS.md
   - lang/src/hako_alloc/memory/alloc_fast_path_heap_box.hako

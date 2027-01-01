@@ -3,8 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: abandoned-heap stress long process-repeat timing pack.
 Related:
-  - docs/development/current/main/phases/phase-295x/295x-233-MIMALLOC-COMPARISON-ABANDONED-HEAP-STRESS-HIGH-RES-TIMING-SEAM-SELECTION.md
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
 ---
 
 # 295x-234 Abandoned Heap Stress Long Process-Repeat Timing Pack

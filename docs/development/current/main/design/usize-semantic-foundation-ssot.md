@@ -7,9 +7,7 @@ Scope: exact `usize` / pointer-sized unsigned integer semantics before the
 Related:
   - docs/reference/language/types.md
   - docs/reference/runtime/substrate-capabilities.md
-  - docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md
   - docs/development/current/main/design/mimalloc-hako-port-implementation-plan-ssot.md
-  - docs/development/current/main/phases/phase-294x/README.md
   - docs/development/current/main/phases/phase-294x/294x-90-usize-semantics-taskboard.md
 ---
 

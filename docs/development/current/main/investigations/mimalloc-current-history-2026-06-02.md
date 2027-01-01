@@ -4,9 +4,7 @@ Date: 2026-06-02
 Scope: archived full mimalloc workstream log before current-card slimming.
 Related:
   - docs/development/current/main/CURRENT_STATE.toml
-  - docs/development/current/main/design/current-docs-update-policy-ssot.md
   - docs/development/current/main/workstreams/mimalloc-current.md
-  - docs/development/current/main/phases/phase-296x/296x-415-MIMALLOC-SOURCE-LEVEL-OWNER-SELECTION.md
   - lang/src/hako_alloc/memory/object_lifecycle_facade_box.hako
 ---
 

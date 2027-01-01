@@ -7,8 +7,6 @@ Related:
   - docs/development/current/main/design/mimalloc-hako-port-purpose-ssot.md
   - docs/development/current/main/design/mimalloc-concurrency-substrate-boundary-ssot.md
   - docs/development/current/main/design/mimalloc-hakorune-capability-surface-ssot.md
-  - docs/development/current/main/design/language-feature-implementation-order-ssot.md
-  - docs/development/current/main/design/typed-numeric-memory-substrate-task-order-ssot.md
   - docs/development/current/main/phases/phase-293x/293x-mimalloc-port-taskboard.md
 ---
 

@@ -6,11 +6,8 @@ Scope: `ArrayBox` / `MapBox` の current owner truth と、`0rust` に向けた 
 Related:
   - CURRENT_TASK.md
   - docs/development/current/main/design/kernel-implementation-phase-plan-ssot.md
-  - docs/development/current/main/design/collection-raw-substrate-contract-ssot.md
   - docs/development/current/main/design/stage2-selfhost-and-hako-alloc-ssot.md
   - docs/development/current/main/design/ring1-core-provider-scope-ssot.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-remaining-rust-inventory-ssot.md
-  - docs/development/current/main/design/de-rust-full-rust-zero-remaining-rust-task-pack-ssot.md
   - docs/development/current/main/design/de-rust-post-g1-runtime-plan-ssot.md
   - lang/src/runtime/collections/README.md
 ---
@@ -168,7 +165,6 @@ Short rule:
 - sixth:
   - only then reopen raw substrate perf
 - details for raw naming and demotion live in:
-  - `docs/development/current/main/design/collection-raw-substrate-contract-ssot.md`
 
 ### 3.3 Promotion Trigger: defer から dedicated kernel module へ移すタイミング
 

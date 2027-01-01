@@ -3,7 +3,6 @@ Status: Active
 Date: 2026-05-29
 Scope: pinned typed-object arena contract required before DirectSlotLease / NativeDirect typed-object lowering.
 Related:
-  - docs/development/current/main/design/representation-direct-storage-substrate-ssot.md
   - docs/development/current/main/phases/phase-296x/296x-306-TYPED-OBJECT-DIRECT-SLOT-LEASE-FEASIBILITY.md
 ---
 

@@ -4,8 +4,6 @@ Decision: accepted
 Date: 2026-05-01
 Scope: root tool entrypoint protection, archive, and delete lifecycle.
 Related:
-  - docs/development/current/main/phases/phase-29cv/README.md
-  - docs/development/current/main/phases/phase-29cv/P52-ROOT-HELPER-PROTECTED-CATEGORY-POLICY.md
   - tools/ROOT_SURFACE.md
 ---
 

@@ -21,5 +21,3 @@ Keep the acceptance surface visible here until the `hakorune-mir-core` /
 `hakorune-mir-builder` / `hakorune-mir-ir` seams are stable.
 
 SSOT:
-
-- `docs/development/current/main/design/mir-crate-split-prep-ssot.md`

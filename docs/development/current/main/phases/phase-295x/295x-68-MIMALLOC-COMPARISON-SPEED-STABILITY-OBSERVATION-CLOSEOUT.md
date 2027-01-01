@@ -3,8 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: phase-295x speed/stability observation closeout.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - docs/development/current/main/phases/phase-295x/295x-67-MIMALLOC-COMPARISON-SPEED-STABILITY-OBSERVATION-PACK.md
 ---
 
 # 295x-68 Speed / Stability Observation Closeout

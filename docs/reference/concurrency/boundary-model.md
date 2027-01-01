@@ -7,7 +7,6 @@ Scope: user-facing concurrency surface design and verifier/CorePlan ownership mo
 Related:
 - `docs/reference/concurrency/semantics.md`
 - `docs/reference/concurrency/lock_scoped_worker_local.md`
-- `docs/development/current/main/design/concurrency-boundary-migration-taskboard-ssot.md`
 - `docs/development/current/main/design/concurrency-async-pre-selfhost-ssot.md`
 - `docs/development/current/main/design/mimalloc-concurrency-substrate-boundary-ssot.md`
 
@@ -440,14 +439,6 @@ native wait/mutex calls
 
 VM remains a reference/proof lane. True parallel scheduling is a later surface
 and must not be inferred from Phase-0 `nowait` or allocator substrate stress.
-
-## Migration Tasks
-
-The implementation taskboard SSOT is:
-
-```text
-docs/development/current/main/design/concurrency-boundary-migration-taskboard-ssot.md
-```
 
 Summary rows:
 

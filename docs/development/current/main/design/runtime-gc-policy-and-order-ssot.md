@@ -8,11 +8,9 @@ Related:
   - docs/development/current/main/design/selfhost-parser-mirbuilder-migration-order-ssot.md
   - docs/development/current/main/phases/phase-29y/README.md
   - docs/development/current/main/phases/phase-29y/10-ABI-SSOT.md
-  - docs/development/current/main/phases/phase-29y/20-RC-INSERTION-SSOT.md
   - docs/development/current/main/phases/phase-29y/30-OBSERVABILITY-SSOT.md
   - docs/reference/language/lifecycle.md
   - docs/development/current/main/design/binding-ssa-first-control-lowering-ssot.md
-  - docs/development/current/main/design/box-lifecycle-bprime-tombstone-adaptive-ownership-ssot.md
 ---
 
 # Runtime GC Policy and Order (SSOT)

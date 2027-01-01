@@ -8,11 +8,8 @@ Related:
   - docs/development/current/main/10-Now.md
   - docs/development/current/main/05-Restart-Quick-Resume.md
   - docs/development/current/main/DOCS_LAYOUT.md
-  - docs/development/current/main/design/hako-optimization-toolbox-usability-ssot.md
   - docs/development/current/main/design/perf-optimization-method-ssot.md
   - docs/development/current/main/design/hotline-core-method-contract-ssot.md
-  - docs/development/current/main/design/runtime-hot-lane-optimization-patterns-ssot.md
-  - docs/development/current/main/design/string-hot-corridor-runtime-carrier-ssot.md
   - docs/development/current/main/phases/phase-137x/README.md
 ---
 

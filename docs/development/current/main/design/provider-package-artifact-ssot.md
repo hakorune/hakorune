@@ -6,7 +6,6 @@ Scope: Hakorune provider package artifact contract and manifest layout.
 Related:
   - docs/development/current/main/design/provider-abi-v1-ssot.md
   - docs/development/current/main/design/provider-runtime-load-ssot.md
-  - docs/development/current/main/design/mimalloc-benchmark-dll-roadmap-ssot.md
 ---
 
 # Provider Package Artifact

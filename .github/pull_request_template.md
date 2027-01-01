@@ -10,6 +10,5 @@
 
 ### Selfhosting‑dev Gate（このブランチ向け）
 - [ ] `NYASH_DISABLE_PLUGINS=1 tools/selfhost/run.sh --runtime --input apps/selfhost-minimal/main.hako` が PASS
-- [ ] `docs/development/engineering/merge-strategy.md` の境界方針を満たす（Cranelift実装差分は専用ブランチ）
 - 影響範囲: runner / interpreter / vm / tools / docs
 - Feature gates（該当時）: `llvm-boundary`, その他（記述）

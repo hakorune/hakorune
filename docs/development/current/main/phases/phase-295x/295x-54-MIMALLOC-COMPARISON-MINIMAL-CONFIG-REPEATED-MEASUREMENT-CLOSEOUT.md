@@ -3,8 +3,6 @@ Status: Landed
 Date: 2026-05-25
 Scope: phase-295x minimal runtime config full repeated measurement closeout.
 Related:
-  - docs/development/current/main/design/mimalloc-comparison-execution-ssot.md
-  - docs/development/current/main/phases/phase-295x/295x-53-MIMALLOC-COMPARISON-MINIMAL-CONFIG-REPEATED-MEASUREMENT-PACK.md
 ---
 
 # 295x-54 Minimal Config Repeated Measurement Closeout

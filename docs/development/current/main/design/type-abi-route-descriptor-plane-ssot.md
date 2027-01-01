@@ -4,9 +4,7 @@ Date: 2026-06-04
 Scope: Type ABI route descriptor / control-plane boundary for allocator and mimalloc route evidence.
 Related:
   - docs/development/current/main/design/type-abi-view-and-plan-stamp-ssot.md
-  - docs/development/current/main/design/mimalloc-benchmark-route-taxonomy-ssot.md
   - docs/development/current/main/design/provider-abi-v1-ssot.md
-  - docs/development/current/main/design/provider-abi-shim-boundary-ssot.md
   - docs/development/current/main/workstreams/mimalloc-current.md
 ---
 
