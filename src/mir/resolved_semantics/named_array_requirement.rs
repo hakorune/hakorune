@@ -144,6 +144,25 @@ impl NamedArrayConstructionSourceV1 {
             initializer.declared_type_name(), ordinary, brands)
     }
 
+    pub(super) fn issue_write_allocation_v1(
+        ledger: &OwnerSourceReadsV1<'_>,
+        write: super::ResolvedLocalWriteV1<'_>,
+        ordinary: &ParserOrdinaryBoxSourceCoverageV1,
+        brands: &VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> Result<Self, NamedArrayRequirementIssueV1> {
+        use NamedArrayRequirementIssueV1 as E;
+        if !write.is_direct_root() || ledger.declaration_binding(write.declaration) != Some(write.binding) {
+            return Err(E::ConstructionMissing);
+        }
+        let initializer = ledger.initializer_relations().find(|row| row.binding() == write.binding)
+            .ok_or(E::InitializerMissing)?;
+        if write.replacement.is_some() && initializer.declared_type_name().is_some() {
+            return Err(E::ConstructionMissing);
+        }
+        Self::issue_original_allocation_v1(ledger, write.binding, write.value,
+            initializer.declared_type_name(), ordinary, brands)
+    }
+
     fn issue_original_allocation_v1(
         ledger: &OwnerSourceReadsV1<'_>,
         binding: BindingRefV1,

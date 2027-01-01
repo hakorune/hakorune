@@ -56,6 +56,7 @@ impl NamedArrayConstructionKind {
 pub(in crate::mir::normal_callable_semantic_package) struct OwnedArrayLocalProgress {
     source: PreparedOwnedArrayConstructionV1,
     progress: Progress,
+    replacement_placement: Option<(BasicBlockId, ValueId)>,
     reads: BTreeMap<OwnedExprSiteV1, Rc<super::owned_array_read::EmittedOwnedArrayReadV1>>,
 }
 type ElementEmission = root_home::ExpressionEmissionV1<Rc<
@@ -107,6 +108,19 @@ impl OwnedArrayLocalProgress {
     }
     pub(super) fn install(&mut self, local: ValueId) {
         self.progress.install(local, "owned Array local installation preflight");
+    }
+    pub(super) fn install_replacement(&mut self, block: BasicBlockId, local: ValueId) {
+        self.install(local);
+        self.replacement_placement = Some((block, local));
+    }
+    pub(super) fn replacement_placement(&self) -> Option<(BasicBlockId, ValueId)> {
+        self.replacement_placement
+    }
+    pub(super) fn acquisition_value(&self) -> Option<ValueId> {
+        match &self.progress {
+            Progress::Emitted { result, .. } => Some(*result),
+            _ => None,
+        }
     }
     pub(super) fn is_complete(&self) -> bool {
         self.progress.is_complete()
@@ -198,12 +212,19 @@ impl OrdinaryNewClaimLedgerV1 {
         Some((source.clone(), prefix.clone()))
     }
 
+    pub(crate) fn named_array_replacement_destination_v1(
+        &self, site: &OwnedExprSiteV1,
+    ) -> Option<(BindingRefV1, crate::mir::resolved_semantics::SourceExprSiteV1)> {
+        let (_, prefix) = self.named_array_source_v1(site)?;
+        Some((prefix.destination(), prefix.replacement()?.target.clone()))
+    }
+
     pub(crate) fn prepare_named_array_construction_v1(
         &self,
         site: &OwnedExprSiteV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Option<PreparedOwnedArrayConstructionV1>, String> {
-        let Some((source, _)) = self.named_array_source_v1(site) else {
+        let Some((source, prefix)) = self.named_array_source_v1(site) else {
             return Ok(None);
         };
         let elements = self.completion_for_owner(site.owner())
@@ -215,7 +236,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 _ => None,
             }))
             .ok_or_else(|| freeze("owned-array-foreign-source"))?;
-        PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation)
+        PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation, prefix.replacement().is_some())
             .map(|prepared| Some(prepared.with_literal_elements_v1(elements)))
     }
 
@@ -247,6 +268,7 @@ impl OrdinaryNewClaimLedgerV1 {
             LocalCommitV1::OwnedArray(OwnedArrayLocalProgress {
                 source,
                 progress: Progress::Emitting,
+                replacement_placement: None,
                 reads: BTreeMap::new(),
             }),
             || freeze("owned-array-duplicate-construction"),
@@ -329,7 +351,8 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("owned-array-progress-missing"));
         };
         if row.source.site() != *site
-            || row.source.relation().initializer_site() != Some(site.site())
+            || self.named_array_replacement_destination_v1(site).is_none()
+                && row.source.relation().initializer_site() != Some(site.site())
             || row.local().is_none()
         {
             return Err(freeze("owned-array-installation-drift"));

@@ -21,6 +21,15 @@ impl CallableSemanticLoweringState {
         }
         Ok(row.clone())
     }
+    pub(in crate::mir::builder) fn declaration_initializer_v1(
+        &self, binding: BindingRefV1,
+    ) -> Result<ResolvedInitializerRelationV1, String> {
+        let mut rows = self.initializers.values().filter(|row| row.binding() == binding);
+        let (Some(row), None) = (rows.next(), rows.next()) else {
+            return Err(freeze("expression-initializer-destination"));
+        };
+        Ok(row.clone())
+    }
     pub(in crate::mir::builder) fn local_placement(
         &self,
         statement: &SourceNodeSiteV1,

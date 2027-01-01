@@ -388,10 +388,22 @@ impl<'source> PrefixLocalFlow<'source> {
         &mut self,
         homes: &mut HomesV1,
         source: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
+        replacement: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalHomeReplacementV1>,
     ) {
         let binding = source.binding();
+        let home = if source.is_counted_local_v1() {
+            LiveHomeV1::Acquired { binding, site: source.construction() }
+        } else {
+            LiveHomeV1::Stable(binding)
+        };
         self.install_named_array_holder(source);
-        homes.install(LiveHomeV1::Stable(binding));
+        match replacement {
+            Some(replacement) => match &replacement.previous {
+                Some(previous) => homes.replace_known_v2(previous, home),
+                None => homes.insert_at_declaration(home, None),
+            },
+            None => homes.install(home),
+        }
     }
 
     /// S3b-R2a: an opaque Dynamic invocation result keeps its exact frame and lifecycle.

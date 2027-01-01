@@ -308,6 +308,12 @@ pub(super) fn scan_statement_flow<'a, E>(
                     continue;
                 }
                 let owned = OwnedExprSiteV1::new(input.owner(), write.value.clone());
+                if super::named_array::observe_initializer(
+                    input, &statement, &owned, write.binding, write.replacement, locals, homes,
+                    unavailable, walk.local_calls, path_calls, walk.scalar_field, &mut walk.borrowed_actuals,
+                )? {
+                    continue;
+                }
                 if walk.selected.contains_key(&owned) {
                     local_call_flow::stage_argument_expressions(
                         input, &statement, &owned, locals, unavailable.is_none(), homes,

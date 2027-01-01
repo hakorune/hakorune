@@ -433,6 +433,9 @@ impl OrdinaryNewClaimLedgerV1 {
         }) {
             return destination;
         }
+        if let Some(destination) = self.named_array_replacement_destination_v1(site) {
+            return Some(destination);
+        }
         let write = self.plugin_call_v1(site.owner(), site.site())?.0.write.as_ref()?;
         Some((write.binding, write.target.clone()?))
     }

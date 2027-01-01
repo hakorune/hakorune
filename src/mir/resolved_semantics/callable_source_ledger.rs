@@ -273,6 +273,12 @@ impl<'a> OwnerSourceReadsV1<'a> {
         Ok(indexes)
     }
 
+    pub(super) fn local_value_writes_v1<'source>(
+        &'source self, shape: &'source super::VerifiedResolvedBodyShapeInventoryV1,
+    ) -> impl Iterator<Item = super::ResolvedLocalWriteV1<'source>> + 'source {
+        self.core.local_value_writes(Some(shape))
+    }
+
     pub(crate) const fn function_origin(&self) -> FunctionOriginV1 {
         self.core.function_origin()
     }

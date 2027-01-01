@@ -313,7 +313,7 @@ impl NamedArrayAppendOnlySourceV1 {
         result_sources: super::CallableValueResultSourcesV1<'_, '_>,
     ) -> Result<Vec<NamedArrayHolderSourceLoanV1>, String> {
         let mut loans = Vec::new();
-        for group in local_groups::closed_groups(ledger, body_shape, ordinary, brands, eligible) {
+        for group in local_groups::closed_groups(ledger, body_shape, ordinary, brands, eligible, core_result, result_sources) {
             array_literal::check_index_classes(
                 ledger, body_shape,
                 |receiver| group.iter().any(|(_, uses, _)| uses.contains(receiver)),
@@ -392,12 +392,15 @@ impl NamedArrayAppendOnlySourceV1 {
         if construction.owner() != ledger.owner() {
             return Err(foreign());
         }
-        let validate = if local_uses.is_some() {
-            NamedArrayConstructionSourceV1::issue_allocation_v1
+        let identity = if let Some(shape) = body_shape.filter(|_| local_uses.is_some()) {
+            let write = ledger.local_value_writes_v1(shape)
+                .find(|write| write.binding == construction.binding() && write.value == construction.construction())
+                .ok_or_else(foreign)?;
+            NamedArrayConstructionSourceV1::issue_write_allocation_v1(ledger, write, ordinary, brands)
         } else {
-            NamedArrayConstructionSourceV1::issue_for_binding
+            NamedArrayConstructionSourceV1::issue_for_binding(ledger, construction.binding(), ordinary, brands)
         };
-        match validate(ledger, construction.binding(), ordinary, brands) {
+        match identity {
             Ok(identity) if identity == construction => {}
             Err(issue @ NamedArrayRequirementIssueV1::ReassignedReceiver) => {
                 return Err(E::Construction(issue));
@@ -438,11 +441,15 @@ impl NamedArrayAppendOnlySourceV1 {
             original_values.get(site).and_then(Option::as_ref)
                 .is_some_and(|source| source.builtin_map_lender(ledger).is_some())
         });
-        let construction_order = match SourcePathSegmentV1::root_statement(construction.construction().node().segments()) {
-            Some((order, [SourcePathSegmentV1::Initializer(_)])) => Some(order),
-            _ if map_holder => None,
-            _ => return Err(E::SourceOrder),
-        };
+        let construction_order = SourcePathSegmentV1::root_statement(construction.construction().node().segments())
+            .filter(|(_, path)| {
+                let leaf = path.first().filter(|_| path.get(1).is_none());
+                matches!(leaf, Some(SourcePathSegmentV1::Initializer(_) | SourcePathSegmentV1::Value))
+            })
+            .map(|(order, _)| order);
+        if construction_order.is_none() && !map_holder {
+            return Err(E::SourceOrder);
+        }
         let value_holder = (local_uses.is_some() && !map_holder) ||
             original_values.values().any(|proof| {
                 proof.as_ref().is_some_and(|proof| proof.is_text() || proof.is_plain_carrier())

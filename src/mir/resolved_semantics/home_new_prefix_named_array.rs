@@ -57,6 +57,7 @@ pub(super) fn observe_initializer<E>(
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
+    assignment: Option<&crate::mir::resolved_semantics::ResolvedAssignmentSourceV1>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
@@ -89,10 +90,21 @@ pub(super) fn observe_initializer<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     };
-    if source.binding() != binding
-        || source.construction() != *site
-        || input.owner() != binding.owner()
-        || homes.iter().any(|home| home.binding() == binding)
+    let previous = homes.iter().find(|home| home.binding() == binding).cloned();
+    let replacement = assignment.map(|assignment| LocalHomeReplacementV1 {
+        target: assignment.target_site().clone(),
+        previous: previous.clone(),
+    });
+    let understood_destination = match &replacement {
+        None => previous.is_none(),
+        Some(change) if source.is_counted_local_v1() => match &change.previous {
+            Some(_) => locals.is_named_array_holder(binding),
+            None => locals.displaced_home_absent(binding, homes),
+        },
+        Some(_) => false,
+    };
+    if source.binding() != binding || source.construction() != *site
+        || input.owner() != binding.owner() || !understood_destination
     {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
@@ -134,12 +146,16 @@ pub(super) fn observe_initializer<E>(
             issue_new_fault_continuation_v1(input, site)
         }
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
-            .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, &allocation_homes, &[], outward_fault)),
+            .map(|outward_fault| {
+                let mut prefix = CallerNewHomePrefixV1::from_transition(binding, &allocation_homes, &[], outward_fault);
+                prefix.replacement = replacement.clone();
+                prefix
+            }),
     };
     if let Err(issue) = &prefix {
         unavailable.get_or_insert(issue.clone());
     }
-    locals.acquire_named_array_holder(homes, source.clone());
+    locals.acquire_named_array_holder(homes, source.clone(), replacement.as_ref());
     locals.retain_named_array_observation(NamedArrayHomeObservationV1::Initializer {
         source,
         prefix,
