@@ -77,6 +77,10 @@ pub(super) fn verify(
 ) -> Result<VerifiedWalkV1, OwnershipSsaErrorV1> {
     let geometry = crate::mir::verification::geometry::FunctionVerificationGeometry::new(function);
     let counted_slots = counted::slots(function, &geometry, abi, module)?;
+    let exact_module = module.filter(|module| {
+        module.functions.get(&function.signature.name)
+            .is_some_and(|published| std::ptr::eq(published, function))
+    });
     let shared_blocks: Vec<_> = function
         .blocks
         .iter()
@@ -255,7 +259,11 @@ pub(super) fn verify(
                     if let Some(MirInstruction::Invoke { operation, .. }) = origin {
                         let initialized = match operation {
                             crate::mir::instruction::InvokeOperation::NewBox { object } => {
-                                let stage = if abi.initially_published().contains(dst) {
+                                let completes = exact_module
+                                    .and_then(|module| module.canonical_object_definition(*object))
+                                    .and_then(|definition| definition.completes_on_allocation())
+                                    .unwrap_or_else(|| abi.initially_published().contains(dst));
+                                let stage = if completes {
                                     ObjectStage::Published
                                 } else {
                                     ObjectStage::Unpublished

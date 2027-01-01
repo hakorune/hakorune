@@ -1,14 +1,9 @@
 //! Object Home End verification from the published MIR alone.
 //!
-//! The source handoff supplies aliases and initial publication only for
-//! functions that contain a checked move. Every other function with a Home
-//! (`NewBox`) used to be checked only by the source-to-MIR correspondence
-//! check. This module derives the same two inputs from the MIR itself — the
-//! `NewBox` results, the `Birth` invokes that publish them and the single
-//! `Copy` that names the published value — and runs the one path-sensitive
-//! verifier over every Normal and Fault exit. It reads no generator proof;
-//! the only external input is the declared `take` permission maps, which are
-//! the published input's declarations and which the move path already uses.
+//! For functions without a move frame this entry identifies the acquisitions
+//! and their aliases in the finished MIR. The path-sensitive walk checks
+//! Normal and Fault exits using the exact module's object declarations and
+//! the same declared `take` permission maps as the move path.
 
 use super::error::OwnershipSsaErrorV1 as Error;
 use super::model::{FunctionResultOwnershipV1, MirOwnershipKindV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1};

@@ -50,7 +50,6 @@ pub(in crate::mir) fn proven_object_exit_violations(
                 let abi = OwnershipFunctionAbiV1::new(
                     OwnershipFunctionOwnerV1::source(row.owner), frame.parameters.clone(), FunctionResultOwnershipV1::None)
                     .with_source_aliases(frame.aliases.clone())
-                    .with_initially_published(frame.initially_published.clone())
                     .with_source_shared_descriptors(frame.shared_descriptors.clone())
                     .with_source_birth_takes(births.cloned().unwrap_or_default())
                     .with_source_owned_parameters(frame.owned_parameters.clone())

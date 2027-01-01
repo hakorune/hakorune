@@ -587,15 +587,15 @@ impl CapturedInstanceConstructorSourcesV1 {
             for (declaration, (parent, object)) in declarations.into_vec().into_iter().zip(&object_sources) {
                 let fixed = field_writers.qualify_fixed_array_fields_v1(*object, parent.name(), declaration.fields(), &sources, loan.program())
                     .map_err(|_error| InstanceConstructorSemanticBatchIssueV1::SourceProjection { _error })?;
-                let definition = declaration.seal(fixed, &|name| object_sources.iter().any(|(parent, _)| parent.name() == name));
+                let definition = declaration.seal(fixed, &|name| object_sources.iter().any(|(parent, _)| parent.name() == name))
+                    .with_allocation_completion(!birth_rows.contains_key(&parent.final_box_ordinal()));
                 definition.validate_fixed_array_fields(*object)
                     .map_err(|_error| InstanceConstructorSemanticBatchIssueV1::SourceProjection { _error })?;
                 object_definitions.push(definition);
             }
             let mut no_birth_construction = Vec::new();
             for (parent, object) in &object_sources {
-                if sources.iter().any(|row| row.kind == ConstructorSourceKindV1::Birth
-                    && row.box_source.same_source_as(parent)) { continue; }
+                if birth_rows.contains_key(&parent.final_box_ordinal()) { continue; }
                 let source = batch.with_ordinary_box_syntax(parent, |declaration|
                     issue_construction_source_v1(*object, parent, declaration, None, None,
                         &birth_rows, &object_sources, &object_definitions, None, None))

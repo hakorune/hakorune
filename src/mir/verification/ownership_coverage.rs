@@ -48,7 +48,6 @@ pub(crate) struct FinalTakeFrameV1 {
     pub(crate) parameters: Vec<crate::mir::ownership_ssa::MirOwnershipKindV1>,
     pub(crate) owned_parameters: std::collections::BTreeMap<crate::mir::ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     pub(crate) aliases: std::collections::BTreeMap<crate::mir::ValueId, crate::mir::ValueId>,
-    pub(crate) initially_published: std::collections::BTreeSet<crate::mir::ValueId>,
     pub(crate) shared_descriptors: Vec<crate::mir::instruction::SharedDescriptorV1>,
 }
 

@@ -468,7 +468,7 @@ fn ordinary_take_moves_at_the_call_and_refuses_shifted_or_doubled_shares() {
     let frame = FinalTakeFrameV1 {
         parameters: vec![MirOwnershipKindV1::Owned],
         owned_parameters: [(module.functions[&name].params[0], object)].into_iter().collect(),
-        aliases: Default::default(), initially_published: Default::default(), shared_descriptors: Vec::new(),
+        aliases: Default::default(), shared_descriptors: Vec::new(),
     };
     let rows = [(name, ExitOwnershipRowV1 { owner, birth_takes: None,
         take: Some(FinalTakeSupplyV1 { call_takes: Default::default(), frame: Some(frame) }), exits: Ok(()) })].into_iter().collect();

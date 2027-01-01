@@ -161,6 +161,7 @@ pub(crate) struct CanonicalObjectDefinitionV1 {
     text_slots: Box<[Option<bool>]>,
     local_layout: Result<(), ObjectLayoutUnavailableV1>,
     destruction: ObjectDestructionDispositionV1,
+    completes_on_allocation: Option<bool>,
     runtime_layout: Option<CanonicalObjectLayoutV1>,
     direct_placement: Option<DirectObjectPlacementV1>,
 }
@@ -180,6 +181,7 @@ impl CanonicalObjectDefinitionV1 {
             fixed_array_fields,
             local_layout,
             destruction,
+            completes_on_allocation: None,
             runtime_layout: None,
             direct_placement: None,
         }
@@ -190,6 +192,16 @@ impl CanonicalObjectDefinitionV1 {
         debug_assert_eq!(text_slots.len(), self.fields.len());
         self.text_slots = text_slots;
         self
+    }
+
+    /// The source seal records whether the declaration requires a Birth.
+    pub(in crate::mir) fn with_allocation_completion(mut self, completes: bool) -> Self {
+        self.completes_on_allocation = Some(completes);
+        self
+    }
+
+    pub(crate) fn completes_on_allocation(&self) -> Option<bool> {
+        self.completes_on_allocation
     }
 
     pub(crate) fn diagnostic_name(&self) -> &str {
