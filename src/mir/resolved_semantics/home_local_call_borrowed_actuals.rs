@@ -477,6 +477,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_selected_call_a
     local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut std::collections::BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    staged: &mut std::collections::BTreeSet<OwnedExprSiteV1>,
     port: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -492,7 +493,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn stage_selected_call_a
     };
     stage_argument_roots_v1(
         input, statement, expression_call_roots(source, order), locals, true, homes,
-        local_calls, path_calls, fields, &mut Default::default(), port,
+        local_calls, path_calls, fields, staged, port,
     )
 }
 

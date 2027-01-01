@@ -377,6 +377,7 @@ pub(super) fn observe<E>(
     local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -518,6 +519,7 @@ pub(super) fn observe<E>(
         local_calls,
         path_calls,
         fields,
+        staged,
         actuals,
     )?;
     Ok(match installed {
@@ -546,42 +548,39 @@ pub(super) fn observe_loop<E>(
     let Some(condition) = source.condition_source_v1(input) else {
         return Ok(Ok(None));
     };
-    // Lend original actuals at the verified Header before lending the Call
-    // result. Effectful argument frames and path calls are committed only
-    // after the condition has been selected.
-    if condition.children_always_known_v1() {
-        let root = condition.root().expression_site();
-        if let Some(root) = root {
-            super::branch::stage_subtree_call_actuals(
-                input, root.node(), locals, true, homes, |_| true, actuals,
-            )?;
-        }
-    }
-    let frame = match install_source(
-        input,
-        Rc::clone(condition),
-        &[],
-        None,
-        locals,
-        homes,
-        local_calls,
-        path_calls,
-        fields,
-        actuals,
-    )? {
-        Ok(Some(frame)) => frame,
-        Ok(None) => return Ok(Ok(None)),
-        Err(reason) => return Ok(Err(reason)),
-    };
-
-    // A LoopCondition's call nodes are retained by its BoolCondition owner,
-    // while their argument purposes live as separate checked expression
-    // frames. Stage those frames here so conditional calls can reuse them at
-    // their original reach without asking the completed root-flow inventory.
     let Ok(statement) = input.source().exact_stmt(source.site()) else {
         return Ok(Ok(None));
     };
     let mut staged = BTreeSet::new();
+    let mark = local_calls.len();
+    let mut prepared_paths = BTreeSet::new();
+    let mut refusal = None;
+    let frame = locals.select_expression_plans_v1(|| {
+        // An eager Header can prepare the original actuals, including their
+        // argument plans, before the condition needs to resolve its calls.
+        local_call_flow::stage_expression_actuals_v1(
+            input, &statement, condition, locals, true, homes,
+            local_calls, &mut prepared_paths, fields, &mut staged, actuals,
+        )?;
+        match install_source(
+            input, Rc::clone(condition), &[], None, locals, homes,
+            local_calls, &mut prepared_paths, fields, &mut staged, actuals,
+        )? {
+            Ok(frame) => Ok(frame),
+            Err(reason) => {
+                refusal = Some(reason);
+                Ok(None)
+            }
+        }
+    });
+    if !matches!(&frame, Ok(Some(_))) {
+        local_calls.truncate(mark);
+    }
+    let Some(frame) = frame? else {
+        return Ok(refusal.map_or(Ok(None), Err));
+    };
+    path_calls.extend(prepared_paths);
+    // Any remaining ordinary call uses the same Header observation set.
     for call in frame.calls() {
         let root = OwnedExprSiteV1::new(input.owner(), call.site().site().clone());
         super::local_call_flow::stage_argument_expressions(
@@ -611,6 +610,7 @@ fn install_source<E>(
     local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -622,7 +622,7 @@ fn install_source<E>(
         |statement, local_calls, path_calls| {
             Ok(qualify_source_v1(
                 input, &source, source_references, static_operand, locals, homes,
-                local_calls, path_calls, fields, actuals, statement,
+                local_calls, path_calls, fields, staged, actuals, statement,
             )?
             .unwrap_or_else(|reason| {
                 declined = Some(reason);
@@ -643,6 +643,7 @@ fn qualify_source_v1<E>(
     local_calls: &mut Vec<LocalCallObservationV1>,
     path_calls: &mut BTreeSet<OwnedExprSiteV1>,
     fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+    staged: &mut BTreeSet<OwnedExprSiteV1>,
     actuals: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -674,7 +675,7 @@ fn qualify_source_v1<E>(
                     {
                         local_call_flow::stage_selected_call_actuals_v1(
                             input, statement, source, site, locals, homes,
-                            local_calls, path_calls, fields, actuals,
+                            local_calls, path_calls, fields, staged, actuals,
                         )?;
                     }
                     actuals(site, request)
