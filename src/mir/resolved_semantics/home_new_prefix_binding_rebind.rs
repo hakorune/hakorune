@@ -69,7 +69,7 @@ pub(super) fn observe<E>(
     }
     let Some((mut destination, current_class)) = destination else { return Ok(false); };
     if let Some(retirement) = &locals.tail_text_retirement {
-        if current_class == Class::String && destination.is_local_without_text()
+        if current_class == Class::String && destination.is_local_without_home()
             && &retirement.assignment == statement.site() && retirement.target == *target
         {
             destination.retire_scope_text(retirement.prior.clone());
@@ -168,7 +168,7 @@ pub(super) fn observe<E>(
     if let Some(read) = frame.declared_read_v1() {
         if !locals.install_declared_read_alias_v1(*target, read.read().site()) { return Ok(false); }
     } else if frame.evaluation().is_text_constant_v1() {
-        if frame.previous_text_home_v1().is_some() {
+        if frame.previous_home_v1().is_some() {
             locals.release_replaced_home_v1(homes, *target);
         }
         locals.install_static_text(*target, assignment.value_site().clone());

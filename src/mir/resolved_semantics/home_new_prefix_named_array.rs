@@ -57,6 +57,7 @@ pub(super) fn observe_initializer<E>(
     statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
+    assignment: Option<&crate::mir::resolved_semantics::ResolvedAssignmentSourceV1>,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
@@ -89,10 +90,19 @@ pub(super) fn observe_initializer<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     };
-    if source.binding() != binding
-        || source.construction() != *site
-        || input.owner() != binding.owner()
-        || homes.iter().any(|home| home.binding() == binding)
+    let previous = homes.iter().find(|home| home.binding() == binding).cloned();
+    let replacement = assignment.map(|assignment| LocalHomeReplacementV1 {
+        target: assignment.target_site().clone(),
+        previous: previous.clone(),
+    });
+    let understood_destination = match &replacement {
+        None => previous.is_none(),
+        Some(_) if source.is_counted_local_v1() => locals.rebind_destination_v1(binding, homes)
+            .is_some_and(|(destination, _)| destination.admits_lexical_value_v1(binding)),
+        Some(_) => false,
+    };
+    if source.binding() != binding || source.construction() != *site
+        || input.owner() != binding.owner() || !understood_destination
     {
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
@@ -134,12 +144,16 @@ pub(super) fn observe_initializer<E>(
             issue_new_fault_continuation_v1(input, site)
         }
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
-            .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, &allocation_homes, &[], outward_fault)),
+            .map(|outward_fault| {
+                let mut prefix = CallerNewHomePrefixV1::from_transition(binding, &allocation_homes, &[], outward_fault);
+                prefix.replacement = replacement.clone();
+                prefix
+            }),
     };
     if let Err(issue) = &prefix {
         unavailable.get_or_insert(issue.clone());
     }
-    locals.acquire_named_array_holder(homes, source.clone());
+    locals.acquire_named_array_holder(homes, source.clone(), replacement.as_ref());
     locals.retain_named_array_observation(NamedArrayHomeObservationV1::Initializer {
         source,
         prefix,
@@ -179,7 +193,13 @@ fn element_evaluation<E>(
     let at = OwnedExprSiteV1::new(literal.owner(), element.clone());
     let prepared = prepare_value_evaluation_v1(input, plan, Default::default(), &at,
         locals, homes, calls, borrow, None, &std::collections::BTreeMap::new(), None, None, &mut |_| None)?;
-    Ok(match take_value_classes_v1(prepared, &ELEMENT_VALUE_CLASSES) {
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+    let classes: &[Class] = if prepared.as_ref().is_ok_and(|(value, _)| value.owns_dynamic_root_v1()) {
+        &[Class::Dynamic]
+    } else {
+        &ELEMENT_VALUE_CLASSES
+    };
+    Ok(match take_value_classes_v1(prepared, classes) {
         Ok((evaluation, requests)) if requests.is_empty() => Ok(evaluation),
         Ok(_) => Err("evaluation-requests-field-reads"),
         Err(reason) => Err(reason),

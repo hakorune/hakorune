@@ -222,7 +222,9 @@ impl RawInvocationChildPortV1<'_, '_> {
                         let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
                         acquisition.publish(&claims, None, function)?;
                     } else {
-                        claims.complete_binding_replacement_v1(&rhs_site, binding, rhs, local, physical)?;
+                        let placed_at = builder.function_state.current_block
+                            .ok_or_else(|| freeze("rebind-placement-block"))?;
+                        claims.complete_binding_replacement_v1(&rhs_site, binding, rhs, local, placed_at, physical)?;
                     }
                     if let Some(plan) = claims.prepare_local_replacement_cleanup_v1(&rhs_site)? {
                         let emitted = super::ordinary_new_admission::selected::source_loop_cleanup::emit(

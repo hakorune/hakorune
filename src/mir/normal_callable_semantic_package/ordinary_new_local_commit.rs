@@ -428,6 +428,7 @@ pub(super) fn installed_source_home<'a>(
             // replaced this binding's carrier is not a second stable Home.
             let mut candidates = rows.values().filter(|row| {
                 !matches!(row, LocalCommitV1::Counted(_) | LocalCommitV1::TextResidence(_))
+                    && !matches!(row, LocalCommitV1::OwnedArray(array) if array.replacement_placement().is_some())
                     && row.installs(*binding)
             });
             let row = candidates.next().ok_or(HomeLookupError::Missing)?;
@@ -438,7 +439,10 @@ pub(super) fn installed_source_home<'a>(
         }
         LiveHomeV1::Acquired { binding, site } => {
             let row = rows.get(site).ok_or(HomeLookupError::Missing)?;
-            if !matches!(row, LocalCommitV1::Ordinary(_) | LocalCommitV1::Counted(_)) || row.binding() != Some(*binding) || row.local().is_none() {
+            if !(matches!(row, LocalCommitV1::Ordinary(_) | LocalCommitV1::Counted(_))
+                || matches!(row, LocalCommitV1::OwnedArray(array) if array.is_counted_local_v1()))
+                || row.binding() != Some(*binding) || row.local().is_none()
+            {
                 return Err(HomeLookupError::Missing);
             }
             Ok(row)

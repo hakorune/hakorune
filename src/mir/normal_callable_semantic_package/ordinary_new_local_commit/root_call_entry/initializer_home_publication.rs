@@ -1,6 +1,26 @@
 //! One prepared transaction publishes the original prefix and installed initializer Home.
 //! No source reclassification, second packet pool or fallible work after insertion.
 use super::*;
+use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+
+fn check_home_destination(
+    owner: FunctionOwnerIdV1,
+    site: &OwnedExprSiteV1,
+    rows: &std::collections::BTreeMap<OwnedExprSiteV1, LocalCommitV1>,
+    binding: BindingRefV1,
+    prior: &[LiveHomeV1],
+    previous: Option<&LiveHomeV1>,
+    valid: bool,
+    reason: &str,
+) -> Result<(), String> {
+    if !valid || binding.owner() != owner || rows.contains_key(site)
+        || !prior.iter().filter(|home| home.binding() == binding).eq(previous)
+    {
+        return Err(freeze(reason));
+    }
+    Ok(())
+}
+
 pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Result<(), String> {
     let ledger = prepared.ledger;
     if prepared.destination.expected_at(ledger, prepared.owner, prepared.preceding_sites.len())?
@@ -20,42 +40,37 @@ pub(super) fn commit(prepared: PreparedLifecyclePrefixBindingGroupV1<'_>) -> Res
     } else {
         None
     };
-    if let (Some(packet), Some(rows)) = (&home, &homes) {
-        if !packet.has_text_home()
-            || packet.owner() != prepared.owner
-            || rows.contains_key(prepared.group.site())
-            || rows.values().any(|row| {
-                row.binding() == Some(packet.binding())
-                    && !matches!(row, LocalCommitV1::TextResidence(_))
-                    // A rebind to Text may follow the carrier it replaced.
-                    && !(matches!(row, LocalCommitV1::DynamicCarrierResidence(_))
-                        && matches!(packet, super::super::TextResidencePacketV1::Rebind(_)))
-            })
-        {
-            return Err(freeze("initializer-expression/home-publication-conflict"));
+    if let Some(rows) = &homes {
+        let site = prepared.group.site();
+        let owner = prepared.owner;
+        if let Some(packet) = &home {
+            let (prior, previous) = match packet {
+                TextResidencePacketV1::Initializer(packet) => (packet.frame().evaluation().prior_homes(), None),
+                TextResidencePacketV1::Rebind(packet) => {
+                    let frame = packet.frame();
+                    let prior = frame.evaluation().prior_homes();
+                    let previous = if frame.text_loop_carrier_v1().is_some() {
+                        prior.iter().find(|home| home.binding() == frame.target()).cloned()
+                    } else {
+                        frame.previous_home_v1().filter(|home| home.binding() == frame.target()).cloned()
+                            .or_else(|| frame.replaced_carrier_v1().map(|original| LiveHomeV1::Stable(original.binding())))
+                    };
+                    // The rebind emission and its final verifier both resolve the exact
+                    // previous value and check its End. Only the live destination is checked here.
+                    (prior, previous)
+                }
+            };
+            check_home_destination(owner, site, rows, packet.binding(), prior, previous.as_ref(),
+                packet.has_text_home(), "initializer-expression/home-publication-conflict")?;
         }
-    }
-    if let (Some(packet), Some(rows)) = (&dynamic_carrier, &homes) {
-        if !packet.has_dynamic_carrier()
-            || packet.owner() != prepared.owner
-            || rows.contains_key(prepared.group.site())
-            || rows
-                .values()
-                .any(|row| row.binding() == Some(packet.binding()))
-        {
-            return Err(freeze(
-                "initializer-expression/dynamic-home-publication-conflict",
-            ));
+        if let Some(DynamicCarrierResidencePacketV1::Initializer(packet)) = &dynamic_carrier {
+            check_home_destination(owner, site, rows, packet.frame().binding(),
+                packet.frame().evaluation().prior_homes(), None, packet.has_dynamic_carrier(),
+                "initializer-expression/dynamic-home-publication-conflict")?;
         }
-    }
-    if let (Some(packet), Some(rows)) = (&shared, &homes) {
-        if packet.binding.owner() != prepared.owner
-            || rows.contains_key(prepared.group.site())
-            || rows
-                .values()
-                .any(|row| row.binding() == Some(packet.binding))
-        {
-            return Err(freeze("shared-initializer/home-publication-conflict"));
+        if let Some(packet) = &shared {
+            check_home_destination(owner, site, rows, packet.binding, &packet.prior_homes,
+                None, true, "shared-initializer/home-publication-conflict")?;
         }
     }
     let mut rows = ledger.root_local_call_bindings.borrow_mut();
@@ -142,10 +157,10 @@ impl OrdinaryNewClaimLedgerV1 {
             LiveHomeV1, SourceLoopTextProducerV1 as Text, SourceLoopValueProducerV1 as Producer,
         };
         let reason = "rebind-expression/old-text-end";
-        let producer = match frame.previous_text_home_v1() {
-            Some(LiveHomeV1::Text(acquisition)) => Text::Residence(acquisition),
-            Some(LiveHomeV1::TextBranch(source)) => Text::BranchNormal(source),
-            Some(LiveHomeV1::LoopCarrier { producer: Producer::Text(text @ Text::After { .. }), .. }) => text,
+        let producer = match frame.previous_home_v1() {
+            Some(LiveHomeV1::Text(acquisition)) => Text::Residence(acquisition.clone()),
+            Some(LiveHomeV1::TextBranch(source)) => Text::BranchNormal(Rc::clone(source)),
+            Some(LiveHomeV1::LoopCarrier { producer: Producer::Text(text @ Text::After { .. }), .. }) => text.clone(),
             Some(_) => return Err(freeze(reason)),
             None => return Ok(None),
         };

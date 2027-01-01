@@ -298,7 +298,8 @@ impl PrefixLocalFlow<'_> {
                     && !homes.iter().skip_while(|home| **home != LiveHomeV1::DynamicRebind(Rc::clone(frame)))
                         .any(|home| matches!(home, LiveHomeV1::TextBranch(_))) =>
             {
-                Some((Mode::DynamicReplacement(Rc::clone(frame)), Class::Dynamic, None))
+                Some((Mode::DynamicReplacement(Rc::clone(frame)), Class::Dynamic,
+                    Some(LiveHomeV1::DynamicRebind(Rc::clone(frame)))))
             }
             local @ (StoredLocal::Float | StoredLocal::Null)
                 if !homes.iter().any(|home| home.binding() == binding) =>
@@ -314,6 +315,10 @@ impl PrefixLocalFlow<'_> {
                 if !homes.iter().any(|home| home.binding() == binding) =>
             {
                 Some((Mode::Local, Class::Bool, None))
+            }
+            StoredLocal::NamedArrayHolder(source) if source.binding() == binding => {
+                let home = LiveHomeV1::Acquired { binding, site: source.construction() };
+                homes.contains(&home).then_some((Mode::Local, Class::BoxReference, Some(home)))
             }
             StoredLocal::StaticText { .. }
                 if !homes.iter().any(|home| home.binding() == binding) =>
@@ -337,7 +342,7 @@ impl PrefixLocalFlow<'_> {
             _ => None,
         }?;
         let destination = destination(mode, previous_text);
-        destination.matches_text_home_v1(binding, homes).then_some((destination, class))
+        destination.matches_replaced_home_v1(binding, homes).then_some((destination, class))
     }
     /// Untyped lexical slots can replace a Home-neutral value with a fresh
     /// Dynamic result. Existing logical Loop ports retain their class.

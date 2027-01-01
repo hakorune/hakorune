@@ -44,7 +44,7 @@ impl HomesV1 {
             if let Some(index) = index {
                 homes.move_at(index, home);
             } else if matches!(basis.entry_producer(), SourceLoopValueProducerV1::Dynamic(_)) {
-                homes.insert_dynamic_at_declaration(home, declaration_prefixes.get(&basis.binding()));
+                homes.insert_at_declaration(home, declaration_prefixes.get(&basis.binding()));
             } else {
                 homes.install(home);
             }
@@ -52,7 +52,7 @@ impl HomesV1 {
         homes
     }
 
-    fn insert_dynamic_at_declaration(
+    fn insert_at_declaration(
         &mut self, home: LiveHomeV1, prefix: Option<&BTreeSet<BindingRefV1>>,
     ) {
         let index = self.iter().position(|current| match prefix {
@@ -130,7 +130,7 @@ impl HomesV1 {
             if self.0.iter().any(|existing| existing.binding() == home.binding()) {
                 return false;
             }
-            self.insert_dynamic_at_declaration(home, declaration_prefix);
+            self.insert_at_declaration(home, declaration_prefix);
         }
         true
     }
@@ -142,8 +142,8 @@ impl HomesV1 {
         frame: &std::rc::Rc<super::super::CheckedBindingRebindFrameV1>,
     ) {
         let target = frame.target();
-        if let Some(previous) = frame.previous_text_home_v1().filter(|previous| previous.binding() == target) {
-            self.replace_known_v2(&previous, LiveHomeV1::Text(frame.text_acquisition_v1()));
+        if let Some(previous) = frame.previous_home_v1().filter(|home| home.binding() == target) {
+            self.replace_known_v2(previous, LiveHomeV1::Text(frame.text_acquisition_v1()));
             return;
         }
         let home = LiveHomeV1::Text(frame.text_acquisition_v1());
@@ -241,7 +241,7 @@ impl HomesV1 {
                 }
                 Input::Acquire { prior, .. } => {
                     if prior[..] != self[..] || positions.next().is_some() { return None; }
-                    homes.insert_dynamic_at_declaration(LiveHomeV1::DynamicBranch(source.clone()),
+                    homes.insert_at_declaration(LiveHomeV1::DynamicBranch(source.clone()),
                         declarations.dynamic_declaration_prefixes.get(&source.binding()));
                 }
             }
@@ -388,10 +388,22 @@ impl<'source> PrefixLocalFlow<'source> {
         &mut self,
         homes: &mut HomesV1,
         source: crate::mir::resolved_semantics::NamedArrayHolderSourceLoanV1,
+        replacement: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalHomeReplacementV1>,
     ) {
         let binding = source.binding();
+        let home = if source.is_counted_local_v1() {
+            LiveHomeV1::Acquired { binding, site: source.construction() }
+        } else {
+            LiveHomeV1::Stable(binding)
+        };
         self.install_named_array_holder(source);
-        homes.install(LiveHomeV1::Stable(binding));
+        match replacement {
+            Some(replacement) => match &replacement.previous {
+                Some(previous) => homes.replace_known_v2(previous, home),
+                None => homes.insert_at_declaration(home, None),
+            },
+            None => homes.install(home),
+        }
     }
 
     /// S3b-R2a: an opaque Dynamic invocation result keeps its exact frame and lifecycle.

@@ -347,6 +347,9 @@ fn end_acquisition_v1(action: &HomeCleanupActionV1) -> Option<ValueId> {
             StringOp::End { value } | StringOp::EndIfOwned { value },
         ))
         | HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { carrier: value })
+        | HomeCleanupActionV1::Invoke(InvokeOperation::CountedBox(
+            crate::mir::instruction::CountedBoxInvokeOperation::Release { value, .. },
+        ))
         | HomeCleanupActionV1::GuardedInvoke {
             operation: InvokeOperation::DynamicCarrierEnd { carrier: value }, ..
         } => Some(*value),

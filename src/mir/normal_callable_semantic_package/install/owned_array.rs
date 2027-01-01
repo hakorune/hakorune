@@ -57,6 +57,9 @@ impl PreparedOwnedArrayConstructionV1 {
         self
     }
     pub(crate) fn site(&self) -> crate::mir::resolved_semantics::OwnedExprSiteV1 {
+        if let Some(source) = self.named_holder_source() {
+            return source.construction();
+        }
         crate::mir::resolved_semantics::OwnedExprSiteV1::new(
             self.relation.binding().owner(),
             self.relation
@@ -133,6 +136,7 @@ impl PreparedOwnedArrayConstructionV1 {
     pub(crate) fn for_holder_v1(
         source: super::super::NamedArrayHolderSourceLoanV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+        replacement: bool,
     ) -> Result<Self, String> {
         let drift = if source.owns_plain_values_v1() {
             "text-array/construction-source-drift"
@@ -144,7 +148,7 @@ impl PreparedOwnedArrayConstructionV1 {
             return Err("[freeze:contract][empty-array-transfer/construction-source-drift]".into());
         };
         if source.binding() != relation.binding()
-            || relation.initializer_site() != Some(source.construction_site())
+            || !replacement && relation.initializer_site() != Some(source.construction_site())
             || !matches!(relation.declaration_site(), crate::mir::resolved_semantics::SourceBindingSiteV1::Local { .. })
         {
             return Err(format!("[freeze:contract][{drift}]"));

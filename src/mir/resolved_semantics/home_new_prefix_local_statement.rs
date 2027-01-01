@@ -543,6 +543,7 @@ pub(super) fn observe<'a, E>(
             &statement,
             &owned,
             binding,
+            None,
             locals,
             homes,
             unavailable,

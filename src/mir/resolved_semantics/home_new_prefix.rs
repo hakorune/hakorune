@@ -77,6 +77,9 @@ pub(crate) use selected_new_arguments::{
     SelectedNewArgumentV1,
 };
 
+pub(in crate::mir::resolved_semantics) const TEXT_ACQUISITION_OUTSIDE_DECLARATION_ORDER: &str =
+    "text-acquisition-outside-declaration-order";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum HomePrefixUnavailableV1 {
     EntryDemandMissing,

@@ -86,7 +86,7 @@ impl<'source> PrefixLocalFlow<'source> {
 
         let (target, assignment) = assignment_at(0)?;
         if declarations.contains(&target)
-            || !matches!(self.rebind_destination_v1(target, homes), Some((destination, Class::String)) if destination.is_local_without_text())
+            || !matches!(self.rebind_destination_v1(target, homes), Some((destination, Class::String)) if destination.is_local_without_home())
         {
             return None;
         }
@@ -100,7 +100,7 @@ impl<'source> PrefixLocalFlow<'source> {
         // A later read, Invoke, or unrelated Home write needs another proof.
         for index in 1..body.statements().len() {
             let (binding, assignment) = assignment_at(index)?;
-            if !matches!(self.rebind_destination_v1(binding, homes), Some((destination, Class::I64)) if destination.is_local_without_text()) {
+            if !matches!(self.rebind_destination_v1(binding, homes), Some((destination, Class::I64)) if destination.is_local_without_home()) {
                 return None;
             }
             let source = assignment_expression_source_plan_v1(&source_ledger, shape, assignment).ok()?;

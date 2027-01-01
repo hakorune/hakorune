@@ -308,6 +308,12 @@ pub(super) fn scan_statement_flow<'a, E>(
                     continue;
                 }
                 let owned = OwnedExprSiteV1::new(input.owner(), write.value.clone());
+                if super::named_array::observe_initializer(
+                    input, &statement, &owned, write.binding, write.replacement, locals, homes,
+                    unavailable, walk.local_calls, path_calls, walk.scalar_field, &mut walk.borrowed_actuals,
+                )? {
+                    continue;
+                }
                 if walk.selected.contains_key(&owned) {
                     local_call_flow::stage_argument_expressions(
                         input, &statement, &owned, locals, unavailable.is_none(), homes,
@@ -337,6 +343,12 @@ pub(super) fn scan_statement_flow<'a, E>(
                 &mut walk.borrowed_actuals,
                 &mut rebind_refusal,
             )? {
+                continue;
+            }
+            if rebind_refusal == Some(TEXT_ACQUISITION_OUTSIDE_DECLARATION_ORDER) {
+                unavailable.get_or_insert_with(|| HomePrefixUnavailableV1::PrefixNotCovered(
+                    statement.site().clone(), rebind_refusal,
+                ));
                 continue;
             }
             if unavailable.is_none()

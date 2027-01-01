@@ -71,13 +71,23 @@ impl OrdinaryNewClaimLedgerV1 {
 
     pub(crate) fn complete_binding_replacement_v1(
         &self, site: &OwnedExprSiteV1, binding: BindingRefV1, initializer: ValueId,
-        local: ValueId, placement: Option<(BasicBlockId, MirInstruction)>,
+        local: ValueId, placed_at: BasicBlockId, placement: Option<(BasicBlockId, MirInstruction)>,
     ) -> Result<(), String> {
         let mut rows = self.local_commits.borrow_mut();
         let Some(row) = rows.get_mut(site) else {
             return self.external_write_result_v1(site, binding, initializer)
                 .then_some(()).ok_or_else(|| freeze("replacement-commit-missing"));
         };
+        if let LocalCommitV1::OwnedArray(array) = row {
+            if placement.is_some() || local != initializer || array.binding() != binding
+                || array.local().is_some() || array.initializer() != Some(initializer)
+                || self.named_array_replacement_destination_v1(site).is_none()
+            {
+                return Err(freeze("replacement-commit-placement"));
+            }
+            array.install_replacement(placed_at, local);
+            return Ok(());
+        }
         let Some(placement) = placement else {
             return Err(freeze("replacement-commit-placement"));
         };
@@ -113,27 +123,31 @@ impl OrdinaryNewClaimLedgerV1 {
             if original != row.effect || !prior.contains(previous) {
                 return Err(freeze("counted-binding/replacement-source"));
             }
-            (row.effect.destination, previous, prior)
+            (row.effect.destination, previous.clone(), prior)
         } else {
-            let Some(row) = row.ordinary() else { return Ok(None); };
-            let Some((prefix, previous)) = row.home_prefix.as_ref().ok().and_then(|prefix| {
+            let array_prefix = match row {
+                LocalCommitV1::OwnedArray(_) => self.named_array_source_v1(site).map(|(_, prefix)| prefix),
+                _ => None,
+            };
+            let prefix = array_prefix.as_ref().or_else(|| row.ordinary()?.home_prefix.as_ref().ok());
+            let Some((prefix, previous)) = prefix.and_then(|prefix| {
                 Some((prefix, prefix.replacement()?.previous.as_ref()?))
             }) else {
                 return Ok(None);
             };
-            if row.emission.local().is_none() || !prefix.normal_homes().contains(previous) {
+            if row.local().is_none() || !prefix.normal_homes().contains(previous) {
                 return Err(freeze("replacement-end/installation-missing"));
             }
-            (prefix.destination(), previous, prefix.normal_homes().to_vec())
+            (prefix.destination(), previous.clone(), prefix.normal_homes().to_vec())
         };
         let new = crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1::Acquired {
             binding, site: site.clone(),
         };
         let live = std::iter::once(new.clone())
-            .chain(prior.into_iter().filter(|home| home != previous))
+            .chain(prior.into_iter().filter(|home| home != &previous))
             .collect::<Vec<_>>();
         let (full, normal) = super::super::super::root_home::source_replacement_end_selection_v2(
-            self, &rows, previous, &live,
+            self, &rows, &previous, &live,
         )?.ok_or_else(|| freeze("replacement-end/home-not-installed"))?;
         let full = full.into_iter().map(|(home, subject, operation)| (Some(home), subject, operation)).collect();
         SourceCleanupPlanV2::new(site.site().node().clone(), site.owner(), full, normal, &[previous.clone(), new]).map(Some)
@@ -183,17 +197,37 @@ impl OrdinaryNewClaimLedgerV1 {
                     }
                     continue;
                 }
-                let Some(commit) = commit.ordinary() else { continue };
-                let Some(replacement) = commit.home_prefix.as_ref().ok().and_then(|prefix| prefix.replacement()) else { continue };
-                let placement = commit.replacement_placement.as_ref()
-                    .ok_or_else(|| freeze("replacement-end/placement-missing"))?;
+                let array_prefix = match commit {
+                    LocalCommitV1::OwnedArray(_) => self.named_array_source_v1(site).map(|(_, prefix)| prefix),
+                    _ => None,
+                };
+                let prefix = array_prefix.as_ref().or_else(|| commit.ordinary()?.home_prefix.as_ref().ok());
+                let Some(replacement) = prefix.and_then(CallerNewHomePrefixV1::replacement) else {
+                    continue;
+                };
+                let placed_at = match commit {
+                    LocalCommitV1::OwnedArray(array) => {
+                        let (block, local) = array.replacement_placement()
+                            .ok_or_else(|| freeze("replacement-end/placement-missing"))?;
+                        if array.local() != Some(local) || array.acquisition_value() != Some(local) {
+                            return Err(freeze("replacement-end/placement-drift"));
+                        }
+                        block
+                    }
+                    LocalCommitV1::Ordinary(ordinary) => {
+                        let (block, instruction) = ordinary.replacement_placement.as_ref()
+                            .ok_or_else(|| freeze("replacement-end/placement-missing"))?;
+                        if !super::super::physical_boundary::check_binding(function, finishing, *block, instruction)? {
+                            return Err(freeze("replacement-end/placement-drift"));
+                        }
+                        *block
+                    }
+                    _ => unreachable!("replacement source requires an installed acquisition"),
+                };
                 if replacement.previous.is_some() && !rows.iter().any(|emitted| {
-                    &emitted.plan.exit == site.site().node() && emitted.from == placement.0
+                    &emitted.plan.exit == site.site().node() && emitted.from == placed_at
                 }) {
                     return Err(freeze("replacement-end/cleanup-before-placement-or-missing"));
-                }
-                if !super::super::physical_boundary::check_binding(function, finishing, placement.0, &placement.1)? {
-                    return Err(freeze("replacement-end/placement-drift"));
                 }
             }
         }

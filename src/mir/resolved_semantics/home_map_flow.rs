@@ -236,6 +236,9 @@ impl RootHomeFlow {
             ))) => Some(HomePrefixUnavailableV1::ArrayIndexKind(
                 SourceExprSiteV1::from_node(site.node().clone()),
             )),
+            Err(issue @ HomePrefixUnavailableV1::PrefixNotCovered(_, Some(
+                crate::mir::resolved_semantics::home_new_prefix::TEXT_ACQUISITION_OUTSIDE_DECLARATION_ORDER,
+            ))) => Some(issue.clone()),
             Err(issue @ (HomePrefixUnavailableV1::UseAfterMove(_) | HomePrefixUnavailableV1::MoveUnsupported(_) | HomePrefixUnavailableV1::ArrayIndexKind(_) | HomePrefixUnavailableV1::SharedOperandUnsupported { .. })) => Some(issue.clone()),
             Err(HomePrefixUnavailableV1::HomeFlowBranchDivergent { site, then_homes, else_homes })
                 if then_homes.iter().chain(else_homes.iter()).any(|home| matches!(home, LiveHomeV1::Moved { .. })) =>

@@ -575,11 +575,13 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         {
             return Err("[freeze:contract][owned-array/construction-syntax-drift]".into());
         }
-        let relation = self
-            .source_ledger.callable()
-            .ok_or("[freeze:contract][owned-array/callable-state-missing]")?
-            .borrow()
-            .expression_initializer(site.site().node())?;
+        let state = self.source_ledger.callable()
+            .ok_or("[freeze:contract][owned-array/callable-state-missing]")?.borrow();
+        if let Some((binding, _)) = ledger.named_array_replacement_destination_v1(&site) {
+            let declaration = state.declaration_initializer_v1(binding)?;
+            return ledger.prepare_named_array_construction_v1(&site, declaration);
+        }
+        let relation = state.expression_initializer(site.site().node())?;
         let typed = source
             .map(|source| source.prepare_construction_v1(&site, relation.clone()))
             .transpose()?

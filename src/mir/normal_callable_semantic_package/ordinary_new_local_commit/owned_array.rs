@@ -19,7 +19,6 @@ fn is_conditional_text_end_v1(operation: &HomeCleanupActionV1) -> bool {
 }
 
 struct NamedArrayConstructionKind {
-    accepts: fn(&NamedArrayHolderSourceLoanV1) -> bool,
     foreign: &'static str,
     prefix_missing: &'static str,
     prefix_drift: &'static str,
@@ -27,24 +26,20 @@ struct NamedArrayConstructionKind {
 
 impl NamedArrayConstructionKind {
     const PLAIN: Self = Self {
-        accepts: NamedArrayHolderSourceLoanV1::owns_plain_values_v1,
         foreign: "owned-array-foreign-text-source",
         prefix_missing: "owned-array-carrier-prefix-missing",
         prefix_drift: "owned-array-carrier-prefix-drift",
     };
     const EMPTY_TRANSFER: Self = Self {
-        accepts: NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1,
         foreign: "owned-array-foreign-empty-transfer-source",
         prefix_missing: "owned-array-empty-transfer-prefix-missing",
         prefix_drift: "owned-array-empty-transfer-prefix-drift",
     };
     const COUNTED_MAP: Self = Self {
-        accepts: NamedArrayHolderSourceLoanV1::owns_counted_maps_v1,
         foreign: "owned-array-foreign-named-source",
         prefix_missing: "owned-array-named-prefix-missing",
         prefix_drift: "owned-array-named-prefix-drift",
     };
-    const ALL: [Self; 3] = [Self::PLAIN, Self::EMPTY_TRANSFER, Self::COUNTED_MAP];
 
     fn for_holder(holder: &NamedArrayHolderSourceLoanV1) -> Self {
         if holder.owns_plain_values_v1() {
@@ -61,6 +56,7 @@ impl NamedArrayConstructionKind {
 pub(in crate::mir::normal_callable_semantic_package) struct OwnedArrayLocalProgress {
     source: PreparedOwnedArrayConstructionV1,
     progress: Progress,
+    replacement_placement: Option<(BasicBlockId, ValueId)>,
     reads: BTreeMap<OwnedExprSiteV1, Rc<super::owned_array_read::EmittedOwnedArrayReadV1>>,
 }
 type ElementEmission = root_home::ExpressionEmissionV1<Rc<
@@ -112,6 +108,19 @@ impl OwnedArrayLocalProgress {
     }
     pub(super) fn install(&mut self, local: ValueId) {
         self.progress.install(local, "owned Array local installation preflight");
+    }
+    pub(super) fn install_replacement(&mut self, block: BasicBlockId, local: ValueId) {
+        self.install(local);
+        self.replacement_placement = Some((block, local));
+    }
+    pub(super) fn replacement_placement(&self) -> Option<(BasicBlockId, ValueId)> {
+        self.replacement_placement
+    }
+    pub(super) fn acquisition_value(&self) -> Option<ValueId> {
+        match &self.progress {
+            Progress::Emitted { result, .. } => Some(*result),
+            _ => None,
+        }
     }
     pub(super) fn is_complete(&self) -> bool {
         self.progress.is_complete()
@@ -168,7 +177,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .borrow()
             .values()
             .any(|r| r.owner() == site.owner() && r.construction() == site.site())
-            || self.named_construction_source_v1(site).is_some()
+            || self.named_array_source_v1(site).is_some()
     }
     pub(crate) fn owned_array_initializer_matches(
         &self,
@@ -179,10 +188,9 @@ impl OrdinaryNewClaimLedgerV1 {
         matches!(self.local_commits.borrow().get(site), Some(LocalCommitV1::OwnedArray(row))
             if row.binding() == binding && row.initializer() == Some(value))
     }
-    fn named_array_source_v1(
+    pub(super) fn named_array_source_v1(
         &self,
         site: &OwnedExprSiteV1,
-        accepts: impl Fn(&NamedArrayHolderSourceLoanV1) -> bool,
     ) -> Option<(
         NamedArrayHolderSourceLoanV1,
         crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
@@ -192,7 +200,7 @@ impl OrdinaryNewClaimLedgerV1 {
             crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer {
                 source, prefix, ..
             } if source.binding().owner() == site.owner()
-                && source.construction() == *site && accepts(source) =>
+                && source.construction() == *site =>
                 prefix.as_ref().ok().map(|prefix| (source, prefix)),
             _ => None,
         });
@@ -204,15 +212,11 @@ impl OrdinaryNewClaimLedgerV1 {
         Some((source.clone(), prefix.clone()))
     }
 
-    fn named_construction_source_v1(
+    pub(crate) fn named_array_replacement_destination_v1(
         &self, site: &OwnedExprSiteV1,
-    ) -> Option<(
-        NamedArrayHolderSourceLoanV1,
-        crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
-    )> {
-        NamedArrayConstructionKind::ALL
-            .into_iter()
-            .find_map(|kind| self.named_array_source_v1(site, kind.accepts))
+    ) -> Option<(BindingRefV1, crate::mir::resolved_semantics::SourceExprSiteV1)> {
+        let (_, prefix) = self.named_array_source_v1(site)?;
+        Some((prefix.destination(), prefix.replacement()?.target.clone()))
     }
 
     pub(crate) fn prepare_named_array_construction_v1(
@@ -220,7 +224,7 @@ impl OrdinaryNewClaimLedgerV1 {
         site: &OwnedExprSiteV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Option<PreparedOwnedArrayConstructionV1>, String> {
-        let Some((source, _)) = self.named_construction_source_v1(site) else {
+        let Some((source, prefix)) = self.named_array_source_v1(site) else {
             return Ok(None);
         };
         let elements = self.completion_for_owner(site.owner())
@@ -232,7 +236,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 _ => None,
             }))
             .ok_or_else(|| freeze("owned-array-foreign-source"))?;
-        PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation)
+        PreparedOwnedArrayConstructionV1::for_holder_v1(source, relation, prefix.replacement().is_some())
             .map(|prepared| Some(prepared.with_literal_elements_v1(elements)))
     }
 
@@ -243,7 +247,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let site = source.site();
         if let Some(holder) = source.named_holder_source() {
             let kind = NamedArrayConstructionKind::for_holder(holder);
-            if self.named_array_source_v1(&site, kind.accepts).is_none_or(|(original, _)| original != *holder) {
+            if self.named_array_source_v1(&site).is_none_or(|(original, _)| original != *holder) {
                 return Err(freeze(kind.foreign));
             }
         } else {
@@ -264,6 +268,7 @@ impl OrdinaryNewClaimLedgerV1 {
             LocalCommitV1::OwnedArray(OwnedArrayLocalProgress {
                 source,
                 progress: Progress::Emitting,
+                replacement_placement: None,
                 reads: BTreeMap::new(),
             }),
             || freeze("owned-array-duplicate-construction"),
@@ -277,7 +282,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // consumes oldest-first live sets and reverses exactly once.
         let prior_homes: Vec<_> = if let Some(holder) = source.named_holder_source() {
             let kind = NamedArrayConstructionKind::for_holder(holder);
-            let (original, prefix) = self.named_array_source_v1(&source.site(), kind.accepts)
+            let (original, prefix) = self.named_array_source_v1(&source.site())
                 .ok_or_else(|| freeze(kind.prefix_missing))?;
             if &original != holder {
                 return Err(freeze(kind.prefix_drift));
@@ -346,7 +351,8 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(freeze("owned-array-progress-missing"));
         };
         if row.source.site() != *site
-            || row.source.relation().initializer_site() != Some(site.site())
+            || self.named_array_replacement_destination_v1(site).is_none()
+                && row.source.relation().initializer_site() != Some(site.site())
             || row.local().is_none()
         {
             return Err(freeze("owned-array-installation-drift"));
@@ -537,6 +543,8 @@ fn literal_value_matches_v1(
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
     match (source.root_class(), source.constant_text_v1(), value) {
+        (Leaf::Value(Class::Dynamic), None, Value::DynamicCarrier(_)) =>
+            source.owns_dynamic_root_v1(),
         (Leaf::Value(Class::I64), None, Value::Scalar(_))
         | (Leaf::Value(Class::Bool), None, Value::Bool(_))
         | (Leaf::Value(Class::Null), None, Value::Null(_))
