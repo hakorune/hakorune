@@ -126,6 +126,22 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
             }
         }
+        let context = CallValidationContextV1::Lowering(self);
+        for row in self.local_commits.borrow().values().filter(|row| row.owner() == owner) {
+            let LocalCommitV1::OwnedArray(array) = row else {
+                continue;
+            };
+            for element in array.literal_elements_v1() {
+                element.expression().visit_calls_v1(|packet, _| {
+                    for (_, binding) in packet.copy_dependencies_in_context(context)? {
+                        if !candidates.contains(&binding) {
+                            candidates.push(binding);
+                        }
+                    }
+                    Ok(())
+                })?;
+            }
+        }
         candidates.retain(|(_, row)| row.dst_value().is_some_and(|dst| !protected.contains(&dst)));
         Ok(candidates)
     }

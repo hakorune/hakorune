@@ -284,7 +284,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         {
             return Err(freeze("print-expression/frame-mode"));
         }
-        let mut homes = inherited
+        let homes = inherited
             .map(|prefix| prefix.for_argument(self.frame))
             .transpose()?
             .unwrap_or_default();
@@ -303,7 +303,6 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .map(|prefix| prefix.homes_after_site_v1(&end_site, self.frame.ownership_v1().end()))
             .transpose()?
             .unwrap_or_else(|| self.frame.ownership_v1().end());
-        homes.extend(self.fault_prefix.into_iter().flatten().cloned());
         let homes = FaultOrderV1::owned(homes,
             &FaultOrderV1::locals(ledger.expression_home_unwind_at_v1(self.frame, current, None)?), &[]);
         let (mut live, mut covered) = self.validate_acquisition_paths_v1(

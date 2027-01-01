@@ -316,8 +316,9 @@ impl OwnedArrayAppendSourceLoanV1 {
     }
 
     pub(crate) fn borrows_value_carrier_v1(&self) -> bool {
-        self.observed_holder_v1()
-            .is_some_and(|holder| holder.append_carrier_producer_v1(&self.site).is_some())
+        self.value_evaluation_v1().is_some_and(|evaluation| evaluation.owns_dynamic_root_v1())
+            || self.observed_holder_v1()
+                .is_some_and(|holder| holder.append_carrier_producer_v1(&self.site).is_some())
     }
 
     pub(crate) fn counted_support_v1(&self) -> Option<&LiveHomeV1> {

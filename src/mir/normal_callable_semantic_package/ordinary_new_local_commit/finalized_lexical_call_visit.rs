@@ -1,5 +1,5 @@
 //! Original call-tree loans joined to the same owner's finished instructions.
-use super::finalized_source_projection::finished_function;
+use super::finalized_source_projection::{find_finished_producer, finished_function};
 
 use super::*;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
@@ -22,6 +22,7 @@ pub(in crate::mir) enum FinalizedLexicalCallContextV1<'source> {
     Expression {
         group_site: &'source OwnedExprSiteV1,
     },
+    ArrayElement,
     NewArgument {
         new_site: &'source OwnedExprSiteV1,
         ordinal: u32,
@@ -105,7 +106,7 @@ impl FinalizedRootSourceHandoffV1 {
                     if !source_sites.insert(node.call_site().clone()) {
                         return Err(freeze("final-call-visit/source-duplicate"));
                     }
-                    let (symbol, _) = self
+                    let (symbol, producer) = self
                         .ledger
                         .finished_binding_for_owner(owner, node.invoke_binding())?;
                     let function = module
@@ -129,23 +130,12 @@ impl FinalizedRootSourceHandoffV1 {
                             )
                         },
                     )?;
-                    let coordinate = context.finished_binding_v1(
-                        self,
-                        owner,
-                        node.call_site(),
-                        node.invoke_binding(),
-                        function,
-                        false,
-                    )?;
+                    // Each enclosing owner has already validated this packet.
+                    // Resolve coordinates from the same original node being visited.
+                    let coordinate = find_finished_producer(&symbol, &producer, function)?;
                     if let Some(read) = node.stored_receiver_read_v1() {
-                        let read_coordinate = context.finished_binding_v1(
-                            self,
-                            owner,
-                            node.call_site(),
-                            read,
-                            function,
-                            false,
-                        )?;
+                        let (symbol, read) = self.ledger.finished_binding_for_owner(owner, read)?;
+                        let read_coordinate = find_finished_producer(&symbol, &read, function)?;
                         if !coordinates.insert((symbol.clone(), read_coordinate)) {
                             return Err(freeze("final-call-visit/coordinate-duplicate"));
                         }
@@ -164,15 +154,18 @@ impl FinalizedRootSourceHandoffV1 {
                         {
                             continue;
                         }
-                        let finished = context.finished_binding_v1(
-                            self,
-                            owner,
-                            node.call_site(),
-                            &original,
-                            function,
-                            true,
-                        )?;
-                        copies.push((original, finished));
+                        let finished = match context {
+                            FinalizedLexicalCallContextV1::ArrayElement => self.ledger
+                                .with_finished_projection(owner, |_, projection| {
+                                    projection.borrowed_copy_coordinate(function, &original)
+                                })?,
+                            _ => Some(self.finished_packet_copy(
+                                owner, node, node.call_site(), &original, function,
+                            )?),
+                        };
+                        if let Some(finished) = finished {
+                            copies.push((original, finished));
+                        }
                     }
                     if self
                         .borrowed_packet_actuals_v1(node)?
@@ -198,6 +191,24 @@ impl FinalizedRootSourceHandoffV1 {
         // Every New expression is replayed, including String-only arguments
         // with no nested Call. No separate final String or Call registry exists.
         for (site, row) in self.ledger.local_commits.borrow().iter() {
+            if let LocalCommitV1::OwnedArray(array) = row {
+                let elements = array.literal_elements_v1();
+                if elements.iter().any(|element| !element.calls.is_empty()) {
+                    self.ledger.with_finished_projection(site.owner(), |symbol, projection| {
+                        let function = finished_function(module, symbol)
+                            .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
+                        self.ledger.validate_owned_array_construction(context, site, function, Some(projection))?;
+                        for element in elements {
+                            element.expression().visit_calls_v1(|packet, original| {
+                                walk(site.owner(), FinalizedLexicalCallContextV1::ArrayElement,
+                                    packet, original)
+                            })?;
+                        }
+                        Ok(())
+                    })?;
+                }
+                continue;
+            }
             let Some(NewEmissionProgress::Emitted { arguments, .. }) = row.new_emission() else {
                 continue;
             };
@@ -241,8 +252,18 @@ impl FinalizedRootSourceHandoffV1 {
             CallValidationContextV1::Finalized(self).with_local_call_group_tree_v2(
                 owner,
                 |groups| {
+                    let mut seen_groups = BTreeSet::new();
+                    let mut duplicate_sites = BTreeSet::new();
+                    for group in groups.iter().filter(|group| group.matches_lexical_site_v1(group.site())) {
+                        if !seen_groups.insert(group.site()) {
+                            duplicate_sites.insert(group.site());
+                        }
+                    }
                     for group in groups {
                         for packet in group.lexical_packets() {
+                            if duplicate_sites.contains(group.site()) {
+                                return Err(freeze("finished-local-call/group-duplicate"));
+                            }
                             if let Some(append) = group.owned_array_append().filter(|append| {
                                 append.candidate_packet().is_some_and(|candidate| std::ptr::eq(candidate, packet))
                             }) {
@@ -393,30 +414,5 @@ impl FinalizedRootSourceHandoffV1 {
             })?;
         }
         Ok(())
-    }
-}
-
-impl FinalizedLexicalCallContextV1<'_> {
-    fn finished_binding_v1(
-        self,
-        source: &FinalizedRootSourceHandoffV1,
-        owner: FunctionOwnerIdV1,
-        site: &OwnedExprSiteV1,
-        original: &(BasicBlockId, MirInstruction),
-        function: &MirFunction,
-        copy: bool,
-    ) -> Result<(BasicBlockId, usize), String> {
-        match self {
-            Self::NewArgument { new_site, ordinal } => source
-                .finished_new_argument_call_binding_v1(
-                    owner, new_site, ordinal, site, original, function, copy,
-                ),
-            Self::Local { group_site, .. }
-            | Self::Discard { group_site }
-            | Self::Expression { group_site } =>
-                source.finished_local_call_binding_v1(owner, group_site, site, original, function, copy),
-            Self::Return { exit } =>
-                source.finished_terminal_call_binding_v1(owner, exit, site, original, function, copy),
-        }
     }
 }

@@ -62,6 +62,10 @@ pub(in crate::mir) struct ExpressionCallTransientPrefixV1<'a> {
     parent: Option<&'a ExpressionCallTransientPrefixV1<'a>>,
 }
 enum TransientPrefixOriginV1<'a> {
+    ArrayElement {
+        frame: &'a CheckedExpressionEvaluationV1,
+        array: ValueId,
+    },
     NewArguments {
         current: &'a crate::mir::normal_callable_semantic_package::OrdinaryNewTrivialArgumentV1,
         earlier: &'a [crate::mir::normal_callable_semantic_package::EmittedNewArgumentV1],
@@ -92,6 +96,17 @@ enum TransientPrefixOriginV1<'a> {
     },
 }
 impl<'a> ExpressionCallTransientPrefixV1<'a> {
+    pub(in crate::mir) fn for_array_element_v1(
+        frame: &'a CheckedExpressionEvaluationV1,
+        array: ValueId,
+    ) -> Result<Self, String> {
+        use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1;
+        if !matches!(frame.source().root(), ExpressionPlanRootV1::ArrayElement { .. }) {
+            return Err(freeze("array-literal/expression-purpose"));
+        }
+        Ok(Self { origin: TransientPrefixOriginV1::ArrayElement { frame, array }, parent: None })
+    }
+
     pub(super) fn from_emitted_dynamic_v1(
         frame: &'a CheckedExpressionEvaluationV1,
         call: &'a LocalCallObservationV1,
@@ -106,7 +121,8 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
     fn ownership_frame_at_v1(&self, site: &OwnedExprSiteV1) -> Option<&CheckedExpressionEvaluationV1> {
         if let Some(frame) = self.parent.and_then(|parent| parent.ownership_frame_at_v1(site)) { return Some(frame); }
         let frame = match &self.origin {
-            TransientPrefixOriginV1::Evaluation { frame, .. }
+            TransientPrefixOriginV1::ArrayElement { frame, .. }
+            | TransientPrefixOriginV1::Evaluation { frame, .. }
             | TransientPrefixOriginV1::Emitted { frame, .. }
             | TransientPrefixOriginV1::EvaluatedDynamic { frame, .. } => *frame,
             TransientPrefixOriginV1::NewArguments { current, .. } => {
@@ -277,6 +293,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
             })
         }
         Ok(match &self.origin {
+            TransientPrefixOriginV1::ArrayElement { frame, .. } => frame.source().contains_call_site_v1(site),
             TransientPrefixOriginV1::NewArguments { current, .. } => {
                 let crate::mir::normal_callable_semantic_package::SelectedNewArgumentKindV1::Expression { evaluation } = current.kind()
                     else { return Err(freeze("argument-source-drift")) };
@@ -309,7 +326,8 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
                 evaluation.prior_homes()
             }
             TransientPrefixOriginV1::Emitted { prior_homes, .. } => prior_homes,
-            TransientPrefixOriginV1::Evaluation { frame, .. }
+            TransientPrefixOriginV1::ArrayElement { frame, .. }
+            | TransientPrefixOriginV1::Evaluation { frame, .. }
             | TransientPrefixOriginV1::EvaluatedDynamic { frame, .. } => frame.prior_homes(),
             TransientPrefixOriginV1::Arguments { call, .. } => call.prior_homes(),
         }
@@ -366,6 +384,8 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
                 .into()
         };
         let mut operations: Vec<_> = match &self.origin {
+            TransientPrefixOriginV1::ArrayElement { array, .. } =>
+                crate::mir::normal_callable_semantic_package::release_array_first_v1(*array, &[]),
             TransientPrefixOriginV1::NewArguments { earlier, inherited, .. } => {
                 let mut operations = Vec::new();
                 for packet in earlier.iter().rev() {
@@ -461,6 +481,10 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let point = frame.ownership_v1().first_site().cloned().unwrap_or_else(||
             OwnedExprSiteV1::new(frame.source().owner(), frame.source().nodes()[0].site().clone()));
+        if matches!(&self.origin, TransientPrefixOriginV1::ArrayElement { frame: original, .. }
+            if std::ptr::eq(*original, frame)) {
+            return self.operations();
+        }
         if let TransientPrefixOriginV1::NewArguments { current, .. } = &self.origin {
             let crate::mir::normal_callable_semantic_package::SelectedNewArgumentKindV1::Expression { evaluation } = current.kind()
                 else { return Err(freeze("argument-source-drift")) };

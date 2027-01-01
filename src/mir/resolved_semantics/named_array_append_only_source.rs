@@ -75,7 +75,7 @@ struct ElementCarryV1 {
     carrier_producer: Option<SourceExprSiteV1>,
 }
 
-/// Allocations and values computed over a call keep their own routes.
+/// Independent owned allocations keep their own construction routes.
 fn keeps_own_route_v1(ledger: &OwnerSourceReadsV1<'_>, body_shape: Option<&super::VerifiedResolvedBodyShapeInventoryV1>, value: &SourceExprSiteV1) -> bool {
     use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
     let origin = match ledger.variable_ref(value) {
@@ -89,11 +89,7 @@ fn keeps_own_route_v1(ledger: &OwnerSourceReadsV1<'_>, body_shape: Option<&super
     let collection = ledger.array_literal_source(&origin).is_some()
         || body_shape.is_some_and(|shape| matches!(shape.expression_shape(&origin),
             Some(super::BodyExpressionShapeV1::MapLiteral { .. })));
-    let over_call = ledger.method_calls().any(|(call, _)| {
-        let (call, value) = (call.node().segments(), value.node().segments());
-        call.len() > value.len() && call.starts_with(value)
-    });
-    ledger.construction_source(&origin).is_some() || collection || over_call
+    ledger.construction_source(&origin).is_some() || collection
 }
 
 impl ElementCarryV1 {
