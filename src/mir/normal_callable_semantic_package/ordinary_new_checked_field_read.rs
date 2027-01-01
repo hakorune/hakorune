@@ -125,8 +125,11 @@ impl OrdinaryNewClaimLedgerV1 {
         } else {
             false
         };
+        // The aggregate consumer executes the checked append or New/Birth
+        // in the same construction graph as its evaluated inputs.
+        let checked_construction = matches!(root, Root::ArrayElement { .. } | Root::NewArgument { .. });
         let sink_requires_frame = return_operation || replaced_home || checked_container_use
-            || matches!(root, Root::ArrayElement { .. })
+            || checked_construction
             || print.is_some_and(|print| !print.is_discard())
             || initialization.is_some_and(|binding| binding.materializes_root() || binding.checks_text_destination_v1())
             || rebind.is_some_and(|binding| binding.materializes_root())
