@@ -5,7 +5,7 @@ use crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1
 impl RawInvocationChildPortV1<'_, '_> {
     /// Emits one ledger-decided statement (field Map install, local Map store, field Array append).
     /// `None` means the ledger has no decision for the current statement.
-    pub(super) fn emit_ledger_statement_v1(
+    pub(super) fn emit_ledger_store_statement_v1(
         &mut self,
         builder: &mut MirBuilder,
     ) -> Result<Option<ValueId>, String> {

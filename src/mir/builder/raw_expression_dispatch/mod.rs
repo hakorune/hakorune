@@ -166,6 +166,9 @@ impl super::MirBuilder {
     {
         // Track current source span for downstream instruction emission
         self.metadata_ctx.set_current_span(ast.span());
+        if let Some(value) = port.emit_ledger_statement_v1(self, &ast)? {
+            return Ok(value);
+        }
         if crate::config::env::builder_loopform_debug() {
             if matches!(ast, ASTNode::Loop { .. }) {
                 let ring0 = hakorune_runtime::runtime::get_global_ring0();
@@ -183,9 +186,6 @@ impl super::MirBuilder {
             ASTNode::Literal { value, .. } => self.build_literal_with_port_v1(port, value),
 
             node @ ASTNode::BinaryOp { .. } => {
-                if port.try_emit_discarded_frame_v1(self)? {
-                    return crate::mir::builder::emission::constant::emit_void(self);
-                }
                 let left_source =
                     port.prepare_expression_child_source_v1(&node, ExprChildRoleV1::BinaryLeft)?;
                 let right_source =

@@ -120,16 +120,6 @@ pub(in crate::mir::builder) trait RecursiveChildLoweringPortV1 {
         Err("[freeze:contract][bool-condition/consumer-unavailable]".into())
     }
 
-    /// Selected whole Print is checked before preparing/evaluating any child.
-    fn prepare_checked_print_expression_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>>, String> {
-        Ok(None)
-    }
-    fn lower_checked_print_value_v1(&mut self, _builder: &mut MirBuilder,
-        _frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>,
-    ) -> Result<ValueId, String> {
-        Err("[freeze:contract][print-expression/consumer-unavailable]".into())
-    }
-
     fn borrowed_integer_comparison_source(
         &self,
     ) -> Result<Option<crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>, String> {

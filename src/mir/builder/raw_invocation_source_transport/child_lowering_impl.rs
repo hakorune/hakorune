@@ -154,18 +154,6 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         self.observe_bool_logical_v1(completed)
     }
 
-    fn prepare_checked_print_expression_v1(&mut self) -> Result<Option<std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>>, String> {
-        let (Some(ledger), Some(owner)) = (&self.ordinary_new_claim_ledger, self.callable_owner_v1()) else { return Ok(None) };
-        let node = self.current_source_site_v1().ok_or_else(|| "[freeze:contract][print-expression/statement-site-missing]".to_owned())?;
-        let statement = crate::mir::resolved_semantics::SourceStmtSiteV1::from_node(node);
-        ledger.print_expression_frame_v1(owner, &statement)
-    }
-    fn lower_checked_print_value_v1(&mut self, builder: &mut MirBuilder,
-        frame: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedPrintExpressionFrameV1>,
-    ) -> Result<ValueId, String> {
-        self.emit_checked_print_value_v1(builder, frame)
-    }
-
     fn borrowed_integer_comparison_source(
         &self,
     ) -> Result<Option<crate::mir::resolved_semantics::borrowed_integer_comparison::BorrowedIntegerComparisonSourceV1>, String> {
@@ -615,7 +603,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
                 "[freeze:contract][raw-invocation/missing-statement-source-receipt]".to_owned(),
             );
         }
-        if let Some(emitted) = self.emit_ledger_statement_v1(builder)? {
+        if let Some(emitted) = self.emit_ledger_store_statement_v1(builder)? {
             return Ok(Some(emitted));
         }
         match self.lower_source_node_v1(builder, input, SourceNodePosition::Statement)? {

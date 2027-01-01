@@ -11,9 +11,13 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
     fn try_emit_unit_discard(&mut self, _builder: &mut crate::mir::MirBuilder, _method: &str, _arity: usize)
         -> Result<bool, String> { Ok(false) }
 
-    /// A statement whose evaluated value is dropped at the statement end.
-    fn try_emit_discarded_frame_v1(&mut self, _builder: &mut crate::mir::MirBuilder)
-        -> Result<bool, String> { Ok(false) }
+    fn emit_ledger_statement_v1(
+        &mut self,
+        _builder: &mut crate::mir::MirBuilder,
+        _statement: &crate::ast::ASTNode,
+    ) -> Result<Option<crate::mir::ValueId>, String> {
+        Ok(None)
+    }
 
     fn try_emit_owned_array_append(
         &mut self, _builder: &mut crate::mir::MirBuilder, _method: &str, _arity: usize,
