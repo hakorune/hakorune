@@ -142,8 +142,8 @@ impl HomesV1 {
         frame: &std::rc::Rc<super::super::CheckedBindingRebindFrameV1>,
     ) {
         let target = frame.target();
-        if let Some(previous) = frame.previous_text_home_v1().filter(|previous| previous.binding() == target) {
-            self.replace_known_v2(&previous, LiveHomeV1::Text(frame.text_acquisition_v1()));
+        if let Some(previous) = frame.previous_home_v1().filter(|home| home.binding() == target) {
+            self.replace_known_v2(previous, LiveHomeV1::Text(frame.text_acquisition_v1()));
             return;
         }
         let home = LiveHomeV1::Text(frame.text_acquisition_v1());

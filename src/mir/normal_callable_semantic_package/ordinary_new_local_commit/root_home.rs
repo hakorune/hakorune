@@ -151,6 +151,13 @@ impl OrdinaryNewClaimLedgerV1 {
         if let Some(initializer) = frame.replaced_carrier_v1() {
             return initializer_carrier_end_v1(&self.local_commits.borrow(), initializer).map(Some);
         }
+        if let Some(home) = frame.previous_home_v1().filter(|home| home.stable_origin().is_some()) {
+            let mut ends = self.prior_home_unwind_for(std::slice::from_ref(home))?.into_iter();
+            let (Some(end), None) = (ends.next(), ends.next()) else {
+                return Err(freeze("rebind-expression/displaced-home"));
+            };
+            return Ok(Some(end));
+        }
         match frame.previous_dynamic_home_v2() {
             Some(previous) => self.lexical_dynamic_home_end_v1(&previous),
             None => Ok(self.text_rebind_displaced_end_v1(frame)?.map(Into::into)),

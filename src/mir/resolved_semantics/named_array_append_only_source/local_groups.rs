@@ -141,7 +141,7 @@ pub(super) fn closed_groups<'core>(
             assignment.is_some_and(|row| row.form() == ResolvedAssignmentFormV1::Plain
                 && crate::mir::resolved_semantics::SourcePathSegmentV1::root_statement(row.statement_site().node().segments())
                     .is_some_and(|(_, nested)| nested.is_empty())
-                && allocations.contains_key(row.value_site())),
+                && (non_array_value(row.value_site()) || allocations.contains_key(row.value_site()))),
         );
     }
 

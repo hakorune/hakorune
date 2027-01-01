@@ -476,7 +476,8 @@ fn finish_body_continuation(
                 Operation::End { value } | Operation::EndIfOwned { value },
             ))) => Some(*value),
             // A replaced carrier is no String residence; only its End runs.
-            Some(HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { .. })) => None,
+            Some(HomeCleanupActionV1::Invoke(InvokeOperation::DynamicCarrierEnd { .. }
+                | InvokeOperation::CountedBox(crate::mir::instruction::CountedBoxInvokeOperation::Release { .. }))) => None,
             Some(_) => return Err(freeze("expression/residence-replacement-kind")),
             None => None,
         };

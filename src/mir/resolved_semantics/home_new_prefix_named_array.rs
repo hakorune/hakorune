@@ -97,10 +97,8 @@ pub(super) fn observe_initializer<E>(
     });
     let understood_destination = match &replacement {
         None => previous.is_none(),
-        Some(change) if source.is_counted_local_v1() => match &change.previous {
-            Some(_) => locals.is_named_array_holder(binding),
-            None => locals.displaced_home_absent(binding, homes),
-        },
+        Some(_) if source.is_counted_local_v1() => locals.rebind_destination_v1(binding, homes)
+            .is_some_and(|(destination, _)| destination.admits_lexical_value_v1(binding)),
         Some(_) => false,
     };
     if source.binding() != binding || source.construction() != *site

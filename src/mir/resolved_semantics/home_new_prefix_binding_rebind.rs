@@ -168,7 +168,7 @@ pub(super) fn observe<E>(
     if let Some(read) = frame.declared_read_v1() {
         if !locals.install_declared_read_alias_v1(*target, read.read().site()) { return Ok(false); }
     } else if frame.evaluation().is_text_constant_v1() {
-        if frame.previous_text_home_v1().is_some() {
+        if frame.previous_home_v1().is_some() {
             locals.release_replaced_home_v1(homes, *target);
         }
         locals.install_static_text(*target, assignment.value_site().clone());

@@ -345,6 +345,12 @@ pub(super) fn scan_statement_flow<'a, E>(
             )? {
                 continue;
             }
+            if rebind_refusal == Some(TEXT_ACQUISITION_OUTSIDE_DECLARATION_ORDER) {
+                unavailable.get_or_insert_with(|| HomePrefixUnavailableV1::PrefixNotCovered(
+                    statement.site().clone(), rebind_refusal,
+                ));
+                continue;
+            }
             if unavailable.is_none()
                 && map_flow::observe_local_store_v1(input, &statement, locals, homes, walk.maps)
             {
