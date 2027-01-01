@@ -69,7 +69,7 @@ pub(super) fn observe<E>(
     }
     let Some((mut destination, current_class)) = destination else { return Ok(false); };
     if let Some(retirement) = &locals.tail_text_retirement {
-        if current_class == Class::String && destination.is_local_without_text()
+        if current_class == Class::String && destination.is_local_without_home()
             && &retirement.assignment == statement.site() && retirement.target == *target
         {
             destination.retire_scope_text(retirement.prior.clone());

@@ -139,14 +139,25 @@ impl NamedArrayConstructionSourceV1 {
         if initializers.next().is_some() {
             return Err(E::AmbiguousInitializer);
         }
-        let construction_site = initializer
-            .initializer_site()
-            .ok_or(E::ConstructionMissing)?;
+        let construction_site = initializer.initializer_site().ok_or(E::ConstructionMissing)?;
+        Self::issue_original_allocation_v1(ledger, binding, construction_site,
+            initializer.declared_type_name(), ordinary, brands)
+    }
+
+    fn issue_original_allocation_v1(
+        ledger: &OwnerSourceReadsV1<'_>,
+        binding: BindingRefV1,
+        construction_site: &SourceExprSiteV1,
+        declared_type: Option<&str>,
+        ordinary: &ParserOrdinaryBoxSourceCoverageV1,
+        brands: &VerifiedBrandProgramDeclarationCatalogV1,
+    ) -> Result<Self, NamedArrayRequirementIssueV1> {
+        use NamedArrayRequirementIssueV1 as E;
         // An Array literal is the same original acquisition, read from its
         // own source row; its elements are its LiteralAppend sources.
         if let Some(elements) = ledger.array_literal_source(construction_site) {
             // An annotated local keeps its typed Array route.
-            if initializer.declared_type_name().is_some() {
+            if declared_type.is_some() {
                 return Err(E::ConstructionMissing);
             }
             return Ok(Self {

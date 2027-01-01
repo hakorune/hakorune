@@ -44,7 +44,7 @@ impl HomesV1 {
             if let Some(index) = index {
                 homes.move_at(index, home);
             } else if matches!(basis.entry_producer(), SourceLoopValueProducerV1::Dynamic(_)) {
-                homes.insert_dynamic_at_declaration(home, declaration_prefixes.get(&basis.binding()));
+                homes.insert_at_declaration(home, declaration_prefixes.get(&basis.binding()));
             } else {
                 homes.install(home);
             }
@@ -52,7 +52,7 @@ impl HomesV1 {
         homes
     }
 
-    fn insert_dynamic_at_declaration(
+    fn insert_at_declaration(
         &mut self, home: LiveHomeV1, prefix: Option<&BTreeSet<BindingRefV1>>,
     ) {
         let index = self.iter().position(|current| match prefix {
@@ -130,7 +130,7 @@ impl HomesV1 {
             if self.0.iter().any(|existing| existing.binding() == home.binding()) {
                 return false;
             }
-            self.insert_dynamic_at_declaration(home, declaration_prefix);
+            self.insert_at_declaration(home, declaration_prefix);
         }
         true
     }
@@ -241,7 +241,7 @@ impl HomesV1 {
                 }
                 Input::Acquire { prior, .. } => {
                     if prior[..] != self[..] || positions.next().is_some() { return None; }
-                    homes.insert_dynamic_at_declaration(LiveHomeV1::DynamicBranch(source.clone()),
+                    homes.insert_at_declaration(LiveHomeV1::DynamicBranch(source.clone()),
                         declarations.dynamic_declaration_prefixes.get(&source.binding()));
                 }
             }

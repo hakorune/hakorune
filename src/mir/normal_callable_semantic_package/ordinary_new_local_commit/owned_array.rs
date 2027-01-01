@@ -19,7 +19,6 @@ fn is_conditional_text_end_v1(operation: &HomeCleanupActionV1) -> bool {
 }
 
 struct NamedArrayConstructionKind {
-    accepts: fn(&NamedArrayHolderSourceLoanV1) -> bool,
     foreign: &'static str,
     prefix_missing: &'static str,
     prefix_drift: &'static str,
@@ -27,24 +26,20 @@ struct NamedArrayConstructionKind {
 
 impl NamedArrayConstructionKind {
     const PLAIN: Self = Self {
-        accepts: NamedArrayHolderSourceLoanV1::owns_plain_values_v1,
         foreign: "owned-array-foreign-text-source",
         prefix_missing: "owned-array-carrier-prefix-missing",
         prefix_drift: "owned-array-carrier-prefix-drift",
     };
     const EMPTY_TRANSFER: Self = Self {
-        accepts: NamedArrayHolderSourceLoanV1::is_exact_empty_transfer_v1,
         foreign: "owned-array-foreign-empty-transfer-source",
         prefix_missing: "owned-array-empty-transfer-prefix-missing",
         prefix_drift: "owned-array-empty-transfer-prefix-drift",
     };
     const COUNTED_MAP: Self = Self {
-        accepts: NamedArrayHolderSourceLoanV1::owns_counted_maps_v1,
         foreign: "owned-array-foreign-named-source",
         prefix_missing: "owned-array-named-prefix-missing",
         prefix_drift: "owned-array-named-prefix-drift",
     };
-    const ALL: [Self; 3] = [Self::PLAIN, Self::EMPTY_TRANSFER, Self::COUNTED_MAP];
 
     fn for_holder(holder: &NamedArrayHolderSourceLoanV1) -> Self {
         if holder.owns_plain_values_v1() {
@@ -168,7 +163,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .borrow()
             .values()
             .any(|r| r.owner() == site.owner() && r.construction() == site.site())
-            || self.named_construction_source_v1(site).is_some()
+            || self.named_array_source_v1(site).is_some()
     }
     pub(crate) fn owned_array_initializer_matches(
         &self,
@@ -179,10 +174,9 @@ impl OrdinaryNewClaimLedgerV1 {
         matches!(self.local_commits.borrow().get(site), Some(LocalCommitV1::OwnedArray(row))
             if row.binding() == binding && row.initializer() == Some(value))
     }
-    fn named_array_source_v1(
+    pub(super) fn named_array_source_v1(
         &self,
         site: &OwnedExprSiteV1,
-        accepts: impl Fn(&NamedArrayHolderSourceLoanV1) -> bool,
     ) -> Option<(
         NamedArrayHolderSourceLoanV1,
         crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
@@ -192,7 +186,7 @@ impl OrdinaryNewClaimLedgerV1 {
             crate::mir::resolved_semantics::home_new_prefix::NamedArrayHomeObservationV1::Initializer {
                 source, prefix, ..
             } if source.binding().owner() == site.owner()
-                && source.construction() == *site && accepts(source) =>
+                && source.construction() == *site =>
                 prefix.as_ref().ok().map(|prefix| (source, prefix)),
             _ => None,
         });
@@ -204,23 +198,12 @@ impl OrdinaryNewClaimLedgerV1 {
         Some((source.clone(), prefix.clone()))
     }
 
-    fn named_construction_source_v1(
-        &self, site: &OwnedExprSiteV1,
-    ) -> Option<(
-        NamedArrayHolderSourceLoanV1,
-        crate::mir::resolved_semantics::home_new_prefix::CallerNewHomePrefixV1,
-    )> {
-        NamedArrayConstructionKind::ALL
-            .into_iter()
-            .find_map(|kind| self.named_array_source_v1(site, kind.accepts))
-    }
-
     pub(crate) fn prepare_named_array_construction_v1(
         &self,
         site: &OwnedExprSiteV1,
         relation: crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     ) -> Result<Option<PreparedOwnedArrayConstructionV1>, String> {
-        let Some((source, _)) = self.named_construction_source_v1(site) else {
+        let Some((source, _)) = self.named_array_source_v1(site) else {
             return Ok(None);
         };
         let elements = self.completion_for_owner(site.owner())
@@ -243,7 +226,7 @@ impl OrdinaryNewClaimLedgerV1 {
         let site = source.site();
         if let Some(holder) = source.named_holder_source() {
             let kind = NamedArrayConstructionKind::for_holder(holder);
-            if self.named_array_source_v1(&site, kind.accepts).is_none_or(|(original, _)| original != *holder) {
+            if self.named_array_source_v1(&site).is_none_or(|(original, _)| original != *holder) {
                 return Err(freeze(kind.foreign));
             }
         } else {
@@ -277,7 +260,7 @@ impl OrdinaryNewClaimLedgerV1 {
         // consumes oldest-first live sets and reverses exactly once.
         let prior_homes: Vec<_> = if let Some(holder) = source.named_holder_source() {
             let kind = NamedArrayConstructionKind::for_holder(holder);
-            let (original, prefix) = self.named_array_source_v1(&source.site(), kind.accepts)
+            let (original, prefix) = self.named_array_source_v1(&source.site())
                 .ok_or_else(|| freeze(kind.prefix_missing))?;
             if &original != holder {
                 return Err(freeze(kind.prefix_drift));

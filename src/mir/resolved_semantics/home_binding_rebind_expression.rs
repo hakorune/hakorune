@@ -56,7 +56,7 @@ impl BindingRebindDestinationV1 {
         }
     }
 
-    pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_local_without_text(&self) -> bool {
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn is_local_without_home(&self) -> bool {
         matches!(self.mode, Mode::Local) && self.previous_text.is_none()
     }
 
@@ -394,7 +394,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         reject_rebind!("expression-qualification");
     };
     let lexical = destination.admits_lexical_value_v1(*target);
-    let unowned_text = destination.is_local_without_text() && current_class == Class::String;
+    let unowned_text = destination.is_local_without_home() && current_class == Class::String;
     if destination.previous_text.as_ref().is_some_and(|home|
         matches!(home, LiveHomeV1::TextBranch(_) | LiveHomeV1::LoopCarrier { .. }))
         || lexical && current_class != Class::String
@@ -416,7 +416,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     let Leaf::Value(class) = evaluation.root_class() else {
         reject_rebind!("root-class-or-transfer");
     };
-    if scalar_can_rebind_dynamic && class == Class::Dynamic && destination.is_local_without_text()
+    if scalar_can_rebind_dynamic && class == Class::Dynamic && destination.is_local_without_home()
         && (current_class == Class::Null || matches!(current_class, Class::I64 | Class::Bool | Class::String)
             && evaluation.owned_result_nodes().contains(&0))
     {
