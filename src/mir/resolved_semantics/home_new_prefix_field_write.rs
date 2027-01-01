@@ -69,7 +69,7 @@ pub(super) fn observe<E>(
                                 input, statement, frame.source(), locals, prefix_known,
                                 homes, local_calls, path_calls, scalar_field, staged, actuals,
                             )? { return field_write_declined(input, statement, 1); }
-                            let purpose = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
+                            let purpose = OwnedExprSiteV1::new(input.owner(), assignment.rhs_site().clone());
                             let Ok(evaluation) = super::expression_plan::qualify_text_evaluation_v1(
                                 input, Rc::clone(frame.source()), &purpose, locals,
                                 homes, local_calls, actuals, None,
@@ -285,7 +285,7 @@ pub(super) fn observe_receiver_field_write<E>(
                 },
             )?
             || !view_use(
-                &OwnedExprSiteV1::new(input.owner(), row.value_site().clone()),
+                &OwnedExprSiteV1::new(input.owner(), row.rhs_site().clone()),
                 BorrowedViewUseRequestV1::FormalFieldWriteValue {
                     target: row.target_site(),
                 },
@@ -295,7 +295,7 @@ pub(super) fn observe_receiver_field_write<E>(
         }
         return Ok(true);
     }
-    let prefix = row.value_site().node().segments();
+    let prefix = row.rhs_site().node().segments();
     let subtree: Vec<&BodyExpressionShapeV1> = shape
         .expressions()
         .iter()

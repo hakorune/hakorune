@@ -15,7 +15,7 @@ use super::expression_root::{statement_expression_root_v1, StatementExpressionRo
 use super::expression_source::{expression_source_v1, ResolvedExpressionSourceV1};
 use crate::mir::resolved_semantics::{
     BodyExpressionShapeV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1, OwnerSourceReadsV1,
-    ResolvedAssignmentSourceV1, ResolvedBinaryExpressionSourceV1, ResolvedInitializerRelationV1,
+    ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1, ResolvedBinaryExpressionSourceV1, ResolvedInitializerRelationV1,
     ResolvedLexicalRefV1, ResolvedLiteralSourceV1, ResolvedMethodCallReceiverSourceV1,
     SourceBindingSiteV1, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1,
     VerifiedResolvedBodyShapeInventoryV1, VerifiedResolvedMethodCallSourceV1,
@@ -93,7 +93,7 @@ impl ExpressionPlanRootV1 {
             Self::CallArgument { call, .. } => Some(call.site()),
             Self::NewArgument { construction, .. } => Some(construction.site()),
             Self::LocalInitializer { initializer, .. } => initializer.initializer_site(),
-            Self::Assignment { assignment } => Some(assignment.value_site()),
+            Self::Assignment { assignment } => Some(assignment.rhs_site()),
             Self::IndexSubscript { subscript, .. } => Some(subscript),
             Self::ArrayElement { element, .. } => Some(element),
             Self::IfCondition { condition, .. } | Self::LoopCondition { condition, .. } => Some(condition),
@@ -164,8 +164,19 @@ pub(crate) struct ExpressionSourcePlanV1 {
     owner: FunctionOwnerIdV1,
     root: ExpressionPlanRootV1,
     nodes: Box<[ExpressionSourceNodeV1]>,
+    assignment_read: Option<usize>,
 }
 impl ExpressionSourcePlanV1 {
+    pub(crate) fn assignment_operation(&self) -> Option<(crate::mir::BinaryOp, usize)> {
+        let ExpressionPlanRootV1::Assignment { assignment } = &self.root else { return None };
+        use crate::mir::{BinaryOp, resolved_semantics::ResolvedBinaryOperatorV1 as Op};
+        let operator = match assignment.form() {
+            ResolvedAssignmentFormV1::Compound(Op::Add) => BinaryOp::Add,
+            ResolvedAssignmentFormV1::Compound(Op::Multiply) => BinaryOp::Mul,
+            _ => return None,
+        };
+        Some((operator, self.assignment_read?))
+    }
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
     }
@@ -314,7 +325,12 @@ impl ExpressionSourcePlanV1 {
     /// This is structural order only: conditional child reach remains on the
     /// SAME plan and must never be promoted into eager execution permission.
     pub(crate) fn ordered_postorder_v1(&self) -> Result<Vec<usize>, ExpressionChildIssueV1> {
-        self.ordered_subtree_v1(0, false)
+        let mut rhs = self.ordered_subtree_v1(0, false)?;
+        if let Some(read) = self.assignment_read {
+            if rhs.contains(&read) { return Err(ExpressionChildIssueV1::ChildIdentity); }
+            rhs.insert(0, read);
+        }
+        Ok(rhs)
     }
 
     /// Enumerate a selected source site's eager children in evaluation order.
@@ -352,7 +368,7 @@ impl ExpressionSourcePlanV1 {
                 pending.push((*indices.get(&child.site).ok_or(Issue::ChildIdentity)?, false));
             }
         }
-        if !eager && ordered.len() != self.nodes.len() {
+        if !eager && ordered.len() + usize::from(self.assignment_read.is_some()) != self.nodes.len() {
             return Err(Issue::ChildIdentity);
         }
         Ok(ordered)
@@ -463,9 +479,9 @@ pub(crate) fn assignment_expression_source_plan_v1(
         || rows.next().is_some()
         || !inventory.contains_statement(assignment.statement_site())
         || assignment.target_site() != &path.child(SourcePathSegmentV1::Target).expr()
-        || assignment.value_site() != &path.child(SourcePathSegmentV1::Value).expr()
+        || assignment.rhs_site() != &path.child(SourcePathSegmentV1::Value).expr()
         || !inventory.contains_expression(assignment.target_site())
-        || !inventory.contains_expression(assignment.value_site())
+        || !inventory.contains_expression(assignment.rhs_site())
         || ledger.assignment_target(assignment.target_site()).is_none()
     {
         return Err(Issue::ChildIdentity);
@@ -476,8 +492,33 @@ pub(crate) fn assignment_expression_source_plan_v1(
         ExpressionPlanRootV1::Assignment {
             assignment: assignment.clone(),
         },
-        assignment.value_site(),
+        assignment.rhs_site(),
     )
+}
+
+pub(crate) fn rebind_expression_source_plan_v1(
+    ledger: &CallableSemanticSourceLedgerView<'_>,
+    shape: &VerifiedResolvedBodyShapeInventoryV1,
+    assignment: &ResolvedAssignmentSourceV1,
+) -> Result<Rc<ExpressionSourcePlanV1>, ExpressionChildIssueV1> {
+    use crate::mir::resolved_semantics::ResolvedAssignmentTargetV1::BindingRebind;
+    use ExpressionChildIssueV1 as Issue;
+    let mut plan = assignment_expression_source_plan_v1(ledger, shape, assignment)?;
+    if assignment.form() == ResolvedAssignmentFormV1::Plain { return Ok(plan); }
+    let site = assignment.target_site();
+    let Some(BindingRebind(binding)) = ledger.assignment_target(site) else { return Err(Issue::ChildIdentity) };
+    let Some(reference @ ResolvedLexicalRefV1::Local(read)) = ledger.variable_ref(site) else { return Err(Issue::ChildIdentity) };
+    if read != *binding { return Err(Issue::ChildIdentity); }
+    let plan_mut = Rc::get_mut(&mut plan).ok_or(Issue::ChildIdentity)?;
+    let mut nodes = std::mem::take(&mut plan_mut.nodes).into_vec();
+    plan_mut.assignment_read = Some(nodes.len());
+    nodes.push(ExpressionSourceNodeV1 {
+        site: site.clone(), source: ExpressionNodeSourceV1::Reference(reference),
+        children: expression_children_v1(ledger, Some(shape), site)?,
+    });
+    plan_mut.nodes = nodes.into_boxed_slice();
+    plan.assignment_operation().ok_or(Issue::MissingSource)?;
+    Ok(plan)
 }
 
 /// The original subscript on a resolved IndexWrite target.
@@ -731,5 +772,6 @@ fn build_plan(
         owner: ledger.owner(),
         root,
         nodes: nodes.into_boxed_slice(),
+        assignment_read: None,
     }))
 }

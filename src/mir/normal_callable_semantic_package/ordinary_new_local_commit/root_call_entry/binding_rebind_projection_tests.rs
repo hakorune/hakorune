@@ -1,6 +1,41 @@
 //! Rebind observation, replacement and receipt contract evidence.
 use super::*;
 #[test]
+fn compound_rebind_rejects_replaced_old_value_and_write_on_rhs_fault() {
+    let text = "static box Values { read(a: i64): i64 { return copy a } }
+        static box Main { main() { local x: i64 = 3 x += Values.read(2) print(x) return 0 } }";
+    let (completed, ledger) = crate::mir::builder::lexical_call_projection_document_completion_fixture(text);
+    let (key, module, _, keys, cohort) = completed.document_preflight_parts_for_test(true).unwrap();
+    let handoff = ledger.seal_finalized_root_birth_handoff(Some(key.clone()), &module, &keys, cohort, Vec::new()).unwrap();
+    let root = handoff.root_source().unwrap();
+    let verify = |module| root.visit_finalized_lexical_call_nodes_v1(module, |_, _, _, _, _, _, _| Ok(()));
+    verify(&module).unwrap();
+    let owner = root.owner().unwrap();
+    let packet = root.local_calls[&owner].iter().find_map(|group| group.rebind()).unwrap();
+    let expression = packet.expression();
+    let original = expression.assignment_operation_binding().unwrap().unwrap();
+    let (symbol, (block, operation)) = ledger.finished_binding_for_owner(owner, original).unwrap();
+    let mut changed = module.clone();
+    let row = changed.functions.get_mut(&symbol).unwrap().blocks.get_mut(&block).unwrap()
+        .instructions.iter_mut().find(|row| **row == operation).unwrap();
+    let MirInstruction::BinOp { lhs, rhs, .. } = row else { unreachable!() };
+    assert_ne!(lhs, rhs);
+    *lhs = *rhs;
+    assert!(verify(&changed).is_err(), "the stored result must read the previous value");
+
+    let (symbol, (normal, write)) = ledger.finished_binding_for_owner(owner, packet.contract.receipt.contract_write().unwrap()).unwrap();
+    let invoke = packet.original.iter().find(|row| matches!(row.1, MirInstruction::Invoke { .. })).unwrap();
+    let (_, (_, MirInstruction::Invoke { fault_landing, .. })) = ledger.finished_binding_for_owner(owner, invoke).unwrap() else { unreachable!() };
+    let mut changed = module.clone();
+    let function = changed.functions.get_mut(&symbol).unwrap();
+    let block = function.blocks.get_mut(&normal).unwrap();
+    let index = block.instructions.iter().position(|row| *row == write).unwrap();
+    let write = block.instructions.remove(index);
+    function.blocks.get_mut(&fault_landing).unwrap().instructions.push(write);
+    assert!(verify(&changed).is_err(), "RHS Fault must not install the assignment");
+}
+
+#[test]
 fn rebind_record_rejects_shared_and_replacement_mutations() {
     use super::super::expression_projection::mutation_evidence::check_observation_mutations;
     let text = "static box Values { read(a: i64): i64 { return copy a } }

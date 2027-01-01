@@ -1,6 +1,6 @@
 //! Plain checked rebind; RHS reads the old state before the destination transition.
 use super::*;
-use crate::mir::resolved_value_profile::expression_plan::assignment_expression_source_plan_v1;
+use crate::mir::resolved_value_profile::expression_plan::rebind_expression_source_plan_v1;
 use std::rc::Rc;
 use super::expression_plan::BindingRebindModeV1 as Mode;
 use crate::mir::resolved_value_profile::{
@@ -26,7 +26,7 @@ pub(super) fn observe<E>(
     ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
     refusal: &mut Option<&'static str>,
 ) -> Result<bool, E> {
-    if !known || !matches!(statement.node(), ASTNode::Assignment { .. }) {
+    if !known {
         return Ok(false);
     }
     let Some(shape) = input.body_shape() else {
@@ -47,7 +47,7 @@ pub(super) fn observe<E>(
     else {
         return Ok(false);
     };
-    let destination = locals.declared_read_rebind_v1(*target, assignment.value_site(), homes)
+    let destination = locals.declared_read_rebind_v1(*target, assignment.rhs_site(), homes)
         .map(|read| (BindingRebindDestinationV1::new(input, *target, Mode::DeclaredRead(read), None), Class::BoxReference))
         .or_else(|| locals.rebind_destination_v1(*target, homes));
     if destination.is_none() && input.counted_direct_object().is_none()
@@ -57,11 +57,12 @@ pub(super) fn observe<E>(
     let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else {
         return Ok(false);
     };
-    let Ok(source) = assignment_expression_source_plan_v1(&ledger, shape, assignment) else {
+    let Ok(source) = rebind_expression_source_plan_v1(&ledger, shape, assignment) else {
         return Ok(false);
     };
-    let owned = OwnedExprSiteV1::new(input.owner(), assignment.value_site().clone());
-    if let Some(installed) = locals.install_counted_rebind(Rc::clone(&source), *target, owned.clone(), homes, maps) {
+    let owned = OwnedExprSiteV1::new(input.owner(), assignment.rhs_site().clone());
+    if let Some(installed) = source.assignment_operation().is_none().then(||
+        locals.install_counted_rebind(Rc::clone(&source), *target, owned.clone(), homes, maps)).flatten() {
         if !installed {
             unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         }
@@ -171,7 +172,7 @@ pub(super) fn observe<E>(
         if frame.previous_home_v1().is_some() {
             locals.release_replaced_home_v1(homes, *target);
         }
-        locals.install_static_text(*target, assignment.value_site().clone());
+        locals.install_static_text(*target, assignment.rhs_site().clone());
     } else if frame.is_text_residence() {
         locals.rebind_text(homes, frame);
     } else if frame.is_lexical_dynamic_rebind_v1() {

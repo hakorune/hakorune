@@ -396,7 +396,7 @@ static box Main {
     let plan = write.source().expect("literal RHS original plan");
     assert_eq!(plan.owner(), write.owner());
     assert_eq!(plan.root().statement(), write.assignment().statement_site());
-    assert_eq!(plan.nodes()[0].site(), write.assignment().value_site());
+    assert_eq!(plan.nodes()[0].site(), write.assignment().rhs_site());
     assert!(!ledger.field_write_claims.has_hidden_writers());
     assert!(!ledger.field_write_claims.has_unattributed_field("inner"));
 
@@ -506,7 +506,7 @@ static box Main {
     assert_eq!(foreign.field(), "inner");
     assert!(foreign.owner_box().is_none());
     assert!(!foreign.in_birth());
-    assert_eq!(foreign.source().unwrap().nodes()[0].site(), foreign.assignment().value_site());
+    assert_eq!(foreign.source().unwrap().nodes()[0].site(), foreign.assignment().rhs_site());
 
     // Reuse the real Birth input, deliberately omitting only its shape loan.
     // One opaque participant vetoes the projection without erasing known rows.

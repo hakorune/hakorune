@@ -749,8 +749,8 @@ impl NamedArrayAppendOnlySourceV1 {
                 let site = SourceExprSiteV1::from_node(assignment.statement_site().node().clone());
                 let proof = |operand: &SourceExprSiteV1| ledger
                     .value_source_at(operand, core_result, result_sources);
-                let element = ElementCarryV1::of(proof(assignment.value_site()).as_ref());
-                if keeps_own_route_v1(ledger, body_shape, assignment.value_site()) {
+                let element = ElementCarryV1::of(proof(assignment.rhs_site()).as_ref());
+                if keeps_own_route_v1(ledger, body_shape, assignment.rhs_site()) {
                     return Err(E::ValueSourceMissing {
                         push: super::OwnedExprSiteV1::new(ledger.owner(), site),
                     });
@@ -759,7 +759,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     text_copy: element.text,
                     carrier_producer: element.carrier_producer,
                     index: Some(index),
-                    ..NamedArrayAppendSourceV1::write(site, receiver.clone(), assignment.value_site().clone(),
+                    ..NamedArrayAppendSourceV1::write(site, receiver.clone(), assignment.rhs_site().clone(),
                         crate::mir::ArrayElementWriteKind::Set, crate::mir::ArrayWriteProducerKind::IndexAssignment)
                 });
             }
@@ -916,7 +916,7 @@ impl NamedArrayEmptyTransferSourceV1 {
         let mut assignments = shape
             .assignment_sources()
             .iter()
-            .filter(|row| row.value_site() == rhs);
+            .filter(|row| row.rhs_site() == rhs);
         let assignment = assignments.next()?;
         if assignments.next().is_some()
             || assignment.form() != super::ResolvedAssignmentFormV1::Plain

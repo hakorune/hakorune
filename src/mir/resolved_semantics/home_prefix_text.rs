@@ -388,7 +388,7 @@ impl PrefixLocalFlow<'_> {
             return declared.next().is_none().then(|| first.binding());
         }
         let mut written = self.input.body_shape()?.assignment_sources().iter()
-            .filter(|row| row.value_site() == definition);
+            .filter(|row| row.rhs_site() == definition);
         let row = written.next()?;
         if written.next().is_some() {
             return None;

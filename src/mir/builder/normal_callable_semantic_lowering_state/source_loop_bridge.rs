@@ -208,19 +208,16 @@ fn issue_call_free_coverage(
             .assignment_sources()
             .iter()
             .find(|source| source.statement_site() == statement.site())?;
-        if assignment.form() != ResolvedAssignmentFormV1::Plain {
-            return None;
-        }
-        if !matches!(
-            ledger.assignment_target(assignment.target_site()),
-            Some(ResolvedAssignmentTargetV1::BindingRebind(_))
-        ) {
+        let Some(ResolvedAssignmentTargetV1::BindingRebind(binding)) =
+            ledger.assignment_target(assignment.target_site()) else { return None };
+        if matches!(assignment.form(), ResolvedAssignmentFormV1::Compound(_))
+            && ledger.variable_ref(assignment.target_site()) != Some(ResolvedLexicalRefV1::Local(*binding)) {
             return None;
         }
         covered_statements.push(statement.site().clone());
         write_targets.insert(assignment.target_site().clone());
         covered_expressions.insert(assignment.target_site().clone());
-        covered_expressions.insert(assignment.value_site().clone());
+        covered_expressions.insert(assignment.rhs_site().clone());
     }
 
     // Every remaining expression site under the loop must sit inside the

@@ -189,7 +189,7 @@ pub(super) fn capture_method_v1(
                 .entry(field.clone())
                 .or_default()
                 .stores
-                .push((method, source.value_site().clone()));
+                .push((method, source.rhs_site().clone()));
         }
     }
     for (_, call) in ledger.method_calls() {

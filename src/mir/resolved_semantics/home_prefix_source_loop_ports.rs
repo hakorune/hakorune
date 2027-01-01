@@ -430,7 +430,7 @@ fn dynamic_producer_is_covered(
                 }),
                 // A Loop join requires its source-owned Header/After producer;
                 // a Dynamic class alone cannot choose an incoming edge.
-                Some(SourceValueOriginV1::Join { .. }) | Some(SourceValueOriginV1::Unknown) | None => false,
+                Some(SourceValueOriginV1::Join { .. } | SourceValueOriginV1::AssignmentResult { .. } | SourceValueOriginV1::Unknown) | None => false,
             }
         }
         SourceLoopDynamicProducerV1::Header(basis) => {

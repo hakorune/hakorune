@@ -368,7 +368,7 @@ pub(crate) fn resolve_birth_provider(
         });
     };
     let construction = birth_ledger
-        .construction_source(store.value_site())
+        .construction_source(store.rhs_site())
         .ok_or(E::ProviderShape)?;
     if hakorune_runtime::runtime::CoreBoxId::from_name(construction.class())
         != Some(hakorune_runtime::runtime::CoreBoxId::Array)
@@ -377,7 +377,7 @@ pub(crate) fn resolve_birth_provider(
     {
         return Err(E::ProviderShape);
     }
-    Ok(store.value_site().clone())
+    Ok(store.rhs_site().clone())
 }
 
 const INTEGER_SOURCE_DEPTH: u32 = 8;
@@ -477,6 +477,6 @@ fn integer_source_at(
             )
         })
         .all(|source| {
-            integer_source_at(ledger, body_shape, source.value_site(), integer_leaf, visited, depth + 1)
+            integer_source_at(ledger, body_shape, source.rhs_site(), integer_leaf, visited, depth + 1)
         })
 }

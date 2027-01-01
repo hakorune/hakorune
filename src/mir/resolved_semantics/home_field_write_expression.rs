@@ -108,7 +108,7 @@ impl QualifiedFieldWriteRhsV1 {
                 && evaluation.reference_coverage_is_exact()
                 && matches!(source.root(), ExpressionPlanRootV1::Assignment { assignment }
                     if assignment.form() == ResolvedAssignmentFormV1::Plain
-                    && source.nodes().first().is_some_and(|node| node.site() == assignment.value_site()));
+                    && source.nodes().first().is_some_and(|node| node.site() == assignment.rhs_site()));
         }
         if let Some(array) = self.owned_array() {
             return Rc::ptr_eq(source, self.source())
@@ -119,7 +119,7 @@ impl QualifiedFieldWriteRhsV1 {
                 && self.references.is_empty()
                 && matches!(source.root(), ExpressionPlanRootV1::Assignment { assignment }
                     if assignment.form() == ResolvedAssignmentFormV1::Plain
-                    && source.nodes().first().is_some_and(|node| node.site() == assignment.value_site()))
+                    && source.nodes().first().is_some_and(|node| node.site() == assignment.rhs_site()))
                 && matches!(source.nodes(), [node] if matches!(node.source(),
                     ExpressionNodeSourceV1::Reference(crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding)) if *binding == array.binding()));
         }
@@ -201,7 +201,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_field_write_e
         || source
             .nodes()
             .first()
-            .is_none_or(|root| root.site() != assignment.value_site())
+            .is_none_or(|root| root.site() != assignment.rhs_site())
     {
         return Ok(None);
     }

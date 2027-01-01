@@ -172,7 +172,7 @@ impl PendingBirthSelfCallV1 {
             if object != receiver {
                 return Err(reject());
             }
-            writes.insert(field_id(field).ok_or_else(reject)?, row.value_site());
+            writes.insert(field_id(field).ok_or_else(reject)?, row.rhs_site());
         }
 
         let fields = batch
@@ -286,17 +286,17 @@ impl PendingBirthSelfCallV1 {
                                     .binding(*binding)
                                     .map(|binding| binding.kind()),
                                 Some(BindingKindV1::Local { .. })
-                            ) && (!scalars.contains(binding) || scalar(row.value_site()))
+                            ) && (!scalars.contains(binding) || scalar(row.rhs_site()))
                                 && (!receiver.is_receiver_binding(*binding)
                                     || (row.form() == ResolvedAssignmentFormV1::Plain
-                                        && receiver.is_receiver(row.value_site()))) => {}
+                                        && receiver.is_receiver(row.rhs_site()))) => {}
                         Some(ResolvedAssignmentTargetV1::FieldWrite { .. })
                             if row.form() == ResolvedAssignmentFormV1::Plain
                                 && reads
                                     .get(row.target_site())
                                     .and_then(|field| class_at(*field))
                                     == Some("i64")
-                                && scalar(row.value_site()) => {}
+                                && scalar(row.rhs_site()) => {}
                         _ => {
                             return Err(Issue::UnprovenUse {
                                 _site: row.target_site().clone(),

@@ -89,7 +89,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 }
                 Use::FieldWriteValue { source: loan, reach } => {
                     self.field_write_claims.recheck_original_write_source_v1(loan).map_err(|issue| freeze(issue))?;
-                    if loan.write().owner() != owner || loan.write().assignment().value_site() != row.site.site()
+                    if loan.write().owner() != owner || loan.write().assignment().rhs_site() != row.site.site()
                         || reach.operand() != (row.binding, row.formal, &row.site)
                         || !definition.uses.iter().any(|other| other.formal == row.formal
                             && matches!(&other.kind, Use::CompareOperand { binary, source }

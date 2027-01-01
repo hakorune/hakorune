@@ -34,7 +34,7 @@ pub(super) fn source_effect_kind_v1(
         let Some(BodyExpressionShapeV1::FieldAccess { object, .. }) =
             shape.expression_shape(assignment.target_site()) else { continue; };
         let receiver = object == site;
-        let value = assignment.value_site() == site;
+        let value = assignment.rhs_site() == site;
         if !receiver && !value { continue; }
         if receiver && value || !matches!(input.core().assignment_target(assignment.target_site()),
             Some(ResolvedAssignmentTargetV1::FieldWrite { receiver }) if receiver == object)

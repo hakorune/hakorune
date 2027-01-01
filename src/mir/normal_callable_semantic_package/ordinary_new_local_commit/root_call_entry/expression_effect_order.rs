@@ -2,6 +2,13 @@
 use super::*;
 
 impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assignment_operation_binding(&self) -> Result<Option<&Binding>, String> {
+        let Some((operator, old)) = self.frame.source().assignment_operation() else { return Ok(None) };
+        let operand = |index: usize| self.values.get(index).and_then(Option::as_ref).and_then(EvaluatedExpressionValueV1::value);
+        let (Some(left), Some(right)) = (operand(old), operand(0)) else { return Err(freeze("rebind-expression/operands")); };
+        self.require_unique(|row| matches!(row, MirInstruction::BinOp { op, lhs, rhs, .. }
+            if (*op, *lhs, *rhs) == (operator, left, right))).map(Some)
+    }
     pub(in crate::mir) fn ordered_bindings_in_context(
         &self,
         context: CallValidationContextV1<'_>,
@@ -228,6 +235,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         }
         if let Some(pair) = self.comparison_pair()? {
             groups.push((None, pair));
+        }
+        if let Some(row) = self.assignment_operation_binding()? {
+            groups.push((None, vec![row.clone()]));
         }
         Ok(groups)
     }

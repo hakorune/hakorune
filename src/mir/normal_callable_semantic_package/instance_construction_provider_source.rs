@@ -316,7 +316,7 @@ pub(super) fn issue_provider_static_sources_v1(
         let Some(original) = input
             .core()
             .expression_source()
-            .construction(assignment.value_site())
+            .construction(assignment.rhs_site())
         else {
             continue;
         };

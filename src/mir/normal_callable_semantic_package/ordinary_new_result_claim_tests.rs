@@ -402,7 +402,7 @@ fn defaulted_scalar_field_accepts_birth_overwrite() {
     for write in writes {
         assert_eq!(write.owner_box(), Some("Point"));
         assert!(write.in_birth() && write.is_attributed());
-        assert_eq!(write.source().unwrap().nodes()[0].site(), write.assignment().value_site());
+        assert_eq!(write.source().unwrap().nodes()[0].site(), write.assignment().rhs_site());
     }
     let claims = package
         .ordinary_new_claim_ledger

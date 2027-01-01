@@ -501,7 +501,7 @@ pub(super) fn issue_construction_source_v1(
             .source()
             .expr_at(&OwnedExprSiteV1::new(
                 input.owner(),
-                row.value_site().clone(),
+                row.rhs_site().clone(),
             ))
             .map_err(|_| U::SourceRelationMissing)?;
         // `me` receiver sites this store's sealed RHS reads through —
@@ -515,8 +515,8 @@ pub(super) fn issue_construction_source_v1(
         // without folding, and its literal operand is covered with the store.
         let signed_immediate = function
             .expression_source()
-            .negative_integer_immediate(row.value_site())
-            .zip(function.expression_source().unary(row.value_site()));
+            .negative_integer_immediate(row.rhs_site())
+            .zip(function.expression_source().unary(row.rhs_site()));
         let rhs = match rhs.node() {
             ASTNode::Literal {
                 value: LiteralValue::Integer(value),
@@ -536,11 +536,11 @@ pub(super) fn issue_construction_source_v1(
             }
             ASTNode::Literal { value: LiteralValue::String(value), .. } =>
                 ConstructionStoreRhsV1::LiteralText(value.as_str().into()),
-            node if matches!(node, ASTNode::Variable { .. }) || input.core().expression_source().moved(row.value_site()).is_some() => {
+            node if matches!(node, ASTNode::Variable { .. }) || input.core().expression_source().moved(row.rhs_site()).is_some() => {
                 // `move <name>` is the only spelling that hands a `take` formal to the
                 // store (ownership.md rule 1); a bare name only borrows its formal.
-                let operand_site = input.core().expression_source().stored_value_operand(row.value_site()).clone();
-                let moved = &operand_site != row.value_site();
+                let operand_site = input.core().expression_source().stored_value_operand(row.rhs_site()).clone();
+                let moved = &operand_site != row.rhs_site();
                 moved_operand = moved.then(|| operand_site.clone());
                 let binding = shape
                     .expressions()
@@ -606,7 +606,7 @@ pub(super) fn issue_construction_source_v1(
                 }
             }
             ASTNode::New { .. } => provider::issue_provider_rhs_v1(
-                object_id, &input, row.value_site(), provider_static_sources,
+                object_id, &input, row.rhs_site(), provider_static_sources,
                 birth_rows, objects, definitions, &mut expressions,
             )?,
             ASTNode::FieldAccess { .. } => {
@@ -622,7 +622,7 @@ pub(super) fn issue_construction_source_v1(
                 let (field, me_site) = me_field_read_row(
                     shape,
                     *receiver,
-                    row.value_site(),
+                    row.rhs_site(),
                     object_id,
                     fields,
                 )?;
@@ -645,7 +645,7 @@ pub(super) fn issue_construction_source_v1(
                 // unsupported rather than changing runtime semantics.
                 let binary = function
                     .expression_source()
-                    .binary(row.value_site())
+                    .binary(row.rhs_site())
                     .ok_or(U::SourceRelationMissing)?;
                 let (lhs, lhs_sites, lhs_reads) = scalar_literal_operand(
                     &input, shape, *receiver, object_id, fields, &stores, binary.lhs(),
@@ -672,7 +672,7 @@ pub(super) fn issue_construction_source_v1(
         expressions.extend([
             row.target_site().clone(),
             object.clone(),
-            row.value_site().clone(),
+            row.rhs_site().clone(),
         ]);
         // `move <name>` covers the operand read under its own sealed site.
         expressions.extend(moved_operand);
