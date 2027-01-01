@@ -1,5 +1,7 @@
 # Selfhost Bootstrap Route (SSOT)
 
+> **昔の記録。** VM と JoinIR を通る前の経路の説明で、どちらも撤去した。今の順と始める条件は[作業カード](../investigations/mirbuilder-blueprint-work-2026-11-17.md#種の前)。
+
 Status: SSOT  
 Scope: selfhost を「.hako コンパイラ → JoinIR → JSON v0 → VM」まで戻す最小経路の契約。
 

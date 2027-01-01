@@ -1,24 +1,17 @@
-# Code Map (Backend VM) — Quick Guide
+# コードの地図
 
-Purpose: Make it obvious where to look without reading everything.
+どこを見ればよいかの入口。設計は[設計図](../development/current/main/design/mirbuilder-blueprint.md)が正本。
 
-## Backend Modules (VM)
-- `src/backend/vm.rs`: Core VM struct, execute loop, storage, control-flow.
-- `src/backend/vm_instructions.rs`: Instruction handlers called from `execute_instruction`.
-- `src/backend/vm_values.rs`: Value-level ops (binary/unary/compare), boolean coercions.
-- `src/backend/vm_boxcall.rs`: Box method dispatch (`call_box_method_impl`), BoxCall debug logger。
-- `src/backend/vm_phi.rs`: Loop/phi utilities (LoopExecutor)。
-- `src/backend/vm_stats.rs`: Stats/diagnostics printing（JSON/Text, envで制御）。
+| 場所 | 中身 |
+|---|---|
+| `src/parser/` | 構文の読み取り |
+| `src/mir/resolved_semantics/` | 名前・型・原典の証拠(Resolve) |
+| `src/mir/normal_callable_semantic_package/` | 所有と片付けの証明、普通の program の束 |
+| `src/mir/builder/` | MIR を作る(Lower) |
+| `src/mir/passes/`、`src/mir/verification/` | MIR の変換と検査 |
+| `src/runner/` | CLI から各出力への入口 |
+| `crates/nyash-llvm-compiler/`、`lang/c-abi/` | LLVM で object を作り、link する |
+| `crates/nyash_kernel/` | EXE が使う実行時の関数 |
+| `lang/src/` | `.hako` で書いたコンパイラ(セルフホスト用) |
 
-## MIR Pipeline (where to check next)
-- `src/mir/printer.rs`: `--mir-verbose(--effects)`の出力。
-- `src/mir/verification.rs`: SSA/支配/CFG/merge-phi + WeakRef/Barrier 最小検証＋Strict Barrier診断。
-- `src/mir/optimizer.rs`: DCE/CSE/順序調整 + 未lowering検知（is/as 系）。
-
-## Useful env flags
-- `NYASH_VM_STATS=1` (`NYASH_VM_STATS_JSON=1`): 実行統計を表示（JSON可）。
-- `NYASH_VERIFY_BARRIER_STRICT=1`: Barrierの軽い文脈診断を有効化。
-- `NYASH_OPT_DIAG_FAIL=1`: Optimizerの未lowering検知でエラー終了（CI向け）。
-
-Last updated: 2025-08-25
-
+Rust の VM は 2026-12-09 に撤去した。実行は `--emit-exe` で EXE を作る。

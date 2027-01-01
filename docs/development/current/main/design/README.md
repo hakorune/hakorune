@@ -13,7 +13,7 @@
 | 所有・失敗・関数と static box | [ADR-003](../../../adr/adr-003-counted-box-default.md)、[ADR-004](../../../adr/adr-004-failure-surface-catch-and-cleanup.md)、[ADR-005](../../../adr/adr-005-file-functions-live-in-static-boxes.md)、[ADR-006](../../../adr/adr-006-static-box-holds-only-static-methods.md) |
 | プラグイン | [ADR-001](../../../adr/adr-001-no-corebox-everything-is-plugin.md)、[ADR-007](../../../adr/adr-007-plugin-calls-follow-the-ordinary-lifecycle.md)、[プラグイン ABI](../../../../reference/plugin-abi/plugin-abi.md) |
 | EXE と kernel の境目 | [ABI の案内](../../../../reference/abi/ABI_INDEX.md) |
-| 種(seed)と selfhost の道 | [selfhost-bootstrap-route-ssot.md](selfhost-bootstrap-route-ssot.md) |
+| 種(seed)と selfhost の順・始める条件 | [作業カードの「種の前」](../investigations/mirbuilder-blueprint-work-2026-11-17.md#種の前) |
 | 配列・Map のリテラル | [collection-literal-construction-ssot.md](collection-literal-construction-ssot.md) |
 | 箱の生成と片付けを LLVM へ | [constructor-lifecycle-llvm-lowering-ssot.md](constructor-lifecycle-llvm-lowering-ssot.md) |
 | 小さい WASM の出力 | [wasm-hako-only-output-roadmap-ssot.md](wasm-hako-only-output-roadmap-ssot.md) |

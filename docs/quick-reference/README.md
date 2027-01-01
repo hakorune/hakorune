@@ -1,46 +1,14 @@
-# クイックリファレンス - 開発者向け重要資料
+# クイックリファレンス
 
-迷子になりやすい重要な設計書・仕様書をここに集約。
+よく使う文書への入口。中身はここに書かない。
 
-## 🏗️ アーキテクチャ設計
-
-### [**名前空間・using system**](../reference/language/using.md) ⭐重要
-- ドット記法（`plugin.StringBox`）
-- 修飾名・namespace解決
-- Phase 15.5での実装予定
-
-### [**MIR Callee革新**](../development/architecture/mir-callee-revolution.md)
-- 関数呼び出しの型安全化
-- シャドウイング問題解決
-- `Callee::Global`/`Method`/`Value`/`Extern`
-
-### [**Box Factory設計**](../reference/architecture/box-factory-design.md)
-- builtin vs plugin優先順位
-- Phase 15.5 Core Box統一問題
-
-## 📋 実装ガイド
-
-### [現行構文早見表](../reference/language/quick-reference.md)
-- current canonical syntax summary
-- Stage0 / Stage1 の差分は `../reference/language/stage-profiles.md`
-
-### [旧構文早見表](syntax-cheatsheet.md)
-- Historical stub
-- 古い syntax examples は現行 surface の正本ではない
-
-### [アーキテクチャマップ](architecture-map.md)
-- 全体構成図
-- MIR→VM/LLVM フロー
-- プラグインシステム
-
-## 🔗 関連ドキュメント
-
-- [現行言語リファレンス入口](../reference/language/README.md)
-- [Grammar Reference](../reference/language/EBNF.md)
-- [Stage Profiles](../reference/language/stage-profiles.md)
-- [Phase 15 ロードマップ](../development/roadmap/phases/phase-15/README.md)
-- [using system詳細](../reference/language/using.md)
-
----
-
-**💡 迷ったらまずここを見る！**
+| 知りたい事 | 見る所 |
+|---|---|
+| 動かし方(最初の 1 本) | [getting-started.md](../guides/getting-started.md) |
+| 構文の早見表 | [quick-reference.md](../reference/language/quick-reference.md) |
+| 言語の仕様 | [language/README.md](../reference/language/README.md)、[EBNF.md](../reference/language/EBNF.md) |
+| `using` と名前空間 | [using.md](../reference/language/using.md) |
+| 環境変数 | [environment-variables.md](../reference/environment-variables.md) |
+| コンパイラの設計(MirBuilder) | [設計図](../development/current/main/design/mirbuilder-blueprint.md) |
+| 今の作業と順 | [作業カード](../development/current/main/investigations/mirbuilder-blueprint-work-2026-11-17.md) |
+| カーネル ABI・プラグイン ABI | [ABI_INDEX.md](../reference/abi/ABI_INDEX.md)、[plugin-abi.md](../reference/plugin-abi/plugin-abi.md) |
