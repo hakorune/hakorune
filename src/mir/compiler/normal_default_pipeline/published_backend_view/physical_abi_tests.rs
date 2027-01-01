@@ -5,7 +5,7 @@ mod counted;
 
 #[test]
 fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
-    use crate::mir::ownership_ssa::{verify_ownership_ssa_v1, FunctionResultOwnershipV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1};
+    use crate::mir::ownership_ssa::{verify_ownership_ssa_with_module_v1, FunctionResultOwnershipV1, OwnershipFunctionAbiV1, OwnershipFunctionOwnerV1};
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         let text = include_str!("../../../../../apps/typed-object-method-min/main.hako")
@@ -22,18 +22,21 @@ fn published_move_owner_verifies_actual_mir_and_rejects_a_changed_end() {
                 let owner = source.owner().unwrap();
                 assert_eq!(source.move_ownership_owners_v1().into_iter().collect::<Vec<_>>(), vec![owner]);
                 let root = input.program().functions().iter().find(|f| matches!(f.role(), crate::mir::compiler::published_backend_view::PublishedLifecyclePhysicalFunctionRoleV1::Root { .. })).ok_or("missing root function")?;
-                let (aliases, initially_published) = source.move_ownership_aliases_v1(owner, root.function(), false)?.ok_or("missing move")?;
+                let aliases = source.move_ownership_aliases_v1(owner, root.function(), false)?.ok_or("missing move")?;
                 let abi = OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), vec![], FunctionResultOwnershipV1::None)
-                    .with_source_aliases(aliases).with_initially_published(initially_published);
+                    .with_source_aliases(aliases);
                 crate::mir::backend_capability::enforce_published_lifecycle_backend_supported(view, &input)?;
-                assert!(verify_ownership_ssa_v1(root.function(), &abi).is_ok());
-                let mut changed = root.function().clone();
-                let end = changed.blocks.values_mut().find_map(|block| match block.terminator.as_mut() {
+                let module = view.module();
+                assert!(verify_ownership_ssa_with_module_v1(root.function(), &abi, module).is_ok());
+                let symbol = &root.function().signature.name;
+                let mut changed = module.clone();
+                let function = changed.functions.get_mut(symbol).ok_or("missing root")?;
+                let end = function.blocks.values_mut().find_map(|block| match block.terminator.as_mut() {
                     Some(crate::mir::MirInstruction::Invoke { operation: crate::mir::instruction::InvokeOperation::HomeRelease { value, .. }, .. }) => Some(value),
                     _ => None,
                 }).ok_or("missing HomeRelease")?;
                 *end = crate::mir::ValueId::new(u32::MAX);
-                assert!(verify_ownership_ssa_v1(&changed, &abi).is_err());
+                assert!(verify_ownership_ssa_with_module_v1(&changed.functions[symbol], &abi, &changed).is_err());
                 Ok(())
             }).unwrap();
     });
@@ -59,7 +62,7 @@ fn published_move_keeps_original_reverse_home_cleanup_order() {
                 let source = input.program().handoff().root_source().ok_or("missing root")?;
                 let root = input.program().functions().iter().find(|f| matches!(f.role(), crate::mir::compiler::published_backend_view::PublishedLifecyclePhysicalFunctionRoleV1::Root { .. })).ok_or("missing root function")?;
                 let function = root.function();
-                let (aliases, _) = source.move_ownership_aliases_v1(source.owner().unwrap(), function, false)?.ok_or("missing move")?;
+                let aliases = source.move_ownership_aliases_v1(source.owner().unwrap(), function, false)?.ok_or("missing move")?;
                 let mut block = function.entry_block;
                 let mut acquired = Vec::new();
                 let mut released = Vec::new();

@@ -112,7 +112,7 @@ fn verify_source_moves_on_published_mir(
                 _ => false,
             });
         if take_call { remaining.insert(owner); }
-        let Some((aliases, initially_published)) = source.move_ownership_aliases_v1(owner, physical.function(), take_call || take_entries.contains(&owner))? else {
+        let Some(aliases) = source.move_ownership_aliases_v1(owner, physical.function(), take_call || take_entries.contains(&owner))? else {
             if has_shared(physical.function()) { return Err("[ownership/shared-owner-missing]".into()); }
             if matches!(physical.role(), Role::Root { .. } | Role::OrdinaryI64 { .. } | Role::OrdinaryUnit { .. } | Role::OrdinaryBool { .. }) {
                 crate::mir::ownership_ssa::verify_published_object_homes_v1(physical.function(), owner, &birth_takes, &take_calls, Some(module))
@@ -134,7 +134,7 @@ fn verify_source_moves_on_published_mir(
             _ => None,
         }).collect();
         let abi = OwnershipFunctionAbiV1::new(OwnershipFunctionOwnerV1::source(owner), parameters, FunctionResultOwnershipV1::None)
-            .with_source_aliases(aliases).with_initially_published(initially_published)
+            .with_source_aliases(aliases)
             .with_source_shared_descriptors(descriptors).with_source_birth_takes(birth_takes.clone())
             .with_source_owned_parameters(owned_parameters.into_iter().map(|(index, object)| (physical.params()[index], object)).collect())
             .with_source_call_takes(take_calls.clone());

@@ -592,6 +592,38 @@ fn counted_array_ownership_ssa_rejects_double_transfer_and_unacquired_release() 
             block: forged, value: pending,
         }));
     });
+    let with_birth = r#"
+        box P { birth() {} }
+        static box Main { main() {
+            local p = new P()
+            local a = [1]
+            print(a.get(0))
+            return 0
+        } }
+    "#;
+    with_counted_array_program(with_birth, |view| {
+        let owner = view.retained_handoff.unwrap().root_source().unwrap().owner().unwrap();
+        let verify = |module: &MirModule| verify_published_object_homes_v1(
+            &module.functions["main"], owner, &BTreeMap::new(), &BTreeMap::new(), Some(module),
+        );
+        assert_eq!(verify(view.module()), Ok(PublishedHomeVerdictV1::Verified));
+
+        let mut premature = view.module().clone();
+        let function = premature.functions.get_mut("main").unwrap();
+        let object = function.blocks.values().find_map(|block| match &block.terminator {
+            Some(MirInstruction::Invoke { operation: InvokeOperation::NewBox { object }, .. }) => Some(*object),
+            _ => None,
+        }).expect("source NewBox");
+        // Release the allocation on the edge where Birth would have run.
+        let (block, value) = function.blocks.values_mut().find_map(|block| {
+            let Some(MirInstruction::Invoke { operation, .. }) = &mut block.terminator else { return None; };
+            let InvokeOperation::Birth(birth) = operation else { return None; };
+            let value = birth.receiver;
+            *operation = InvokeOperation::HomeRelease { object, value };
+            Some((block.id, value))
+        }).expect("source Birth");
+        assert_eq!(verify(&premature), Err(OwnershipSsaErrorV1::InvalidObjectLifecycle { block, value }));
+    });
     counted_map_residence_checks();
 }
 

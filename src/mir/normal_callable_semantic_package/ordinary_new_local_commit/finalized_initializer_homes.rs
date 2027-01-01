@@ -90,7 +90,7 @@ impl FinalizedRootSourceHandoffV1 {
                 _ => false,
             });
             let frame = (|| -> Option<Option<FinalTakeFrameV1>> {
-                let Some((aliases, initially_published)) = self
+                let Some(aliases) = self
                     .move_ownership_aliases_v1(row.owner, function, take_call || entries.contains(&row.owner)).ok()?
                 else {
                     return Some(None);
@@ -117,7 +117,7 @@ impl FinalizedRootSourceHandoffV1 {
                 let owned_parameters = owned.into_iter()
                     .map(|(index, object)| function.params.get(index).map(|value| (*value, object)))
                     .collect::<Option<_>>()?;
-                Some(Some(FinalTakeFrameV1 { parameters, owned_parameters, aliases, initially_published, shared_descriptors }))
+                Some(Some(FinalTakeFrameV1 { parameters, owned_parameters, aliases, shared_descriptors }))
             })();
             row.take = frame.map(|frame| FinalTakeSupplyV1 { call_takes: calls.clone(), frame });
         }
@@ -223,7 +223,7 @@ impl FinalizedRootSourceHandoffV1 {
     /// never extra ownership tokens or a representation of move itself.
     pub(crate) fn move_ownership_aliases_v1(
         &self, owner: FunctionOwnerIdV1, function: &MirFunction, take_entry_or_call: bool,
-    ) -> Result<Option<(std::collections::BTreeMap<ValueId, ValueId>, std::collections::BTreeSet<ValueId>)>, String> {
+    ) -> Result<Option<std::collections::BTreeMap<ValueId, ValueId>>, String> {
         let Some(flow) = self.ledger.completion_for_owner(owner).and_then(|c| c.cleanup().root_flow()) else {
             return Ok(None);
         };
@@ -262,22 +262,11 @@ impl FinalizedRootSourceHandoffV1 {
                 }
             }
             let mut aliases = std::collections::BTreeMap::new();
-            let mut initially_published = std::collections::BTreeSet::new();
-            for site in &fresh {
-                let Some(LocalCommitV1::Result(row)) = commits.get(*site) else { return Err(freeze("shared-verifier/fresh-acquisition-missing")); };
-                if row.birth_target.is_none() && row.birth_abi.is_none() {
-                    let NewEmissionProgress::Emitted { result, .. } = &row.emission else { return Err(freeze("shared-verifier/fresh-acquisition-missing")); };
-                    initially_published.insert(*result);
-                }
-            }
             for row in commits.values().filter(|row| row.owner() == owner) {
                 let LocalCommitV1::Ordinary(row) = row else { continue };
                 let NewEmissionProgress::Emitted { result, progress: EmittedLocalProgress::Checked { local }, .. } = &row.emission else {
                     return Err(freeze("move-verifier/acquisition-unfinished"));
                 };
-                if row.birth_target.is_none() && row.birth_abi.is_none() {
-                    initially_published.insert(*result);
-                }
                 if let Some(copy) = projection.source_local_copy_binding_v1(function, *local, *result)? {
                     let (_, actual) = projection.relation_binding(function, &copy)?
                         .ok_or_else(|| freeze("move-verifier/source-copy-omitted"))?;
@@ -287,7 +276,7 @@ impl FinalizedRootSourceHandoffV1 {
                     }
                 }
             }
-            Ok(Some((aliases, initially_published)))
+            Ok(Some(aliases))
         })
     }
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn initializer_lifecycle_owners_v1(&self) -> std::collections::BTreeSet<FunctionOwnerIdV1> {
