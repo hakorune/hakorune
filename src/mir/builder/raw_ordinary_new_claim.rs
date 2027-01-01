@@ -116,15 +116,6 @@ pub(in crate::mir::builder) trait RawOrdinaryNewClaimPortV1 {
         Err("[freeze:contract][owned-array/no-physical-owner]".into())
     }
 
-    fn emit_owned_array_literal_children(
-        &mut self, _builder: &mut crate::mir::MirBuilder,
-        _site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-        _array: crate::mir::ValueId,
-        _children: &[crate::mir::resolved_semantics::ArrayLiteralElementV1],
-    ) -> Result<(), String> {
-        Err("[freeze:contract][owned-array/no-physical-owner]".into())
-    }
-
     fn validate_named_array_construction_route(&self, _named_route: bool) -> Result<(), String> {
         Ok(())
     }

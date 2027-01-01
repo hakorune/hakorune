@@ -460,7 +460,7 @@ impl NamedArrayAppendOnlySourceV1 {
                 return Err(foreign());
             }
             for element in elements {
-                if let Some(child) = ArrayLiteralV1::prove(ledger, element).map_err(E::Element)? {
+                if let Some(child) = ArrayLiteralV1::prove(ledger, element, true).map_err(E::Element)? {
                     appends.push(NamedArrayAppendSourceV1 {
                         child: Some(child),
                         ..NamedArrayAppendSourceV1::write(element.clone(), construction.construction().clone(), element.clone(),
@@ -569,7 +569,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     }
                     // Only a local holder owns child Arrays.
                     let child = match local_uses {
-                        Some(_) => ArrayLiteralV1::prove(ledger, argument.site()).map_err(E::Element)?,
+                        Some(_) => ArrayLiteralV1::prove(ledger, argument.site(), false).map_err(E::Element)?,
                         None => None,
                     };
                     if child.is_some() {

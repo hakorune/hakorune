@@ -343,12 +343,18 @@ impl NamedArrayHolderSourceLoanV1 {
             .filter(|elements| !elements.is_empty())
     }
 
-    /// An Array literal's elements which are values rather than child literals.
-    pub(crate) fn literal_value_elements_v1(&self) -> &[SourceExprSiteV1] {
-        match self.literal_child_elements_v1() {
-            Some(_) => &[],
-            None => self.construction.literal_elements().unwrap_or_default(),
+    /// The original parent and leaf sites in depth-first source order.
+    pub(crate) fn literal_value_elements_v1(&self) -> Vec<(SourceExprSiteV1, SourceExprSiteV1)> {
+        let mut sites = Vec::new();
+        if let Some(children) = self.literal_child_elements_v1() {
+            for child in &children {
+                child.expression_sites_v1(&mut sites);
+            }
+        } else {
+            sites.extend(self.construction.literal_elements().unwrap_or_default().iter()
+                .map(|element| (self.construction.construction().clone(), element.clone())));
         }
+        sites
     }
 
     /// The Array literal's element count when this holder's acquisition is a literal.
