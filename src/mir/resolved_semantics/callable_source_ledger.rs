@@ -509,21 +509,12 @@ impl<'a> OwnerSourceReadsV1<'a> {
             let SourceValueOriginV1::Expression(origin) = flow.origin(value)? else {
                 return None;
             };
-            // The reaching definition answers, initializer or rebind alike. An
-            // annotated local keeps its single-definition rule, and a rebind
-            // answers only in the class the slot was declared with.
-            let declared = initializer.initializer_site()?;
-            if origin == declared {
-                return self.value_source_reaches(declared, core_method, result_sources, visiting);
-            }
-            if initializer.declared_type_name().is_some() {
+            // Follow the definition reaching this read. Annotated locals
+            // retain their existing single-definition rule.
+            if origin != initializer.initializer_site()? && initializer.declared_type_name().is_some() {
                 return None;
             }
-            let rebound = self.value_source_reaches(origin, core_method, result_sources, visiting)?;
-            let slot = self.value_source_reaches(declared, core_method, result_sources, visiting)?;
-            (std::mem::discriminant(&rebound.result) == std::mem::discriminant(&slot.result)
-                && rebound.scalar_kind() == slot.scalar_kind())
-            .then_some(rebound)
+            self.value_source_reaches(origin, core_method, result_sources, visiting)
         })();
         visiting.remove(&binding);
         result
