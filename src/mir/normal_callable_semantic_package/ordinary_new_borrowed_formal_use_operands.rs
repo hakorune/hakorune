@@ -48,18 +48,8 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
     if matching.next().is_some() {
         return Ok(None);
     }
-    let family = match binary.operator() {
-        ResolvedBinaryOperatorV1::Equal => crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1::Equal,
-        ResolvedBinaryOperatorV1::NotEqual => crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1::NotEqual,
-        ResolvedBinaryOperatorV1::Less => crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1::Less,
-        ResolvedBinaryOperatorV1::GreaterEqual => crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1::GreaterEqual,
-        ResolvedBinaryOperatorV1::Greater => {
-            crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1::Greater
-        }
-        ResolvedBinaryOperatorV1::LessEqual => {
-            crate::mir::dynamic_operator_contract::DynamicOperatorFamilyV1::LessEqual
-        }
-        _ => return Ok(None),
+    let Some(family) = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()) else {
+        return Ok(None);
     };
     if function
         .with_if_region_for_condition(binary.site(), |_| ())
@@ -341,15 +331,7 @@ pub(super) fn loop_condition_operand_kind_v1(
                 input.owner(), site.clone(),
             )));
         }
-        if !matches!(
-            binary.operator(),
-            ResolvedBinaryOperatorV1::Equal
-                | ResolvedBinaryOperatorV1::NotEqual
-                | ResolvedBinaryOperatorV1::Less
-                | ResolvedBinaryOperatorV1::LessEqual
-                | ResolvedBinaryOperatorV1::Greater
-                | ResolvedBinaryOperatorV1::GreaterEqual
-        ) {
+        if crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()).is_none() {
             continue;
         }
         if found.is_some() {

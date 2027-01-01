@@ -101,13 +101,11 @@ pub(super) fn qualify_comparison_operation_v1(
         }
         crate::mir::dynamic_operator_contract::issue_finite_dynamic_equality_v1(family)?
     } else {
-        // A refused or undetermined pair has no loan; the law answers once.
-        let crate::mir::dynamic_operator_contract::ComparisonDomainVerdictV1::Permitted(envelope) =
-            crate::mir::dynamic_operator_contract::comparison_domain_verdict_v1(family, lhs, rhs)
-        else {
-            return None;
-        };
-        envelope
+        // A pair without an execution contract has no loan.
+        crate::mir::dynamic_operator_contract::issue_dynamic_operator_execution_envelope_v1(
+            crate::mir::dynamic_operator_contract::DynamicOperatorDomainV1::new(family, lhs?, rhs?),
+        )
+        .ok()?
     };
     if envelope.normal_result() != DynamicOperatorNormalResultV1::TrivialBool {
         return None;

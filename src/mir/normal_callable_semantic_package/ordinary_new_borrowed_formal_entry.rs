@@ -1,6 +1,8 @@
 //! Entry projection of the same lexical source/use/actual owner.
 //! This borrow is prerequisite evidence, not permission to activate an ABI.
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
+use super::super::result_class_claim::BorrowedFormalReturnSourceLoanV1;
+use crate::mir::resolved_semantics::{SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1};
 use super::borrowed_formal_actuals::PreparedBorrowedFormalActualV1;
 use super::borrowed_formal_source::PreparedBorrowedFormalIngressV1;
 use super::*;
@@ -12,8 +14,6 @@ use crate::mir::normal_callable_semantic_package::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
-#[path = "ordinary_new_borrowed_formal_return_source.rs"]
-mod return_source;
 #[path = "ordinary_new_borrowed_field_write_source.rs"]
 pub(super) mod field_write_source;
 #[path = "ordinary_new_borrowed_array_set_source.rs"]
@@ -38,6 +38,37 @@ impl BorrowedOrdinaryEntrySourceRefV1<'_> {
     }
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
         self.owner
+    }
+    /// The nullable-formal Return source `formal` has at `exit`, and whether it
+    /// is the only one. It lends the source and issues no result; every retained
+    /// Return row is checked, not only the one asked for.
+    pub(crate) fn borrowed_formal_return_at_v1(
+        &self, formal: BindingRefV1, exit: &SourceStmtSiteV1,
+    ) -> Result<Option<(&BorrowedFormalReturnSourceLoanV1, bool)>, String> {
+        use super::borrowed_formal_uses::BorrowedFormalUseDraftKindV1 as Use;
+        let (mut found, mut only) = (None, true);
+        for row in self.legacy_uses_v1() {
+            let Use::BorrowedFormalReturn { exit: at, source } = &row.kind else {
+                continue;
+            };
+            if self.origins().get(&row.binding) != Some(&row.formal)
+                || row.site.owner() != self.owner
+                || source.value() != &row.site
+                || source.formal() != row.formal
+                || SourcePathV1::from_node(at.node())
+                    .child(SourcePathSegmentV1::Value)
+                    .expr()
+                    != *row.site.site()
+                || !self.formals.contains(&(source.ordinal(), row.formal))
+            {
+                return Err(freeze("borrowed-formal-return/source-identity"));
+            }
+            if row.formal == formal && at == exit {
+                only = found.is_none();
+                found = found.or(Some(source.as_ref()));
+            }
+        }
+        Ok(found.map(|source| (source, only)))
     }
     pub(crate) fn formals(&self) -> &[(u32, BindingRefV1)] {
         &self.formals

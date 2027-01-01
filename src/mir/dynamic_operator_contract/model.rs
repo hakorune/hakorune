@@ -31,6 +31,63 @@ pub(crate) enum DynamicOperatorValueClassV1 {
     Null,
 }
 
+/// A kind the language's operator rules know for one operand. An operand of
+/// unknown kind has none, and its caller does not ask the rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OperandKindV1 {
+    I64,
+    Float,
+    String,
+    Bool,
+    Null,
+    Dynamic,
+    /// An Array, Map or Box object.
+    Reference,
+}
+
+impl From<DynamicOperatorValueClassV1> for OperandKindV1 {
+    fn from(class: DynamicOperatorValueClassV1) -> Self {
+        match class {
+            DynamicOperatorValueClassV1::Dynamic => Self::Dynamic,
+            DynamicOperatorValueClassV1::String => Self::String,
+            DynamicOperatorValueClassV1::I64 | DynamicOperatorValueClassV1::NormalInteger => Self::I64,
+            DynamicOperatorValueClassV1::Bool => Self::Bool,
+            DynamicOperatorValueClassV1::Float => Self::Float,
+            DynamicOperatorValueClassV1::Null => Self::Null,
+        }
+    }
+}
+
+/// The binary operators that share one kind rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BinaryRuleV1 {
+    Add,
+    /// `- * / %`
+    Arithmetic,
+    /// `& | ^ << >>`
+    Bitwise,
+    Ordering,
+    Equality,
+    /// `&&` and `||`
+    Logical,
+}
+
+/// One operator with the kinds of its operands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OperatorUseV1 {
+    Unary(crate::mir::UnaryOp, OperandKindV1),
+    Binary(BinaryRuleV1, OperandKindV1, OperandKindV1),
+}
+
+/// The language's answer; the kind is the one a Normal result has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OperatorLawV1 {
+    Allowed(OperandKindV1),
+    TypeError,
+    /// It depends on a Dynamic value: checked at run time.
+    RuntimeCheck(OperandKindV1),
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct DynamicOperatorDomainV1 {
     family: DynamicOperatorFamilyV1,

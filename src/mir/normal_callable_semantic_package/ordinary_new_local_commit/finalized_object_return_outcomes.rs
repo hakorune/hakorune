@@ -423,11 +423,10 @@ impl FinalizedRootSourceHandoffV1 {
                     (ResultWitnessStepV1::Formal { binding, ordinal }, TerminalReturnedSourceV1::Handle(formal))
                         if binding == formal && Some(*ordinal) == loan.callee_ordinal() => {
                         let entry_source = self.borrowed_ordinary_entry_source_for_function_v1(owner, function)?;
-                        let formal_returns = entry_source.borrowed_formal_return_uses()?;
+                        let returned = entry_source.borrowed_formal_return_at_v1(*formal, exit)?;
                         let entry_values = self.borrowed_ordinary_entry_values_v1(owner)?;
-                        let mut uses = formal_returns.iter().filter(|(_, root, at, _)| root == formal && *at == exit);
-                        let (_, _, _, retained) = uses.next().ok_or_else(|| freeze("borrowed-return/formal-source"))?;
-                        if uses.next().is_some() || retained.key() != source.target()
+                        let (retained, only) = returned.ok_or_else(|| freeze("borrowed-return/formal-source"))?;
+                        if !only || retained.key() != source.target()
                             || retained.ordinal() != *ordinal || retained.formal() != *formal
                             || !retained.roots().iter().any(|witness| Rc::ptr_eq(witness, root)) {
                             return Err(freeze("borrowed-return/formal-identity"));

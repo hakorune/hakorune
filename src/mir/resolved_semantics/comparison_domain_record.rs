@@ -1,140 +1,141 @@
-//! Resolve's one record of the operand-domain law for a function: every
-//! comparison site with the law's answer (permitted, refused, undetermined),
-//! and every `+` whose fixed operand pair is a type error.
+//! Resolve's one record of the operand-domain law for a function: the first
+//! binary or unary site whose known operand kinds the law calls a type error.
 //! The record is built from the function's own resolved source, so it exists
 //! for every function whether or not a lifecycle walk kept a root flow; a
 //! Local the source leaves open takes the class that walk observed, if any.
-use super::{ResolvedLiteralSourceV1, SourceExprSiteV1};
+use super::{ResolvedBinaryOperatorV1, ResolvedLiteralSourceV1, ResolvedUnaryOperatorV1, SourceExprSiteV1};
 use crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1;
 use crate::mir::dynamic_operator_contract::{
-    comparison_domain_verdict_v1, ComparisonDomainVerdictV1, DynamicOperatorFamilyV1,
-    DynamicOperatorValueClassV1,
+    operator_law_v1, BinaryRuleV1, DynamicOperatorValueClassV1, OperandKindV1, OperatorLawV1,
+    OperatorUseV1,
 };
-use std::collections::BTreeMap;
+use crate::mir::UnaryOp;
 
-/// The ordering family and the two fixed operand classes the law refuses.
-pub(crate) type RefusedComparisonV1 =
-    (DynamicOperatorFamilyV1, DynamicOperatorValueClassV1, DynamicOperatorValueClassV1);
+/// A refused site, in the order the diagnostics are reported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RefusedOperationV1 {
+    Negation(OperandKindV1),
+    Addition(OperandKindV1, OperandKindV1),
+    Ordering(ResolvedBinaryOperatorV1, OperandKindV1, OperandKindV1),
+    Binary(ResolvedBinaryOperatorV1, OperandKindV1, OperandKindV1),
+    Unary(UnaryOp, OperandKindV1),
+}
+
+impl RefusedOperationV1 {
+    fn rank(&self) -> u8 {
+        match self {
+            Self::Negation(..) => 0,
+            Self::Addition(..) => 1,
+            Self::Ordering(..) => 2,
+            Self::Binary(..) | Self::Unary(..) => 3,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ComparisonDomainRecordV1 {
-    verdicts: BTreeMap<SourceExprSiteV1, ComparisonDomainVerdictV1>,
-    additions: BTreeMap<SourceExprSiteV1, RefusedAdditionV1>,
-    refused_negation: Option<crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1>,
+    refused: Option<RefusedOperationV1>,
 }
-
-/// A `+` of two source-fixed classes the law does not join.
-pub(crate) type RefusedAdditionV1 = (DynamicOperatorValueClassV1, DynamicOperatorValueClassV1);
 
 impl ComparisonDomainRecordV1 {
     pub(crate) fn of(
         input: ResolvedOwnerLoweringInputV1<'_>,
         observed: impl Fn(&SourceExprSiteV1) -> Option<DynamicOperatorValueClassV1>,
     ) -> Self {
-        let class = |site: &SourceExprSiteV1| operand_class_v1(input, site).or_else(|| observed(site));
+        let kind = |site: &SourceExprSiteV1| {
+            operand_kind_v1(input, site).or_else(|| observed(site).map(OperandKindV1::from))
+        };
         let source = input.core().expression_source();
-        let verdicts = source
-            .binaries()
-            .filter_map(|binary| {
-                let family = crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(
-                    binary.operator(),
-                )?;
-                let verdict = comparison_domain_verdict_v1(
-                    family,
-                    class(binary.lhs()),
-                    class(binary.rhs()),
-                );
-                Some((binary.site().clone(), verdict))
-            })
-            .collect();
-        let additions = source
-            .binaries()
-            .filter(|binary| binary.operator() == super::ResolvedBinaryOperatorV1::Add)
-            .filter_map(|binary| {
-                use DynamicOperatorValueClassV1 as Class;
-                // The null literal, or a Local it reaches, is a source-fixed Null.
-                let is_null = |site: &SourceExprSiteV1| {
-                    matches!(source.literal(site), Some(ResolvedLiteralSourceV1::Null))
+        let binaries = source.binaries().filter_map(|binary| {
+            let operator = binary.operator();
+            let (left, right) = (kind(binary.lhs())?, kind(binary.rhs())?);
+            refuses_v1(OperatorUseV1::Binary(operator.rule_v1(), left, right)).then(|| {
+                let refused = match operator.rule_v1() {
+                    BinaryRuleV1::Add => RefusedOperationV1::Addition(left, right),
+                    BinaryRuleV1::Ordering => RefusedOperationV1::Ordering(operator, left, right),
+                    _ => RefusedOperationV1::Binary(operator, left, right),
                 };
-                let operand = |site: &SourceExprSiteV1| {
-                    if is_null(site) || reaching_definition_v1(input, site).is_some_and(|definition| is_null(&definition)) {
-                        Some(Class::Null)
-                    } else {
-                        class(site)
-                    }
-                };
-                let (left, right) = (operand(binary.lhs())?, operand(binary.rhs())?);
-                // types.md 4.1: with no Dynamic side, only Integer + Integer
-                // and String + non-null join.
-                let integer = |class| matches!(class, Class::I64 | Class::NormalInteger);
-                let permitted = (integer(left) && integer(right))
-                    || (left == Class::String && right != Class::Null);
-                (left != Class::Dynamic && right != Class::Dynamic && !permitted)
-                    .then(|| (binary.site().clone(), (left, right)))
+                (binary.site(), refused)
             })
-            .collect();
-        use crate::mir::resolved_value_profile::expression_class::{unary_expression_class_v1, ExpressionValueClassV1 as Value};
-        use DynamicOperatorValueClassV1 as Class;
-        let refused_negation = source.unaries().filter(|unary| unary.operator() == super::ResolvedUnaryOperatorV1::Minus
-            && source.negative_float_immediate(unary.site()).is_none()).find_map(|unary| {
-            let operand = unary.operand();
-            let fixed = class(operand).or_else(|| {
-                let literal = source.literal(operand).or_else(|| source.literal(&reaching_definition_v1(input, operand)?));
-                match literal? {
-                    ResolvedLiteralSourceV1::Float(_) => Some(Class::Float),
-                    ResolvedLiteralSourceV1::Null => Some(Class::Null),
-                    _ => None,
-                }
-            })?;
-            let value = match fixed {
-                Class::I64 | Class::NormalInteger => Value::I64,
-                Class::Bool => Value::Bool,
-                Class::String => Value::String,
-                Class::Null => Value::Null,
-                Class::Float => Value::F64,
-                Class::Dynamic => return None,
-            };
-            unary_expression_class_v1(crate::mir::UnaryOp::Neg, value).is_err().then_some(value)
         });
-        Self { verdicts, additions, refused_negation }
+        let unaries = source.unaries().filter_map(|unary| {
+            let op = match unary.operator() {
+                ResolvedUnaryOperatorV1::Minus => UnaryOp::Neg,
+                ResolvedUnaryOperatorV1::Not => UnaryOp::Not,
+                ResolvedUnaryOperatorV1::BitNot => UnaryOp::BitNot,
+                // Ownership operators have no operand kind rule.
+                _ => return None,
+            };
+            // `-x` of a Float literal is allowed by the law; today's road has no
+            // Float computation for one reached through a Local.
+            let operand = unary.operand();
+            let float_negation = op == UnaryOp::Neg
+                && source.negative_float_immediate(unary.site()).is_none()
+                && [Some(operand.clone()), reaching_definition_v1(input, operand)].iter().flatten()
+                    .any(|site| matches!(source.literal(site), Some(ResolvedLiteralSourceV1::Float(_))));
+            let operand = kind(operand)?;
+            let refused = match op {
+                _ if float_negation => RefusedOperationV1::Negation(OperandKindV1::Float),
+                _ if !refuses_v1(OperatorUseV1::Unary(op, operand)) => return None,
+                UnaryOp::Neg => RefusedOperationV1::Negation(operand),
+                _ => RefusedOperationV1::Unary(op, operand),
+            };
+            Some((unary.site(), refused))
+        });
+        let first = binaries.chain(unaries).min_by_key(|(site, refused)| (refused.rank(), *site));
+        Self { refused: first.map(|(_, refused)| refused) }
     }
 
-    pub(crate) fn refused_negation(&self) -> Option<crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1> {
-        self.refused_negation
-    }
-
-    /// The first refused `+` of the function, by source site.
-    pub(crate) fn first_refused_addition(&self) -> Option<RefusedAdditionV1> {
-        self.additions.values().next().copied()
-    }
-
-    /// The first refused ordering of the function, by source site.
-    pub(crate) fn first_refused(&self) -> Option<RefusedComparisonV1> {
-        self.verdicts.iter().find_map(|(_, verdict)| match verdict {
-            ComparisonDomainVerdictV1::Refused { family, left, right } => Some((*family, *left, *right)),
-            _ => None,
-        })
+    /// The first refusal of the function: by diagnostic order, then source site.
+    pub(crate) fn first_refused(&self) -> Option<RefusedOperationV1> {
+        self.refused
     }
 }
 
-/// A fixed operand class from the source alone: a literal's own class, the
+/// Whether the record refuses this use. Every type error of `+`, unary `-` and
+/// an ordering of two non-null operands is refused; any other one only with a
+/// Float operand, so that no program without a Float becomes a new refusal.
+/// The Float-only limit goes in the round that gives statements one entry.
+fn refuses_v1(used: OperatorUseV1) -> bool {
+    use OperandKindV1::{Float, Null};
+    operator_law_v1(used) == OperatorLawV1::TypeError
+        && match used {
+            OperatorUseV1::Unary(UnaryOp::Neg, _) | OperatorUseV1::Binary(BinaryRuleV1::Add, ..) => true,
+            OperatorUseV1::Unary(_, operand) => operand == Float,
+            OperatorUseV1::Binary(rule, left, right) => {
+                left == Float
+                    || right == Float
+                    || (rule == BinaryRuleV1::Ordering && left != Null && right != Null)
+            }
+        }
+}
+
+/// A known operand kind from the source alone: a literal's own kind, the
 /// declared or reaching-definition scalar class of a Local or formal, or the
-/// result class of the operation that defines that Local.
-fn operand_class_v1(
+/// result kind of the operation that defines that Local.
+fn operand_kind_v1(
     input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
-) -> Option<DynamicOperatorValueClassV1> {
-    if let Some(ResolvedLiteralSourceV1::String(_)) = input.core().expression_source().literal(site) {
-        return Some(DynamicOperatorValueClassV1::String);
+) -> Option<OperandKindV1> {
+    let source = input.core().expression_source();
+    let literal = |site: &SourceExprSiteV1| match source.literal(site) {
+        Some(ResolvedLiteralSourceV1::Float(_)) => Some(OperandKindV1::Float),
+        Some(ResolvedLiteralSourceV1::Null) => Some(OperandKindV1::Null),
+        _ => None,
+    };
+    if let Some(ResolvedLiteralSourceV1::String(_)) = source.literal(site) {
+        return Some(OperandKindV1::String);
     }
-    super::borrowed_integer_comparison::scalar_comparison_class_v1(input, site)
+    // A Float or `null` literal, or a Local one reaches.
+    literal(site)
+        .or_else(|| literal(&reaching_definition_v1(input, site)?))
+        .or_else(|| super::borrowed_integer_comparison::scalar_comparison_class_v1(input, site).map(OperandKindV1::from))
         .or_else(|| {
-            // An operation written in place has the class its operands give it.
-            let source = input.core().expression_source();
+            // An operation written in place has the kind its operands give it.
             if source.binary(site).is_some() || source.unary(site).is_some() {
-                result_class_v1(input, site)
+                result_kind_v1(input, site)
             } else {
-                result_class_v1(input, &reaching_definition_v1(input, site)?)
+                result_kind_v1(input, &reaching_definition_v1(input, site)?)
             }
         })
 }
@@ -157,42 +158,35 @@ fn reaching_definition_v1(
     }
 }
 
-/// The class an operation's value has whenever it has one: a comparison or
-/// logical operation is Bool, `not` is Bool, and an arithmetic operation has
-/// the class the operation law gives its operand classes.
-fn result_class_v1(
+/// The kind an operation's value has whenever it has one: a comparison or
+/// logical operation is Bool, `not` is Bool, and any other operation has the
+/// kind the operator law gives its operand kinds.
+fn result_kind_v1(
     input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
-) -> Option<DynamicOperatorValueClassV1> {
-    use crate::mir::resolved_value_profile::expression_class::{
-        binary_expression_class_v1, binary_operator_yields_bool_v1, ExpressionValueClassV1 as Value,
-    };
-    use super::ResolvedUnaryOperatorV1 as Unary;
-    use DynamicOperatorValueClassV1 as Class;
+) -> Option<OperandKindV1> {
     let source = input.core().expression_source();
     if let Some(binary) = source.binary(site) {
-        if binary_operator_yields_bool_v1(binary.operator()) {
-            return Some(Class::Bool);
+        if crate::mir::resolved_value_profile::expression_class::binary_operator_yields_bool_v1(binary.operator()) {
+            return Some(OperandKindV1::Bool);
         }
-        let value = |class| match class {
-            Class::I64 => Some(Value::I64),
-            Class::String => Some(Value::String),
-            Class::Bool => Some(Value::Bool),
-            _ => None,
-        };
-        let lhs = value(operand_class_v1(input, binary.lhs())?)?;
-        let rhs = value(operand_class_v1(input, binary.rhs())?)?;
-        return match binary_expression_class_v1(binary.operator(), lhs, rhs).ok()? {
-            Value::I64 => Some(Class::I64),
-            Value::String => Some(Class::String),
-            Value::Bool => Some(Class::Bool),
-            _ => None,
+        let used = OperatorUseV1::Binary(
+            binary.operator().rule_v1(),
+            operand_kind_v1(input, binary.lhs())?,
+            operand_kind_v1(input, binary.rhs())?,
+        );
+        return match operator_law_v1(used) {
+            OperatorLawV1::Allowed(kind) => Some(kind),
+            OperatorLawV1::TypeError | OperatorLawV1::RuntimeCheck(_) => None,
         };
     }
     match source.unary(site).map(|unary| (unary.operator(), unary.operand())) {
-        Some((Unary::Not, _)) => Some(Class::Bool),
-        Some((Unary::Copy, operand)) => operand_class_v1(input, operand),
+        Some((ResolvedUnaryOperatorV1::Not, _)) => Some(OperandKindV1::Bool),
+        Some((ResolvedUnaryOperatorV1::Copy, operand)) => operand_kind_v1(input, operand),
+        Some((ResolvedUnaryOperatorV1::Minus, operand)) => {
+            operand_kind_v1(input, operand).filter(|kind| *kind == OperandKindV1::Float)
+        }
         Some(_) => None,
-        None => operand_class_v1(input, site),
+        None => operand_kind_v1(input, site),
     }
 }

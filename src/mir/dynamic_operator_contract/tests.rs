@@ -450,3 +450,23 @@ fn checked_comparisons_refuse_every_other_operand_domain() {
         DynamicOperatorValueClassV1::NormalInteger
     );
 }
+
+#[test]
+fn the_law_lets_a_dynamic_left_side_join_any_non_null_side() {
+    use OperandKindV1::{Bool, Dynamic, Float, Null, Reference, String, I64};
+    use OperatorLawV1::{Allowed, RuntimeCheck, TypeError};
+    let add = |left, right| operator_law_v1(OperatorUseV1::Binary(BinaryRuleV1::Add, left, right));
+    // types.md 4.1: the Dynamic value may be a String at run time.
+    for right in [Bool, Reference] {
+        assert_eq!(add(Dynamic, right), RuntimeCheck(String), "{right:?}");
+    }
+    assert_eq!(add(Dynamic, Float), RuntimeCheck(Dynamic));
+    assert_eq!(add(Dynamic, Null), TypeError);
+    // A right-hand Dynamic and a non-String left side keep their answers.
+    for left in [Bool, Null, Reference] {
+        assert_eq!(add(left, Dynamic), TypeError, "{left:?}");
+    }
+    assert_eq!(add(I64, Bool), TypeError);
+    assert_eq!(add(I64, String), TypeError);
+    assert_eq!(add(String, Bool), Allowed(String));
+}

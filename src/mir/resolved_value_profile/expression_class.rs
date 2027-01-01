@@ -2,6 +2,9 @@
 //! These are source classes only. They grant no checked operation, range,
 //! receiver, Home, result ABI or execution permission. Consumers retain those
 //! separate proofs, original operand sites and their complete dependencies.
+use crate::mir::dynamic_operator_contract::{
+    operator_law_v1, OperandKindV1, OperatorLawV1, OperatorUseV1,
+};
 use crate::mir::resolved_semantics::ResolvedBinaryOperatorV1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,18 +33,63 @@ pub(crate) enum ExpressionClassIssueV1 {
     FloatExecutionUnavailable,
 }
 
+impl ExpressionValueClassV1 {
+    /// The kind the operator law is asked about; `Opaque` has none.
+    pub(crate) fn operand_kind_v1(self) -> Option<OperandKindV1> {
+        Some(match self {
+            Self::I64 => OperandKindV1::I64,
+            Self::F64 => OperandKindV1::Float,
+            Self::String => OperandKindV1::String,
+            Self::Bool => OperandKindV1::Bool,
+            Self::Null => OperandKindV1::Null,
+            Self::Dynamic => OperandKindV1::Dynamic,
+            Self::BoxReference => OperandKindV1::Reference,
+            Self::Opaque => return None,
+        })
+    }
+
+    fn of_kind(kind: OperandKindV1) -> Self {
+        match kind {
+            OperandKindV1::I64 => Self::I64,
+            OperandKindV1::Float => Self::F64,
+            OperandKindV1::String => Self::String,
+            OperandKindV1::Bool => Self::Bool,
+            OperandKindV1::Null => Self::Null,
+            OperandKindV1::Dynamic => Self::Dynamic,
+            OperandKindV1::Reference => Self::BoxReference,
+        }
+    }
+}
+
+/// The operator law's result as a source class: a type error proves none, and a
+/// Float result waits for Float computation.
+fn law_result_class_v1(used: OperatorUseV1) -> Result<ExpressionValueClassV1, ExpressionClassIssueV1> {
+    match operator_law_v1(used) {
+        OperatorLawV1::TypeError => Err(ExpressionClassIssueV1::Unproven),
+        OperatorLawV1::Allowed(OperandKindV1::Float) => {
+            Err(ExpressionClassIssueV1::FloatExecutionUnavailable)
+        }
+        OperatorLawV1::Allowed(kind) | OperatorLawV1::RuntimeCheck(kind) => {
+            Ok(ExpressionValueClassV1::of_kind(kind))
+        }
+    }
+}
+
 pub(crate) fn unary_expression_class_v1(
     op: crate::mir::UnaryOp,
     operand: ExpressionValueClassV1,
 ) -> Result<ExpressionValueClassV1, ExpressionClassIssueV1> {
     use crate::mir::UnaryOp;
     use ExpressionValueClassV1 as Class;
-    match (op, operand) {
-        (UnaryOp::Not, Class::Bool | Class::I64 | Class::Dynamic) => Ok(Class::Bool),
-        (UnaryOp::Neg, Class::I64) => Ok(Class::I64),
-        (UnaryOp::Neg, Class::F64) => Err(ExpressionClassIssueV1::FloatExecutionUnavailable),
-        _ => Err(ExpressionClassIssueV1::Unproven),
-    }
+    // Today's road, not the language: `not` reads the truth of a Bool, Integer
+    // or Dynamic only, and neither `~` nor a Dynamic `-` has a source class.
+    let reads = match op {
+        UnaryOp::Not => matches!(operand, Class::Bool | Class::I64 | Class::Dynamic),
+        UnaryOp::Neg => operand != Class::Dynamic,
+        UnaryOp::BitNot => false,
+    };
+    let kind = operand.operand_kind_v1().filter(|_| reads);
+    law_result_class_v1(OperatorUseV1::Unary(op, kind.ok_or(ExpressionClassIssueV1::Unproven)?))
 }
 
 /// Whether the operator's I64 result exists on the Normal path alone: its value is
@@ -83,9 +131,10 @@ pub(crate) fn binary_operator_yields_bool_v1(operator: ResolvedBinaryOperatorV1)
     )
 }
 
-/// Preserve the source-result issuer's original transfer laws. In particular,
-/// String Add's source class alone does not satisfy the stricter checked String
-/// envelope; Divide/Modulo's class is not a proof of a normal/non-Fault result.
+/// The operator law narrowed to what today's road reads. Preserve the
+/// source-result issuer's original transfer laws: String Add's source class
+/// alone does not satisfy the stricter checked String envelope, and
+/// Divide/Modulo's class is not a proof of a normal/non-Fault result.
 pub(crate) fn binary_expression_class_v1(
     operator: ResolvedBinaryOperatorV1,
     lhs: ExpressionValueClassV1,
@@ -93,60 +142,41 @@ pub(crate) fn binary_expression_class_v1(
 ) -> Result<ExpressionValueClassV1, ExpressionClassIssueV1> {
     use ExpressionValueClassV1 as Class;
     use ResolvedBinaryOperatorV1 as Op;
+    // Today's road, not the language. Equality reads any pair, known or not, and
+    // a String left side concatenates an operand of unproven class too.
     match operator {
-        // A String left side concatenates anything but `null` (types.md 4.1).
-        // A Dynamic side defers the choice to the checked runtime `+`; any
-        // other String right side is a type error.
-        Op::Add if lhs == Class::String && rhs != Class::Null => Ok(Class::String),
-        Op::Add if matches!((lhs, rhs), (Class::Dynamic, Class::I64 | Class::String | Class::Dynamic)
-            | (Class::I64, Class::Dynamic)) => Ok(Class::Dynamic),
-        // The Dynamic-left subtraction contract accepts only the exact
-        // source I64 RHS; its checked result remains a tagged Dynamic value.
-        Op::Subtract if lhs == Class::Dynamic && rhs == Class::I64 => Ok(Class::Dynamic),
-        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Modulo
-        | Op::BitAnd | Op::BitOr | Op::BitXor | Op::Shl | Op::Shr
-            if lhs == Class::I64 && rhs == Class::I64 => Ok(Class::I64),
-        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Modulo
-            if matches!((lhs, rhs), (Class::F64, Class::I64 | Class::F64) | (Class::I64, Class::F64)) =>
-            Err(ExpressionClassIssueV1::FloatExecutionUnavailable),
-        Op::Equal | Op::NotEqual => Ok(Class::Bool),
-        Op::Less | Op::Greater | Op::LessEqual | Op::GreaterEqual
-            if (lhs == Class::I64 && rhs == Class::I64)
-                || (lhs == Class::String && rhs == Class::String)
-                || (lhs == Class::Dynamic && rhs == Class::String)
-                || (lhs == Class::String && rhs == Class::Dynamic) => Ok(Class::Bool),
-        // Keep mixed ordering aligned with the existing checked contract.
-        // Classifying the result does not grant the operand loan.
-        Op::Less | Op::Greater | Op::LessEqual | Op::GreaterEqual
-            if matches!(
-                (lhs, rhs),
-                (Class::Dynamic, Class::I64) | (Class::I64, Class::Dynamic)
-            ) =>
-        {
-            use crate::mir::dynamic_operator_contract::{
-                issue_dynamic_operator_execution_envelope_v1, DynamicOperatorDomainV1,
-                DynamicOperatorValueClassV1 as Operand,
-            };
-
-            let family = comparison_operator_family_v1(operator)
-                .expect("ordering has an operator family");
-            let (left, right) = if lhs == Class::Dynamic {
-                (Operand::Dynamic, Operand::I64)
-            } else {
-                (Operand::I64, Operand::Dynamic)
-            };
-            issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
-                family, left, right,
-            ))
-                .map(|_| Class::Bool)
-                .map_err(|_| ExpressionClassIssueV1::Unproven)
+        Op::Equal | Op::NotEqual => return Ok(Class::Bool),
+        Op::Add if lhs == Class::String && rhs == Class::Opaque => return Ok(Class::String),
+        _ => {}
+    }
+    // A Dynamic operand needs a checked contract; these are the ones there are.
+    let dynamic = lhs == Class::Dynamic || rhs == Class::Dynamic;
+    let float = lhs == Class::F64 || rhs == Class::F64;
+    let reads = match operator {
+        Op::Add => {
+            lhs == Class::String
+                || !dynamic
+                || matches!((lhs, rhs), (Class::Dynamic, Class::I64 | Class::String | Class::Dynamic)
+                    | (Class::I64, Class::Dynamic))
+        }
+        Op::Subtract => !dynamic || (lhs, rhs) == (Class::Dynamic, Class::I64),
+        // Classifying an ordering's result does not grant the operand loan.
+        Op::Less | Op::Greater | Op::LessEqual | Op::GreaterEqual => {
+            !float && (lhs, rhs) != (Class::Dynamic, Class::Dynamic)
         }
         // A condition reads each operand's truth; other uses are refused by
         // the operation walk.
-        Op::And | Op::Or if matches!(lhs, Class::Bool | Class::I64 | Class::Dynamic)
-            && matches!(rhs, Class::Bool | Class::I64 | Class::Dynamic) => Ok(Class::Bool),
-        _ => Err(ExpressionClassIssueV1::Unproven),
-    }
+        Op::And | Op::Or => [lhs, rhs]
+            .iter()
+            .all(|side| matches!(side, Class::Bool | Class::I64 | Class::Dynamic)),
+        _ => !dynamic,
+    };
+    let (Some(left), Some(right), true) = (lhs.operand_kind_v1(), rhs.operand_kind_v1(), reads) else {
+        return Err(ExpressionClassIssueV1::Unproven);
+    };
+    let result = law_result_class_v1(OperatorUseV1::Binary(operator.rule_v1(), left, right))?;
+    // A `+` with a Dynamic left side returns the tagged carrier it produces.
+    Ok(if operator == Op::Add && lhs == Class::Dynamic { Class::Dynamic } else { result })
 }
 
 pub(crate) const INDEX_NOT_INTEGER: &str = "[freeze:contract][array-element/index-not-integer]";
