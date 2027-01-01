@@ -147,6 +147,8 @@ static box Main {
   its name, such as `Point()`. `stringify()` and `str()` are ordinary methods.
 - `print(p)` with the box itself does not compile yet. Write
   `print(p.toString())`.
+- `local q = p` shares the box: both names mean the same box. Calling a method
+  through the second name, as in `q.toString()`, does not compile yet.
 
 ## Rules to know first
 
