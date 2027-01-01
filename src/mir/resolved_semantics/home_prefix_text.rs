@@ -336,11 +336,6 @@ impl PrefixLocalFlow<'_> {
             ))),
             _ => None,
         }?;
-        if previous_text.is_some() && self.locals.iter().any(|(other, local)|
-            *other != binding && matches!(local, StoredLocal::Text { root, .. } if *root == binding))
-        {
-            return None;
-        }
         let destination = destination(mode, previous_text);
         destination.matches_text_home_v1(binding, homes).then_some((destination, class))
     }
