@@ -1,5 +1,5 @@
 //! Original call-tree loans joined to the same owner's finished instructions.
-use super::finalized_source_projection::finished_function;
+use super::finalized_source_projection::{find_finished_producer, finished_function};
 
 use super::*;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
@@ -105,7 +105,7 @@ impl FinalizedRootSourceHandoffV1 {
                     if !source_sites.insert(node.call_site().clone()) {
                         return Err(freeze("final-call-visit/source-duplicate"));
                     }
-                    let (symbol, _) = self
+                    let (symbol, producer) = self
                         .ledger
                         .finished_binding_for_owner(owner, node.invoke_binding())?;
                     let function = module
@@ -129,23 +129,12 @@ impl FinalizedRootSourceHandoffV1 {
                             )
                         },
                     )?;
-                    let coordinate = context.finished_binding_v1(
-                        self,
-                        owner,
-                        node.call_site(),
-                        node.invoke_binding(),
-                        function,
-                        false,
-                    )?;
+                    // Each enclosing owner has already validated this packet.
+                    // Resolve coordinates from the same original node being visited.
+                    let coordinate = find_finished_producer(&symbol, &producer, function)?;
                     if let Some(read) = node.stored_receiver_read_v1() {
-                        let read_coordinate = context.finished_binding_v1(
-                            self,
-                            owner,
-                            node.call_site(),
-                            read,
-                            function,
-                            false,
-                        )?;
+                        let (symbol, read) = self.ledger.finished_binding_for_owner(owner, read)?;
+                        let read_coordinate = find_finished_producer(&symbol, &read, function)?;
                         if !coordinates.insert((symbol.clone(), read_coordinate)) {
                             return Err(freeze("final-call-visit/coordinate-duplicate"));
                         }
@@ -164,13 +153,8 @@ impl FinalizedRootSourceHandoffV1 {
                         {
                             continue;
                         }
-                        let finished = context.finished_binding_v1(
-                            self,
-                            owner,
-                            node.call_site(),
-                            &original,
-                            function,
-                            true,
+                        let finished = self.finished_packet_copy(
+                            owner, node, node.call_site(), &original, function,
                         )?;
                         copies.push((original, finished));
                     }
@@ -393,30 +377,5 @@ impl FinalizedRootSourceHandoffV1 {
             })?;
         }
         Ok(())
-    }
-}
-
-impl FinalizedLexicalCallContextV1<'_> {
-    fn finished_binding_v1(
-        self,
-        source: &FinalizedRootSourceHandoffV1,
-        owner: FunctionOwnerIdV1,
-        site: &OwnedExprSiteV1,
-        original: &(BasicBlockId, MirInstruction),
-        function: &MirFunction,
-        copy: bool,
-    ) -> Result<(BasicBlockId, usize), String> {
-        match self {
-            Self::NewArgument { new_site, ordinal } => source
-                .finished_new_argument_call_binding_v1(
-                    owner, new_site, ordinal, site, original, function, copy,
-                ),
-            Self::Local { group_site, .. }
-            | Self::Discard { group_site }
-            | Self::Expression { group_site } =>
-                source.finished_local_call_binding_v1(owner, group_site, site, original, function, copy),
-            Self::Return { exit } =>
-                source.finished_terminal_call_binding_v1(owner, exit, site, original, function, copy),
-        }
     }
 }
