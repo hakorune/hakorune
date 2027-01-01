@@ -86,7 +86,7 @@ E1 で失ってよい物(メンテナ了承済み。ほかの種類が出たら�
 | B0 | payload の無い既知の enum と、網羅の match を通す。`.hako` への移植の前。[詳しく](#残りの詳細) |
 | PR-2-U の残り | 公開 MIR JSON を v3 の 1 つにし、形式の選択を消す。[詳しく](#残りの詳細) |
 | PT-1 | 種の EXE を別の機械で動かせるように、`llc` の `-mcpu=native` を決まった target にする |
-| VR-2b-2 | 局所の handle の別名。Resolve で持ち分と使う区間を扱う回で再開する(記録の表の VR-2b-2) |
+| VR-2b-2 | 別の名前も持ち主にする(ADR-003: `local y = x` は共有)。`local y = f` の後に `f` を入れ直しても、`y` は元の値を読めるのが正しい。今は数を増やさずに借りるので、文字列・箱・配列とも、入れ直した後の `y` の読みを断る(間違った値は出ない)。借りで済むと証明できる時だけ数を省き、ほかは数える。2 つの名前の箱を続けて読む形も今は断る。E1 が閉じて順を決め直す時に、この形を上の表のどこに入れるかを決める(記録の表の VR-2b-2) |
 | C-1 | `.hako` の MirBuilder の `defs[]` の列挙を、要素ごとの JSON cursor にする |
 | DOC-ONR | null・`T?`・`Option<T>`・`Result<T,E>`・void・Fault の、利用者向けの早見表(docs だけ。中の決まりは [option.md](../../../../reference/language/option.md)) |
 | KL-2 | 番号を解放する時、`retire_slot_now`(`host_handles/call_lifetime.rs`)が書きの鍵を持ったまま Box を drop する。drop が表に戻る型があると、thread が 1 本でも止まる。表から外して鍵を放した後に drop する(KL-1 で見つけた。再現はまだ無い) |
