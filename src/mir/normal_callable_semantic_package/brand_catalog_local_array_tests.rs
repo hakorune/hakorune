@@ -51,10 +51,10 @@ fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
 fn integer_array_literal_acquires_with_checked_literal_appends() {
     use crate::mir::instruction::{ArrayElementWriteValueV1, CountedBoxInvokeOperation, InvokeOperation};
     use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind, MirInstruction};
-    let literal_appends = |body: &str, methods: &str, check_call: bool| {
+    let literal_appends = |body: &str, methods: &str, check_call: bool, optimize: bool| {
         let text = format!("static box Main {{ {methods} main() {{ {body} }} }}");
         let source = crate::mir::test_support::callable_source(&text, ParserBuildConfig::default());
-        crate::mir::MirCompiler::with_options(false).compile_normal_with_published(
+        crate::mir::MirCompiler::with_options(optimize).compile_normal_with_published(
             crate::mir::NormalCompileRequestV1::for_mir_mode_callable_source(source, None, Default::default())
                 .for_closed_app_executable(),
             |view, verification| {
@@ -114,22 +114,29 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
         ("local x = \"x\" x = 3 local a = [x] print(a.get(0))", 1),
         ("local a = [1, 2] a.push(\"x\") return 0", 2),
     ] {
-        assert_eq!(literal_appends(body, "", false).expect(body), (elements, true), "{body}");
+        assert_eq!(literal_appends(body, "", false, false).expect(body), (elements, true), "{body}");
     }
     assert_eq!(literal_appends(
-        "local a = [me.make()] print(a.get(0)) return 0", "make() { return 7 }", true,
+        "local a = [me.make()] print(a.get(0)) return 0", "make() { return 7 }", true, false,
     ).expect("make value"), (1, true));
     let called = literal_appends(
         "local a = [3, me.make(), 5] print(a.get(1)) return 0",
         "make() { local array = [1] print(2) array.set(99, array.get(0) + 1) return 7 }",
-        true,
+        true, false,
     );
     assert_eq!(called.expect("make value and cleanup"), (3, true));
+    for optimize in [false, true] {
+        assert_eq!(literal_appends(
+            r#"local s = "h" local a = [s + "i", Main.txt(s)] print(a.get(1) + a.get(0)) print(s) return 0"#,
+            r#"txt(a: String): String { return a + "!" }"#,
+            false, optimize,
+        ).expect("the call keeps the original Text argument loan"), (0, true));
+    }
     for (body, methods) in [
         ("local a = [1, 2] me.take(a) return 0", "take(a) { return 0 }"),
         ("local a = [\"a\", \"b\"] print(a.length()) return 0", ""),
     ] {
-        let seen = literal_appends(body, methods, false);
+        let seen = literal_appends(body, methods, false, false);
         assert!(!matches!(seen, Ok((count, _)) if count > 0), "not acquired: {body}: {seen:?}");
     }
 }

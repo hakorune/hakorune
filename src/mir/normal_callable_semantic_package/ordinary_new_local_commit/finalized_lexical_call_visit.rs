@@ -22,6 +22,7 @@ pub(in crate::mir) enum FinalizedLexicalCallContextV1<'source> {
     Expression {
         group_site: &'source OwnedExprSiteV1,
     },
+    ArrayElement,
     NewArgument {
         new_site: &'source OwnedExprSiteV1,
         ordinal: u32,
@@ -153,10 +154,18 @@ impl FinalizedRootSourceHandoffV1 {
                         {
                             continue;
                         }
-                        let finished = self.finished_packet_copy(
-                            owner, node, node.call_site(), &original, function,
-                        )?;
-                        copies.push((original, finished));
+                        let finished = match context {
+                            FinalizedLexicalCallContextV1::ArrayElement => self.ledger
+                                .with_finished_projection(owner, |_, projection| {
+                                    projection.borrowed_copy_coordinate(function, &original)
+                                })?,
+                            _ => Some(self.finished_packet_copy(
+                                owner, node, node.call_site(), &original, function,
+                            )?),
+                        };
+                        if let Some(finished) = finished {
+                            copies.push((original, finished));
+                        }
                     }
                     if self
                         .borrowed_packet_actuals_v1(node)?
@@ -191,7 +200,7 @@ impl FinalizedRootSourceHandoffV1 {
                         self.ledger.validate_owned_array_construction(context, site, function, Some(projection))?;
                         for element in elements {
                             element.expression().visit_calls_v1(|packet, original| {
-                                walk(site.owner(), FinalizedLexicalCallContextV1::Expression { group_site: site },
+                                walk(site.owner(), FinalizedLexicalCallContextV1::ArrayElement,
                                     packet, original)
                             })?;
                         }
@@ -243,8 +252,18 @@ impl FinalizedRootSourceHandoffV1 {
             CallValidationContextV1::Finalized(self).with_local_call_group_tree_v2(
                 owner,
                 |groups| {
+                    let mut seen_groups = BTreeSet::new();
+                    let mut duplicate_sites = BTreeSet::new();
+                    for group in groups.iter().filter(|group| group.matches_lexical_site_v1(group.site())) {
+                        if !seen_groups.insert(group.site()) {
+                            duplicate_sites.insert(group.site());
+                        }
+                    }
                     for group in groups {
                         for packet in group.lexical_packets() {
+                            if duplicate_sites.contains(group.site()) {
+                                return Err(freeze("finished-local-call/group-duplicate"));
+                            }
                             if let Some(append) = group.owned_array_append().filter(|append| {
                                 append.candidate_packet().is_some_and(|candidate| std::ptr::eq(candidate, packet))
                             }) {
