@@ -669,7 +669,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
                     return Ok(Expansion::Unknown);
                 };
                 Ok(match origin {
-                    Origin::Unknown => Expansion::Unknown,
+                    Origin::Unknown | Origin::AssignmentResult { .. } => Expansion::Unknown,
                     Origin::Join { incoming, .. } => Expansion::Join(incoming.iter().map(|(_, value)| *value).collect()),
                     Origin::Entry(binding) => {
                         let receiver = context.declaration_slot().and_then(|slot| {

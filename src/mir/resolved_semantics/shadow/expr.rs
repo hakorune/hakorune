@@ -8,7 +8,7 @@ use super::product::{
     ShadowAncestorCaptureAccessV0, ShadowAssignmentTargetV0, ShadowLexicalRefV0,
     ShadowMethodCallReceiverV0, ShadowQualifiedReceiverDispositionV0, ShadowResolveErrorV0,
 };
-use super::resolver::ShadowResolverV0;
+use super::resolver::{AssignmentValueSourceV0, ShadowResolverV0};
 use crate::mir::resolved_semantics::brand_source_relation::BrandCallSourceRelationKindV1;
 
 impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
@@ -170,7 +170,7 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                 )?;
                 self.commit_source_assignment(
                     &Self::expr_child_path(expr, path, ExprChildRoleV1::GroupedAssignmentTarget).expr(),
-                    Some(Self::expr_child_path(expr, path, ExprChildRoleV1::GroupedAssignmentValue).expr()),
+                    AssignmentValueSourceV0::Rhs(Self::expr_child_path(expr, path, ExprChildRoleV1::GroupedAssignmentValue).expr()),
                 );
                 Ok(())
             }

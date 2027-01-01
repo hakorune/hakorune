@@ -315,7 +315,7 @@ impl OriginalFormalUseSourceV1 {
                             )
                         })
                 }
-                Some(SourceValueOriginV1::Unknown) | None => false,
+                Some(SourceValueOriginV1::Unknown | SourceValueOriginV1::AssignmentResult { .. }) | None => false,
             };
             active.remove(&value);
             if result {

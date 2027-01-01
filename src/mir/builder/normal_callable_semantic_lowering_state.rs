@@ -428,6 +428,12 @@ impl CallableSemanticLoweringState {
     }
 
     pub(super) fn rebind(&mut self, site: &SourceNodeSiteV1, value: ValueId) -> Result<(), String> {
+        self.rebind_after_read(site, value, false)
+    }
+
+    fn rebind_after_read(
+        &mut self, site: &SourceNodeSiteV1, value: ValueId, read_committed: bool,
+    ) -> Result<(), String> {
         let binding = self
             .assignments
             .get(site)
@@ -437,9 +443,16 @@ impl CallableSemanticLoweringState {
             return Err(freeze("duplicate-assignment-consumption"));
         }
         if let Some(read_binding) = self.variables.get(site).copied() {
-            if read_binding != binding || !self.consumed_variables.insert(site.clone()) {
+            let read_matches = if read_committed {
+                self.consumed_variables.contains(site)
+            } else {
+                self.consumed_variables.insert(site.clone())
+            };
+            if read_binding != binding || !read_matches {
                 return Err(freeze("assignment-target-read-mismatch"));
             }
+        } else if read_committed {
+            return Err(freeze("assignment-target-read-mismatch"));
         }
         let previous = self
             .values

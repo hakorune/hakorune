@@ -531,7 +531,7 @@ impl PreparedBorrowedFormalIngressV1 {
                     required.insert(site.clone());
                     queue_reads(plans.get(site)?, &mut pending)?;
                 }
-                SourceValueOriginV1::Unknown => return None,
+                SourceValueOriginV1::Unknown | SourceValueOriginV1::AssignmentResult { .. } => return None,
             }
         }
         Some(required)

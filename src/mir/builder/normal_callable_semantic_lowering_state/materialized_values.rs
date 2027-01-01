@@ -650,7 +650,7 @@ impl CallableSemanticLoweringState {
         {
             return Err(freeze("checked-rebind/source-target"));
         }
-        self.rebind(target, value)?;
+        self.rebind_after_read(target, value, frame.source().assignment_operation().is_some())?;
         self.values.attach_checked_rebind(frame, value);
         Ok(())
     }

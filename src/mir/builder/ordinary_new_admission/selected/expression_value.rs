@@ -62,11 +62,12 @@ pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
         &LocalCallObservationV1, &[(usize, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
     ) -> Result<T, String>,
 ) -> Result<EmittedExpressionValueV1, String> {
-    let body = emit_body_with_prefix(builder, state, ledger, frame, None, inherited, fault_prefix, root_cleanup,
+    let (body, assignment_result) = emit_body_with_prefix(builder, state, ledger, frame, None, inherited, fault_prefix, root_cleanup,
         &mut |builder, state, call, acquired, values, bindings|
             emit_call(builder, state, call, acquired, values, bindings).map(Into::into),
     )?;
-    let value = body.values[0].clone().ok_or_else(|| freeze("print-expression/root-value"))?;
+    let value = assignment_result.map(|value| Operand::NormalInteger(value).into())
+        .or_else(|| body.values[0].clone()).ok_or_else(|| freeze("print-expression/root-value"))?;
     Ok(EmittedExpressionValueV1 { value, purpose_acquisition: None, body })
 }
 
@@ -120,7 +121,7 @@ pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut Ca
             super::terminal_call::emit_expression_call_with_dynamic_and_argument_frames(
                 builder, state, ledger, frame, call, acquired, values, bindings,
                 consume_receiver, Some(static_source), retained_argument_frames, None, Some(comparison),
-            ))
+            )).map(|(body, _)| body)
 }
 
 pub(in crate::mir::builder) fn emit_original_scalar_copy_v1(
@@ -144,7 +145,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
         &LocalCallObservationV1, &[(usize, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
         -> Result<ExpressionCallEmissionV1, String>,
-) -> Result<EmittedExpressionBodyV1, String> {
+) -> Result<(EmittedExpressionBodyV1, Option<ValueId>), String> {
     let order = match comparison {
         Some(node) => frame.scalar_invoke_input_order_v1(node).ok_or_else(|| freeze("bool-condition/text-comparison-source"))?,
         None => frame.ordered_nodes().to_vec(),
@@ -657,7 +658,16 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             .transpose()?.unwrap_or_else(|| frame.ownership_v1().end());
         homes = project_homes(current)?;
     }
+    let assignment_result = if let Some((operator, old)) = source.assignment_operation() {
+        let (Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(left))),
+             Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(right)))) =
+            (&values[old], &values[0]) else { return Err(freeze("print-expression/integer-operands")); };
+        let completed = crate::mir::builder::ops::arithmetic::build_arithmetic_op_recorded(builder, operator, *left, *right)?;
+        let binding = completed.original().ok_or_else(|| freeze("print-expression/integer-append"))?;
+        bindings.push(binding.clone());
+        Some(binding.1.dst_value().ok_or_else(|| freeze("rebind-expression/result-definition"))?)
+    } else { None };
     let inline_range = cleanup::finish_inline_scope_v1(builder, inline_start)?;
-    Ok(EmittedExpressionBodyV1 { values, calls, dynamic_calls,
-        path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup })
+    Ok((EmittedExpressionBodyV1 { values, calls, dynamic_calls,
+        path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup }, assignment_result))
 }

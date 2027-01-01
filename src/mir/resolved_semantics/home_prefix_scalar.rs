@@ -364,10 +364,19 @@ impl PrefixLocalFlow<'_> {
                             })
                 },
             )?;
-            let producer = if let SourceValueOriginV1::Expression(site) = flow.origin(origin)? {
-                rebind(site)
-            } else {
-                None
+            let producer = match flow.origin(origin)? {
+                SourceValueOriginV1::Expression(site) => rebind(site),
+                SourceValueOriginV1::AssignmentResult { statement, binding: written } => {
+                    let plans = self.expression_plans.borrow();
+                    let mut frames = plans.iter().filter_map(|plan| plan.rebind_frame()).filter(|frame| {
+                        frame.target() == *written && frame.source().root().statement() == statement
+                            && frame.source().assignment_operation().is_some()
+                    });
+                    let frame = frames.next()?;
+                    if frames.next().is_some() { return None; }
+                    Some(CurrentScalarProducerV1::BindingRebind(Rc::clone(frame)))
+                }
+                _ => None,
             };
             let producer = if let Some(rebind) = producer {
                 rebind

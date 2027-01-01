@@ -24,7 +24,13 @@ impl RawInvocationChildPortV1<'_, '_> {
         use SourceLedgerV1::{Callable, None as NoLedger};
 
         let expression = position == SourceNodePosition::Expression;
-        let rebind = if expression {
+        let checked_statement = if matches!(&input, ASTNode::CompoundAssignment { .. }) && !expression {
+            if let (Some(claims), Some(owner)) = (&self.ordinary_new_claim_ledger, self.callable_owner_v1()) {
+                let site = self.current_callable_site_v1("rebind-expression/statement-site")?;
+                claims.rebind_expression_frame_v1(owner, &site)?.is_some()
+            } else { false }
+        } else { false };
+        let rebind = if expression || checked_statement {
             binding_rebind_target_role_v1(&input)
         } else {
             None

@@ -46,6 +46,10 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         &self.contract.root
     }
     fn validate_effective_root(&self) -> Result<(), String> {
+        if let Some((_, operation)) = self.expression().assignment_operation_binding()? {
+            return (operation.dst_value() == Some(self.contract.receipt.rhs()))
+                .then_some(()).ok_or_else(|| freeze("rebind-expression/assignment-result"));
+        }
         self.expression().validate_effective_root_v1(
             self.contract.receipt.rhs(),
             self.contract.frame.is_text_residence(),
@@ -95,7 +99,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         let root = if let Some(reference) = body
             .reference_reads
             .get(&0)
-            .filter(|_| purpose_acquisition.is_none())
+            .filter(|_| purpose_acquisition.is_none() && frame.source().assignment_operation().is_none())
         {
             reference.result_producer_v1(receipt.rhs(), function, CallValidationContextV1::Lowering(ledger))?
         } else {
@@ -228,6 +232,20 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
                 (None, _) => Some(write.clone()),
             };
             if let Some((block, instruction)) = actual {
+                if let Some((normal, _)) = self.expression().assignment_operation_binding()? {
+                    let normal = match &self.continuation {
+                        Some((_, MirInstruction::Jump { target, .. })) => *target,
+                        Some(_) => return Err(freeze("rebind-expression/assignment-normal-path")),
+                        None => *normal,
+                    };
+                    let expected = match finishing {
+                        Some(boundary) => boundary.destination(normal),
+                        None => Some(normal),
+                    };
+                    if expected != Some(block) {
+                        return Err(freeze("rebind-expression/assignment-normal-path"));
+                    }
+                }
                 context.ledger().with_function_geometry_v1(function, |geometry| {
                     if !geometry.matches_exact_definition(block, &instruction, true) {
                         return Err(freeze("rebind-expression/assignment-write-definition"));

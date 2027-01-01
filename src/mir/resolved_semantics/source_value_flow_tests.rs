@@ -292,7 +292,7 @@ fn source_value_flow_short_circuit_assignment_is_conditional_and_rhs_uses_old_va
 }
 
 #[test]
-fn source_value_flow_compound_result_stays_unknown_through_a_join() {
+fn source_value_flow_compound_result_retains_its_assignment_through_a_join() {
     let tree = ASTNode::FunctionDeclaration {
         name: "fixture".into(),
         params: Vec::new(),
@@ -332,10 +332,11 @@ fn source_value_flow_compound_result_stays_unknown_through_a_join() {
     let incoming = join(&product, read(&product, &[P::Body(2)]), K::BranchNormal);
     assert!(incoming
         .iter()
-        .any(|(_, value)| matches!(flow(&product).origin(*value), Some(O::Unknown))));
+        .any(|(_, value)| matches!(flow(&product).origin(*value), Some(O::AssignmentResult { statement, .. })
+            if statement.node().segments() == [P::Body(1), P::IfThen(0)])));
     assert!(matches!(
         flow(&product).origin(read(&product, &[P::Body(4), P::Value])),
-        Some(O::Unknown)
+        Some(O::AssignmentResult { statement, .. }) if statement.node().segments() == [P::Body(3)]
     ));
     assert!(flow(&product).unanimous_alias_origin(read(&product, &[P::Body(2)]), |site| product.variable_ref(site)).is_none());
     assert!(flow(&product).alias_origins_v1(read(&product, &[P::Body(2)]), |site| product.variable_ref(site)).is_none());

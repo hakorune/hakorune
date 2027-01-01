@@ -32,6 +32,11 @@ struct ResolverScopeFrameV0 {
     names: BTreeMap<String, ShadowBindingOrdinalV0>,
 }
 
+pub(super) enum AssignmentValueSourceV0 {
+    Rhs(SourceExprSiteV1),
+    Operation(SourceStmtSiteV1),
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ShadowLambdaModeV0 {
     Reject,
@@ -437,11 +442,14 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
     }
 
     pub(super) fn commit_source_assignment(
-        &mut self, target: &SourceExprSiteV1, value: Option<SourceExprSiteV1>,
+        &mut self, target: &SourceExprSiteV1, value: AssignmentValueSourceV0,
     ) {
         match self.assignment_targets.get(target) {
-            Some(ShadowAssignmentTargetV0::BindingRebind(binding)) =>
-                self.expression_source.value_flow.rebind(*binding, value),
+            Some(ShadowAssignmentTargetV0::BindingRebind(binding)) => match value {
+                AssignmentValueSourceV0::Rhs(rhs) => self.expression_source.value_flow.rebind(*binding, Some(rhs)),
+                AssignmentValueSourceV0::Operation(statement) => self.expression_source.value_flow.rebind_origin(*binding,
+                    super::super::source_value_flow::SourceValueOriginV1::AssignmentResult { statement, binding: *binding }),
+            },
             Some(ShadowAssignmentTargetV0::AncestorRebind(_)) => self.expression_source.value_flow.unavailable(),
             _ => {}
         }

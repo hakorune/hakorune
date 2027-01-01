@@ -8,7 +8,7 @@ use super::product::{
     ShadowBindingKindV0, ShadowControlExitV0, ShadowExitOriginV0, ShadowRegionKindV0,
     ShadowResolveErrorV0, ShadowScopeKindV0,
 };
-use super::resolver::ShadowResolverV0;
+use super::resolver::{AssignmentValueSourceV0, ShadowResolverV0};
 use super::vocabulary::{classify_shadow_ast_disposition_v0, ShadowAstDispositionV0};
 
 impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
@@ -108,19 +108,19 @@ impl<'ast, 'schema> ShadowResolverV0<'ast, 'schema> {
                     target_path.expr(),
                     crate::mir::resolved_semantics::body_shape::BodyEffectKindV1::Write,
                 );
-                let identity_rhs = match assignment.expect("assignment source is recorded above") {
+                let result = match assignment.expect("assignment source is recorded above") {
                     ResolvedAssignmentFormV1::Plain => {
                         self.resolve_assignment_target(target, &target_path)?;
-                        Some(rhs_path.expr())
+                        AssignmentValueSourceV0::Rhs(rhs_path.expr())
                     }
                     ResolvedAssignmentFormV1::Compound(_) => {
                         self.resolve_compound_assignment_target(target, &target_path)?;
-                        None
+                        AssignmentValueSourceV0::Operation(path.stmt())
                     }
                 };
                 self.resolve_expr(value, &rhs_path)?;
                 self.commit_source_assignment(
-                    &target_path.expr(), identity_rhs,
+                    &target_path.expr(), result,
                 );
                 Ok(())
             }

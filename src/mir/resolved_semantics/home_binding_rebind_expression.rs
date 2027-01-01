@@ -316,7 +316,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     };
     if input.owner() != source.owner()
         || target.owner() != source.owner()
-        || assignment.form() != ResolvedAssignmentFormV1::Plain
+        || assignment.form() != ResolvedAssignmentFormV1::Plain && source.assignment_operation().is_none()
         || source
             .nodes()
             .first()
@@ -330,6 +330,12 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         })
     {
         reject_rebind!("source-identity-or-assignment-shape");
+    }
+    if source.assignment_operation().is_some() && input.core().assignment_targets().any(|(site, write)| {
+        write == &ResolvedAssignmentTargetV1::BindingRebind(*target)
+            && site.node().segments().starts_with(assignment.rhs_site().node().segments())
+    }) {
+        reject_rebind!("assignment-rhs-rebind");
     }
     let prior_homes = prepared.prior_homes().to_vec();
     if !source.admits_prior_homes_v1(&prior_homes) {
@@ -436,6 +442,11 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     let Leaf::Value(class) = evaluation.root_class() else {
         reject_rebind!("root-class-or-transfer");
     };
+    if let Some((_, old)) = source.assignment_operation() {
+        if class != Class::I64 || evaluation.class(old) != Some(Leaf::Value(Class::I64)) {
+            reject_rebind!("expression-qualification");
+        }
+    }
     if scalar_can_rebind_dynamic && class == Class::Dynamic && destination.is_local_without_home()
         && (current_class == Class::Null || matches!(current_class, Class::I64 | Class::Bool | Class::String)
             && evaluation.owned_result_nodes().contains(&0))

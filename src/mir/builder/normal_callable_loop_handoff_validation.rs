@@ -45,14 +45,15 @@ pub(super) fn validate_projection_rows(
     {
         return Err(freeze("foreign-iteration-local"));
     }
-    let mut sites = BTreeSet::new();
+    let mut sites = BTreeMap::new();
     let mut receipts_by_binding = BTreeMap::<_, Vec<_>>::new();
     for receipt in receipts {
         if receipt.binding().owner() != owner {
             return Err(freeze("foreign-binding"));
         }
         classify_suffix(loop_site, receipt.site(), receipt.role())?;
-        if !sites.insert(receipt.site().clone()) {
+        let (binding, roles) = sites.entry(receipt.site()).or_insert_with(|| (receipt.binding(), BTreeSet::new()));
+        if *binding != receipt.binding() || !roles.insert(receipt.role()) {
             return Err(freeze("duplicate-source-site"));
         }
         receipts_by_binding

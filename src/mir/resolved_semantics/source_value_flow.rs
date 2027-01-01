@@ -55,6 +55,7 @@ pub(crate) enum SourceValueEdgeV1 {
 pub(crate) enum SourceValueOriginV1<B = BindingRefV1, V = SourceValueRefV1> {
     Entry(B),
     Expression(SourceExprSiteV1),
+    AssignmentResult { statement: SourceStmtSiteV1, binding: B },
     Join {
         binding: B,
         site: SourceExprSiteV1,
@@ -299,7 +300,8 @@ impl VerifiedSourceValueFlowV1 {
         let mut seen = BTreeSet::new();
         while seen.insert(value) {
             match self.origin(value)? {
-                SourceValueOriginV1::Entry(_) | SourceValueOriginV1::Join { .. } => {
+                SourceValueOriginV1::Entry(_) | SourceValueOriginV1::AssignmentResult { .. }
+                | SourceValueOriginV1::Join { .. } => {
                     return Some(value)
                 }
                 SourceValueOriginV1::Expression(site) => {
@@ -399,11 +401,16 @@ impl SourceValueFlowDraftV1 {
     }
     /// An assignment statement or expression; a declaration is not one.
     pub(super) fn rebind(&mut self, binding: Binding, expression: Option<SourceExprSiteV1>) {
+        self.rebind_origin(binding, expression.map(SourceValueOriginV1::Expression)
+            .unwrap_or(SourceValueOriginV1::Unknown));
+    }
+    pub(super) fn rebind_origin(&mut self, binding: Binding, origin: SourceValueOriginV1<Binding, SourceValueSlotV0>) {
         // A frame has its body region once the walk is inside the body.
         for frame in self.loops.iter_mut().filter(|frame| frame.region.is_some()) {
             frame.body_writes.insert(binding);
         }
-        self.initialize(binding, expression);
+        let value = self.node(origin);
+        if let Some(state) = &mut self.state { state.insert(binding, value); }
     }
     pub(super) fn read(&mut self, site: SourceExprSiteV1, binding: Binding) {
         let value = self
@@ -709,6 +716,14 @@ impl SourceValueFlowDraftV1 {
                             return Err("source value expression not observed");
                         }
                         SourceValueOriginV1::Expression(site)
+                    }
+                    SourceValueOriginV1::AssignmentResult { statement, binding: original } => {
+                        let original = binding(original);
+                        let target = super::SourcePathV1::from_node(statement.node()).child(super::SourcePathSegmentV1::Target).expr();
+                        if uses.get(&target) != Some(&ResolvedLexicalRefV1::Local(original)) {
+                            return Err("assignment result has no original target read");
+                        }
+                        SourceValueOriginV1::AssignmentResult { statement, binding: original }
                     }
                     SourceValueOriginV1::Join {
                         binding: original,

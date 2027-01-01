@@ -22,7 +22,7 @@ mod declarations;
 mod source;
 pub(in crate::mir) use source::CallableLoopBindingSourceV1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum CallableLoopBindingRoleV1 {
     ConditionRead,
     BodyRead,

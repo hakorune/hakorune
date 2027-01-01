@@ -646,7 +646,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             .rebind(site, value)
     }
 
-    fn current_callable_site_v1(
+    pub(super) fn current_callable_site_v1(
         &self,
         reason: &str,
     ) -> Result<crate::mir::resolved_semantics::SourceNodeSiteV1, String> {
