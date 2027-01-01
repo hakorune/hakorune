@@ -121,6 +121,7 @@ impl CompletedNormalDefaultRootCatalogLifecycleV1 {
                         |row| matches!(row, crate::mir::MirInstruction::Compare { op, .. } if op.reads_dynamic()),
                     )
             });
+            // This list goes once the walk that keeps the record covers every program.
             // Witnesses a bare module cannot carry, kept on the root.
             let keep_on_root = witnesses == WitnessRetentionV1::KeepOnRoot;
             if (keep_on_root && crate::mir::named_array_obligation::has_obligations(module))
