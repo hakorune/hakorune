@@ -511,9 +511,13 @@ pub(crate) fn operator_law_v1(used: OperatorUseV1) -> OperatorLawV1 {
             Rule::Add => match (left, right) {
                 (Null, _) | (_, Null) => TypeError,
                 // `String + <any>`. A Reference has no decided display yet, so
-                // the pair is neither accepted as known nor refused.
-                (String, Reference | Dynamic) | (Dynamic, String) => RuntimeCheck(String),
+                // the pair is neither accepted as known nor refused. A Dynamic
+                // left side may be a String, which joins any non-null side.
+                (String, Reference | Dynamic) | (Dynamic, String | Bool | Reference) => {
+                    RuntimeCheck(String)
+                }
                 (String, _) => Allowed(String),
+                (Dynamic, Float) => RuntimeCheck(Dynamic),
                 _ => numeric_law_v1(left, right),
             },
             Rule::Arithmetic => numeric_law_v1(left, right),

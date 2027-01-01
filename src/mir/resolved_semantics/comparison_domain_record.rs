@@ -95,6 +95,7 @@ impl ComparisonDomainRecordV1 {
 /// Whether the record refuses this use. Every type error of `+`, unary `-` and
 /// an ordering of two non-null operands is refused; any other one only with a
 /// Float operand, so that no program without a Float becomes a new refusal.
+/// The Float-only limit goes in the round that gives statements one entry.
 fn refuses_v1(used: OperatorUseV1) -> bool {
     use OperandKindV1::{Float, Null};
     operator_law_v1(used) == OperatorLawV1::TypeError
