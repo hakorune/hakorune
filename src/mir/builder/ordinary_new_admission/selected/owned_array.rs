@@ -98,7 +98,7 @@ pub(in crate::mir::builder) fn emit_construction(
             builder, state, ledger, &evaluation, super::expression_value::TextMaterialization::None,
             Some(&prefix), None, consume_receiver, static_source, argument_frames,
         )?;
-        let (invoke, continuation) = element.finish_array_append(builder, receiver, false, &evaluation,
+        let (invoke, continuation) = element.finish_array_append(builder, receiver, evaluation.owns_dynamic_root_v1(), &evaluation,
             (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
         Ok::<_, String>((evaluation, element.body, invoke, continuation))
     };

@@ -197,22 +197,19 @@ impl ArrayElementWriteValueV1 {
                 borrowing_write(kind, producer) && kind.accepts_index(index)
             }
             Self::Text(value) => {
-                (borrowing_write(kind, producer)
-                    || matches!((kind, producer),
-                        (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal)))
-                    && kind.accepts_index(index)
-                    && value.is_text()
+                borrowing_write(kind, producer) && kind.accepts_index(index) && value.is_text()
             }
         }
     }
 }
 
-/// A write that may borrow a Text or Dynamic value: a Push, or a Set.
+/// A write that may borrow the value produced by its original evaluation.
 fn borrowing_write(kind: ArrayElementWriteKind, producer: ArrayWriteProducerKind) -> bool {
     matches!(
         (kind, producer),
         (ArrayElementWriteKind::Push | ArrayElementWriteKind::Set, ArrayWriteProducerKind::MethodCall)
             | (ArrayElementWriteKind::Set, ArrayWriteProducerKind::IndexAssignment)
+            | (ArrayElementWriteKind::LiteralAppend, ArrayWriteProducerKind::Literal)
     )
 }
 
@@ -246,7 +243,8 @@ mod tests {
         let number = text(StringInvokeOperand::NormalInteger(ValueId::new(1)));
         assert!(!number.valid_for(LiteralAppend, Literal, None));
         let carrier = ArrayElementWriteValueV1::DynamicCarrier(ValueId::new(1));
-        assert!(!carrier.valid_for(LiteralAppend, Literal, None));
+        assert!(carrier.valid_for(LiteralAppend, Literal, None));
+        assert!(!carrier.valid_for(LiteralAppend, MethodCall, None));
         assert!(carrier.valid_for(Push, MethodCall, None));
     }
 }

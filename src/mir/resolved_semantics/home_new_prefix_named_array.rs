@@ -179,7 +179,13 @@ fn element_evaluation<E>(
     let at = OwnedExprSiteV1::new(literal.owner(), element.clone());
     let prepared = prepare_value_evaluation_v1(input, plan, Default::default(), &at,
         locals, homes, calls, borrow, None, &std::collections::BTreeMap::new(), None, None, &mut |_| None)?;
-    Ok(match take_value_classes_v1(prepared, &ELEMENT_VALUE_CLASSES) {
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+    let classes: &[Class] = if prepared.as_ref().is_ok_and(|(value, _)| value.owns_dynamic_root_v1()) {
+        &[Class::Dynamic]
+    } else {
+        &ELEMENT_VALUE_CLASSES
+    };
+    Ok(match take_value_classes_v1(prepared, classes) {
         Ok((evaluation, requests)) if requests.is_empty() => Ok(evaluation),
         Ok(_) => Err("evaluation-requests-field-reads"),
         Err(reason) => Err(reason),

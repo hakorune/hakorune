@@ -520,6 +520,8 @@ fn literal_value_matches_v1(
     use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
     use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
     match (source.root_class(), source.constant_text_v1(), value) {
+        (Leaf::Value(Class::Dynamic), None, Value::DynamicCarrier(_)) =>
+            source.owns_dynamic_root_v1(),
         (Leaf::Value(Class::I64), None, Value::Scalar(_))
         | (Leaf::Value(Class::Bool), None, Value::Bool(_))
         | (Leaf::Value(Class::Null), None, Value::Null(_))
