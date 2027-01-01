@@ -591,6 +591,22 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(result)
     }
 
+    /// The original unary row and the truth test required by a Boolean operand.
+    pub(super) fn unary_bindings_v1(&self, op: crate::mir::UnaryOp, operand: usize, result: ValueId) -> Result<Vec<Binding>, String> {
+        let row = self.require_unique(|row| matches!(row, MirInstruction::UnaryOp {
+            dst, op: emitted, .. } if *dst == result && *emitted == op))?;
+        let MirInstruction::UnaryOp { operand: input, .. } = row.1 else { unreachable!() };
+        let mut rows = if op == crate::mir::UnaryOp::Not && self.frame.truth_node_v1(operand) {
+            scalar_condition_bindings_v1(self.frame, operand, self.values, None, input, self.original)?
+        } else if self.values[operand].as_ref().and_then(|value| value.value()) == Some(input) {
+            Vec::new()
+        } else {
+            return Err(freeze("expression/not-operand"));
+        };
+        rows.push(row.clone());
+        Ok(rows)
+    }
+
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assignment_operation_binding(&self, context: CallValidationContextV1<'_>) -> Result<Option<&Binding>, String> {
         let Some((operator, old)) = self.frame.source().assignment_operation() else { return Ok(None) };
         if let Some(pair) = self.assignment_invoke_bindings_v1()? {

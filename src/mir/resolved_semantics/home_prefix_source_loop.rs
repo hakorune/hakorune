@@ -3,7 +3,7 @@
 //! immutable basis, never a mutable exit collector or expression inventory.
 use super::*;
 use crate::mir::builder::RetainedCallableLoopSourceV1;
-use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
+use crate::mir::resolved_semantics::{home_new_prefix::LiveHomeV1, OperationSiteV1};
 use crate::mir::resolved_semantics::source_value_flow::{
     SourceValueEdgeV1 as Edge, SourceValueJoinKindV1 as Join, SourceValueOriginV1,
     SourceValueRefV1, VerifiedSourceValueFlowV1,
@@ -31,6 +31,21 @@ pub(crate) enum SourceLoopValueProducerV1 {
 #[path = "home_prefix_source_loop_text_branch.rs"]
 mod text_branch;
 pub(crate) use text_branch::{BranchNormalTextSourceV1, SourceLoopTextProducerV1, TextBranchJoinFailureV1};
+
+fn matches_operation_result_v1(
+    site: &OperationSiteV1, flow: &VerifiedSourceValueFlowV1,
+    binding: BindingRefV1, value: SourceValueRefV1,
+) -> bool {
+    if site.owner() != flow.owner() || binding.owner() != flow.owner() {
+        return false;
+    }
+    match (site, flow.origin(value)) {
+        (OperationSiteV1::Expression(site), Some(SourceValueOriginV1::Expression(original))) => site.site() == original,
+        (OperationSiteV1::Assignment(_, site), Some(SourceValueOriginV1::AssignmentResult { statement, binding: written })) =>
+            site == statement && binding == *written,
+        _ => false,
+    }
+}
 
 impl SourceLoopValueProducerV1 {
     pub(crate) fn scalar(&self) -> Option<&CurrentScalarProducerV1> {
@@ -342,17 +357,13 @@ impl PrefixLocalFlow<'_> {
                 {
                     return None;
                 }
-                let definition = acquisition.source().nodes().first()?.site();
-                if acquisition.source().owner() != flow.owner() {
-                    return None;
-                }
-                let origin = flow.alias_origin_with_expression_boundary(
+                let definition = acquisition.source().result_operation_site_v1();
+                let origin = flow.alias_terminal_with_expression_boundary(
                     value,
                     |site| function.variable_ref(site),
-                    |site| site == definition,
+                    |site| matches!(&definition, OperationSiteV1::Expression(original) if original.site() == site),
                 )?;
-                if !matches!(flow.origin(origin)?, SourceValueOriginV1::Expression(site) if site == definition)
-                {
+                if !matches_operation_result_v1(&definition, flow, binding, origin) {
                     return None;
                 }
                 Some((

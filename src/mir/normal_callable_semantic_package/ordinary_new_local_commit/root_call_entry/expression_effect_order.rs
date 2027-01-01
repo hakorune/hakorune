@@ -247,22 +247,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(groups)
     }
 
-    /// The original unary row and the truth test required by a Boolean operand.
-    pub(super) fn unary_bindings_v1(&self, op: crate::mir::UnaryOp, operand: usize, result: ValueId) -> Result<Vec<Binding>, String> {
-        let row = self.require_unique(|row| matches!(row, MirInstruction::UnaryOp {
-            dst, op: emitted, .. } if *dst == result && *emitted == op))?;
-        let MirInstruction::UnaryOp { operand: input, .. } = row.1 else { unreachable!() };
-        let mut rows = if op == crate::mir::UnaryOp::Not && self.frame.truth_node_v1(operand) {
-            scalar_condition_bindings_v1(self.frame, operand, self.values, None, input, self.original)?
-        } else if self.values[operand].as_ref().and_then(|value| value.value()) == Some(input) {
-            Vec::new()
-        } else {
-            return Err(freeze("expression/not-operand"));
-        };
-        rows.push(row.clone());
-        Ok(rows)
-    }
-
     /// One source-owned scope checker. The source query chooses an original
     /// inline interval or CFG boundaries; dependency and membership laws agree.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_original_scope(

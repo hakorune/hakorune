@@ -52,6 +52,8 @@ Related:
 
 E1 の段 1 の形(査読 2 つで決めた): 書いた場所で決めない。入れ直しの行き先は 1 つ。`if` の後ろは、両方の道の値と責任がそろう時だけ通す。
 
+E1 の段 2 の前に、変数の複合代入で持ち主になる結果を既存の書き戻しへつないだ。右辺と演算結果の取得を別々の身元で照合し、loop の次周・出口と分岐後の読みも、代入文と束縛を確かめる。右辺が同じ束縛を書き換える形は旧経路に残る。
+
 E1 で失ってよい物(メンテナ了承済み。ほかの種類が出たら止めて聞く):
 - 段 1: 公開 JSON の 5 本(`joinir_if_merge_simple`・`joinir_if_merge_multiple`・`joinir_if_select_local`・`phase115_if_only_call_merge_min`・`phase116_if_only_keep_plus_call_min`)。どれも今も EXE にならない。
 - 段 1 と段 2: `return 0` を足すと今の main でも公開 JSON が出ない物は、`return` の無い方の公開 JSON も消えてよい。ただし、追跡ファイルの公開 JSON と、動いている EXE が減る時は、上と下の一覧のほかは聞く。

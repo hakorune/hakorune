@@ -158,23 +158,6 @@ impl CheckedBindingRebindFrameV1 {
             _ => None,
         }
     }
-    pub(crate) fn matches_assignment_result_v1(
-        &self, flow: &crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1, binding: BindingRefV1,
-        value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
-    ) -> bool {
-        use crate::mir::resolved_semantics::{OperationSiteV1, source_value_flow::SourceValueOriginV1};
-        let site = self.source().result_operation_site_v1();
-        if self.target() != binding || self.source().owner() != flow.owner() {
-            return false;
-        }
-        match (site, flow.origin(value)) {
-            (OperationSiteV1::Expression(site), Some(SourceValueOriginV1::Expression(original))) => site.site() == original,
-            (OperationSiteV1::Assignment(_, site), Some(SourceValueOriginV1::AssignmentResult { statement, binding: written })) =>
-                &site == statement && binding == *written,
-            _ => false,
-        }
-    }
-
     pub(crate) fn target(&self) -> BindingRefV1 {
         self.binding()
     }
