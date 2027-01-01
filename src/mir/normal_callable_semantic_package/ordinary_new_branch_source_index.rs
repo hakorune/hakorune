@@ -8,7 +8,7 @@ use crate::mir::resolved_semantics::home_new_prefix::{
     DeclaredReadValueV1, ExpressionScalarOperationLoanV1 as Scalar, NullableResultReferenceV1,
 };
 use crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1;
-use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, SourceStmtSiteV1};
+use crate::mir::resolved_semantics::{BindingRefV1, FunctionOwnerIdV1, ScalarOperationSiteV1, SourceStmtSiteV1};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -20,7 +20,7 @@ pub(super) struct FunctionSourceInventory {
     text_by_site: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
     loop_text: BTreeMap<SourceStmtSiteV1, Vec<Rc<TextBranch>>>,
     read_flows: BTreeMap<SourceStmtSiteV1, Vec<Rc<ReadFlow>>>,
-    scalars: BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>,
+    scalars: BTreeMap<ScalarOperationSiteV1, Rc<Scalar>>,
     scalar_error: Option<String>,
     visitor_error: Option<String>,
     loop_branch_error: Option<String>,
@@ -58,7 +58,8 @@ impl FunctionSourceInventory {
         if self.scalar_error.is_some() {
             return;
         }
-        let prior = self.scalars.get(source.binary().site());
+        let site = source.site_v1();
+        let prior = self.scalars.get(&site);
         if !same_plan
             || source.owner() != owner
             || prior.is_some_and(|prior| !Rc::ptr_eq(prior, source))
@@ -66,7 +67,7 @@ impl FunctionSourceInventory {
             self.scalar_error = Some(super::scalar_operations::reject("source-membership"));
         } else if prior.is_none() {
             self.scalars
-                .insert(source.binary().site().clone(), Rc::clone(source));
+                .insert(site, Rc::clone(source));
         }
     }
     fn build(ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1) -> Self {
@@ -127,14 +128,10 @@ impl FunctionSourceInventory {
                         }
                     }
                 }
-                for operation in evaluation.operations() {
-                    if let Some(source) = operation.scalar_source_v1() {
-                        index.retain_scalar(
-                            source,
-                            owner,
-                            Rc::ptr_eq(source.plan(), evaluation.source()),
-                        );
-                    }
+                for source in evaluation.assignment_scalar.iter().chain(
+                    evaluation.operations().iter().filter_map(|operation| operation.scalar_source_v1()),
+                ) {
+                    index.retain_scalar(source, owner, Rc::ptr_eq(source.plan(), evaluation.source()));
                 }
                 Ok(true)
             })
@@ -165,7 +162,7 @@ impl FunctionSourceInventory {
 
     fn scalar_rows(
         &self,
-    ) -> Result<&BTreeMap<crate::mir::resolved_semantics::SourceExprSiteV1, Rc<Scalar>>, String>
+    ) -> Result<&BTreeMap<ScalarOperationSiteV1, Rc<Scalar>>, String>
     {
         match self.scalar_error.as_ref().or(self.visitor_error.as_ref()) {
             Some(error) => Err(error.clone()),
@@ -235,7 +232,7 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(in crate::mir) fn prepare_scalar_operation_source_v1(
         &self,
         owner: FunctionOwnerIdV1,
-        site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
+        site: &ScalarOperationSiteV1,
         operator: Option<crate::mir::BinaryOp>,
     ) -> Result<Option<Rc<Scalar>>, String> {
         use super::scalar_operations::{reject, source_operator};
@@ -243,7 +240,7 @@ impl OrdinaryNewClaimLedgerV1 {
             return Err(reject("owner"));
         }
         self.with_source_inventory_v1(owner, |index| {
-            let Some(row) = index.scalar_rows()?.get(site.site()) else {
+            let Some(row) = index.scalar_rows()?.get(site) else {
                 return Ok(None);
             };
             if Some(source_operator(row)?) != operator {

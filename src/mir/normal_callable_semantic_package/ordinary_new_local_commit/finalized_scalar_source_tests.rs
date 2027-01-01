@@ -5,8 +5,29 @@ use crate::mir::compiler::MirCompiler;
 use super::selected_loop_actual_tests::selected_request;
 
 #[test]
+fn compound_scalar_publication_rejects_missing_operation_and_changed_divisor() {
+    use crate::mir::{BinaryOp, ConstValue};
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    let request = scalar_field_request("static box Main { main() { local x = 17 x -= 3 x /= 7 print(x) return 0 } }");
+    MirCompiler::with_options(false).compile_normal_with_published(request, |view, _| {
+        let source = view.retained_root_source().unwrap();
+        let verify = |module: &crate::mir::MirModule| source.visit_finished_scalar_operations_v1(module, |_, _, _| Ok(()));
+        verify(view.module())?;
+        for remove in [true, false] {
+            let mut changed = view.module().clone();
+            for block in changed.functions.get_mut("main").unwrap().blocks.values_mut() {
+                if remove { block.instructions.retain(|row| !matches!(row, MirInstruction::BinOp { op: BinaryOp::Sub, .. })); }
+                else if let Some(MirInstruction::Const { value, .. }) = block.instructions.iter_mut()
+                    .find(|row| matches!(row, MirInstruction::Const { value: ConstValue::Integer(7), .. })) { *value = ConstValue::Integer(0); }
+            }
+            assert!(verify(&changed).is_err(), "remove={remove}");
+        }
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
 fn original_scalar_append_observer_retains_three_source_operations() {
-    use crate::mir::resolved_semantics::OwnedExprSiteV1;
     hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
     hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
         for optimize in [false, true] {
@@ -24,8 +45,7 @@ fn original_scalar_append_observer_retains_three_source_operations() {
                         let mut owners = std::collections::BTreeSet::new();
                         source.visit_scalar_operation_originals_v1(|row| {
                             let proof = row.source();
-                            let site =
-                                OwnedExprSiteV1::new(proof.owner(), proof.binary().site().clone());
+                            let site = proof.site_v1();
                             let MirInstruction::BinOp { op, .. } = &row.original().1 else {
                                 panic!("original Binary append");
                             };

@@ -525,12 +525,10 @@ impl HomeExpressionPlanV1 {
                 .all(|field| Rc::ptr_eq(&self.source, field.plan()) && field.is_consistent())
             && self.scalar_operations.iter().all(|loan| {
                 Rc::ptr_eq(&self.source, loan.plan())
-                    && self
-                        .source
-                        .nodes()
-                        .get(loan.node)
-                        .is_some_and(|node| node.binary().is_some())
-                    && seen.insert(loan.node)
+                    && loan.node.is_some_and(|index| {
+                        self.source.nodes().get(index).is_some_and(|node| node.binary().is_some())
+                            && seen.insert(index)
+                    })
             })
     }
 }

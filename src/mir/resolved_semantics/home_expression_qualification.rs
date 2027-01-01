@@ -154,6 +154,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
         references: reference_proofs,
         calls,
         operations: operations.into_boxed_slice(),
+        assignment_scalar: None,
         owned_results,
         cores,
         transferred_inputs: transferred,

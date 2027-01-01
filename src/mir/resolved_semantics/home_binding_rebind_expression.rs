@@ -446,6 +446,10 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         if class != Class::I64 || evaluation.class(old) != Some(Leaf::Value(Class::I64)) {
             reject_rebind!("expression-qualification");
         }
+        evaluation.assignment_scalar = match ExpressionScalarOperationLoanV1::issue_assignment_v1(&evaluation, assignment) {
+            Ok(proof) => proof,
+            Err(reason) => reject_rebind!(reason),
+        };
     }
     if scalar_can_rebind_dynamic && class == Class::Dynamic && destination.is_local_without_home()
         && (current_class == Class::Null || matches!(current_class, Class::I64 | Class::Bool | Class::String)

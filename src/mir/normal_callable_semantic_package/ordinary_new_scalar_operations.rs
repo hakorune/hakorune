@@ -1,7 +1,9 @@
 //! Same scalar source evidence joined to its original ordinary Binary append.
 //! This is physical correspondence, not execution or derived-reuse authority.
 use super::*;
-use crate::mir::resolved_semantics::home_new_prefix::ExpressionScalarOperationLoanV1 as Source;
+use crate::mir::resolved_semantics::{
+    home_new_prefix::ExpressionScalarOperationLoanV1 as Source, ScalarOperationSiteV1,
+};
 use crate::mir::{BasicBlockId, BinaryOp, ConstValue, MirFunction, MirInstruction, ValueId};
 
 use crate::mir::builder::LocalSsaPhysicalRelationV1;
@@ -18,7 +20,7 @@ pub(super) type ScalarConsumerObservationV1 =
 /// their one-time rules and never reaches back to the ledger.
 #[derive(Debug, Default)]
 pub(in crate::mir) struct ScalarEmissionTableV1 {
-    appends: RefCell<BTreeMap<OwnedExprSiteV1, Rc<OriginalScalarAppendV1>>>,
+    appends: RefCell<BTreeMap<ScalarOperationSiteV1, Rc<OriginalScalarAppendV1>>>,
     /// An owner with a row was handed off once (possibly with no consumer);
     /// an owner without a row was not.
     consumers: RefCell<BTreeMap<FunctionOwnerIdV1, Vec<ScalarConsumerObservationV1>>>,
@@ -34,7 +36,7 @@ impl ScalarEmissionTableV1 {
         &self,
         source: &Rc<Source>,
     ) -> Result<Rc<OriginalScalarAppendV1>, String> {
-        let site = OwnedExprSiteV1::new(source.owner(), source.binary().site().clone());
+        let site = source.site_v1();
         let rows = self.appends.borrow();
         let row = rows.get(&site).ok_or_else(|| reject("append-missing"))?;
         if !Rc::ptr_eq(row.source(), source) {
@@ -53,7 +55,7 @@ impl ScalarEmissionTableV1 {
         Ok(())
     }
 
-    fn holds_append_v1(&self, site: &OwnedExprSiteV1, row: &Rc<OriginalScalarAppendV1>) -> bool {
+    fn holds_append_v1(&self, site: &ScalarOperationSiteV1, row: &Rc<OriginalScalarAppendV1>) -> bool {
         self.appends
             .borrow()
             .get(site)
@@ -62,7 +64,7 @@ impl ScalarEmissionTableV1 {
 
     fn record_append_v1(
         &self,
-        site: OwnedExprSiteV1,
+        site: ScalarOperationSiteV1,
         row: OriginalScalarAppendV1,
     ) -> Result<Rc<OriginalScalarAppendV1>, String> {
         let row = Rc::new(row);
@@ -242,7 +244,7 @@ impl OrdinaryNewClaimLedgerV1 {
         function: &MirFunction,
     ) -> Result<Rc<OriginalScalarAppendV1>, String> {
         self.with_function_geometry_v1(function, |geometry| {
-            let site = OwnedExprSiteV1::new(source.owner(), source.binary().site().clone());
+            let site = source.site_v1();
             let current = self
                 .prepare_scalar_operation_source_v1(
                     source.owner(),
@@ -321,7 +323,7 @@ impl OrdinaryNewClaimLedgerV1 {
                 if source.owner() != owner || !expected.iter().any(|row| Rc::ptr_eq(row, source)) {
                     return Err(reject("source-membership"));
                 }
-                let site = OwnedExprSiteV1::new(owner, source.binary().site().clone());
+                let site = source.site_v1();
                 if !sites.insert(site.clone()) || !recorded.holds_append_v1(&site, original) {
                     return Err(reject("original-membership"));
                 }
@@ -342,7 +344,7 @@ impl OrdinaryNewClaimLedgerV1 {
             let mut collected = Vec::new();
             for (original, relation) in index.scalar_observations() {
                 let source = original.source();
-                let site = OwnedExprSiteV1::new(owner, source.binary().site().clone());
+                let site = source.site_v1();
                 if source.owner() != owner || !recorded.holds_append_v1(&site, original) {
                     return Err(reject("derived-source-membership"));
                 }

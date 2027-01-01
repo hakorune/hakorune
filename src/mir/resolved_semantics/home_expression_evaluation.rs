@@ -25,6 +25,7 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     >,
     pub(super) references: std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
     pub(super) operations: Box<[Rc<CheckedExpressionOperationLoanV1>]>,
+    pub(crate) assignment_scalar: Option<Rc<ExpressionScalarOperationLoanV1>>,
     pub(super) owned_results: Box<[usize]>,
     pub(in crate::mir::resolved_semantics) scalar_carrier_return: Option<crate::mir::callable_result_representation::NormalReturnValueV1>,
     pub(super) transferred_inputs: BTreeSet<usize>,

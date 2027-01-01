@@ -45,8 +45,8 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
     ) -> &ReferenceProducerV1 {
         &self.contract.root
     }
-    fn validate_effective_root(&self) -> Result<(), String> {
-        if let Some((_, operation)) = self.expression().assignment_operation_binding()? {
+    fn validate_effective_root(&self, context: CallValidationContextV1<'_>) -> Result<(), String> {
+        if let Some((_, operation)) = self.expression().assignment_operation_binding(context)? {
             return (operation.dst_value() == Some(self.contract.receipt.rhs()))
                 .then_some(()).ok_or_else(|| freeze("rebind-expression/assignment-result"));
         }
@@ -204,7 +204,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         if dynamic_root != self.contract.frame.is_dynamic_rebind_v1() {
             return Err(freeze("rebind-expression/dynamic-carrier-source"));
         }
-        self.validate_effective_root()?;
+        self.validate_effective_root(context)?;
         if selected.is_some_and(|original| !Rc::ptr_eq(original, &self.contract.frame))
             || !self.contract.receipt.valid_checked_result()
         {
@@ -232,7 +232,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
                 (None, _) => Some(write.clone()),
             };
             if let Some((block, instruction)) = actual {
-                if let Some((normal, _)) = self.expression().assignment_operation_binding()? {
+                if let Some((normal, _)) = self.expression().assignment_operation_binding(context)? {
                     let normal = match &self.continuation {
                         Some((_, MirInstruction::Jump { target, .. })) => *target,
                         Some(_) => return Err(freeze("rebind-expression/assignment-normal-path")),
