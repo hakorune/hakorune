@@ -75,6 +75,13 @@ impl OwnedArrayLocalProgress {
             _ => &[],
         }
     }
+    pub(super) fn literal_elements_v1(&self) -> &[ElementEmission] {
+        match &self.progress {
+            Progress::Emitted { detail, .. } => detail,
+            _ => &[],
+        }
+    }
+
     pub(super) fn binding(&self) -> BindingRefV1 {
         self.source.relation().binding()
     }
@@ -462,7 +469,6 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         match row.source.literal_element_count_v1().filter(|_| children.is_none()) {
             Some(count) if appends.len() == count => {
-                let prefix = fresh_array::release_array_first_v1(*array, &[]);
                 if appends.len() != elements.len() {
                     return Err(freeze("owned-array-literal-append-drift"));
                 }
@@ -487,9 +493,13 @@ impl OrdinaryNewClaimLedgerV1 {
                     {
                         return Err(freeze("owned-array-literal-append-drift"));
                     }
-                    covered.extend(element.expression().with_fault_prefix(&prefix).validate_continuation_v1(
+                    let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(source, *array)?;
+                    covered.extend(element.expression().validate_continuation_v1(
                         context, function, projection, &element.terminal, &element.continuation,
-                        root_home::ExpressionContinuationPolicyV1::default(),
+                        root_home::ExpressionContinuationPolicyV1 {
+                            inherited: Some(&prefix),
+                            ..Default::default()
+                        },
                     )?);
                 }
             }

@@ -182,6 +182,24 @@ impl FinalizedRootSourceHandoffV1 {
         // Every New expression is replayed, including String-only arguments
         // with no nested Call. No separate final String or Call registry exists.
         for (site, row) in self.ledger.local_commits.borrow().iter() {
+            if let LocalCommitV1::OwnedArray(array) = row {
+                let elements = array.literal_elements_v1();
+                if elements.iter().any(|element| !element.calls.is_empty()) {
+                    self.ledger.with_finished_projection(site.owner(), |symbol, projection| {
+                        let function = finished_function(module, symbol)
+                            .ok_or_else(|| freeze("final-call-visit/function-missing"))?;
+                        self.ledger.validate_owned_array_construction(context, site, function, Some(projection))?;
+                        for element in elements {
+                            element.expression().visit_calls_v1(|packet, original| {
+                                walk(site.owner(), FinalizedLexicalCallContextV1::Expression { group_site: site },
+                                    packet, original)
+                            })?;
+                        }
+                        Ok(())
+                    })?;
+                }
+                continue;
+            }
             let Some(NewEmissionProgress::Emitted { arguments, .. }) = row.new_emission() else {
                 continue;
             };

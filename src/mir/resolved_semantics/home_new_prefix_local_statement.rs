@@ -540,12 +540,15 @@ pub(super) fn observe<'a, E>(
             }
         } else if super::named_array::observe_initializer(
             input,
+            &statement,
             &owned,
             binding,
             locals,
             homes,
             unavailable,
             local_calls,
+            path_calls,
+            scalar_field,
             borrowed_actuals,
         )? {
             // Source obligation retained; no producer execution is inferred.

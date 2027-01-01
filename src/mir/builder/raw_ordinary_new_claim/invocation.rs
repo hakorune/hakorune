@@ -601,21 +601,31 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         builder: &mut crate::mir::MirBuilder,
         source: crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstructionV1,
     ) -> Result<crate::mir::ValueId, String> {
-        self.check_new_emission_scope(&source.site())?;
-        let mut state = self
-            .source_ledger.callable()
-            .expect("checked callable state")
-            .borrow_mut();
-        let owner = state.owner();
-        crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
-            builder,
-            owner,
-            &mut *state,
-            self.ordinary_new_claim_ledger
-                .as_ref()
-                .expect("checked ledger"),
-            source,
-        )
+        let site = source.site();
+        self.check_new_emission_scope(&site)?;
+        let owner = site.owner();
+        let state = std::rc::Rc::clone(self.source_ledger.callable().expect("checked callable state"));
+        let ledger = std::rc::Rc::clone(self.ordinary_new_claim_ledger.as_ref().expect("checked ledger"));
+        let frames = source.literal_elements_v1().first()
+            .zip(ledger.completion_for_owner(owner).and_then(|completion| completion.cleanup().root_flow()))
+            .into_iter()
+            .flat_map(|(expression, flow)| flow.argument_frames_at_v1(expression.source().root().statement().node()))
+            .cloned()
+            .collect::<Vec<_>>();
+        let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
+        let port = std::cell::RefCell::new(self);
+        let issue_static = |builder: &mut crate::mir::MirBuilder,
+            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
+            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
+            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
+                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
+        };
+        let result = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
+            builder, owner, &mut state.borrow_mut(), &ledger, source,
+            &consume_receiver, Some(&issue_static), &frames,
+        );
+        result
     }
 
     fn emit_owned_array_literal_children(

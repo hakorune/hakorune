@@ -54,12 +54,15 @@ impl NamedArrayHomeObservationV1 {
 
 pub(super) fn observe_initializer<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     site: &OwnedExprSiteV1,
     binding: BindingRefV1,
     locals: &mut PrefixLocalFlow<'_>,
     homes: &mut HomesV1,
     unavailable: &mut Option<HomePrefixUnavailableV1>,
-    calls: &[LocalCallObservationV1],
+    calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+    fields: &mut impl HomeFieldSourceConsultV1<E>,
     borrow: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -94,11 +97,18 @@ pub(super) fn observe_initializer<E>(
         unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
         return Ok(true);
     }
+    let allocation_homes = homes.clone();
     let mut elements = Vec::new();
     if unavailable.is_none() {
         for element in source.literal_value_elements_v1() {
-            match element_evaluation(input, site, element, locals, homes, calls, borrow)? {
-                Ok(evaluation) => elements.push(evaluation),
+            match element_evaluation(input, statement, site, element, locals, homes, calls, path_calls, fields, borrow)? {
+                Ok(evaluation) => {
+                    if let Err(issue) = commit_sink_evaluation_v1(locals, homes, calls, path_calls, &evaluation) {
+                        unavailable.get_or_insert(issue);
+                        break;
+                    }
+                    elements.push(evaluation);
+                }
                 // The group stays selected: the first element refused says why.
                 Err(reason) => {
                     *unavailable = input.core().source_site_inventory().containing_statement(element)
@@ -117,7 +127,7 @@ pub(super) fn observe_initializer<E>(
             issue_new_fault_continuation_v1(input, site)
         }
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
-            .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, homes, &[], outward_fault)),
+            .map(|outward_fault| CallerNewHomePrefixV1::from_transition(binding, &allocation_homes, &[], outward_fault)),
     };
     if let Err(issue) = &prefix {
         unavailable.get_or_insert(issue.clone());
@@ -134,11 +144,14 @@ pub(super) fn observe_initializer<E>(
 /// One literal element through the same value evaluation an Array write uses.
 fn element_evaluation<E>(
     input: ResolvedOwnerLoweringInputV1<'_>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
     literal: &OwnedExprSiteV1,
     element: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
     homes: &HomesV1,
-    calls: &[LocalCallObservationV1],
+    calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+    fields: &mut impl HomeFieldSourceConsultV1<E>,
     borrow: &mut impl FnMut(
         &OwnedExprSiteV1,
         BorrowedCallActualRequestV1<'_>,
@@ -151,10 +164,32 @@ fn element_evaluation<E>(
     else {
         return Ok(Err("array-element-source"));
     };
+    if !local_call_flow::stage_expression_actuals_v1(
+        input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut BTreeSet::new(), borrow,
+    )? {
+        return Ok(Err("array-element-actual-order"));
+    }
     let at = OwnedExprSiteV1::new(literal.owner(), element.clone());
     let prepared = prepare_value_evaluation_v1(input, plan, Default::default(), &at,
         locals, homes, calls, borrow, None, &std::collections::BTreeMap::new(), None, None, &mut |_| None)?;
-    Ok(take_value_classes_v1(prepared, &ELEMENT_VALUE_CLASSES).map(|(evaluation, _)| evaluation))
+    Ok(match take_value_classes_v1(prepared, &ELEMENT_VALUE_CLASSES) {
+        Ok((evaluation, requests)) if requests.is_empty() => Ok(evaluation),
+        Ok(_) => Err("evaluation-requests-field-reads"),
+        Err(reason) => Err(reason),
+    })
+}
+
+fn commit_sink_evaluation_v1(
+    locals: &mut PrefixLocalFlow<'_>,
+    homes: &mut HomesV1,
+    calls: &mut Vec<LocalCallObservationV1>,
+    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
+    evaluation: &CheckedExpressionEvaluationV1,
+) -> Result<(), HomePrefixUnavailableV1> {
+    locals.commit_expression_end_v1(evaluation, homes)?;
+    path_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
+    calls.extend_from_slice(evaluation.calls());
+    Ok(())
 }
 
 /// The values an Array element stores without a carrier.
@@ -227,6 +262,10 @@ pub(super) fn observe_append<E>(
         if let Some(evaluation) = field_append_argument(
             input, &call, original, binding, &requirement, locals, homes, calls, borrow,
         )? {
+            if let Err(issue) = commit_sink_evaluation_v1(locals, homes, calls, path_calls, &evaluation) {
+                unavailable.get_or_insert(issue);
+                return Ok(true);
+            }
             let observation = NamedArrayHomeObservationV1::FieldIntegerAppend { loop_site, call, requirement, evaluation };
             locals.retain_named_array_observation(observation);
             return Ok(true);
@@ -312,9 +351,7 @@ pub(super) fn observe_append<E>(
             }
         }
         if let Some(evaluation) = &index_evaluation {
-            path_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
-            calls.extend_from_slice(evaluation.calls());
-            if let Err(issue) = locals.commit_expression_end_v1(evaluation, homes) {
+            if let Err(issue) = commit_sink_evaluation_v1(locals, homes, calls, path_calls, evaluation) {
                 unavailable.get_or_insert(issue);
             }
         } else {
@@ -339,15 +376,28 @@ pub(super) fn observe_append<E>(
                         ..Default::default()
                     })
                 };
-                if index.is_some() {
-                    local_call_flow::stage_expression_actuals_v1(
-                        input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut staged_actuals, borrow,
-                    )?;
+                if !local_call_flow::stage_expression_actuals_v1(
+                    input, statement, &plan, locals, true, homes, calls, path_calls, fields, &mut staged_actuals, borrow,
+                )? {
+                    unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(
+                        statement.site().clone(), Some("array-element-actual-order"),
+                    ));
+                    return Ok(true);
                 }
                 let prepared = super::expression_plan::prepare_value_evaluation_v1(
                     input, plan, reads, &call, locals, homes, calls, borrow, None,
                     &std::collections::BTreeMap::new(), None, None, &mut |_| None,
                 )?;
+                // A checked Push or Set can borrow an already acquired result.
+                // The evaluator still owes that result's End on both edges.
+                use crate::mir::ArrayElementWriteKind::{Push, Set};
+                let can_write_carrier = source.write_row_v1(&call)
+                    .is_some_and(|row| matches!(row.surface().0, Push | Set));
+                let taken: &[Class] = match &prepared {
+                    Ok((evaluation, _)) if can_write_carrier && evaluation.owns_dynamic_root_v1() =>
+                        &[Class::Dynamic],
+                    _ => taken,
+                };
                 match take_value_classes_v1(prepared, taken) {
                     Ok((evaluation, fields)) if fields.is_empty() => Ok(evaluation),
                     Ok(_) => Err("evaluation-requests-field-reads"),
@@ -373,9 +423,7 @@ pub(super) fn observe_append<E>(
     }
     let prior_homes = homes.to_vec().into_boxed_slice();
     if let Some(evaluation) = &value_evaluation {
-        path_calls.extend(evaluation.calls().iter().map(|call| call.site().clone()));
-        calls.extend_from_slice(evaluation.calls());
-        if let Err(issue) = locals.commit_expression_end_v1(evaluation, homes) {
+        if let Err(issue) = commit_sink_evaluation_v1(locals, homes, calls, path_calls, evaluation) {
             unavailable.get_or_insert(issue);
         }
     }

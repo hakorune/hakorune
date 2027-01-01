@@ -34,8 +34,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             .unwrap_or_default();
         let project_homes = |current: &[crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1]| -> Result<FaultOrderV1, String> {
             let homes = context.ledger().expression_home_unwind_at_v1(self.frame, current, None)?;
-            let prefix = self.fault_prefix.into_iter().flatten();
-            Ok(FaultOrderV1::owned(inherited_homes.iter().chain(prefix).cloned(), &FaultOrderV1::locals(homes), &[]))
+            Ok(FaultOrderV1::owned(inherited_homes.iter().cloned(), &FaultOrderV1::locals(homes), &[]))
         };
         let entry_site = self
             .frame

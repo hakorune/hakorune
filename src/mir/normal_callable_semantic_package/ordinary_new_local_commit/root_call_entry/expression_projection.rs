@@ -63,7 +63,6 @@ pub(in crate::mir) struct ExpressionPhysicalProjectionRefV1<'a> {
     path_reads: &'a [std::rc::Rc<crate::mir::builder::ExactLexicalReadV1>],
     reference_reads: &'a std::collections::BTreeMap<usize, ExpressionReferenceReadV1>,
     original: &'a [Binding],
-    fault_prefix: Option<&'a [HomeCleanupActionV1]>,
     inline_range: Option<(BasicBlockId, usize, usize, bool)>,
     comparison: Option<(usize, ValueId)>,
     root_fault: Option<BasicBlockId>,
@@ -133,7 +132,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             path_reads,
             reference_reads,
             original,
-            fault_prefix: None,
             inline_range: None,
             comparison: None,
             root_fault: None,
@@ -175,13 +173,6 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         self
     }
 
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn with_fault_prefix(
-        mut self,
-        prefix: &'a [HomeCleanupActionV1],
-    ) -> Self {
-        self.fault_prefix = Some(prefix);
-        self
-    }
 
     pub(in crate::mir) fn for_comparison_inputs(
         mut self,

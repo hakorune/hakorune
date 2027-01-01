@@ -9,6 +9,9 @@ pub(in crate::mir::builder) fn emit_construction(
     state: &mut CallableSemanticLoweringState,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: PreparedOwnedArrayConstructionV1,
+    consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
+    static_source: Option<&super::terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    argument_frames: &[std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<ValueId, String> {
     let site = source.site();
     if owner != site.owner() {
@@ -88,9 +91,11 @@ pub(in crate::mir::builder) fn emit_construction(
     // Each element is evaluated, then written once as a checked LiteralAppend.
     // A Fault of either ends the unfinished Array, then unwinds the prior Homes.
     for evaluation in &elements {
-        let prefix = release_first(array, &[]);
-        let mut element = super::expression_value::emit(builder, state, ledger, evaluation, None, Some(&prefix), None,
-            &mut |_, _, _, _, _, _| Err::<super::expression_value::ExpressionCallEmissionV1, _>(freeze("array-literal/value-source")))?;
+        let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(evaluation, array)?;
+        let mut element = super::expression_value::emit_with_text_root_v1(
+            builder, state, ledger, evaluation, super::expression_value::TextMaterialization::None,
+            Some(&prefix), None, consume_receiver, static_source, argument_frames,
+        )?;
         let (invoke, continuation) = element.finish_array_append(builder, array, false, evaluation,
             (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
         ledger.record_owned_array_literal_element_v1(

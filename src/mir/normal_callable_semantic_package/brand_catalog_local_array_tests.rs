@@ -49,9 +49,9 @@ fn counted_local_integer_pushes_lower_as_checked_scalar_writes() {
 /// not acquired, and a Text literal has no Scalar LiteralAppend.
 #[test]
 fn integer_array_literal_acquires_with_checked_literal_appends() {
-    use crate::mir::instruction::{ArrayElementWriteValueV1, InvokeOperation};
+    use crate::mir::instruction::{ArrayElementWriteValueV1, CountedBoxInvokeOperation, InvokeOperation};
     use crate::mir::{ArrayElementWriteKind, ArrayWriteProducerKind, MirInstruction};
-    let literal_appends = |body: &str, methods: &str| {
+    let literal_appends = |body: &str, methods: &str, check_call: bool| {
         let text = format!("static box Main {{ {methods} main() {{ {body} }} }}");
         let source = crate::mir::test_support::callable_source(&text, ParserBuildConfig::default());
         crate::mir::MirCompiler::with_options(false).compile_normal_with_published(
@@ -64,6 +64,41 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
                     MirInstruction::Invoke { operation: InvokeOperation::ArrayElementWrite {
                         kind: ArrayElementWriteKind::LiteralAppend, producer: ArrayWriteProducerKind::Literal,
                         index: None, value: ArrayElementWriteValueV1::Scalar(_), .. }, .. })).count();
+                if check_call {
+                    let (call, normal, fault) = main.blocks.iter().find_map(|(id, block)| match block.terminator.as_ref() {
+                        Some(MirInstruction::Invoke {
+                            operation: InvokeOperation::Call { .. }, normal_landing, fault_landing, ..
+                        }) => Some((*id, *normal_landing, *fault_landing)),
+                        _ => None,
+                    }).ok_or("make Invoke")?;
+                    let result = main.blocks[&normal].instructions.iter().find_map(|instruction| match instruction {
+                        MirInstruction::InvokeNormalResult { dst, invoke_block } if *invoke_block == call => Some(*dst),
+                        _ => None,
+                    }).ok_or("make Normal result")?;
+                    let array = main.blocks.values().find_map(|block| match block.terminator.as_ref() {
+                        Some(MirInstruction::Invoke { operation: InvokeOperation::ArrayElementWrite {
+                            kind: ArrayElementWriteKind::LiteralAppend, receiver,
+                            value: ArrayElementWriteValueV1::Scalar(value), ..
+                        }, .. }) if *value == result => Some(*receiver),
+                        _ => None,
+                    }).ok_or("make result in its slot")?;
+                    let mut pending = vec![(fault, 0)];
+                    let mut seen = std::collections::BTreeSet::new();
+                    while let Some((at, releases)) = pending.pop() {
+                        if !seen.insert((at, releases)) { continue; }
+                        match main.blocks[&at].terminator.as_ref() {
+                            Some(MirInstruction::Jump { target, .. }) => pending.push((*target, releases)),
+                            Some(MirInstruction::Invoke {
+                                operation: InvokeOperation::CountedBox(CountedBoxInvokeOperation::Release { value, .. }),
+                                normal_landing, fault_landing, ..
+                            }) if *value == array && releases == 0 => {
+                                pending.extend([(*normal_landing, 1), (*fault_landing, 1)]);
+                            }
+                            Some(MirInstruction::ReturnFault { .. }) if releases == 1 => {}
+                            _ => return Err("make Fault must release the partial Array once".into()),
+                        }
+                    }
+                }
                 Ok((count, view.issue_lifecycle_physical_abi_input().is_ok()))
             },
         ).map(|outcome| match outcome {
@@ -79,14 +114,22 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
         ("local x = \"x\" x = 3 local a = [x] print(a.get(0))", 1),
         ("local a = [1, 2] a.push(\"x\") return 0", 2),
     ] {
-        assert_eq!(literal_appends(body, "").expect(body), (elements, true), "{body}");
+        assert_eq!(literal_appends(body, "", false).expect(body), (elements, true), "{body}");
     }
+    assert_eq!(literal_appends(
+        "local a = [me.make()] print(a.get(0)) return 0", "make() { return 7 }", true,
+    ).expect("make value"), (1, true));
+    let called = literal_appends(
+        "local a = [3, me.make(), 5] print(a.get(1)) return 0",
+        "make() { local array = [1] print(2) array.set(99, array.get(0) + 1) return 7 }",
+        true,
+    );
+    assert_eq!(called.expect("make value and cleanup"), (3, true));
     for (body, methods) in [
         ("local a = [1, 2] me.take(a) return 0", "take(a) { return 0 }"),
-        ("local a = [me.make()] return 0", "make() { return 1 }"),
         ("local a = [\"a\", \"b\"] print(a.length()) return 0", ""),
     ] {
-        let seen = literal_appends(body, methods);
+        let seen = literal_appends(body, methods, false);
         assert!(!matches!(seen, Ok((count, _)) if count > 0), "not acquired: {body}: {seen:?}");
     }
 }
