@@ -36,14 +36,18 @@ pub(in crate::mir::normal_callable_semantic_package) fn check_fresh(
         super::super::root_cleanup_graph::ordered_paths::check_array_fault(
             function, at, frame, unclaimed, expected, projected, &fault_exit.from_invoke(origin),
         ).map(drop)
-    })
+    }, &mut |_, _, _, _, _| Err(freeze("array-child/append-leaf-source")))
 }
 
 type FaultCheck<'a> = dyn FnMut(BasicBlockId, BasicBlockId, ValueId, Option<ValueId>, &FaultOrderV1) -> Result<(), String> + 'a;
+type LeafCheck<'a> = dyn FnMut(
+    &crate::mir::resolved_semantics::SourceExprSiteV1, BasicBlockId, ValueId,
+    &Value, &FaultOrderV1,
+) -> Result<(), String> + 'a;
 
 fn check_fresh_with(
     bindings: &[Binding], frame: ValueId, literal: &ArrayLiteralV1, array: ValueId,
-    outer: &FaultOrderV1, check: &mut FaultCheck<'_>,
+    outer: &FaultOrderV1, check: &mut FaultCheck<'_>, check_leaf: &mut LeafCheck<'_>,
 ) -> Result<(), String> {
     let drift = || freeze("array-child/allocation-drift");
     let origin = bindings.iter().find_map(|(_, row)| match row {
@@ -74,13 +78,13 @@ fn check_fresh_with(
         }
         check(claim_origin, claim, frame, None, &release)?;
     }
-    check_elements(bindings, frame, literal.elements(), array, &release, check)
+    check_elements(bindings, frame, literal.elements(), array, &release, check, check_leaf)
 }
 
 /// One write per element, in source order; `release` ends this Array on a fault.
 pub(super) fn check_elements(
     bindings: &[Binding], frame: ValueId, elements: &[Element], array: ValueId,
-    release: &FaultOrderV1, check: &mut FaultCheck<'_>,
+    release: &FaultOrderV1, check: &mut FaultCheck<'_>, check_leaf: &mut LeafCheck<'_>,
 ) -> Result<(), String> {
     let drift = || freeze("array-child/element-drift");
     let constant = |value: ValueId, expected: &ConstValue| bindings.iter().any(|(_, row)|
@@ -108,7 +112,10 @@ pub(super) fn check_elements(
                 if *descriptor == OwnedArraySlotDescriptorV1::counted_array(false) && *candidate != array =>
             {
                 check(origin, fault, frame, None, &held(*candidate, release))?;
-                check_fresh_with(bindings, frame, child, *candidate, release, check)?;
+                check_fresh_with(bindings, frame, child, *candidate, release, check, check_leaf)?;
+            }
+            (Element::Evaluated { element, .. }, InvokeOperation::ArrayElementWrite { value, .. }) => {
+                check_leaf(element, origin, array, value, release)?;
             }
             (Element::Constant(literal), InvokeOperation::ArrayElementWrite { value, .. }) => {
                 let written = match (literal, value) {
@@ -141,6 +148,16 @@ impl OrdinaryNewClaimLedgerV1 {
         continuation: (BasicBlockId, MirInstruction),
     ) -> Result<(), String> {
         self.record_owned_array_construction(site, array, body.bindings.clone())?;
+        self.retain_owned_array_literal_element_v1(site, frame, body, invoke, continuation)
+    }
+    pub(crate) fn retain_owned_array_literal_element_v1(
+        &self,
+        site: &OwnedExprSiteV1,
+        frame: Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
+        body: crate::mir::builder::EmittedExpressionBodyV1,
+        invoke: Binding,
+        continuation: Binding,
+    ) -> Result<(), String> {
         let mut rows = self.local_commits.borrow_mut();
         let Some(LocalCommitV1::OwnedArray(row)) = rows.get_mut(site) else {
             return Err(freeze("owned-array-progress-missing"));

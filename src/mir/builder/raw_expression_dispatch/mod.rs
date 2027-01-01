@@ -491,13 +491,6 @@ impl super::MirBuilder {
                     scoped.complete_exact_demands_v1()?;
                     return Ok(value);
                 };
-                // Child literals are built from their proved trees, not re-read here.
-                if let Some(children) = prepared.literal_child_elements_v1() {
-                    let site = prepared.site();
-                    let array = port.emit_owned_array_construction(self, prepared)?;
-                    port.emit_owned_array_literal_children(self, &site, array, &children)?;
-                    return Ok(array);
-                }
                 // The construction evaluates and appends its own elements.
                 port.emit_owned_array_construction(self, prepared)
             }

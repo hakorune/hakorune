@@ -100,9 +100,16 @@ pub(super) fn observe_initializer<E>(
     let allocation_homes = homes.clone();
     let mut elements = Vec::new();
     if unavailable.is_none() {
-        for element in source.literal_value_elements_v1() {
-            match element_evaluation(input, statement, site, element, locals, homes, calls, path_calls, fields, borrow)? {
+        for (literal, element) in source.literal_value_elements_v1() {
+            let literal = OwnedExprSiteV1::new(site.owner(), literal);
+            match element_evaluation(input, statement, &literal, &element, locals, homes, calls, path_calls, fields, borrow)? {
                 Ok(evaluation) => {
+                    if &literal != site && evaluation.ownership_v1().has_transfers() {
+                        unavailable.get_or_insert(HomePrefixUnavailableV1::PrefixNotCovered(
+                            statement.site().clone(), Some("array-child/entry-transfer-unavailable"),
+                        ));
+                        break;
+                    }
                     if let Err(issue) = commit_sink_evaluation_v1(locals, homes, calls, path_calls, &evaluation) {
                         unavailable.get_or_insert(issue);
                         break;
@@ -111,7 +118,7 @@ pub(super) fn observe_initializer<E>(
                 }
                 // The group stays selected: the first element refused says why.
                 Err(reason) => {
-                    *unavailable = input.core().source_site_inventory().containing_statement(element)
+                    *unavailable = input.core().source_site_inventory().containing_statement(&element)
                         .map(|statement| HomePrefixUnavailableV1::PrefixNotCovered(statement.clone(), Some(reason)))
                         .or(Some(HomePrefixUnavailableV1::SourceMismatch));
                     break;

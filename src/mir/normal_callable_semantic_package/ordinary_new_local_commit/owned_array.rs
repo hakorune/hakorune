@@ -444,9 +444,38 @@ impl OrdinaryNewClaimLedgerV1 {
         // Child literals are checked as trees, each slot by its own shape.
         let children = row.source.literal_child_elements_v1();
         let appends = if children.is_some() { Vec::new() } else { literal_appends(bindings) };
+        let mut child_covered = std::collections::BTreeSet::new();
         if let Some(children) = &children {
             let release = fresh_array::held(*array, &expected);
-            fresh_array::check_elements(bindings, frame, children, *array, &release, &mut check)?;
+            let mut evaluated = elements.iter().zip(row.source.literal_elements_v1());
+            fresh_array::check_elements(bindings, frame, children, *array, &release, &mut check,
+                &mut |site, origin, receiver, value, release| {
+                    let (element, source) = evaluated.next().ok_or_else(|| freeze("array-child/element-drift"))?;
+                    let prefix = release.actions().strip_suffix(expected.actions())
+                        .ok_or_else(|| freeze("array-child/element-fault-prefix"))?;
+                    if source.source().nodes()[0].site() != site
+                        || !Rc::ptr_eq(&element.contract, source)
+                        || !literal_value_matches_v1(source, value)
+                        || !matches!(&element.terminal, Some((at, MirInstruction::Invoke {
+                            operation: InvokeOperation::ArrayElementWrite { receiver: actual, value: written, .. },
+                            ..
+                        })) if *at == origin && *actual == receiver && written == value)
+                    {
+                        return Err(freeze("array-child/element-drift"));
+                    }
+                    let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(source, prefix)?;
+                    child_covered.extend(element.expression().validate_continuation_v1(
+                        context, function, projection, &element.terminal, &element.continuation,
+                        root_home::ExpressionContinuationPolicyV1 {
+                            inherited: Some(&prefix),
+                            ..Default::default()
+                        },
+                    )?);
+                    Ok(())
+                })?;
+            if evaluated.next().is_some() {
+                return Err(freeze("array-child/element-census"));
+            }
         }
         if elements.len() != row.source.literal_elements_v1().len() {
             return Err(freeze("owned-array-literal-append-drift"));
@@ -475,25 +504,14 @@ impl OrdinaryNewClaimLedgerV1 {
                 for (((append, receiver, value, append_frame, _), element), source) in appends
                     .into_iter().zip(elements).zip(row.source.literal_elements_v1())
                 {
-                    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
-                    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
-                    use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
-                    let expected_value = match (source.root_class(), source.constant_text_v1(), value) {
-                        (Leaf::Value(Class::I64), None, Value::Scalar(_))
-                        | (Leaf::Value(Class::Bool), None, Value::Bool(_))
-                        | (Leaf::Value(Class::Null), None, Value::Null(_))
-                        | (Leaf::Value(Class::F64), None, Value::F64(_)) => true,
-                        (Leaf::Value(Class::String), Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
-                        (Leaf::Value(Class::String), None, Value::Text(operand)) => operand.is_text(),
-                        _ => false,
-                    };
-                    if receiver != *array || !expected_value || append_frame != frame
+                    if receiver != *array || !literal_value_matches_v1(source, value) || append_frame != frame
                         || !Rc::ptr_eq(&element.contract, source)
                         || element.terminal.as_ref() != Some(append)
                     {
                         return Err(freeze("owned-array-literal-append-drift"));
                     }
-                    let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(source, *array)?;
+                    let release = crate::mir::normal_callable_semantic_package::release_array_first_v1(*array, &[]);
+                    let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(source, &release)?;
                     covered.extend(element.expression().validate_continuation_v1(
                         context, function, projection, &element.terminal, &element.continuation,
                         root_home::ExpressionContinuationPolicyV1 {
@@ -506,9 +524,29 @@ impl OrdinaryNewClaimLedgerV1 {
             None if appends.is_empty() || children.is_some() => {}
             _ => return Err(freeze("owned-array-literal-append-drift")),
         }
+        covered.extend(child_covered);
         Ok(covered)
     }
 }
+
+fn literal_value_matches_v1(
+    source: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
+    value: &crate::mir::instruction::ArrayElementWriteValueV1,
+) -> bool {
+    use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
+    use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+    use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1 as Leaf;
+    match (source.root_class(), source.constant_text_v1(), value) {
+        (Leaf::Value(Class::I64), None, Value::Scalar(_))
+        | (Leaf::Value(Class::Bool), None, Value::Bool(_))
+        | (Leaf::Value(Class::Null), None, Value::Null(_))
+        | (Leaf::Value(Class::F64), None, Value::F64(_)) => true,
+        (Leaf::Value(Class::String), Some(text), Value::Text(StringInvokeOperand::StaticText { utf8 })) => text == utf8,
+        (Leaf::Value(Class::String), None, Value::Text(operand)) => operand.is_text(),
+        _ => false,
+    }
+}
+
 /// The literal's LiteralAppend Invokes in recorded order: receiver, value,
 /// fault frame and Fault landing.
 /// The construction's LiteralAppend Invokes: the binding, receiver, value,

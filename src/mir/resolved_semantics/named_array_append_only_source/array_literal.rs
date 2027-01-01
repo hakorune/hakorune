@@ -9,6 +9,11 @@ use std::rc::Rc;
 pub(crate) enum ArrayLiteralElementV1 {
     /// A constant written into the slot: Integer, Bool, Float, null or Text.
     Constant(ResolvedLiteralSourceV1),
+    /// A leaf checked by the same evaluator as an outer literal element.
+    Evaluated {
+        literal: SourceExprSiteV1,
+        element: SourceExprSiteV1,
+    },
     /// Another fresh literal, whose one share moves into the slot.
     Array(Rc<ArrayLiteralV1>),
 }
@@ -33,6 +38,7 @@ impl ArrayLiteralV1 {
     pub(super) fn prove(
         ledger: &OwnerSourceReadsV1<'_>,
         site: &SourceExprSiteV1,
+        evaluated_leaves: bool,
     ) -> Result<Option<Rc<Self>>, ArrayElementRefusalV1> {
         use ResolvedLiteralSourceV1 as Literal;
         let Some(sites) = ledger.array_literal_source(site) else {
@@ -40,8 +46,11 @@ impl ArrayLiteralV1 {
         };
         let mut elements = Vec::with_capacity(sites.len());
         for element in sites {
-            elements.push(match Self::prove(ledger, element)? {
+            elements.push(match Self::prove(ledger, element, evaluated_leaves)? {
                 Some(child) => ArrayLiteralElementV1::Array(child),
+                None if evaluated_leaves => ArrayLiteralElementV1::Evaluated {
+                    literal: site.clone(), element: element.clone(),
+                },
                 None => match ledger.literal_source(element) {
                     Some(
                         literal @ (Literal::Integer(_) | Literal::Bool(_) | Literal::Float(_)
@@ -56,6 +65,23 @@ impl ArrayLiteralV1 {
             return Err(ArrayElementRefusalV1::MixedKinds);
         }
         Ok(Some(Rc::new(Self { elements: elements.into_boxed_slice() })))
+    }
+}
+
+impl ArrayLiteralElementV1 {
+    pub(in crate::mir::resolved_semantics) fn expression_sites_v1(
+        &self,
+        sites: &mut Vec<(SourceExprSiteV1, SourceExprSiteV1)>,
+    ) {
+        match self {
+            Self::Evaluated { literal, element } => sites.push((literal.clone(), element.clone())),
+            Self::Array(child) => {
+                for element in child.elements() {
+                    element.expression_sites_v1(sites);
+                }
+            }
+            Self::Constant(_) => {}
+        }
     }
 }
 

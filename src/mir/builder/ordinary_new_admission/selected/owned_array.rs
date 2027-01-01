@@ -22,6 +22,7 @@ pub(in crate::mir::builder) fn emit_construction(
     let carrier_profile = source.uses_dynamic_carrier_array_abi();
     let descriptor = source.uses_owned_slots_v1().then(|| source.descriptor());
     let elements = source.literal_elements_v1().to_vec();
+    let children = source.literal_child_elements_v1();
     ledger.begin_owned_array_construction(source)?;
     let frame = state.materialize(builder)?;
     let mut bindings = vec![fault_frame_binding_with_port(builder, state, frame)?];
@@ -88,44 +89,57 @@ pub(in crate::mir::builder) fn emit_construction(
         .value_types
         .insert(array, MirType::Box("ArrayBox".into()));
     ledger.record_owned_array_construction(&site, array, bindings)?;
-    // Each element is evaluated, then written once as a checked LiteralAppend.
-    // A Fault of either ends the unfinished Array, then unwinds the prior Homes.
-    for evaluation in &elements {
-        let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(evaluation, array)?;
+    let mut elements = elements.into_iter();
+    let mut emit_leaf = |builder: &mut MirBuilder, receiver,
+        evaluation: std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1>,
+        held: &[HomeCleanupActionV1]| {
+        let prefix = crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1::for_array_element_v1(&evaluation, held)?;
         let mut element = super::expression_value::emit_with_text_root_v1(
-            builder, state, ledger, evaluation, super::expression_value::TextMaterialization::None,
+            builder, state, ledger, &evaluation, super::expression_value::TextMaterialization::None,
             Some(&prefix), None, consume_receiver, static_source, argument_frames,
         )?;
-        let (invoke, continuation) = element.finish_array_append(builder, array, false, evaluation,
+        let (invoke, continuation) = element.finish_array_append(builder, receiver, false, &evaluation,
             (crate::mir::ArrayElementWriteKind::LiteralAppend, crate::mir::ArrayWriteProducerKind::Literal), None)?;
-        ledger.record_owned_array_literal_element_v1(
-            &site, array, std::rc::Rc::clone(evaluation), element.body, invoke, continuation,
-        )?;
+        Ok::<_, String>((evaluation, element.body, invoke, continuation))
+    };
+    let release = release_first(array, &[]);
+    if let Some(children) = children {
+        let homes = ledger.owned_array_construction_unwind(&site)?;
+        let mut bindings = Vec::new();
+        let mut details = Vec::new();
+        emit_elements(builder, frame, &children, array, &release, &homes, &mut bindings,
+            &mut |builder, receiver, element, held, bindings| {
+                let evaluation = elements.next().filter(|evaluation| evaluation.source().nodes()[0].site() == element)
+                    .ok_or_else(|| freeze("array-literal/element-projection"))?;
+                let detail = emit_leaf(builder, receiver, evaluation, held)?;
+                for binding in &detail.1.bindings {
+                    if !bindings.contains(binding) {
+                        bindings.push(binding.clone());
+                    }
+                }
+                details.push(detail);
+                Ok(())
+            })?;
+        ledger.record_owned_array_construction(&site, array, bindings)?;
+        for (evaluation, body, invoke, continuation) in details {
+            ledger.retain_owned_array_literal_element_v1(&site, evaluation, body, invoke, continuation)?;
+        }
+    } else {
+        for evaluation in elements.by_ref() {
+            let (evaluation, body, invoke, continuation) = emit_leaf(builder, array, evaluation, &release)?;
+            ledger.record_owned_array_literal_element_v1(&site, array, evaluation, body, invoke, continuation)?;
+        }
+    }
+    if elements.next().is_some() {
+        return Err(freeze("array-literal/element-census"));
     }
     Ok(array)
 }
 
-/// The child literals of an Array literal acquisition: each is built as a fresh
-/// Array and its one share moves into the holder's next slot.
-pub(in crate::mir::builder) fn emit_literal_children(
-    builder: &mut MirBuilder,
-    owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    frame_port: &mut impl RootExitFramePortV1,
-    ledger: &OrdinaryNewClaimLedgerV1,
-    site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
-    array: ValueId,
-    children: &[crate::mir::resolved_semantics::ArrayLiteralElementV1],
-) -> Result<(), String> {
-    if owner != site.owner() {
-        return Err(freeze("owned-array-owner-drift"));
-    }
-    let release = release_first(array, &[]);
-    let homes = ledger.owned_array_construction_unwind(site)?;
-    let frame = frame_port.materialize(builder)?;
-    let mut bindings = Vec::new();
-    emit_elements(builder, frame, children, array, &release, &homes, &mut bindings)?;
-    ledger.record_owned_array_construction(site, array, bindings)
-}
+type ArrayLeafEmitter<'a> = dyn FnMut(
+    &mut MirBuilder, ValueId, &crate::mir::resolved_semantics::SourceExprSiteV1,
+    &[HomeCleanupActionV1], &mut Vec<(BasicBlockId, MirInstruction)>,
+) -> Result<(), String> + 'a;
 
 /// A fresh literal Array built where the builder stands. `outer` is owed while
 /// it does not exist; on Normal the caller holds its one share.
@@ -136,6 +150,7 @@ fn emit_fresh_array(
     outer: &[HomeCleanupActionV1],
     homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+    emit_leaf: &mut ArrayLeafEmitter<'_>,
 ) -> Result<ValueId, String> {
     let fault = fault_landing_for(builder, frame, &FaultCleanupPlanV1::unwind(outer.to_vec(), homes.to_vec()), bindings)?;
     let allocation = InvokeOperation::IntrinsicArrayNew { placement: crate::mir::instruction::MapPlacementV1::DirectCounted };
@@ -151,7 +166,7 @@ fn emit_fresh_array(
         });
         super::invoke_operation::emit(builder, frame, claim, fault, bindings)?;
     }
-    emit_elements(builder, frame, literal.elements(), array, &release, homes, bindings)?;
+    emit_elements(builder, frame, literal.elements(), array, &release, homes, bindings, emit_leaf)?;
     Ok(array)
 }
 
@@ -164,6 +179,7 @@ fn emit_elements(
     release: &[HomeCleanupActionV1],
     homes: &[HomeCleanupActionV1],
     bindings: &mut Vec<(BasicBlockId, MirInstruction)>,
+    emit_leaf: &mut ArrayLeafEmitter<'_>,
 ) -> Result<(), String> {
     use crate::mir::builder::emission::constant;
     use crate::mir::instruction::{ArrayElementWriteValueV1 as Value, StringInvokeOperand};
@@ -171,9 +187,13 @@ fn emit_elements(
     for element in elements {
         let (operation, unwind) = match element {
             Element::Array(child) => {
-                let candidate = emit_fresh_array(builder, frame, child, release, homes, bindings)?;
+                let candidate = emit_fresh_array(builder, frame, child, release, homes, bindings, emit_leaf)?;
                 let descriptor = OwnedArraySlotDescriptorV1::counted_array(false);
                 (slot_append(array, candidate, descriptor), release_first(candidate, release))
+            }
+            Element::Evaluated { element, .. } => {
+                emit_leaf(builder, array, element, release, bindings)?;
+                continue;
             }
             Element::Constant(literal) => {
                 let value = match literal {
@@ -444,7 +464,8 @@ pub(in crate::mir::builder) fn emit_append(
         let frame = state.borrow_fault_frame(builder)?;
         bindings.push(fault_frame_binding(builder, state, frame)?);
         let homes = ledger.owned_array_append_unwind_v1(&source)?;
-        let value = emit_fresh_array(builder, frame, &literal, &[], &homes, &mut bindings)?;
+        let value = emit_fresh_array(builder, frame, &literal, &[], &homes, &mut bindings,
+            &mut |_, _, _, _, _| Err(freeze("array-child/append-leaf-source")))?;
         let release = release_first(value, &[]);
         let entry = bindings.iter().find(|(_, row)| matches!(row, MirInstruction::Invoke {
             operation: InvokeOperation::IntrinsicArrayNew { .. }, ..

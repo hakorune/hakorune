@@ -64,7 +64,7 @@ pub(in crate::mir) struct ExpressionCallTransientPrefixV1<'a> {
 enum TransientPrefixOriginV1<'a> {
     ArrayElement {
         frame: &'a CheckedExpressionEvaluationV1,
-        array: ValueId,
+        held: &'a [HomeCleanupActionV1],
     },
     NewArguments {
         current: &'a crate::mir::normal_callable_semantic_package::OrdinaryNewTrivialArgumentV1,
@@ -98,13 +98,13 @@ enum TransientPrefixOriginV1<'a> {
 impl<'a> ExpressionCallTransientPrefixV1<'a> {
     pub(in crate::mir) fn for_array_element_v1(
         frame: &'a CheckedExpressionEvaluationV1,
-        array: ValueId,
+        held: &'a [HomeCleanupActionV1],
     ) -> Result<Self, String> {
         use crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1;
         if !matches!(frame.source().root(), ExpressionPlanRootV1::ArrayElement { .. }) {
             return Err(freeze("array-literal/expression-purpose"));
         }
-        Ok(Self { origin: TransientPrefixOriginV1::ArrayElement { frame, array }, parent: None })
+        Ok(Self { origin: TransientPrefixOriginV1::ArrayElement { frame, held }, parent: None })
     }
 
     pub(super) fn from_emitted_dynamic_v1(
@@ -384,8 +384,7 @@ impl<'a> ExpressionCallTransientPrefixV1<'a> {
                 .into()
         };
         let mut operations: Vec<_> = match &self.origin {
-            TransientPrefixOriginV1::ArrayElement { array, .. } =>
-                crate::mir::normal_callable_semantic_package::release_array_first_v1(*array, &[]),
+            TransientPrefixOriginV1::ArrayElement { held, .. } => held.to_vec(),
             TransientPrefixOriginV1::NewArguments { earlier, inherited, .. } => {
                 let mut operations = Vec::new();
                 for packet in earlier.iter().rev() {
