@@ -76,7 +76,7 @@ impl RootLifecyclePrefixBindingGroupV1 {
 impl OrdinaryNewClaimLedgerV1 {
     /// Collect omissions after the completed function has checked the source groups.
     /// Mandatory rows in any consumer remain protected.
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn initializer_optional_bindings_v1(
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn optional_binding_reads_v1(
         &self,
         owner: FunctionOwnerIdV1,
     ) -> Result<Vec<(BasicBlockId, MirInstruction)>, String> {
@@ -106,8 +106,18 @@ impl OrdinaryNewClaimLedgerV1 {
                 );
                 source.extend(packet.receipt_copy_binding_v1().cloned());
             }
+            let written_null = group.rebind().filter(|packet| {
+                use crate::mir::resolved_value_profile::{
+                    expression_class::ExpressionValueClassV1 as Class,
+                    expression_projection::ExpressionLeafClassV1 as Leaf,
+                };
+                packet.frame().evaluation().root_class() == Leaf::Value(Class::Null)
+            }).map(|packet| packet.value());
             for binding in source {
-                if packet.is_some() && eligible(&binding.1) {
+                let rebound_null = matches!(binding.1, MirInstruction::Const {
+                    dst, value: crate::mir::ConstValue::Null,
+                } if Some(dst) == written_null);
+                if packet.is_some() && eligible(&binding.1) || rebound_null {
                     if !candidates.contains(&binding) {
                         candidates.push(binding);
                     }

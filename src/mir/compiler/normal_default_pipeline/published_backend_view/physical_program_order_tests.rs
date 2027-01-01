@@ -11,6 +11,40 @@ fn request(source: &str) -> NormalCompileRequestV1 {
 }
 
 #[test]
+fn print_expression_checks_moves_in_operand_order() {
+    hakorune_runtime::runtime::ring0::ensure_global_ring0_initialized();
+    hakorune_runtime::test_support::with_env_var("NYASH_MACRO_DISABLE", "1", || {
+        let compile = |expression: &str| {
+            let source = format!(
+                "box Leaf {{
+                    value: i64
+                    birth(v: i64) {{ me.value = v }}
+                    get(): i64 {{ return me.value }}
+                }}
+                static box Main {{
+                    eat(take p: Leaf): i64 {{ return p.get() }}
+                    main() {{
+                        local a = new Leaf(4)
+                        print({expression})
+                        return 0
+                    }}
+                }}"
+            );
+            MirCompiler::with_options(false).compile_normal_with_published(
+                request(&source),
+                |view, _| view.issue_lifecycle_physical_abi_input().map(|_| ()),
+            )
+        };
+        let error = compile("Main.eat(move a) + a.get()")
+            .err()
+            .expect("reading a after move must fail");
+        assert!(error.contains("UseAfterMove"), "{error}");
+        compile("a.get() + Main.eat(move a)")
+            .unwrap_or_else(|error| panic!("reading a before move: {error}"));
+    });
+}
+
+#[test]
 fn ordinary_calls_follow_sorted_block_order() {
     let mut function = crate::mir::test_support::function(
         "Main.main".into(),

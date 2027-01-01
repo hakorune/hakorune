@@ -75,36 +75,25 @@ struct ElementCarryV1 {
     carrier_producer: Option<SourceExprSiteV1>,
 }
 
-/// A value the element evaluation does not take: an allocation (`new`, an
-/// Array or a Map), a Local given another kind, or a value computed over a
-/// call. Its group keeps its own routes.
+/// Allocations and values computed over a call keep their own routes.
 fn keeps_own_route_v1(ledger: &OwnerSourceReadsV1<'_>, body_shape: Option<&super::VerifiedResolvedBodyShapeInventoryV1>, value: &SourceExprSiteV1) -> bool {
     use crate::mir::resolved_semantics::source_value_flow::SourceValueOriginV1;
-    let binding = match ledger.variable_ref(value) {
-        Some(ResolvedLexicalRefV1::Local(binding)) => Some(binding),
-        _ => None,
-    };
-    let origin = match binding {
-        Some(binding) => {
+    let origin = match ledger.variable_ref(value) {
+        Some(ResolvedLexicalRefV1::Local(binding)) => {
             let Some(origin) = ledger.lexical_read_origins_v1(value, binding)
                 .and_then(|origins| SourceValueOriginV1::single_expression_v1(&origins).cloned()) else { return false };
             origin
         }
-        None => value.clone(),
+        _ => value.clone(),
     };
     let collection = ledger.array_literal_source(&origin).is_some()
         || body_shape.is_some_and(|shape| matches!(shape.expression_shape(&origin),
             Some(super::BodyExpressionShapeV1::MapLiteral { .. })));
-    let retyped = binding.and_then(|binding| {
-        let declared = ledger.initializer_relations().find(|row| row.binding() == binding)?.initializer_site()?;
-        Some(std::mem::discriminant(ledger.literal_source(declared)?)
-            != std::mem::discriminant(ledger.literal_source(&origin)?))
-    }).unwrap_or(false);
     let over_call = ledger.method_calls().any(|(call, _)| {
         let (call, value) = (call.node().segments(), value.node().segments());
         call.len() > value.len() && call.starts_with(value)
     });
-    ledger.construction_source(&origin).is_some() || collection || retyped || over_call
+    ledger.construction_source(&origin).is_some() || collection || over_call
 }
 
 impl ElementCarryV1 {

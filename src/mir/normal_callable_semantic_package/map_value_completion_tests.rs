@@ -5,19 +5,6 @@ use crate::mir::resolved_semantics::home_new_prefix::{
     MapValueSource, SourceScalarKind, TerminalRelationV1,
 };
 
-fn assert_install_stop(
-    package: super::VerifiedNormalCallableSemanticPackageV1,
-    expected: impl FnOnce(&super::install::NormalCallableSemanticPackageInstallIssueV1) -> bool,
-) {
-    let mut context = CompilationContext::new();
-    let error = match package.prepare_install(&mut context) {
-        Err((_, error)) => error,
-        Ok(_) => panic!("source capability cannot enable physical Map execution"),
-    };
-    assert!(expected(&error), "{error:?}");
-    assert!(context.callable_declaration_catalog_vacant());
-}
-
 /// Covered scalar-entry obligations admit install; the physical
 /// execution boundary stays downstream at lowering.
 fn assert_install_admits(package: super::VerifiedNormalCallableSemanticPackageV1) {
@@ -427,14 +414,31 @@ fn source_write_does_not_reuse_a_stale_scalar_kind() {
         .cleanup()
         .root_flow()
         .unwrap();
-    assert!(flow.maps().iter().all(|map| map.complete().is_none()));
-    assert!(flow.terminal_homes().is_err());
-    assert_install_stop(package, |error| {
+    let [map] = flow.maps() else {
+        panic!("expected one Map");
+    };
+    let map = map.complete().expect("rebound value completes the Map plan");
+    let [entry] = map.entries() else {
+        panic!("expected one Map entry");
+    };
+    let source = entry.value_source();
+    assert!(
         matches!(
-            error,
-            super::install::NormalCallableSemanticPackageInstallIssueV1::MapObligationDescribe(
-                super::map_lifecycle_undertaking::MapObligationDescribeIssueV1::OwnerTerminalHomesUnavailable { .. }
-            )
-        )
-    });
+            source,
+            Some(MapValueSource::Local {
+                kind: Some(SourceScalarKind::Bool),
+                ..
+            })
+        ),
+        "rebound Map value must use its Boolean kind: {source:?}"
+    );
+    assert_eq!(
+        flow.terminal_homes()
+            .expect("completed Map has terminal cleanup")
+            .iter()
+            .map(|home| home.binding())
+            .collect::<Vec<_>>(),
+        [map.local_binding().unwrap()]
+    );
+    assert_install_admits(package);
 }

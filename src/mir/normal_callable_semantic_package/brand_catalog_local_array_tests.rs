@@ -76,6 +76,7 @@ fn integer_array_literal_acquires_with_checked_literal_appends() {
         ("local a = [7] print(a.length()) return 0", 1),
         ("local a = [10, 20] a.push(30) print(a.length()) return 0", 2),
         ("local x = 4 local a = [x, 2] print(a.length()) return 0", 2),
+        ("local x = \"x\" x = 3 local a = [x] print(a.get(0))", 1),
         ("local a = [1, 2] a.push(\"x\") return 0", 2),
     ] {
         assert_eq!(literal_appends(body, "").expect(body), (elements, true), "{body}");
