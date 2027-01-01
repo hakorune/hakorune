@@ -67,7 +67,7 @@ pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
         &mut |builder, state, call, acquired, values, bindings|
             emit_call(builder, state, call, acquired, values, bindings).map(Into::into),
     )?;
-    let value = assignment_result.map(|value| Operand::NormalInteger(value).into())
+    let value = assignment_result
         .or_else(|| body.values[0].clone()).ok_or_else(|| freeze("print-expression/root-value"))?;
     Ok(EmittedExpressionValueV1 { value, purpose_acquisition: None, body })
 }
@@ -146,7 +146,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
         &LocalCallObservationV1, &[(OperationSiteV1, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
         -> Result<ExpressionCallEmissionV1, String>,
-) -> Result<(EmittedExpressionBodyV1, Option<ValueId>), String> {
+) -> Result<(EmittedExpressionBodyV1, Option<EvaluatedExpressionValueV1>), String> {
     let order = match comparison {
         Some(node) => frame.scalar_invoke_input_order_v1(node).ok_or_else(|| freeze("bool-condition/text-comparison-source"))?,
         None => frame.ordered_nodes().to_vec(),
@@ -220,6 +220,21 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     let mut temporaries = Vec::new();
     let mut calls = Vec::new();
     let mut dynamic_calls = Vec::new();
+    let acquire_operation = |builder: &mut MirBuilder, writer: &mut RawRootGraphWriterV1,
+        operation, site, temporaries: &mut Vec<_>, homes: &[_], bindings: &mut Vec<_>| {
+        let pending = pending(temporaries, homes)?;
+        let (value, result, _) = emit_scalar_operation_with_pending_v1(
+            builder, writer, operation, require_fault_frame()?, &pending, bindings)?;
+        let (temporary, operand) = match result {
+            crate::mir::instruction::InvokeNormalResultKind::OwnedString =>
+                (ExpressionOwnedTemporaryV1::String(value), Operand::OwnedString(value)),
+            crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier =>
+                (ExpressionOwnedTemporaryV1::DynamicCarrier(value), Operand::DynamicCarrier(value)),
+            _ => return Err(freeze("print-expression/operator-result")),
+        };
+        temporaries.push((site, temporary));
+        Ok(operand)
+    };
     for &index in &order {
         let node = &source.nodes()[index];
         if let Some(access) = frame.cores().values().filter(|core| order.contains(&core.node()))
@@ -589,38 +604,27 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                         bindings.push(binding);
                         Operand::NormalInteger(value)
                     }
-                    ResultKind::OwnedStringValue => {
-                        let right = frame.display_operand_v1(binary.rhs(), right);
-                        emit_string_value(builder, &mut writer, Operation::Add { left, right }, source.expression_operation_site_v1(index),
-                            require_fault_frame()?, &mut temporaries,
-                            &private_prefix, &homes, &mut bindings)?
-                    }
-                    ResultKind::SelfContainedNonAliasingDynamicCarrier => {
-                        let envelope = operation.single_envelope().ok_or_else(|| freeze("print-expression/operator-envelope"))?;
+                    normal @ (ResultKind::OwnedStringValue | ResultKind::SelfContainedNonAliasingDynamicCarrier) => {
                         if !frame.owned_result_nodes().contains(&index) {
                             return Err(freeze("print-expression/dynamic-operator-contract"));
                         }
-                        let operation = match envelope.domain().family() {
-                            OperatorFamily::Add => {
-                                let [left, right] = frame.dynamic_add_operands_v1(binary, left, right);
-                                InvokeOperation::DynamicAdd { left, right }
-                            }
-                            OperatorFamily::Sub => {
-                                let (Operand::Dynamic(lhs) | Operand::DynamicCarrier(lhs), Operand::NormalInteger(rhs)) = (&left, &right) else {
+                        let family = if normal == ResultKind::OwnedStringValue {
+                            Some(OperatorFamily::Add)
+                        } else {
+                            operation.single_envelope().map(|law| law.domain().family())
+                        };
+                        let invocation = match family {
+                            Some(OperatorFamily::Add) => frame.owned_add_v1(normal, [binary.lhs(), binary.rhs()], left, right)?,
+                            Some(OperatorFamily::Sub) => {
+                                let (Operand::Dynamic(lhs) | Operand::DynamicCarrier(lhs), Operand::NormalInteger(rhs)) = (left, right) else {
                                     return Err(freeze("print-expression/dynamic-sub-operands"));
                                 };
-                                InvokeOperation::DynamicCarrierSubI64 { carrier: *lhs, rhs: *rhs }
+                                InvokeOperation::DynamicCarrierSubI64 { carrier: lhs, rhs }
                             }
                             _ => return Err(freeze("print-expression/dynamic-operator-contract")),
                         };
-                        let pending = pending(&temporaries, &homes)?;
-                        let (value, result, _) = emit_scalar_operation_with_pending_v1(
-                            builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
-                        if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
-                            return Err(freeze("print-expression/dynamic-operator-result"));
-                        }
-                        temporaries.push((source.expression_operation_site_v1(index), ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
-                        Operand::DynamicCarrier(value)
+                        acquire_operation(builder, &mut writer, invocation, source.expression_operation_site_v1(index),
+                            &mut temporaries, &homes, &mut bindings)?
                     }
                     _ => return Err(freeze("print-expression/operator-result")),
                 }
@@ -638,16 +642,25 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             .transpose()?.unwrap_or_else(|| frame.ownership_v1().end());
         homes = project_homes(current)?;
     }
+    let root_site = source.result_operation_site_v1();
     let assignment_result = if let Some((operator, old)) = source.assignment_operation() {
-        let (Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(left))),
-             Some(EvaluatedExpressionValueV1::Operand(Operand::NormalInteger(right)))) =
-            (&values[old], &values[0]) else { return Err(freeze("print-expression/integer-operands")); };
-        let binding = emit_integer_operation(builder, ledger, operator, frame.assignment_scalar.as_ref(), (*left, *right), &mut bindings)?;
-        bindings.push(binding.clone());
-        Some(binding.1.dst_value().ok_or_else(|| freeze("rebind-expression/result-definition"))?)
+        let operand = |index: usize| values[index].as_ref().ok_or_else(|| freeze("rebind-expression/operands"))?.binary_operand_v1();
+        let (left, right) = (operand(old)?, operand(0)?);
+        let result = if let Some(envelope) = frame.assignment_envelope_v1() {
+            let invocation = frame.owned_add_v1(envelope.normal_result(), [source.nodes()[old].site(), source.nodes()[0].site()], left, right)?;
+            acquire_operation(builder, &mut writer, invocation, root_site.clone(), &mut temporaries, &homes, &mut bindings)?
+        } else {
+            let (Operand::NormalInteger(left), Operand::NormalInteger(right)) = (left, right)
+                else { return Err(freeze("print-expression/integer-operands")); };
+            let binding = emit_integer_operation(builder, ledger, operator, frame.assignment_scalar_v1(), (left, right), &mut bindings)?;
+            let value = binding.1.dst_value().ok_or_else(|| freeze("rebind-expression/result-definition"))?;
+            bindings.push(binding);
+            Operand::NormalInteger(value)
+        };
+        Some(result.into())
     } else { None };
     let inline_range = cleanup::finish_inline_scope_v1(builder, inline_start)?;
-    Ok((EmittedExpressionBodyV1 { root_site: source.expression_operation_site_v1(0), values, calls, dynamic_calls,
+    Ok((EmittedExpressionBodyV1 { root_site, values, calls, dynamic_calls,
         path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup }, assignment_result))
 }
 

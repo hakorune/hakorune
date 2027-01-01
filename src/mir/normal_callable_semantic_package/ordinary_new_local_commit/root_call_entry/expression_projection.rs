@@ -591,6 +591,34 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         Ok(result)
     }
 
+    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assignment_operation_binding(&self, context: CallValidationContextV1<'_>) -> Result<Option<&Binding>, String> {
+        let Some((operator, old)) = self.frame.source().assignment_operation() else { return Ok(None) };
+        if let Some(pair) = self.assignment_invoke_bindings_v1()? {
+            return Ok(Some(pair[1]));
+        }
+        let operand = |index: usize| self.values.get(index).and_then(Option::as_ref).and_then(EvaluatedExpressionValueV1::value);
+        let (Some(left), Some(right)) = (operand(old), operand(0)) else { return Err(freeze("rebind-expression/operands")); };
+        if let Some(scalar) = self.frame.assignment_scalar_v1() {
+            let original = context.ledger().scalar_emissions.original_v1(scalar)?;
+            let row = self.require_unique(|row| row == &original.original().1)?;
+            let dst = row.1.dst_value().ok_or_else(|| freeze("rebind-expression/assignment-result"))?;
+            original.validate_expression_operands_v1((left, right), dst, self.original)?;
+            return Ok(Some(row));
+        }
+        self.require_unique(|row| matches!(row, MirInstruction::BinOp { op, lhs, rhs, .. }
+            if (*op, *lhs, *rhs) == (operator, left, right))).map(Some)
+    }
+    pub(super) fn assignment_invoke_bindings_v1(&self) -> Result<Option<[&Binding; 2]>, String> {
+        let Some(envelope) = self.frame.assignment_envelope_v1() else { return Ok(None) };
+        let source = self.frame.source();
+        let (_, old) = source.assignment_operation().ok_or_else(|| freeze("rebind-expression/operands"))?;
+        let operand = |index: usize| self.values[index].as_ref()
+            .ok_or_else(|| freeze("rebind-expression/operands"))?.binary_operand_v1();
+        let invocation = self.frame.owned_add_v1(envelope.normal_result(),
+            [source.nodes()[old].site(), source.nodes()[0].site()], operand(old)?, operand(0)?)?;
+        self.owned_invoke_bindings_v1(invocation, None).map(Some)
+    }
+
     pub(super) fn dynamic_operator_original_v1(
         &self,
         index: usize,
@@ -642,7 +670,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         }
         let expected = match envelope.domain().family() {
             Family::Add => {
-                let [left, right] = self.frame.dynamic_add_operands_v1(binary, left, right);
+                let [left, right] = self.frame.dynamic_add_operands_v1([binary.lhs(), binary.rhs()], left, right);
                 InvokeOperation::DynamicAdd { left, right }
             }
             Family::Sub => {
@@ -655,15 +683,28 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             }
             _ => return Err(freeze("print-expression/dynamic-operator-contract")),
         };
+        self.owned_invoke_bindings_v1(expected, Some(result)).map(|rows| rows.map(Clone::clone))
+    }
+
+    pub(super) fn owned_invoke_bindings_v1(
+        &self, expected: InvokeOperation, result: Option<ValueId>,
+    ) -> Result<[&Binding; 2], String> {
+        let result = match result {
+            Some(result) => result,
+            None => {
+                let invoke = self.require_unique(|row| matches!(row, MirInstruction::Invoke { operation, .. } if *operation == expected))?;
+                self.require_unique(|row| matches!(row, MirInstruction::InvokeNormalResult { invoke_block, .. } if *invoke_block == invoke.0))?
+                    .1.dst_value().ok_or_else(|| freeze("print-expression/dynamic-operator-projection"))?
+            }
+        };
         let projection = self.require_unique(|row|
-            matches!(row, MirInstruction::InvokeNormalResult { dst, .. } if *dst == result))?.clone();
+            matches!(row, MirInstruction::InvokeNormalResult { dst, .. } if *dst == result))?;
         let MirInstruction::InvokeNormalResult { invoke_block, .. } = projection.1 else {
             return Err(freeze("print-expression/dynamic-operator-projection"));
         };
         let invoke = self.require_unique(|row|
             matches!(row, MirInstruction::Invoke { operation, normal_landing, .. }
-                if *operation == expected && *normal_landing == projection.0)
-        )?.clone();
+                if *operation == expected && *normal_landing == projection.0))?;
         if invoke.0 != invoke_block || invoke.0 == projection.0 {
             return Err(freeze("print-expression/dynamic-operator-invoke"));
         }

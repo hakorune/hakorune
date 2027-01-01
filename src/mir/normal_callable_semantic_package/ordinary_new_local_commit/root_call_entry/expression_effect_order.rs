@@ -3,20 +3,6 @@ use super::*;
 use crate::mir::resolved_semantics::OperationSiteV1;
 
 impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assignment_operation_binding(&self, context: CallValidationContextV1<'_>) -> Result<Option<&Binding>, String> {
-        let Some((operator, old)) = self.frame.source().assignment_operation() else { return Ok(None) };
-        let operand = |index: usize| self.values.get(index).and_then(Option::as_ref).and_then(EvaluatedExpressionValueV1::value);
-        let (Some(left), Some(right)) = (operand(old), operand(0)) else { return Err(freeze("rebind-expression/operands")); };
-        if let Some(scalar) = &self.frame.assignment_scalar {
-            let original = context.ledger().scalar_emissions.original_v1(scalar)?;
-            let row = self.require_unique(|row| row == &original.original().1)?;
-            let dst = row.1.dst_value().ok_or_else(|| freeze("rebind-expression/assignment-result"))?;
-            original.validate_expression_operands_v1((left, right), dst, self.original)?;
-            return Ok(Some(row));
-        }
-        self.require_unique(|row| matches!(row, MirInstruction::BinOp { op, lhs, rhs, .. }
-            if (*op, *lhs, *rhs) == (operator, left, right))).map(Some)
-    }
     pub(in crate::mir) fn ordered_bindings_in_context(
         &self,
         context: CallValidationContextV1<'_>,
@@ -244,9 +230,11 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         if let Some(pair) = self.comparison_pair()? {
             groups.push((None, pair));
         }
-        if let Some(row) = self.assignment_operation_binding(context)? {
+        if let Some(pair) = self.assignment_invoke_bindings_v1()? {
+            groups.push((Some(source.result_operation_site_v1()), pair.map(Clone::clone).into()));
+        } else if let Some(row) = self.assignment_operation_binding(context)? {
             let mut rows = Vec::new();
-            if let Some(scalar) = &self.frame.assignment_scalar {
+            if let Some(scalar) = self.frame.assignment_scalar_v1() {
                 let original = context.ledger().scalar_emissions.original_v1(scalar)?;
                 for relation in original.operand_relations() {
                     relation.append_materialization_chain_v1(&mut rows);

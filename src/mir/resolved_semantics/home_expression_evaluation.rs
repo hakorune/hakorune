@@ -8,6 +8,7 @@ use crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1;
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, SourceExprSiteV1};
 use crate::mir::resolved_value_profile::expression_projection::ExpressionLeafClassV1;
 use std::collections::BTreeSet;
+use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1 as ResultKind;
 
 /// Templates for source-node acquisitions, not already acquired runtime owners.
 /// Only the matching checked operation Normal may acquire an owned String.
@@ -25,7 +26,7 @@ pub(crate) struct CheckedExpressionEvaluationV1 {
     >,
     pub(super) references: std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
     pub(super) operations: Box<[Rc<CheckedExpressionOperationLoanV1>]>,
-    pub(crate) assignment_scalar: Option<Rc<ExpressionScalarOperationLoanV1>>,
+    pub(super) assignment_proof: Option<CheckedExpressionOperationProofV1>,
     pub(super) owned_results: Box<[usize]>,
     pub(in crate::mir::resolved_semantics) scalar_carrier_return: Option<crate::mir::callable_result_representation::NormalReturnValueV1>,
     pub(super) transferred_inputs: BTreeSet<usize>,
@@ -53,7 +54,7 @@ impl CheckedExpressionEvaluationV1 {
         &self,
         mut checked_field: impl FnMut(&OwnedExprSiteV1) -> Option<bool>,
     ) -> bool {
-        if self.materializes_dynamic_root_v1()
+        if self.assignment_envelope_v1().is_some() || self.materializes_dynamic_root_v1()
             || !self.calls.is_empty()
             || !self.owned_results.is_empty()
             || self
@@ -188,7 +189,10 @@ impl CheckedExpressionEvaluationV1 {
     /// The root ends up in a Dynamic carrier: its own result, or the one its
     /// destination acquires for a literal.
     pub(crate) fn holds_carrier_root_v1(&self) -> bool {
-        self.literal_carrier || self.owned_results.contains(&0)
+        match self.assignment_envelope_v1() {
+            Some(envelope) => envelope.normal_result() == ResultKind::SelfContainedNonAliasingDynamicCarrier,
+            None => self.literal_carrier || self.owned_results.contains(&0),
+        }
     }
 
     /// A lone Text literal stays the constant a `local` of it would be.
@@ -254,17 +258,34 @@ impl CheckedExpressionEvaluationV1 {
     /// an opaque carrier, a formal stays a tagged pair.
     pub(crate) fn dynamic_add_operands_v1(
         &self,
-        binary: &crate::mir::resolved_semantics::ResolvedBinaryExpressionSourceV1,
+        sites: [&SourceExprSiteV1; 2],
         left: crate::mir::instruction::StringInvokeOperand,
         right: crate::mir::instruction::StringInvokeOperand,
     ) -> [crate::mir::instruction::StringInvokeOperand; 2] {
-        [(binary.lhs(), left), (binary.rhs(), right)].map(|(site, operand)| {
+        [(sites[0], left), (sites[1], right)].map(|(site, operand)| {
             match self.source.nodes().iter().position(|node| node.site() == site) {
                 Some(node) => self.borrowed_carrier_operand_v1(node, &operand),
                 None => operand,
             }
         })
     }
+    pub(crate) fn owned_add_v1(
+        &self, normal: ResultKind, sites: [&SourceExprSiteV1; 2],
+        left: crate::mir::instruction::StringInvokeOperand, right: crate::mir::instruction::StringInvokeOperand,
+    ) -> Result<crate::mir::instruction::InvokeOperation, String> {
+        use crate::mir::instruction::{InvokeOperation, StringInvokeOperation};
+        match normal {
+            ResultKind::OwnedStringValue => Ok(InvokeOperation::String(StringInvokeOperation::Add {
+                left, right: self.display_operand_v1(sites[1], right),
+            })),
+            ResultKind::SelfContainedNonAliasingDynamicCarrier => {
+                let [left, right] = self.dynamic_add_operands_v1(sites, left, right);
+                Ok(InvokeOperation::DynamicAdd { left, right })
+            }
+            _ => Err("[freeze:print-expression/operator-result]".into()),
+        }
+    }
+
     /// The operand a display consumes (`print`, the String Add right side): a
     /// Dynamic result is an opaque carrier and a Bool scalar stays a Bool.
     pub(crate) fn display_operand_v1(
@@ -379,7 +400,24 @@ impl CheckedExpressionEvaluationV1 {
             _ => source,
         })
     }
+    pub(crate) fn assignment_scalar_v1(&self) -> Option<&Rc<ExpressionScalarOperationLoanV1>> {
+        match &self.assignment_proof {
+            Some(CheckedExpressionOperationProofV1::Scalar(scalar)) => Some(scalar),
+            _ => None,
+        }
+    }
+    pub(crate) fn assignment_envelope_v1(&self) -> Option<&'static VerifiedDynamicOperatorExecutionEnvelopeV1> {
+        let Some(CheckedExpressionOperationProofV1::Dynamic(envelopes)) = &self.assignment_proof else { return None; };
+        envelopes.first().copied()
+    }
     pub(crate) fn root_class(&self) -> ExpressionLeafClassV1 {
+        use crate::mir::resolved_value_profile::expression_class::ExpressionValueClassV1 as Class;
+        if let Some(envelope) = self.assignment_envelope_v1() {
+            return ExpressionLeafClassV1::Value(match envelope.normal_result() {
+                ResultKind::OwnedStringValue => Class::String,
+                _ => Class::Dynamic,
+            });
+        }
         self.class(0).expect("a checked expression has a root node")
     }
     /// Borrow only the original eager inputs of one String comparison. The
@@ -503,6 +541,15 @@ impl CheckedExpressionEvaluationV1 {
                         && call.site().site() == self.source.nodes()[0].site()
                         && call.dynamic_invocation_result_lifecycle_v1().is_some()
                 }))
+    }
+    pub(crate) fn owns_result_v1(&self) -> bool {
+        self.assignment_envelope_v1().is_some() || self.owned_result_nodes().contains(&0)
+    }
+    pub(crate) fn owns_text_result_v1(&self) -> bool {
+        self.assignment_envelope_v1().map_or_else(
+            || self.owned_text_root_node_v1().is_some(),
+            |envelope| envelope.normal_result() == ResultKind::OwnedStringValue,
+        )
     }
     pub(crate) fn owned_text_root_node_v1(&self) -> Option<usize> {
         let node = self.owned_root_node_v1()?;

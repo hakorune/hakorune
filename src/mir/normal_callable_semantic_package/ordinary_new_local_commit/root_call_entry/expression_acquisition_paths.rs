@@ -108,6 +108,18 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     Operand::DynamicCarrier(value) => Some(ExpressionOwnedTemporaryV1::DynamicCarrier(*value)),
                     _ => None,
                 });
+            if let Some(envelope) = self.frame.assignment_envelope_v1().filter(|_| {
+                site.as_ref().is_some_and(|site| *site == self.frame.source().result_operation_site_v1())
+            }) {
+                use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1 as ResultKind;
+                let value = rows.last().and_then(|(_, row)| row.dst_value())
+                    .ok_or_else(|| freeze("dynamic-expression/owned-source-missing"))?;
+                acquires = match envelope.normal_result() {
+                    ResultKind::OwnedStringValue => Some(ExpressionOwnedTemporaryV1::String(value)),
+                    ResultKind::SelfContainedNonAliasingDynamicCarrier => Some(ExpressionOwnedTemporaryV1::DynamicCarrier(value)),
+                    _ => return Err(freeze("dynamic-expression/owned-source-missing")),
+                };
+            }
             let mut plain = false;
             for (id, instruction) in rows {
                 let MirInstruction::Invoke {

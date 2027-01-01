@@ -384,6 +384,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             let effective = purpose_acquisition
                 .and_then(|pair| pair[1].1.dst_value())
                 .map(Operand::OwnedString)
+                .or(self.assignment_operation_binding(context)?.and_then(|(_, row)| row.dst_value()).map(Operand::OwnedString))
                 .or(original_root);
             if replaces != expected_previous
                 || effective != Some(Operand::OwnedString(value))

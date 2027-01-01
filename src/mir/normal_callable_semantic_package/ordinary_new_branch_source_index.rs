@@ -128,7 +128,7 @@ impl FunctionSourceInventory {
                         }
                     }
                 }
-                for source in evaluation.assignment_scalar.iter().chain(
+                for source in evaluation.assignment_scalar_v1().into_iter().chain(
                     evaluation.operations().iter().filter_map(|operation| operation.scalar_source_v1()),
                 ) {
                     index.retain_scalar(source, owner, Rc::ptr_eq(source.plan(), evaluation.source()));

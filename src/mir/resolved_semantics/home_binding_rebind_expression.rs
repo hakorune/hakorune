@@ -158,6 +158,23 @@ impl CheckedBindingRebindFrameV1 {
             _ => None,
         }
     }
+    pub(crate) fn matches_assignment_result_v1(
+        &self, flow: &crate::mir::resolved_semantics::source_value_flow::VerifiedSourceValueFlowV1, binding: BindingRefV1,
+        value: crate::mir::resolved_semantics::source_value_flow::SourceValueRefV1,
+    ) -> bool {
+        use crate::mir::resolved_semantics::{OperationSiteV1, source_value_flow::SourceValueOriginV1};
+        let site = self.source().result_operation_site_v1();
+        if self.target() != binding || self.source().owner() != flow.owner() {
+            return false;
+        }
+        match (site, flow.origin(value)) {
+            (OperationSiteV1::Expression(site), Some(SourceValueOriginV1::Expression(original))) => site.site() == original,
+            (OperationSiteV1::Assignment(_, site), Some(SourceValueOriginV1::AssignmentResult { statement, binding: written })) =>
+                &site == statement && binding == *written,
+            _ => false,
+        }
+    }
+
     pub(crate) fn target(&self) -> BindingRefV1 {
         self.binding()
     }
@@ -190,7 +207,7 @@ impl CheckedBindingRebindFrameV1 {
             && !self.evaluation.is_text_constant_v1()
     }
     pub(crate) fn materializes_root(&self) -> bool {
-        self.is_text_residence() && self.evaluation.owned_text_root_node_v1().is_none()
+        self.is_text_residence() && !self.evaluation.owns_text_result_v1()
     }
     pub(crate) fn previous_home_v1(&self) -> Option<&LiveHomeV1> {
         self.destination.previous_home.as_ref()
@@ -434,26 +451,40 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
         reject_rebind!("expression-qualification");
     };
     let lexical = destination.admits_lexical_value_v1(*target);
-    match destination.text_literal_representation(*target, current_class, assignment.statement_site()) {
-        TextLiteralRepresentation::Constant => { evaluation.keep_text_constant_v1(); }
-        TextLiteralRepresentation::Carrier => { evaluation.carry_text_literal_v1(); }
-        TextLiteralRepresentation::Residence => {}
+    if let Some((operator, old)) = source.assignment_operation() {
+        let lhs = evaluation.class(old);
+        let rhs = evaluation.root_class();
+        use super::operator_loan::CheckedExpressionOperationProofV1 as Proof;
+        evaluation.assignment_proof = if lhs == Some(Leaf::Value(Class::I64)) && rhs == Leaf::Value(Class::I64) {
+            match ExpressionScalarOperationLoanV1::issue_assignment_v1(&evaluation, assignment) {
+                Ok(proof) => proof.map(Proof::Scalar),
+                Err(reason) => reject_rebind!(reason),
+            }
+        } else {
+            let Some(Leaf::Value(lhs)) = lhs else { reject_rebind!("expression-qualification") };
+            let Leaf::Value(rhs) = rhs else { reject_rebind!("expression-qualification") };
+            use crate::mir::dynamic_operator_contract::{DynamicOperatorFamilyV1, DynamicOperatorNormalResultV1};
+            let Some(envelope) = (operator == crate::mir::BinaryOp::Add).then(||
+                super::operations::arithmetic_envelope_v1(DynamicOperatorFamilyV1::Add, lhs, rhs)
+            ).flatten().filter(|envelope| matches!(envelope.normal_result(),
+                DynamicOperatorNormalResultV1::OwnedStringValue
+                | DynamicOperatorNormalResultV1::SelfContainedNonAliasingDynamicCarrier
+            )) else { reject_rebind!("expression-qualification") };
+            Some(Proof::Dynamic(Box::new([envelope])))
+        };
+    } else {
+        match destination.text_literal_representation(*target, current_class, assignment.statement_site()) {
+            TextLiteralRepresentation::Constant => { evaluation.keep_text_constant_v1(); }
+            TextLiteralRepresentation::Carrier => { evaluation.carry_text_literal_v1(); }
+            TextLiteralRepresentation::Residence => {}
+        }
     }
     let Leaf::Value(class) = evaluation.root_class() else {
         reject_rebind!("root-class-or-transfer");
     };
-    if let Some((_, old)) = source.assignment_operation() {
-        if class != Class::I64 || evaluation.class(old) != Some(Leaf::Value(Class::I64)) {
-            reject_rebind!("expression-qualification");
-        }
-        evaluation.assignment_scalar = match ExpressionScalarOperationLoanV1::issue_assignment_v1(&evaluation, assignment) {
-            Ok(proof) => proof,
-            Err(reason) => reject_rebind!(reason),
-        };
-    }
     if scalar_can_rebind_dynamic && class == Class::Dynamic && destination.is_local_without_home()
         && (current_class == Class::Null || matches!(current_class, Class::I64 | Class::Bool | Class::String)
-            && evaluation.owned_result_nodes().contains(&0))
+            && evaluation.owns_result_v1())
     {
         destination.mode = Mode::DynamicLocal { support: None, moved: None };
     }
@@ -510,7 +541,7 @@ pub(crate) fn qualify_binding_rebind_expression_with_loop_dynamic_v1<E>(
     }
     // Rebinding a non-owning Text root keeps its original read and child
     // acquisitions; the destination decides whether an owned root is legal.
-    if !text && evaluation.owned_result_nodes().contains(&0) {
+    if !text && evaluation.owns_result_v1() {
         let supported = match &destination.mode {
             Mode::DynamicLocal { .. }
             | Mode::DynamicReplacement(_)
