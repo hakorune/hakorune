@@ -56,6 +56,7 @@ pub(super) fn observe<E>(
         Err(gate) => return print_declined(statement.site(), gate).map(Ok),
     };
     let mut installation = None;
+    let mut end_issue = None;
     let field_seeds = super::field_read::text_field_seeds_v1(input, &source, locals, fields);
     let plan = qualify_print_expression_v1(
         std::rc::Rc::clone(&source),
@@ -89,6 +90,11 @@ pub(super) fn observe<E>(
             )
         },
         &mut |plan| {
+            let evaluation = plan.print_frame().expect("Print qualifier retains its frame").evaluation();
+            if let Err(issue) = locals.validate_expression_end_v1(evaluation, homes) {
+                end_issue = Some(issue);
+                return false;
+            }
             let mut candidate = locals.expression_installation();
             if !candidate.approve(plan) {
                 return false;
@@ -98,6 +104,10 @@ pub(super) fn observe<E>(
         },
         &mut |requests, demand| Ok(fields.local_field_read(requests, demand)?.is_some()),
     )?;
+    if let Some(issue) = end_issue {
+        unavailable.get_or_insert(issue);
+        return Ok(Ok(true));
+    }
     let plan = match plan {
         Ok(Some(plan)) => plan,
         Ok(None) => return print_declined(statement.site(), 99).map(Ok),
@@ -112,10 +122,7 @@ pub(super) fn observe<E>(
     installation.expect("approved Print installation").commit();
     path_calls.extend(calls.iter().map(|call| call.site().clone()));
     local_calls.extend_from_slice(calls);
-    if let Err(issue) = locals.commit_expression_end_v1(plan.print_frame().expect("Print qualifier retains its frame").evaluation(), homes) {
-        unavailable.get_or_insert(issue);
-        return Ok(Ok(true));
-    }
+    locals.apply_expression_end_v1(plan.print_frame().expect("Print qualifier retains its frame").evaluation(), homes);
     Ok(Ok(true))
 }
 

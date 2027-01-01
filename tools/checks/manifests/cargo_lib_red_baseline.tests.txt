@@ -1505,6 +1505,7 @@ mir::compiler::normal_default_pipeline::published_backend_view::physical_program
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program::call_result_tests::broken_call_evidence_wins_over_a_capability_gap_in_either_order
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program::call_result_tests::non_unit_call_stays_before_physical_export
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program::order_tests::ordinary_calls_follow_sorted_block_order
+mir::compiler::normal_default_pipeline::published_backend_view::physical_program::order_tests::print_expression_checks_moves_in_operand_order
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program::order_tests::repeated_physical_compiles_retain_function_and_diagnostic_order
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program::tests::final_view_issues_complete_pair_program_in_root_then_birth_order
 mir::compiler::normal_default_pipeline::published_backend_view::physical_program::tests::nested_ordinary_call_chain_emits_per_function_call_rows
