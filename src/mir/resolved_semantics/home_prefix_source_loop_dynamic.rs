@@ -45,8 +45,8 @@ impl SourceLoopDynamicProducerV1 {
             Self::Source(point) => point.proves(flow, binding, value),
             Self::Initializer(frame) => frame.binding() == binding
                 && frame.is_dynamic_value() && expression(frame.source()),
-            Self::BindingRebind(frame) => frame.target() == binding
-                && frame.is_dynamic_rebind_v1() && expression(frame.source()),
+            Self::BindingRebind(frame) => frame.target() == binding && frame.is_dynamic_rebind_v1()
+                && matches_operation_result_v1(&frame.source().result_operation_site_v1(), flow, binding, value),
             Self::BranchNormal(source) => source.matches_identity(flow, binding, value),
             Self::Header(basis) => basis.binding() == binding && Arc::ptr_eq(&basis.flow, flow)
                 && basis.header == value && basis.entry_producer().class() == Class::Dynamic,

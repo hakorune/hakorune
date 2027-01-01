@@ -1,5 +1,6 @@
 //! Independent expression acquisition paths.
 use super::*;
+use crate::mir::resolved_semantics::OperationSiteV1;
 use crate::mir::instruction::StringInvokeOperand as Operand;
 use super::super::super::root_cleanup_graph::FaultOrderV1;
 
@@ -11,7 +12,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         context: CallValidationContextV1<'_>,
         function: &MirFunction,
         finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
-        ordered: &[(Option<usize>, Vec<Binding>)],
+        ordered: &[(Option<OperationSiteV1>, Vec<Binding>)],
         homes: &[HomeCleanupActionV1],
         fault_frame: ValueId,
         inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
@@ -96,9 +97,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 Ok((current, effects, packet))
             })
             .collect::<Result<Vec<_>, String>>()?;
-        for (node, rows) in ordered {
+        for (site, rows) in ordered {
             // The acquisition the source names for this node.
-            let mut acquires = node
+            let mut acquires = site.as_ref()
+                .and_then(|site| self.frame.source().operation_expression_node_v1(site))
                 .filter(|node| self.frame.owned_result_nodes().contains(node))
                 .and_then(|node| self.values[node].as_ref()?.as_operand().ok())
                 .and_then(|operand| match operand {
@@ -106,6 +108,18 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     Operand::DynamicCarrier(value) => Some(ExpressionOwnedTemporaryV1::DynamicCarrier(*value)),
                     _ => None,
                 });
+            if let Some(envelope) = self.frame.assignment_envelope_v1().filter(|_| {
+                site.as_ref().is_some_and(|site| *site == self.frame.source().result_operation_site_v1())
+            }) {
+                use crate::mir::dynamic_operator_contract::DynamicOperatorNormalResultV1 as ResultKind;
+                let value = rows.last().and_then(|(_, row)| row.dst_value())
+                    .ok_or_else(|| freeze("dynamic-expression/owned-source-missing"))?;
+                acquires = match envelope.normal_result() {
+                    ResultKind::OwnedStringValue => Some(ExpressionOwnedTemporaryV1::String(value)),
+                    ResultKind::SelfContainedNonAliasingDynamicCarrier => Some(ExpressionOwnedTemporaryV1::DynamicCarrier(value)),
+                    _ => return Err(freeze("dynamic-expression/owned-source-missing")),
+                };
+            }
             let mut plain = false;
             for (id, instruction) in rows {
                 let MirInstruction::Invoke {
@@ -274,7 +288,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                 };
                 let temporary = own(value);
                 // After the nodes only a purpose materializes.
-                let named = match node {
+                let named = match site {
                     Some(_) => acquires.take() == Some(temporary),
                     None => !carrier || self.frame.materializes_dynamic_root_v1()
                         && matches!(operation, InvokeOperation::DynamicMaterializeBorrowed { .. }),

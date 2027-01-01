@@ -306,17 +306,17 @@ impl OwnedExprSiteV1 {
     }
 }
 
-/// The source that owes one original scalar arithmetic operation.
+/// The source identity of an evaluated operation.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum ScalarOperationSiteV1 {
-    Binary(OwnedExprSiteV1),
+pub(crate) enum OperationSiteV1 {
+    Expression(OwnedExprSiteV1),
     Assignment(FunctionOwnerIdV1, SourceStmtSiteV1),
 }
 
-impl ScalarOperationSiteV1 {
+impl OperationSiteV1 {
     pub(crate) fn owner(&self) -> FunctionOwnerIdV1 {
         match self {
-            Self::Binary(site) => site.owner(),
+            Self::Expression(site) => site.owner(),
             Self::Assignment(owner, _) => *owner,
         }
     }

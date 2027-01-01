@@ -212,7 +212,7 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
             _ => None,
         };
         ledger.prepare_scalar_operation_source_v1(owner,
-            &crate::mir::resolved_semantics::ScalarOperationSiteV1::Binary(site), operator)
+            &crate::mir::resolved_semantics::OperationSiteV1::Expression(site), operator)
     }
 
     fn proven_divisor_at_current_site_v1(&mut self) -> Result<Option<i64>, String> {

@@ -1,21 +1,8 @@
 //! Normal-path ordering, complete scope and recorded finishing correspondence.
 use super::*;
+use crate::mir::resolved_semantics::OperationSiteV1;
 
 impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
-    pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn assignment_operation_binding(&self, context: CallValidationContextV1<'_>) -> Result<Option<&Binding>, String> {
-        let Some((operator, old)) = self.frame.source().assignment_operation() else { return Ok(None) };
-        let operand = |index: usize| self.values.get(index).and_then(Option::as_ref).and_then(EvaluatedExpressionValueV1::value);
-        let (Some(left), Some(right)) = (operand(old), operand(0)) else { return Err(freeze("rebind-expression/operands")); };
-        if let Some(scalar) = &self.frame.assignment_scalar {
-            let original = context.ledger().scalar_emissions.original_v1(scalar)?;
-            let row = self.require_unique(|row| row == &original.original().1)?;
-            let dst = row.1.dst_value().ok_or_else(|| freeze("rebind-expression/assignment-result"))?;
-            original.validate_expression_operands_v1((left, right), dst, self.original)?;
-            return Ok(Some(row));
-        }
-        self.require_unique(|row| matches!(row, MirInstruction::BinOp { op, lhs, rhs, .. }
-            if (*op, *lhs, *rhs) == (operator, left, right))).map(Some)
-    }
     pub(in crate::mir) fn ordered_bindings_in_context(
         &self,
         context: CallValidationContextV1<'_>,
@@ -28,8 +15,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     pub(super) fn node_bindings_in_context(
         &self,
         context: CallValidationContextV1<'_>,
-    ) -> Result<Vec<(Option<usize>, Vec<Binding>)>, String> {
-        let mut groups: Vec<(Option<usize>, Vec<Binding>)> = Vec::new();
+    ) -> Result<Vec<(Option<OperationSiteV1>, Vec<Binding>)>, String> {
+        let mut groups: Vec<(Option<OperationSiteV1>, Vec<Binding>)> = Vec::new();
         let source = self.frame.source();
         for &index in self
             .frame
@@ -46,7 +33,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 continue;
             }
             let at = groups.len();
-            groups.push((Some(index), Vec::new()));
+            groups.push((Some(source.expression_operation_site_v1(index)), Vec::new()));
             let (earlier, current) = groups.split_at_mut(at);
             let ordered = &mut current[0].1;
             if self.frame.node_is_identity(index)
@@ -243,9 +230,11 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         if let Some(pair) = self.comparison_pair()? {
             groups.push((None, pair));
         }
-        if let Some(row) = self.assignment_operation_binding(context)? {
+        if let Some(pair) = self.assignment_invoke_bindings_v1()? {
+            groups.push((Some(source.result_operation_site_v1()), pair.map(Clone::clone).into()));
+        } else if let Some(row) = self.assignment_operation_binding(context)? {
             let mut rows = Vec::new();
-            if let Some(scalar) = &self.frame.assignment_scalar {
+            if let Some(scalar) = self.frame.assignment_scalar_v1() {
                 let original = context.ledger().scalar_emissions.original_v1(scalar)?;
                 for relation in original.operand_relations() {
                     relation.append_materialization_chain_v1(&mut rows);
@@ -253,25 +242,9 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 rows.retain(|row| !groups.iter().any(|(_, earlier)| earlier.contains(row)));
             }
             rows.push(row.clone());
-            groups.push((None, rows));
+            groups.push((Some(source.result_operation_site_v1()), rows));
         }
         Ok(groups)
-    }
-
-    /// The original unary row and the truth test required by a Boolean operand.
-    pub(super) fn unary_bindings_v1(&self, op: crate::mir::UnaryOp, operand: usize, result: ValueId) -> Result<Vec<Binding>, String> {
-        let row = self.require_unique(|row| matches!(row, MirInstruction::UnaryOp {
-            dst, op: emitted, .. } if *dst == result && *emitted == op))?;
-        let MirInstruction::UnaryOp { operand: input, .. } = row.1 else { unreachable!() };
-        let mut rows = if op == crate::mir::UnaryOp::Not && self.frame.truth_node_v1(operand) {
-            scalar_condition_bindings_v1(self.frame, operand, self.values, None, input, self.original)?
-        } else if self.values[operand].as_ref().and_then(|value| value.value()) == Some(input) {
-            Vec::new()
-        } else {
-            return Err(freeze("expression/not-operand"));
-        };
-        rows.push(row.clone());
-        Ok(rows)
     }
 
     /// One source-owned scope checker. The source query chooses an original
@@ -719,14 +692,14 @@ pub(in crate::mir) fn validate_expression_acquisition_prefix_v1(
     frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>,
     before: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1>,
-    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
+    acquired: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     function: &MirFunction,
 ) -> Result<(), String> {
     let strings: Vec<_> = acquired
         .iter()
-        .filter_map(|&(node, temporary)| match temporary {
-            ExpressionOwnedTemporaryV1::String(value) => Some((node, value)),
+        .filter_map(|(site, temporary)| match temporary {
+            ExpressionOwnedTemporaryV1::String(value) => Some((site.clone(), *value)),
             ExpressionOwnedTemporaryV1::DynamicCarrier(_) => None,
         })
         .collect();
@@ -737,7 +710,7 @@ pub(in crate::mir) fn validate_expression_acquisition_scope_v1(
     frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>,
     before: Option<&crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1>,
-    acquired: &[(usize, ValueId)],
+    acquired: &[(OperationSiteV1, ValueId)],
     values: &[Option<EvaluatedExpressionValueV1>],
     function: &MirFunction,
 ) -> Result<(), String> {
@@ -776,13 +749,13 @@ pub(in crate::mir) fn validate_expression_acquisition_scope_v1(
                 call.site().site() == frame.source().nodes()[*node].site()
                     && call.dynamic_invocation_result_lifecycle_v1().is_some()
             })
-    });
-    if acquired.iter().map(|(node, _)| *node).ne(expected.clone()) {
+    }).map(|node| frame.source().expression_operation_site_v1(node));
+    if acquired.iter().map(|(site, _)| site.clone()).ne(expected.clone()) {
         if crate::config::env::builder_debug_enabled() {
             eprintln!(
                 "[acquisition-prefix] function={} acquired={:?} expected={:?} owned_results={:?}",
                 function.signature.name,
-                acquired.iter().map(|(node, _)| *node).collect::<Vec<_>>(),
+                acquired.iter().map(|(site, _)| site).collect::<Vec<_>>(),
                 expected.collect::<Vec<_>>(),
                 frame.owned_result_nodes()
             );
@@ -790,8 +763,10 @@ pub(in crate::mir) fn validate_expression_acquisition_scope_v1(
         return Err(freeze("expression-call/acquisition-prefix"));
     }
     let mut seen_values = std::collections::BTreeSet::new();
-    for (node, value) in acquired {
-        if values.get(*node) != Some(&Some(Operand::OwnedString(*value).into())) {
+    for (site, value) in acquired {
+        let node = frame.source().operation_expression_node_v1(site)
+            .ok_or_else(|| freeze("expression-call/acquisition-node-value"))?;
+        if values.get(node) != Some(&Some(Operand::OwnedString(*value).into())) {
             return Err(freeze("expression-call/acquisition-node-value"));
         }
         if !seen_values.insert(*value) || function.params.contains(value) {

@@ -15,12 +15,16 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
         .copied()
         .filter(|node| frame.owned_result_nodes().contains(node))
         .collect();
-    let actual: std::collections::BTreeSet<_> =
-        body.temporaries.iter().map(|(node, _)| *node).collect();
+    let actual = body.temporaries.iter()
+        .map(|(site, _)| frame.source().operation_expression_node_v1(site))
+        .collect::<Option<std::collections::BTreeSet<_>>>()
+        .ok_or_else(|| freeze("bool-condition/temporary-order-coverage"))?;
     if body.temporaries.len() != expected.len() || actual != expected {
         return Err(freeze("bool-condition/temporary-order-coverage"));
     }
-    for &(node, temporary) in &body.temporaries {
+    for (site, temporary) in &body.temporaries {
+        let node = frame.source().operation_expression_node_v1(site)
+            .ok_or_else(|| freeze("bool-condition/temporary-order-coverage"))?;
         if !temporary.matches_value_v1(body.values.get(node).and_then(Option::as_ref)) {
             return Err(freeze(match temporary {
                 ExpressionOwnedTemporaryV1::String(_) => "bool-condition/string-temporary-coverage",
@@ -42,7 +46,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
             || call.dynamic_invocation_result_lifecycle_v1().is_none()
             || !frame.calls().iter().any(|original| original == call)
             || !body.temporaries.contains(&(
-                node,
+                frame.source().expression_operation_site_v1(node),
                 ExpressionOwnedTemporaryV1::DynamicCarrier(packet.value()),
             ))
             || body.values.get(node).and_then(Option::as_ref)
@@ -51,12 +55,14 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
             return Err(freeze("bool-condition/dynamic-temporary-coverage"));
         }
     }
-    for &(node, temporary) in &body.temporaries {
+    for (site, temporary) in &body.temporaries {
+        let node = frame.source().operation_expression_node_v1(site)
+            .ok_or_else(|| freeze("bool-condition/temporary-order-coverage"))?;
         let ExpressionOwnedTemporaryV1::DynamicCarrier(value) = temporary else {
             continue;
         };
         if body.dynamic_calls.iter().any(|packet| {
-            packet.value() == value
+            packet.value() == *value
                 && frame.source().nodes()[node].site() == packet.source().site().site()
         }) {
             continue;
@@ -68,7 +74,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn bool_condition_
                         | crate::mir::instruction::InvokeCallResultKind::OwnedDynamicCarrier
                 ))
                 && packet.outer_bindings().is_ok_and(|(_, normal)| {
-                    matches!(normal.1, MirInstruction::InvokeNormalResult { dst, .. } if dst == value)
+                    matches!(normal.1, MirInstruction::InvokeNormalResult { dst, .. } if dst == *value)
                 })
         }) {
             continue;
@@ -122,7 +128,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_dynamic_
     {
         return Err(freeze("initializer-expression/dynamic-carrier-projection"));
     }
-    if !matches!(expression.body.temporaries.last(), Some((0, ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) if carrier == value)
+    if !matches!(expression.body.temporaries.last(), Some((site, ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) if site == &expression.body.root_site && carrier == value)
         || expression
             .body
             .temporaries
@@ -233,7 +239,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_deferred
         .purpose_acquisition
         .as_ref()
         .and_then(|pair| pair[1].1.dst_value());
-    if materialized != Some(root) && expression.body.string_acquisitions_v1().last() != Some(&(0, root)) {
+    if materialized != Some(root) && expression.body.string_acquisitions_v1().last() != Some(&(expression.body.root_site.clone(), root)) {
         return Err(freeze("argument-expression/deferred-acquisition-order"));
     }
     let mut writer = RawRootGraphWriterV1;
@@ -331,7 +337,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn materialize_car
         builder, operand, expression.body.required_fault_frame_v1()?,
         &pending, &mut expression.body.bindings,
     )?;
-    expression.body.temporaries.push((0, ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
+    expression.body.temporaries.push((expression.body.root_site.clone(), ExpressionOwnedTemporaryV1::DynamicCarrier(value)));
     expression.purpose_acquisition = Some(pair);
     expression.value = Operand::DynamicCarrier(value).into();
     Ok(())
@@ -403,7 +409,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_rebind_c
         return Err(freeze("expression/residence-root"));
     };
     if expression.purpose_acquisition.is_some() != frame.materializes_root()
-        || !frame.materializes_root() && expression.body.string_acquisitions_v1().last() != Some(&(0, root))
+        || !frame.materializes_root() && expression.body.string_acquisitions_v1().last() != Some(&(expression.body.root_site.clone(), root))
     {
         return Err(freeze("expression/residence-acquisition-order"));
     }
@@ -489,7 +495,7 @@ fn finish_body_continuation(
         builder.emit_instruction(install.clone())?;
         body.bindings.push((block, install));
         if !materialized {
-            if body.temporaries.pop() != Some((0, ExpressionOwnedTemporaryV1::String(value))) {
+            if body.temporaries.pop() != Some((body.root_site.clone(), ExpressionOwnedTemporaryV1::String(value))) {
                 return Err(freeze("expression/residence-acquisition-order"));
             }
         }
@@ -510,7 +516,7 @@ pub(in crate::mir::builder::ordinary_new_admission::selected) fn finish_carrier_
     displaced: Option<HomeCleanupActionV1>,
     handoff: CarrierHandoffV1,
 ) -> Result<(Option<Binding>, Option<Binding>), String> {
-    if body.temporaries.last() != Some(&(0, ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) {
+    if body.temporaries.last() != Some(&(body.root_site.clone(), ExpressionOwnedTemporaryV1::DynamicCarrier(carrier))) {
         return Err(freeze("expression/return-carrier-origin"));
     }
     body.temporaries.pop();

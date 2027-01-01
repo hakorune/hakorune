@@ -156,20 +156,6 @@ pub(super) fn qualify_expression_operations_v1(
     let mut operations = Vec::new();
     let mut owned_results = Vec::new();
     let mut logical = Vec::new();
-    let class_domain = |class| match class {
-        Class::I64 => Some(DynamicOperatorValueClassV1::NormalInteger),
-        Class::Bool => Some(DynamicOperatorValueClassV1::Bool),
-        Class::F64 => Some(DynamicOperatorValueClassV1::Float),
-        Class::String => Some(DynamicOperatorValueClassV1::String),
-        Class::Dynamic => Some(DynamicOperatorValueClassV1::Dynamic),
-        _ => None,
-    };
-    let tagged_domain = |class| match class {
-        Class::I64 => Some(DynamicOperatorValueClassV1::I64),
-        Class::String => Some(DynamicOperatorValueClassV1::String),
-        Class::Dynamic => Some(DynamicOperatorValueClassV1::Dynamic),
-        _ => None,
-    };
     for &index in order {
         if transferred.contains(&index) {
             continue;
@@ -418,22 +404,7 @@ pub(super) fn qualify_expression_operations_v1(
         let mut envelopes = Vec::new();
         for lhs in lhs.iter() {
             for rhs in rhs.iter() {
-                let dynamic = lhs == Class::Dynamic || rhs == Class::Dynamic;
-                let envelope =
-                    issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(
-                        family,
-                        if dynamic {
-                            tagged_domain(lhs)?
-                        } else {
-                            class_domain(lhs)?
-                        },
-                        if dynamic {
-                            tagged_domain(rhs)?
-                        } else {
-                            class_domain(rhs)?
-                        },
-                    ))
-                    .ok()?;
+                let envelope = arithmetic_envelope_v1(family, lhs, rhs)?;
                 if envelopes.iter().any(|previous: &&crate::mir::dynamic_operator_contract::VerifiedDynamicOperatorExecutionEnvelopeV1|
                     previous.normal_result() != envelope.normal_result()) { return None; }
                 envelopes.push(envelope);
@@ -465,4 +436,25 @@ pub(super) fn owned_text_field_nodes_v1<'a>(
         && classes[*node] == Leaf::Value(Class::String)
         && matches!(source.nodes()[*node].source(), crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Shape(
             crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. })))
+}
+
+pub(super) fn arithmetic_envelope_v1(
+    family: DynamicOperatorFamilyV1, lhs: Class, rhs: Class,
+) -> Option<&'static crate::mir::dynamic_operator_contract::VerifiedDynamicOperatorExecutionEnvelopeV1> {
+    let class_domain = |class| match class {
+        Class::I64 => Some(DynamicOperatorValueClassV1::NormalInteger),
+        Class::Bool => Some(DynamicOperatorValueClassV1::Bool),
+        Class::F64 => Some(DynamicOperatorValueClassV1::Float),
+        Class::String => Some(DynamicOperatorValueClassV1::String),
+        Class::Dynamic => Some(DynamicOperatorValueClassV1::Dynamic),
+        _ => None,
+    };
+    let tagged_domain = |class| match class {
+        Class::I64 => Some(DynamicOperatorValueClassV1::I64),
+        Class::String => Some(DynamicOperatorValueClassV1::String),
+        Class::Dynamic => Some(DynamicOperatorValueClassV1::Dynamic),
+        _ => None,
+    };
+    let kind: fn(Class) -> Option<DynamicOperatorValueClassV1> = if lhs == Class::Dynamic || rhs == Class::Dynamic { tagged_domain } else { class_domain };
+    issue_dynamic_operator_execution_envelope_v1(DynamicOperatorDomainV1::new(family, kind(lhs)?, kind(rhs)?)).ok()
 }

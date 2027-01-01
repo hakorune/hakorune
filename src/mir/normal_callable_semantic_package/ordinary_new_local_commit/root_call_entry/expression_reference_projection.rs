@@ -1,12 +1,13 @@
 //! Independent expression reference projection.
 use super::*;
+use crate::mir::resolved_semantics::OperationSiteV1;
 
 impl ExpressionPhysicalProjectionRefV1<'_> {
     /// Project the same source acquisition positions through finishing. A mapped
     /// physical producer can change coordinates, never the source node census.
     pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::local_commit) fn validate_acquisition_projection_v1(
         &self,
-        acquired: &[(usize, ValueId)],
+        acquired: &[(OperationSiteV1, ValueId)],
         function: &MirFunction,
         finishing: Option<&super::super::super::physical_boundary::FinishedBindings>,
     ) -> Result<(), String> {
@@ -22,7 +23,10 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
         };
         let mut values = self.values.to_vec();
         let mut projected = Vec::with_capacity(acquired.len());
-        for &(node, value) in acquired {
+        for (site, value) in acquired {
+            let value = *value;
+            let node = self.frame.source().operation_expression_node_v1(site)
+                .ok_or_else(|| freeze("expression-call/acquisition-node-value"))?;
             if values.get(node) != Some(&Some(Operand::OwnedString(value).into())) {
                 return Err(freeze("expression-call/acquisition-node-value"));
             }
@@ -33,7 +37,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             let MirInstruction::InvokeNormalResult { dst, .. } = actual.1 else {
                 return Err(freeze("expression-call/acquisition-projection"));
             };
-            projected.push((node, dst));
+            projected.push((site.clone(), dst));
             values[node] = Some(Operand::OwnedString(dst).into());
         }
         validate_expression_acquisition_scope_v1(

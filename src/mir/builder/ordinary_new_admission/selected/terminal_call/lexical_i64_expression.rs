@@ -1,5 +1,6 @@
 //! The existing Call emitter borrows its enclosing expression's live prefix.
 //! No additional source call, Home, or packet inventory is created here.
+use crate::mir::resolved_semantics::OperationSiteV1;
 use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
 use crate::mir::normal_callable_semantic_package::EmittedDynamicInvocationCallProjectionV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
@@ -92,7 +93,7 @@ pub(in crate::mir::builder) fn emit(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
-    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
+    acquired: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -107,7 +108,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
-    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
+    acquired: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -141,7 +142,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
-    acquired: &[(usize, ExpressionOwnedTemporaryV1)],
+    acquired: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,

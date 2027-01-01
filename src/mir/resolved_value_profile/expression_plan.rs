@@ -14,7 +14,7 @@ use super::expression_children::{
 use super::expression_root::{statement_expression_root_v1, StatementExpressionRoleV1};
 use super::expression_source::{expression_source_v1, ResolvedExpressionSourceV1};
 use crate::mir::resolved_semantics::{
-    BodyExpressionShapeV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1, OwnerSourceReadsV1,
+    BodyExpressionShapeV1, CallableSemanticSourceLedgerView, FunctionOwnerIdV1, OperationSiteV1, OwnedExprSiteV1, OwnerSourceReadsV1,
     ResolvedAssignmentFormV1, ResolvedAssignmentSourceV1, ResolvedBinaryExpressionSourceV1, ResolvedInitializerRelationV1,
     ResolvedLexicalRefV1, ResolvedLiteralSourceV1, ResolvedMethodCallReceiverSourceV1,
     SourceBindingSiteV1, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1, SourceStmtSiteV1,
@@ -167,6 +167,24 @@ pub(crate) struct ExpressionSourcePlanV1 {
     assignment_read: Option<usize>,
 }
 impl ExpressionSourcePlanV1 {
+    pub(crate) fn expression_operation_site_v1(&self, node: usize) -> OperationSiteV1 {
+        OperationSiteV1::Expression(OwnedExprSiteV1::new(self.owner(), self.nodes[node].site().clone()))
+    }
+
+    pub(crate) fn operation_expression_node_v1(&self, site: &OperationSiteV1) -> Option<usize> {
+        let OperationSiteV1::Expression(site) = site else { return None; };
+        if site.owner() != self.owner() { return None; }
+        self.nodes.iter().position(|node| node.site() == site.site())
+    }
+
+    pub(crate) fn result_operation_site_v1(&self) -> OperationSiteV1 {
+        if self.assignment_operation().is_some() {
+            OperationSiteV1::Assignment(self.owner(), self.root().statement().clone())
+        } else {
+            self.expression_operation_site_v1(0)
+        }
+    }
+
     pub(crate) fn assignment_operation(&self) -> Option<(crate::mir::BinaryOp, usize)> {
         let ExpressionPlanRootV1::Assignment { assignment } = &self.root else { return None };
         use crate::mir::{BinaryOp, resolved_semantics::ResolvedBinaryOperatorV1 as Op};

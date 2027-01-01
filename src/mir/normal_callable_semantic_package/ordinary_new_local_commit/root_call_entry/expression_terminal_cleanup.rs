@@ -270,7 +270,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
                     rows.push(current);
                 }
             }
-            ordered.push((*node, rows));
+            ordered.push((node.clone(), rows));
         }
         let frame = self.require_unique(
             |row| matches!(row, MirInstruction::FaultFrameEnter { dst, .. } if *dst == fault_frame),
@@ -384,6 +384,7 @@ impl ExpressionPhysicalProjectionRefV1<'_> {
             let effective = purpose_acquisition
                 .and_then(|pair| pair[1].1.dst_value())
                 .map(Operand::OwnedString)
+                .or(self.assignment_operation_binding(context)?.and_then(|(_, row)| row.dst_value()).map(Operand::OwnedString))
                 .or(original_root);
             if replaces != expected_previous
                 || effective != Some(Operand::OwnedString(value))

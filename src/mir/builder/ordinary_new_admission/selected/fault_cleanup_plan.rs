@@ -2,6 +2,7 @@
 //! The plan decides which End runs on the Normal edge, which responsibilities a
 //! Fault still closes, and which Fault entries remain after each Normal End;
 //! the writers in `root_graph.rs` only turn a plan into blocks.
+use crate::mir::resolved_semantics::OperationSiteV1;
 use super::*;
 use crate::mir::instruction::StringInvokeOperation as Operation;
 
@@ -47,11 +48,11 @@ impl FaultCleanupPlanV1 {
 
     /// S3b-R5a: temporaries of an expression newest first, then the Homes that stay owed.
     pub(in crate::mir::builder) fn owed_operations(
-        temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
+        temporaries: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
         homes: &[HomeCleanupActionV1],
     ) -> Result<Vec<HomeCleanupActionV1>, String> {
         let mut seen = std::collections::BTreeSet::new();
-        if temporaries.iter().any(|(node, _)| !seen.insert(*node)) {
+        if temporaries.iter().any(|(site, _)| !seen.insert(site)) {
             return Err(freeze("expression/temporary-order"));
         }
         let mut pending = temporaries
@@ -74,7 +75,7 @@ impl FaultCleanupPlanV1 {
 
     /// The Fault-only suffix in front of one fallible operation of an expression.
     pub(in crate::mir::builder) fn pending(
-        temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
+        temporaries: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
         private_prefix: &[HomeCleanupActionV1],
         homes: &[HomeCleanupActionV1],
     ) -> Result<Self, String> {
@@ -84,7 +85,7 @@ impl FaultCleanupPlanV1 {
     /// An expression statement: the temporaries end on the Normal edge; a Fault closes the
     /// temporaries and then the Homes. `entry_fault` adds the Fault of the statement's own Invoke.
     pub(in crate::mir::builder) fn temporaries_then_homes(
-        temporaries: &[(usize, ExpressionOwnedTemporaryV1)],
+        temporaries: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
         private_prefix: &[HomeCleanupActionV1],
         homes: &[HomeCleanupActionV1],
         entry_fault: bool,

@@ -305,8 +305,7 @@ impl BranchNormalTextSourceV1 {
             SourceLoopTextProducerV1::Residence(acquisition) => {
                 if acquisition.binding() != binding || !acquisition.is_text_residence()
                     || acquisition.source().owner() != flow.owner() { return false; }
-                let Some(definition) = acquisition.source().nodes().first().map(|node| node.site()) else { return false; };
-                matches!(flow.origin(value), Some(SourceValueOriginV1::Expression(site)) if site == definition)
+                matches_operation_result_v1(&acquisition.source().result_operation_site_v1(), flow, binding, value)
             }
             SourceLoopTextProducerV1::BranchNormal(source) => {
                 Arc::ptr_eq(&source.flow, flow) && source.binding == binding
