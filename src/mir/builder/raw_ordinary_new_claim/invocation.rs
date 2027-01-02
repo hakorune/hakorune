@@ -12,9 +12,8 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         statement: &ASTNode,
     ) -> Result<Option<crate::mir::ValueId>, String> {
         let print = matches!(statement, ASTNode::Print { .. });
-        // The current ledger supplies discard frames for these two expression
-        // writers. Keep their original lookup and result allocation here.
-        if !print && !matches!(statement, ASTNode::BinaryOp { .. } | ASTNode::MethodCall { .. }) {
+        if !print && !matches!(statement, ASTNode::BinaryOp { .. } | ASTNode::MethodCall { .. }
+            | ASTNode::BlockExpr { .. }) {
             return Ok(None);
         }
         let (Some(ledger), Some(owner)) =

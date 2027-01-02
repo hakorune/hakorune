@@ -71,7 +71,7 @@ pub(in crate::mir) struct CallableSemanticLoweringState {
     locals: BTreeMap<SourceNodeSiteV1, Box<[BindingRefV1]>>,
     initializers: BTreeMap<
         crate::mir::resolved_semantics::SourceBindingSiteV1,
-        crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
+        map_local::LocalInitializerSourceV1,
     >,
     variables: BTreeMap<SourceNodeSiteV1, BindingRefV1>,
     assignments: BTreeMap<SourceNodeSiteV1, BindingRefV1>,
@@ -277,9 +277,8 @@ impl CallableSemanticLoweringState {
         let mut borrowed_reuse = BTreeMap::new();
         for (ordinal, (binding, row)) in bindings.iter().zip(completed.bindings()).enumerate() {
             let relation = self.local_initializer(site, ordinal)?.clone();
-            let mut source = relation
-                .initializer_site()
-                .and_then(|initializer| self.variables.get(initializer.node()).copied());
+            let mut source = self.initializers.get(relation.declaration_site())
+                .and_then(|initializer| initializer.alias);
             let checked_text = if let Some(claims) = &self.ordinary_new_claim_ledger {
                 claims.initializer_expression_frame_v1(self.owner, site)?
                     .is_some_and(|frame| frame.binding() == *binding && frame.checks_text_destination_v1())

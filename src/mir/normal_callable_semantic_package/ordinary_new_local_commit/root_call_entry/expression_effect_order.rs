@@ -18,6 +18,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     ) -> Result<Vec<(Option<OperationSiteV1>, Vec<Binding>)>, String> {
         let mut groups: Vec<(Option<OperationSiteV1>, Vec<Binding>)> = Vec::new();
         let source = self.frame.source();
+        let result_node = source.value_node_v1(0);
         for &index in self
             .frame
             .ordered_nodes()
@@ -195,7 +196,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                     }
                 }
                 Some(Operand::TextOperand(value))
-                    if index == 0
+                    if index == result_node
                         && source.root().initializer().is_some()
                         && matches!(
                             source.nodes()[index].source(),

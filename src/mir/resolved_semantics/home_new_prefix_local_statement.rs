@@ -584,7 +584,12 @@ pub(super) fn observe<'a, E>(
             if !installed {
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }
-        } else if let Some(class) = locals.observe(site) {
+        } else if let Some(class) = locals.observe(site).or_else(|| {
+            let plan = whole.as_ref()?;
+            matches!(plan.nodes()[plan.value_node_v1(0)].source(),
+                crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Null))
+                .then_some(OrdinaryObservation::Null)
+        }) {
             if unavailable.is_none() {
                 if let Some(plan) = super::expression_plan::deferred_literal_initializer_v1(input, relation, homes) {
                     if !locals.retain_expression_plan(plan) {

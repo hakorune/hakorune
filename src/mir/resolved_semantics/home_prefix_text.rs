@@ -411,15 +411,20 @@ impl PrefixLocalFlow<'_> {
         };
         let flow = function.expression_source().value_flow()?;
         let value = flow.read(site, binding)?;
-        let origin = flow.alias_origin(value, |site| function.variable_ref(site))?;
+        let origin = flow.alias_terminal_with_read_site(value, |original| {
+            let read = crate::mir::resolved_value_profile::expression_children::value_site_v1(self.input, original);
+            let reference = function.variable_ref(&read)?;
+            Some((read, reference))
+        }, |_| false)?;
         let SourceValueOriginV1::Expression(original) = flow.origin(origin)? else {
             return None;
         };
         if original != definition {
             return None;
         }
+        let produced_at = crate::mir::resolved_value_profile::expression_children::value_site_v1(self.input, original);
         let ResolvedLiteralSourceV1::String(utf8) =
-            function.expression_source().literal(original)?
+            function.expression_source().literal(&produced_at)?
         else {
             return None;
         };

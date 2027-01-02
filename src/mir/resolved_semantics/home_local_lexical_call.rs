@@ -317,7 +317,11 @@ pub(super) fn corroborate_received_arguments_v1(
         && arguments.iter().zip(call.arguments()).all(|(argument, original)| match argument {
             LocalCallArgumentV1::BorrowedActual { ordinal, site } => *ordinal == original.ordinal() && site == original.site(),
             LocalCallArgumentV1::Expression { ordinal, site } => *ordinal == original.ordinal() && site == original.site(),
-            LocalCallArgumentV1::Integer(value) => matches!(function.expression_source().literal(original.site()), Some(ResolvedLiteralSourceV1::Integer(actual)) if actual == value),
+            LocalCallArgumentV1::Integer(value) => {
+                let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, original.site());
+                matches!(function.expression_source().literal(&producer),
+                    Some(ResolvedLiteralSourceV1::Integer(actual)) if actual == value)
+            },
             LocalCallArgumentV1::Scalar(binding) => binding.owner() == input.owner() && function.variable_ref(original.site()) == Some(ResolvedLexicalRefV1::Local(*binding)),
             _ => false,
         })

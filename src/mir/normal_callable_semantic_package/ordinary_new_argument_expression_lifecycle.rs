@@ -360,7 +360,7 @@ pub(in crate::mir::normal_callable_semantic_package::ordinary_new_coseal::lexica
             ResolvedLexicalRefV1 as Ref, ResolvedLiteralSourceV1 as Literal,
         };
         use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
-        match (&candidate.value, plan.nodes()[0].source()) {
+        match (&candidate.value, plan.nodes()[plan.value_node_v1(0)].source()) {
             (BorrowedCallActualValueV1::Expression, Node::Binary(_))
                 if identity.argument_transport.get(index) == Some(&StaticArgumentTransportV1::Unproved) => {}
             (BorrowedCallActualValueV1::Expression, _) => {

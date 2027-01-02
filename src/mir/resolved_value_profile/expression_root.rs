@@ -47,7 +47,8 @@ pub(crate) fn statement_expression_root_v1<'a>(
         BodyStatementShapeV1::SequenceItem { site, .. } => {
             let value = SourceExprSiteV1::from_node(site.node().clone());
             if !(matches!(shape.expression_shape(&value),
-                Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::MethodCall { .. }))
+                Some(crate::mir::resolved_semantics::BodyExpressionShapeV1::MethodCall { .. }
+                    | crate::mir::resolved_semantics::BodyExpressionShapeV1::BlockExpr { .. }))
                     || ledger.binary_source(&value).is_some())
                 || !inventory.contains_expression(&value)
             {

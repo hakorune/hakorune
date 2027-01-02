@@ -98,7 +98,7 @@ impl ExpressionEmissionV1<BindingRebindExpressionContractV1> {
         }
         let root = if let Some(reference) = body
             .reference_reads
-            .get(&0)
+            .get(&frame.source().value_node_v1(0))
             .filter(|_| purpose_acquisition.is_none() && frame.source().assignment_operation().is_none())
         {
             reference.result_producer_v1(receipt.rhs(), function, CallValidationContextV1::Lowering(ledger))?

@@ -181,7 +181,7 @@ impl ExpressionSourcePlanV1 {
         if self.assignment_operation().is_some() {
             OperationSiteV1::Assignment(self.owner(), self.root().statement().clone())
         } else {
-            self.expression_operation_site_v1(0)
+            self.expression_operation_site_v1(self.value_node_v1(0))
         }
     }
 

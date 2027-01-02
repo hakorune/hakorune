@@ -13,7 +13,7 @@ impl CallableSemanticLoweringState {
         &self, source: &std::rc::Rc<crate::mir::normal_callable_semantic_package::ArgumentFieldArrayReadSourceV1>,
         function: &crate::mir::MirFunction, value: ValueId,
     ) -> Result<crate::mir::normal_callable_semantic_package::EmittedFieldArrayReadArgumentV1, String> {
-        let relation = self.initializers.get(source.declaration()).ok_or_else(|| freeze("argument-read-initializer-missing"))?;
+        let relation = self.initializers.get(source.declaration()).map(|source| &source.relation).ok_or_else(|| freeze("argument-read-initializer-missing"))?;
         if relation.binding() != source.binding() || relation.initializer_site() != Some(source.read().call().site())
             || self.value_for_exact_binding(self.owner, source.binding()).map_err(|error| error.to_string())? != value {
             return Err(freeze("argument-read-local-drift"));

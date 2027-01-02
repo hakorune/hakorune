@@ -55,6 +55,7 @@ pub(super) fn observe<E>(
         Ok(source) => source,
         Err(gate) => return print_declined(statement.site(), gate).map(Ok),
     };
+    let value = source.value_node_v1(0);
     let mut installation = None;
     let mut end_issue = None;
     let field_seeds = super::field_read::text_field_seeds_v1(input, &source, locals, fields);
@@ -71,7 +72,7 @@ pub(super) fn observe<E>(
                 .map(Reference::DynamicInvocationResult)
                 .or_else(|| locals.loop_dynamic_reference_v1(site).map(Reference::LoopDynamic))
                 // `print(n)` of a Local that holds the stored null.
-                .or_else(|| (source.nodes()[0].site() == site).then(|| locals.direct_local_read_v1(input.owner(), site, homes))
+                .or_else(|| (source.nodes()[value].site() == site).then(|| locals.direct_local_read_v1(input.owner(), site, homes))
                     .flatten().filter(|read| read.acquisition.is_none()).map(Reference::Direct))
                 .or_else(|| locals.compared_direct_read_v1(input.owner(), &source, site, homes).map(Reference::Direct))
                 .or_else(|| locals.float_local_read_v1(site).map(Reference::FloatLocal))
