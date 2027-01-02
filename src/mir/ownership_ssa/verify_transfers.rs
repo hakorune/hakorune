@@ -51,6 +51,9 @@ pub(super) fn process_instruction(
     abi: &OwnershipFunctionAbiV1,
     live: &mut LiveSet,
 ) -> Result<(), OwnershipSsaErrorV1> {
+    if instruction.is_liveness_marker() {
+        return Ok(());
+    }
     match instruction {
         MirInstruction::Phi { .. } => return Ok(()),
         MirInstruction::InvokeNormalResult { dst, .. }

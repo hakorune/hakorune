@@ -32,7 +32,6 @@ pub(crate) fn verify_published_object_homes_v1(
     module: Option<&crate::mir::MirModule>,
 ) -> Result<PublishedHomeVerdictV1, Error> {
     verify_homes(function, OwnershipFunctionOwnerV1::source(owner), birth_takes, call_takes, module)
-        .map(|(verdict, _)| verdict)
 }
 
 /// Why the source-bound counted proof of one function failed. This module
@@ -85,14 +84,16 @@ pub(crate) fn counted_function_owner(
         .ok_or(CountedProofIssueV1::OwnerUnavailable { definitions: usize::from(first.is_some()) + others })
 }
 
-/// The source-bound final verify walks every counted function once, with or
-/// without a Release or back edge. `None` means the function holds no
-/// counted Box; a proved function with no back edge lends an empty set.
-pub(crate) fn verify_counted_function_edges(
+/// Issued after the source-bound counted ownership walk succeeds.
+pub(in crate::mir) struct CountedFunctionVerified(());
+
+/// The final verify walks every counted function once. The report lane
+/// does not issue this proof.
+pub(in crate::mir) fn verify_counted_function(
     function: &MirFunction,
     module: &crate::mir::MirModule,
     root: Option<&crate::mir::finalized_root_handoff::FinalizedRootHandoffV1>,
-) -> Option<Result<super::verify::VerifiedArrayEdges, CountedProofIssueV1>> {
+) -> Option<Result<CountedFunctionVerified, CountedProofIssueV1>> {
     if !super::contains_counted_box_v1(function) {
         return None;
     }
@@ -101,26 +102,12 @@ pub(crate) fn verify_counted_function_edges(
         let owner = counted_function_owner(function, module, root)?;
         let walked = verify_homes(function, OwnershipFunctionOwnerV1::source(owner), &BTreeMap::new(), &BTreeMap::new(), Some(module));
         match walked {
-            Ok((_, Some(edges))) => Ok(edges),
-            Ok((_, None)) => Err(Error::UnsupportedManagedInstruction { block: function.entry_block }),
+            Ok(PublishedHomeVerdictV1::Verified) => Ok(CountedFunctionVerified(())),
+            Ok(_) => Err(Error::UnsupportedManagedInstruction { block: function.entry_block }),
             Err(error) => Err(error),
         }
         .map_err(|error| CountedProofIssueV1::Ownership { owner, error })
     })())
-}
-
-/// Use the same immutable published function and counted verifier as the
-/// backend. An unsupported or incomplete walk never lends edge evidence.
-pub(in crate::mir) fn verify_array_edges(
-    function: &MirFunction,
-    module: &crate::mir::MirModule,
-    root: &crate::mir::finalized_root_handoff::FinalizedRootHandoffV1,
-) -> Result<super::verify::VerifiedArrayEdges, Error> {
-    let owner = counted_function_owner(function, module, root)
-        .map_err(|_| Error::UnsupportedManagedInstruction { block: function.entry_block })?;
-    verify_homes(function, OwnershipFunctionOwnerV1::source(owner), &BTreeMap::new(), &BTreeMap::new(), Some(module))?
-        .1
-        .ok_or(Error::UnsupportedManagedInstruction { block: function.entry_block })
 }
 
 /// The one Home walk of both entries. The source entry supplies its owner
@@ -131,7 +118,7 @@ pub(super) fn verify_homes(
     birth_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeSet<u32>>,
     call_takes: &BTreeMap<CanonicalSameModuleCallableKeyV1, BTreeMap<u32, CanonicalObjectIdV1>>,
     module: Option<&crate::mir::MirModule>,
-) -> Result<(PublishedHomeVerdictV1, Option<super::verify::VerifiedArrayEdges>), Error> {
+) -> Result<PublishedHomeVerdictV1, Error> {
     let counted_slots: BTreeSet<_> = super::verify::counted::counted_operations(function)
         .map(crate::mir::instruction::CountedBoxInvokeOperation::value)
         .collect();
@@ -141,7 +128,7 @@ pub(super) fn verify_homes(
         if strict {
             Err(Error::UnsupportedManagedInstruction { block: function.entry_block })
         } else {
-            Ok((verdict, None))
+            Ok(verdict)
         }
     };
     let mut homes = BTreeSet::new();
@@ -223,10 +210,10 @@ pub(super) fn verify_homes(
         .with_source_birth_takes(birth_takes.clone())
         .with_source_call_takes(call_takes.clone());
     match super::verify::verify(function, &abi, module) {
-        Ok(verified) => Ok((PublishedHomeVerdictV1::Verified, Some(verified.array_edges))),
+        Ok(_) => Ok(PublishedHomeVerdictV1::Verified),
         Err(Error::UnsupportedManagedInstruction { .. } | Error::InvalidAcquisition { .. }
             | Error::ManagedCallOwnershipUnsupported { .. } | Error::InvalidSourceAlias { .. }
-            | Error::UnknownValueKind { .. } | Error::EdgeArgumentsForbidden { .. }) if !strict => Ok((PublishedHomeVerdictV1::OutsideModel, None)),
+            | Error::UnknownValueKind { .. } | Error::EdgeArgumentsForbidden { .. }) if !strict => Ok(PublishedHomeVerdictV1::OutsideModel),
         Err(error) => Err(error),
     }
 }

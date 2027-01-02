@@ -4,7 +4,7 @@ use crate::mir::verification::invoke::check_function_with_geometry;
 use super::*;
 
 fn check(function: &FunctionVerificationGeometry<'_>) -> Result<(), &'static str> {
-    super::check(function, || Ok(Default::default()))
+    super::check(function, None)
 }
 use crate::mir::instruction::FaultFrameMode;
 use crate::mir::{BasicBlock, EffectMask, MirFunction, MirType};

@@ -531,10 +531,7 @@ fn analyze(function: &FunctionVerificationGeometry<'_>) -> Result<usize, Failure
         let mut state = inputs[&id].clone();
         let block = function.blocks.get(&id).ok_or((id, "carrier/block"))?;
         for row in block.all_instructions() {
-            if matches!(
-                row,
-                MirInstruction::Phi { .. } | MirInstruction::KeepAlive { .. }
-            ) {
+            if matches!(row, MirInstruction::Phi { .. }) || row.is_liveness_marker() {
                 continue;
             }
             for used in row.used_values() {

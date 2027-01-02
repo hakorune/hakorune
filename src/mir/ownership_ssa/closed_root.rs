@@ -49,8 +49,7 @@ pub(crate) fn verify_closed_homes(
         return Err(Error::UnsupportedManagedInstruction { block: function.entry_block });
     }
     let owner = OwnershipFunctionOwnerV1::ClosedArrayRoot(ClosedArrayRootV1(()));
-    let (verdict, _) = verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), None)?;
-    Ok(verdict)
+    verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), None)
 }
 
 /// A function with any box lifecycle step must allocate its own boxes and
@@ -88,7 +87,7 @@ fn verify_closed_boxes(
     }
     let owner = OwnershipFunctionOwnerV1::ClosedBoxRoot(ClosedBoxRootV1(()));
     match verify_homes(function, owner, &BTreeMap::new(), &BTreeMap::new(), None)? {
-        (PublishedHomeVerdictV1::Verified, _) => Ok(PublishedHomeVerdictV1::Verified),
+        PublishedHomeVerdictV1::Verified => Ok(PublishedHomeVerdictV1::Verified),
         _ => Err(Error::UnsupportedManagedInstruction { block: function.entry_block }),
     }
 }
