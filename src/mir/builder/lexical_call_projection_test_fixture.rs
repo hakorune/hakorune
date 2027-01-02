@@ -291,7 +291,7 @@ pub(in crate::mir) fn borrowed_fixture(
     let prepared =
         super::ordinary_new_admission::selected::terminal_call::prepare_lexical_arguments(
             &mut builder,
-            &mut state,
+            &std::cell::RefCell::new(state),
             &ledger,
             owner,
             receiver,
@@ -530,7 +530,7 @@ pub(in crate::mir) fn forwarded_fixture(
     let prepared =
         super::ordinary_new_admission::selected::terminal_call::prepare_lexical_arguments(
             &mut builder,
-            &mut state,
+            &std::cell::RefCell::new(state),
             &ledger,
             owner,
             receiver,

@@ -9,12 +9,12 @@ use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     call: &VerifiedResolvedMethodCallSourceV1,
     observation: &NamedArrayHomeObservationV1,
 ) -> Result<(), String> {
-    let (receiver, emission) = state.take_source_array_push(call.site(), call.selector(), call.arity())?
+    let (receiver, emission) = state.borrow_mut().take_source_array_push(call.site(), call.selector(), call.arity())?
         .ok_or("[freeze:contract][source-loop/frame-writer/array-append-source-missing]")?;
     let (source, receiver_read) = emission.field_append_source_v1(ledger)?;
     if !source.matches_loop_observation_v1(observation) {
@@ -23,7 +23,7 @@ pub(in crate::mir::builder) fn emit(
     source.validate_source(ledger)?;
     let evaluation = source.checked_integer_evaluation_v1()
         .ok_or_else(|| freeze("field-array-append/source-operands"))?;
-    if state.owner() != source.site().owner() || receiver_read.value_for(state.owner(),
+    if state.borrow().owner() != source.site().owner() || receiver_read.value_for(state.borrow().owner(),
         source.receiver_site().node(), source.integer_requirement()?.binding()).map_err(|issue| issue.to_string())? != receiver {
         return Err(freeze("field-array-append/source-operands"));
     }
@@ -46,7 +46,7 @@ pub(in crate::mir::builder) fn emit(
         pin.verify(function)?;
         pin.append_observed_bindings_v1(&mut bindings);
     }
-    let (invoke, continuation, fault_bindings) = emit_push(builder, state, operations, pinned_receiver,
+    let (invoke, continuation, fault_bindings) = emit_push(builder, &mut state.borrow_mut(), operations, pinned_receiver,
         crate::mir::instruction::ArrayElementWriteValueV1::Scalar(pinned_value), &mut bindings)?;
     let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
     let bindings = crate::mir::normal_callable_semantic_package::ExpressionReferenceReadV1::without_borrowed_phis_v2(
@@ -93,17 +93,17 @@ fn emit_push(
     Ok((invoke, continuation, fault_bindings))
 }
 
-pub(in crate::mir::builder) fn emit_text(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+pub(in crate::mir::builder) fn emit_text(builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, source: FieldArrayAppendSourceLoanV1,
 ) -> Result<(), String> {
     source.validate_source(ledger)?;
     let frame = source.text_frame().ok_or_else(|| freeze("field-array-append/source-operands"))?;
-    if state.owner() != source.site().owner() { return Err(freeze("field-array-append/source-operands")); }
+    if state.borrow().owner() != source.site().owner() { return Err(freeze("field-array-append/source-operands")); }
     // Consume the real Me read, then the source-qualified field receiver.
     let mut receiver = None;
     let (base, field) = ledger.take_local_field_read(frame.source().receiver(), |binding| {
         if binding != frame.receiver() { return Err(freeze("field-array-append/source-operands")); }
-        let read = state.take_exact_lexical_read(source.site().owner(), frame.receiver_read().node(), binding)
+        let read = state.borrow_mut().take_exact_lexical_read(source.site().owner(), frame.receiver_read().node(), binding)
             .map_err(|issue| issue.to_string())?;
         let value = read.value_for(source.site().owner(), frame.receiver_read().node(), binding)
             .map_err(|issue| issue.to_string())?;
@@ -137,7 +137,7 @@ pub(in crate::mir::builder) fn emit_text(builder: &mut MirBuilder, state: &mut C
     index.require_member(&pin)?;
     pin.verify(function)?;
     pin.append_observed_bindings_v1(&mut bindings);
-    let (invoke, continuation, fault_bindings) = emit_push(builder, state, operations, pinned, payload, &mut bindings)?;
+    let (invoke, continuation, fault_bindings) = emit_push(builder, &mut state.borrow_mut(), operations, pinned, payload, &mut bindings)?;
     let function = builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?;
     let packet = Rc::new(EmittedFieldArrayAppendV1::new_text(source, receiver, argument, pin,
         invoke, continuation, bindings, fault_bindings, ledger, function)?);

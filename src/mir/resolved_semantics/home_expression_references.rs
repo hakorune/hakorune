@@ -390,6 +390,22 @@ pub(super) fn seed_expression_references_v1(
     for (node, proof) in initial {
         seed_reference_v1(prepared, &source, node, proof, &mut proofs)?;
     }
+    for interval in crate::mir::resolved_value_profile::expression_children::evaluation_intervals_v1(order) {
+        seed_reference_interval_v1(prepared, &source, interval, candidate, &mut proofs)?;
+    }
+    Some(proofs)
+}
+
+fn seed_reference_interval_v1(
+    prepared: &mut super::leaves::PreparedExpressionCallsV1,
+    source: &Rc<ExpressionSourcePlanV1>,
+    order: &[usize],
+    candidate: &mut impl FnMut(
+        usize,
+        &crate::mir::resolved_semantics::SourceExprSiteV1,
+    ) -> Result<Option<CheckedExpressionReferenceV1>, ()>,
+    proofs: &mut std::collections::BTreeMap<usize, CheckedExpressionReferenceV1>,
+) -> Option<()> {
     for &node in order {
         if !prepared.is_active_reference(node) {
             continue;
@@ -398,9 +414,9 @@ pub(super) fn seed_expression_references_v1(
         let Some(proof) = candidate(node, original.site()).ok()? else {
             continue;
         };
-        seed_reference_v1(prepared, &source, node, proof, &mut proofs)?;
+        seed_reference_v1(prepared, source, node, proof, proofs)?;
     }
-    Some(proofs)
+    Some(())
 }
 
 fn seed_reference_v1(

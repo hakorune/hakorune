@@ -6,7 +6,7 @@ use crate::mir::normal_callable_semantic_package::{
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     exit: &crate::mir::resolved_semantics::SourceStmtSiteV1,
@@ -59,7 +59,7 @@ pub(in crate::mir::builder) fn emit(
         .insert(value, result_type(InvokeCallResultKind::I64, None)?);
     emit_root_home_exit_payload(
         builder,
-        state,
+        &mut *state.borrow_mut(),
         ledger,
         owner,
         exit,

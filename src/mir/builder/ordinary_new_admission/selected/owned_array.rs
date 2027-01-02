@@ -6,7 +6,7 @@ use crate::mir::normal_callable_semantic_package::PreparedOwnedArrayConstruction
 pub(in crate::mir::builder) fn emit_construction(
     builder: &mut MirBuilder,
     owner: crate::mir::resolved_semantics::FunctionOwnerIdV1,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: PreparedOwnedArrayConstructionV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -24,8 +24,8 @@ pub(in crate::mir::builder) fn emit_construction(
     let elements = source.literal_elements_v1().to_vec();
     let children = source.literal_child_elements_v1();
     ledger.begin_owned_array_construction(source)?;
-    let frame = state.materialize(builder)?;
-    let mut bindings = vec![fault_frame_binding_with_port(builder, state, frame)?];
+    let frame = state.borrow_mut().materialize(builder)?;
+    let mut bindings = vec![fault_frame_binding_with_port(builder, &*state.borrow(), frame)?];
     let allocation_fault = fault_landing_for(
         builder,
         frame,
@@ -333,7 +333,7 @@ pub(in crate::mir::builder) fn emit_read(
 /// Fault cancels that candidate completely before the original holder prefix.
 pub(in crate::mir::builder) fn emit_append(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: crate::mir::normal_callable_semantic_package::OwnedArrayAppendSourceLoanV1,
     candidate_row: Option<
@@ -354,19 +354,19 @@ pub(in crate::mir::builder) fn emit_append(
         EmittedOwnedArrayAppendV1, OwnedArrayAppendCandidateV1 as Candidate,
     };
     use std::rc::Rc;
-    if state.owner() != source.site().owner() {
+    if state.borrow().owner() != source.site().owner() {
         return Err(freeze("array-append/owner"));
     }
     let array = ledger.live_owned_array_append_value_v1(&source)?;
     if let Some(evaluation) = source.value_evaluation_v1() {
         let borrow_carrier = source.borrows_value_carrier_v1();
         let (receiver, text_emission) = if !source.requires_text_marker_v1() {
-            let receiver = state.take_exact_lexical_read(
+            let receiver = state.borrow_mut().take_exact_lexical_read(
                 source.site().owner(), source.receiver().node(), source.holder(),
             ).map_err(|issue| issue.to_string())?;
             (Rc::new(receiver), None)
         } else {
-            let (value, emission) = state
+            let (value, emission) = state.borrow_mut()
                 .take_source_array_push(source.site().site(), "push", 1)?
                 .ok_or_else(|| freeze("array-append/text-core-source-missing"))?;
             if value != array {
@@ -426,7 +426,7 @@ pub(in crate::mir::builder) fn emit_append(
         return Ok(packet);
     }
     // Receiver is evaluated before the candidate; no AST child is re-lowered.
-    let receiver = state
+    let receiver = state.borrow_mut()
         .take_exact_lexical_read(
             source.site().owner(),
             source.receiver().node(),
@@ -440,7 +440,7 @@ pub(in crate::mir::builder) fn emit_append(
     let mut bindings = Vec::new();
     let (candidate, value, cancellation) = if let Some(support) = source.counted_support_v1() {
         use crate::mir::instruction::{CountedBoxInvokeOperation, CountedBoxTargetV1};
-        let read = state.take_exact_lexical_read(
+        let read = state.borrow_mut().take_exact_lexical_read(
             source.site().owner(), source.candidate().site().node(), support.binding(),
         ).map_err(|issue| issue.to_string())?;
         let raw = read.value_for(source.site().owner(), source.candidate().site().node(), support.binding())
@@ -448,8 +448,8 @@ pub(in crate::mir::builder) fn emit_append(
         if ledger.map_value_at_home_v1(support) != Some(raw) {
             return Err(freeze("array-append/share-source-drift"));
         }
-        let frame = state.borrow_fault_frame(builder)?;
-        bindings.push(fault_frame_binding(builder, state, frame)?);
+        let frame = state.borrow_mut().borrow_fault_frame(builder)?;
+        bindings.push(fault_frame_binding(builder, &state.borrow(), frame)?);
         let fault = fault_landing_for(
             builder, frame, &FaultCleanupPlanV1::unwind(Vec::new(), ledger.owned_array_append_unwind_v1(&source)?),
             &mut bindings,
@@ -462,8 +462,8 @@ pub(in crate::mir::builder) fn emit_append(
         ));
         (Candidate::RetainedMap { read, copy, retain }, value, vec![release.into()])
     } else if let Some(literal) = child {
-        let frame = state.borrow_fault_frame(builder)?;
-        bindings.push(fault_frame_binding(builder, state, frame)?);
+        let frame = state.borrow_mut().borrow_fault_frame(builder)?;
+        bindings.push(fault_frame_binding(builder, &state.borrow(), frame)?);
         let homes = ledger.owned_array_append_unwind_v1(&source)?;
         let value = emit_fresh_array(builder, frame, &literal, &[], &homes, &mut bindings,
             &mut |_, _, _, _, _| Err(freeze("array-child/append-leaf-source")))?;
@@ -497,8 +497,8 @@ pub(in crate::mir::builder) fn emit_append(
         )?;
         (Candidate::Call(packet), value, cancellation)
     };
-    let frame = state.borrow_fault_frame(builder)?;
-    let frame_binding = fault_frame_binding(builder, state, frame)?;
+    let frame = state.borrow_mut().borrow_fault_frame(builder)?;
+    let frame_binding = fault_frame_binding(builder, &state.borrow(), frame)?;
     if !bindings.contains(&frame_binding) {
         bindings.push(frame_binding);
     }

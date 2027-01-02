@@ -16,7 +16,7 @@ fn direct_return_emitter_rejects_taken_row_before_builder_effects() {
     let package = crate::mir::normal_callable_semantic_package::issue_normal_callable_semantic_package_with_brand_catalog_v1(
         &mut resolver, source, Some(&brands),
     ).unwrap();
-    let mut state = package
+    let state = package
         .batch()
         .declarations()
         .find_map(|declaration| {
@@ -45,7 +45,7 @@ fn direct_return_emitter_rejects_taken_row_before_builder_effects() {
     let call = row.call_site().clone();
     let mut builder = MirBuilder::new();
     assert!(builder.function_state.current_function.is_none());
-    assert!(emit(&mut builder, &mut state, &ledger, owner, &exit, row)
+    assert!(emit(&mut builder, &std::cell::RefCell::new(state), &ledger, owner, &exit, row)
         .unwrap_err()
         .contains("taken-row-drift"));
     assert!(builder.function_state.current_function.is_none());

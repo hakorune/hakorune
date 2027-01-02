@@ -45,12 +45,13 @@ impl CallableSemanticLoweringState {
     }
 
     pub(in crate::mir::builder) fn emit_constructor_unit_call_v1(
-        &mut self, builder: &mut MirBuilder, ledger: &OrdinaryNewClaimLedgerV1,
+        state: &std::cell::RefCell<Self>, builder: &mut MirBuilder, ledger: &OrdinaryNewClaimLedgerV1,
         row: LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String> {
-        if !self.has_next_constructor_call_v1(row.call_site())? { return Err(fault("call-unselected")); }
+        let current = state.borrow();
+        if !current.has_next_constructor_call_v1(row.call_site())? { return Err(fault("call-unselected")); }
         let loan = ledger.constructor_unit_call_source_v1(&row)?.ok_or_else(|| fault("call-source-missing"))?;
-        let (index, source, frame, tail) = match &self.construction {
+        let (index, source, frame, tail) = match &current.construction {
             ConstructionState::Selected {
                 steps,
                 next_step,
@@ -61,7 +62,7 @@ impl CallableSemanticLoweringState {
                 let Some(ConstructionSourceStepV1::Call(source)) = steps.get(*next_step) else {
                     return Err(fault("call-step-kind"));
                 };
-                if loan.call() != source || self.receiver != Some(source.receiver_binding())
+                if loan.call() != source || current.receiver != Some(source.receiver_binding())
                     || steps[..*next_step].iter().any(|step| match step {
                         ConstructionSourceStepV1::Store(site) => !stores.get(site)
                             .is_some_and(|store| matches!(store.progress, StoreProgress::Emitted { .. })),
@@ -87,11 +88,13 @@ impl CallableSemanticLoweringState {
             None if row.receiver_binding()? != binding => return Err(fault("call-receiver-drift")),
             _ => {}
         }
-        let base = self.value_for_exact_binding(self.owner, binding).map_err(|error| error.to_string())?;
+        let base = current.value_for_exact_binding(current.owner, binding).map_err(|error| error.to_string())?;
+        drop(current);
         let discharge = super::fault_cleanup::emit_discharge(builder, source.fault_discharge(), base, frame, tail)?;
         let (packet, bindings) = crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_constructor_unit(
-            builder, self, ledger, row, frame, discharge)?;
-        let ConstructionState::Selected { calls, next_step, completed, .. } = &mut self.construction else { return Err(fault("call-state-moved")); };
+            builder, state, ledger, row, frame, discharge)?;
+        let mut current = state.borrow_mut();
+        let ConstructionState::Selected { calls, next_step, completed, .. } = &mut current.construction else { return Err(fault("call-state-moved")); };
         if *completed || *next_step != index { return Err(fault("call-step-drift")); }
         calls.push(ConstructionCallEmissionV1 { packet, bindings, base, discharge,
             discharge_fields: source.fault_discharge().into() });

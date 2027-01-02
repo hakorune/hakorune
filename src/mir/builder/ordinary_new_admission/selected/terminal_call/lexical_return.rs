@@ -3,7 +3,7 @@ use super::*;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     exit: &crate::mir::resolved_semantics::SourceStmtSiteV1,
@@ -21,7 +21,7 @@ pub(in crate::mir::builder) fn emit(
     let class = direct.as_ref().map(|view| view.class());
     let mut arguments = Vec::new();
     let (receiver, field_read) = lexical_receiver::prepare(
-        builder, state, owner, &row, ledger, lexical_receiver::Fault::Return(exit), &mut arguments)?;
+        builder, &mut state.borrow_mut(), owner, &row, ledger, lexical_receiver::Fault::Return(exit), &mut arguments)?;
     let mut prepared = lexical_i64::prepare_arguments(
         builder,
         state,
@@ -46,7 +46,7 @@ pub(in crate::mir::builder) fn emit(
         .insert(value, result_type(result, class)?);
     emit_root_home_exit_payload(
         builder,
-        state,
+        &mut *state.borrow_mut(),
         ledger,
         owner,
         exit,

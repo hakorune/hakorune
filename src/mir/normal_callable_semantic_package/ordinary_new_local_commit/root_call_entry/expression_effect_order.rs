@@ -19,10 +19,11 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
         let mut groups: Vec<(Option<OperationSiteV1>, Vec<Binding>)> = Vec::new();
         let source = self.frame.source();
         let result_node = source.value_node_v1(0);
-        for &index in self
-            .frame
-            .ordered_nodes()
-            .iter()
+        let intervals = crate::mir::resolved_value_profile::expression_children::evaluation_intervals_v1(
+            self.frame.ordered_nodes(),
+        );
+        for &index in intervals
+            .flatten()
             .filter(|node| self.node_selected(**node))
         {
             if self.frame.transfers_node(index)

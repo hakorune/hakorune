@@ -45,7 +45,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                     &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
             };
             let result = crate::mir::builder::ordinary_new_admission::selected::borrowed_field_write::emit_owned_rhs_v1(
-                builder, &mut state.borrow_mut(), &ledger, source, &consume, &issue_static);
+                builder, &state, &ledger, source, &consume, &issue_static);
             return result;
         }
         let emission = Rc::new(RefCell::new(FieldWriteRhsEmissionV1 {

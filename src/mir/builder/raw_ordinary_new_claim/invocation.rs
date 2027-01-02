@@ -82,9 +82,8 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             let state = self
                 .source_ledger.callable()
                 .ok_or("[freeze:contract][constructor-unit/state-missing]")?;
-            state
-                .borrow_mut()
-                .emit_constructor_unit_call_v1(builder, ledger, row)?;
+            crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState::emit_constructor_unit_call_v1(
+                state, builder, ledger, row)?;
             return Ok(true);
         }
         let Some(observation) = ledger.unit_discard_source_v1(&site) else {
@@ -121,7 +120,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         };
         crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_unit_discard(
             builder,
-            &mut state.borrow_mut(),
+            &state,
             &ledger,
             row,
             &consume_receiver,
@@ -360,7 +359,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         )? {
             return crate::mir::builder::ordinary_new_admission::selected::terminal_map_get::emit(
                 builder,
-                &mut state.borrow_mut(),
+                state,
                 ledger,
                 source,
             )
@@ -499,7 +498,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         };
         let result = crate::mir::builder::ordinary_new_admission::selected::emit(
             builder,
-            &mut state.borrow_mut(),
+            &state,
             &ledger,
             core,
             &consume,
@@ -623,7 +622,7 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
                 &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
         };
         let result = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
-            builder, owner, &mut state.borrow_mut(), &ledger, source,
+            builder, owner, &state, &ledger, source,
             &consume_receiver, Some(&issue_static), &frames,
         );
         result

@@ -192,7 +192,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 &mut port.borrow_mut(), builder, original, evaluation, call, ledger)
         };
         physical::emit_scalar_condition_v1(
-            builder, &mut state.borrow_mut(), ledger, frame, index, &consume_receiver, &issue_static,
+            builder, state, ledger, frame, index, &consume_receiver, &issue_static,
             argument_frames,
         )
     }
@@ -437,7 +437,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 };
                 let packet = Rc::new(terminal_call::emit_bool_condition_call(
                     builder,
-                    &mut state.borrow_mut(),
+                    &state,
                     &ledger,
                     &frame,
                     observation,

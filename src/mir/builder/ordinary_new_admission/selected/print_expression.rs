@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: Rc<CheckedPrintExpressionFrameV1>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -17,7 +17,7 @@ pub(in crate::mir::builder) fn emit(
 ) -> Result<(), String> {
     ledger.validate_print_expression_source_v1(&frame)?;
     let owner = frame.source().owner();
-    if state.owner() != owner {
+    if state.borrow().owner() != owner {
         return Err(freeze("print-expression/state-owner"));
     }
     let mut expression = expression_value::emit(

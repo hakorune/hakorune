@@ -28,7 +28,7 @@ use expression::ExpressionCallPrefixV1;
 /// newest-first on the fault edge.
 pub(in crate::mir::builder) fn emit_local_lexical_i64(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
@@ -51,7 +51,7 @@ pub(in crate::mir::builder) fn emit_local_lexical_i64(
 /// Both original source kinds use the same retained continuation and emitter.
 pub(in crate::mir::builder) fn emit_local_lexical_source(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
@@ -110,7 +110,7 @@ pub(in crate::mir::builder) fn emit_local_lexical_source(
 /// one coherent group.
 fn emit_lexical_i64_call(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     source: ArgumentSource<'_>,
@@ -238,15 +238,15 @@ fn emit_lexical_i64_call(
     }
     let (receiver, stored_read) = match row {
         SourceLoan::Instance(instance) => {
-            let (receiver, read) = lexical_receiver::prepare(builder, state, owner, instance, ledger, lexical_receiver::Fault::Call { private: &private, homes: &before_unwind }, bindings)?;
+            let (receiver, read) = lexical_receiver::prepare(builder, &mut state.borrow_mut(), owner, instance, ledger, lexical_receiver::Fault::Call { private: &private, homes: &before_unwind }, bindings)?;
             (Some(receiver), read)
         }
         SourceLoan::Static { .. } => (None, None),
     };
-    let frame = state.borrow_fault_frame(builder)?;
+    let frame = state.borrow_mut().borrow_fault_frame(builder)?;
     let normal_landing = builder.next_block_id();
     let result = (kind != InvokeCallResultKind::Unit).then(|| builder.next_value_id());
-    let shared_frame = fault_frame_binding(builder, state, frame)?;
+    let shared_frame = fault_frame_binding(builder, &state.borrow(), frame)?;
     if !bindings.contains(&shared_frame) { bindings.push(shared_frame); }
     let mut prepared = prepare_arguments_with_prefix(
         builder,
@@ -347,7 +347,7 @@ pub(super) fn finish_argument_cleanup_v1(
 /// owns its outer Invoke; nested calls retain their original affine rows here.
 pub(in crate::mir::builder) fn prepare_arguments(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     receiver: ExactLexicalReadV1,
@@ -371,7 +371,7 @@ pub(in crate::mir::builder) fn prepare_arguments(
 
 pub(super) fn prepare_arguments_for_source(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     receiver: Option<ExactLexicalReadV1>,
@@ -388,7 +388,7 @@ pub(super) fn prepare_arguments_for_source(
 
 /// Lend an already checked original purpose into the same argument writer.
 pub(super) fn prepare_arguments_for_original_v1(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+    builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, owner: FunctionOwnerIdV1,
     receiver: ExactLexicalReadV1, row: &LexicalInstanceCallDispositionRowV1,
     original: ArgumentSource<'_>, bindings: &mut Vec<Binding>,
@@ -400,7 +400,7 @@ pub(super) fn prepare_arguments_for_original_v1(
 
 fn prepare_arguments_with_prefix(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     receiver: Option<ExactLexicalReadV1>,
@@ -430,7 +430,7 @@ fn prepare_arguments_with_prefix(
                 ArgumentProjection::Integer(producer)
             }
             LocalCallArgumentV1::Scalar(binding) => ArgumentProjection::Scalar(
-                state
+                state.borrow_mut()
                     .take_exact_lexical_read(owner, site.node(), *binding)
                     .map_err(|error| {
                         format!("[freeze:contract][lexical-i64/argument/{error:?}]")
@@ -541,7 +541,7 @@ fn prepare_arguments_with_prefix(
                     }
                     Source::Read(source) => {
                         let observed = crate::mir::builder::ordinary_new_admission::selected::read_argument::emit(
-                            builder, state, ledger, row.call_site(), source, bindings,
+                            builder, &mut state.borrow_mut(), ledger, row.call_site(), source, bindings,
                         )?;
                         ArgumentProjection::BorrowedReadArgument {
                             ordinal: *ordinal, site: site.clone(), formal: actual.formal, read: observed,
@@ -634,7 +634,7 @@ fn prepare_arguments_with_prefix(
                             _ => return Err(freeze("lexical-i64/borrowed-source")),
                         };
                         let read_site = source.binding_read_site_v1(site)?;
-                        let read = state
+                        let read = state.borrow_mut()
                             .take_exact_lexical_read(owner, read_site.node(), binding)
                             .map_err(|error| {
                                 format!("[freeze:contract][lexical-i64/borrowed-read/{error:?}]")
@@ -671,7 +671,7 @@ fn prepare_arguments_with_prefix(
 
 /// Unit statement uses the same receiver/argument/Fault/Call owner as values.
 pub(in crate::mir::builder) fn emit_unit_discard(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+    builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, row: LexicalInstanceCallDispositionRowV1,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
@@ -690,7 +690,7 @@ pub(in crate::mir::builder) fn emit_unit_discard(
 /// The existing Call/Normal writer, with receiver liveness and Fault cleanup
 /// supplied by the original ordered construction state instead of caller Homes.
 pub(in crate::mir::builder) fn emit_constructor_unit(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+    builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, row: LexicalInstanceCallDispositionRowV1,
     frame: ValueId, fault_landing: BasicBlockId,
 ) -> Result<(EmittedCall, Vec<Binding>), String> {
@@ -701,7 +701,7 @@ pub(in crate::mir::builder) fn emit_constructor_unit(
     let mut bindings = Vec::new();
     let (receiver, read) = lexical_receiver::prepare(
         builder,
-        state,
+        &mut state.borrow_mut(),
         owner,
         &row,
         ledger,
@@ -741,7 +741,7 @@ pub(in crate::mir::builder) fn emit_constructor_unit(
 /// and source-ordered transient prefix, after their formal proof is checked.
 fn emit_prepared_expression_argument(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     row: SourceLoan<'_>,
     ordinal: u32,

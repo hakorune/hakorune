@@ -295,7 +295,7 @@ impl super::RawInvocationChildPortV1<'_, '_> {
         let packet =
             crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_append(
                 builder,
-                &mut state.borrow_mut(),
+                &state,
                 &ledger,
                 append,
                 candidate,
