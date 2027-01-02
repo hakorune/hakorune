@@ -194,6 +194,14 @@ impl EmittedBoolConditionProjectionV1 {
         for node in &self.nodes {
             let original = &source.nodes()[node.node];
             match (original.source(), &node.proof) {
+                (_, BoolConditionValueProofV1::Transparent) => {
+                    let tail = source.transparent_tail_node_v1(node.node)
+                        .ok_or_else(|| freeze("bool-condition/source-node-coverage"))?;
+                    let tail = self.node(tail)?;
+                    if node.value != tail.value || node.entry != tail.entry || node.exit != tail.exit {
+                        return Err(freeze("bool-condition/source-node-coverage"));
+                    }
+                }
                 (Node::Literal(literal), BoolConditionValueProofV1::Literal(binding)) => {
                     if !original_const_matches_v1(literal, node.value, &binding.1) {
                         return Err(freeze("bool-condition/literal-source"));
@@ -713,7 +721,8 @@ impl EmittedBoolConditionProjectionV1 {
                 BoolConditionValueProofV1::Call { packet, .. } => {
                     packet.visit_i64_origins_v1(visit)?
                 }
-                BoolConditionValueProofV1::Literal(_)
+                BoolConditionValueProofV1::Transparent
+                | BoolConditionValueProofV1::Literal(_)
                 | BoolConditionValueProofV1::Copy { .. }
                 | BoolConditionValueProofV1::Not { .. }
                 | BoolConditionValueProofV1::Reference { .. }

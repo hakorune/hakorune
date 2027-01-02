@@ -362,6 +362,7 @@ impl EmittedBoolConditionProjectionV1 {
         let mut allowed = vec![self.entry.clone()];
         for node in &self.nodes {
             match &node.proof {
+                Proof::Transparent => {}
                 Proof::Literal(row) => allowed.push(row.clone()),
                 Proof::Copy { append, operand } | Proof::Not { append, operand } => { allowed.push(append.clone()); operand.append_observed_bindings_v1(&mut allowed); }
                 Proof::Field(row) => {

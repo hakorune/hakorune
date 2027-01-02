@@ -231,6 +231,24 @@ impl RawInvocationChildPortV1<'_, '_> {
             .ok_or("[freeze:contract][bool-condition/no-ledger]")?;
         let retained_argument_frames = emission.borrow().retained_argument_frames.clone();
         let (value, proof) = match source.nodes()[index].source() {
+            _ if source.transparent_tail_node_v1(index).is_some()
+                && !frame.evaluation().truth_node_v1(index) => {
+                let child = self.prepare_expression_child_source_v1(
+                    &input, crate::mir::resolved_semantics::ExprChildRoleV1::BlockExprTail,
+                )?;
+                let ASTNode::BlockExpr { prelude_stmts, tail_expr, .. } = input else {
+                    return Err("[freeze:contract][bool-condition/source-node-coverage]".into());
+                };
+                if !prelude_stmts.is_empty() {
+                    return Err("[freeze:contract][bool-condition/source-node-coverage]".into());
+                }
+                let value = self.with_prepared_child_source_v1(child, |port| {
+                    crate::mir::builder::recursive_child_lowering::drive_legacy_expression_v1(
+                        builder, port, *tail_expr,
+                    )
+                })?;
+                (value, Proof::Transparent)
+            }
             node if frame.evaluation().truth_node_v1(index)
                 || matches!(node, Node::Binary(_)) && frame.comparison_input_children_v1(index).is_some() => {
                 self.emit_scalar_condition_inputs_v1(

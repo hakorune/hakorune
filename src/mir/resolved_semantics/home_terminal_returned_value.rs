@@ -197,12 +197,14 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn terminal_returned_sou
     site: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> Option<TerminalReturnedSourceV1> {
-    match input.core().expression_source().literal(site) {
+    let source = input.core().expression_source();
+    let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, site);
+    if matches!(source.literal(&producer), Some(ResolvedLiteralSourceV1::Null)) {
+        return Some(TerminalReturnedSourceV1::NullLiteral);
+    }
+    match source.literal(site) {
         Some(ResolvedLiteralSourceV1::String(_)) => {
             return Some(TerminalReturnedSourceV1::StringLiteral);
-        }
-        Some(ResolvedLiteralSourceV1::Null) => {
-            return Some(TerminalReturnedSourceV1::NullLiteral);
         }
         Some(ResolvedLiteralSourceV1::Float(_)) => {
             return Some(TerminalReturnedSourceV1::FloatLiteral);

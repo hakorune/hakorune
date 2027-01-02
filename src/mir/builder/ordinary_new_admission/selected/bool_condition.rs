@@ -82,6 +82,7 @@ impl LoweredBoolConditionV1 {
         let mut prefix = vec![self.entry.clone()];
         for node in &nodes {
             match &node.proof {
+                Proof::Transparent => {}
                 Proof::Literal(binding) => prefix.push(binding.clone()),
                 Proof::Copy { append, operand } | Proof::Not { append, operand } => { prefix.push(append.clone()); operand.append_observed_bindings_v1(&mut prefix); }
                 Proof::Field(binding) => {

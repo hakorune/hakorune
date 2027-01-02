@@ -1,7 +1,7 @@
 //! Exact Null source loan and same-append observation in the original exit owner.
 use super::*;
 use crate::mir::builder::emission::constant::CompletedConstV1;
-use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1};
+use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1};
 use crate::mir::ConstValue;
 use std::collections::BTreeMap;
 
@@ -21,7 +21,8 @@ impl OrdinaryNewClaimLedgerV1 {
         &self,
         site: OwnedExprSiteV1,
     ) -> Result<Option<TerminalNullReturnSourceLoanV1>, String> {
-        let segments = site.site().node().segments();
+        let value_site = return_value_site_v1(&site);
+        let segments = value_site.node().segments();
         if segments.last() != Some(&SourcePathSegmentV1::Value) {
             return Ok(None);
         }
@@ -39,7 +40,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         if value.owner() != site.owner()
             || value.return_site() != &exit
-            || value.value_site() != site.site()
+            || value.value_site() != &value_site
         {
             return Err(freeze("terminal-null/source-identity"));
         }
@@ -147,13 +148,18 @@ impl RootHomeCleanupOrderV1 {
             return Err(freeze("terminal-null/retained-source"));
         };
         if value.owner() != producer.loan.site.owner()
-            || value.value_site() != producer.loan.site.site()
+            || value.value_site() != &return_value_site_v1(&producer.loan.site)
             || !matches!(value.returned(), TerminalReturnedSourceV1::NullLiteral)
         {
             return Err(freeze("terminal-null/retained-source"));
         }
         Ok(())
     }
+}
+
+fn return_value_site_v1(site: &OwnedExprSiteV1) -> SourceExprSiteV1 {
+    let root = crate::mir::resolved_value_profile::expression_children::value_root_path_v1(site.site().node());
+    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(root.to_vec()))
 }
 
 #[cfg(test)]

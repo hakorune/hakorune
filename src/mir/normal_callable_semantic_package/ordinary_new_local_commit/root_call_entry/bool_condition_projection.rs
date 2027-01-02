@@ -31,6 +31,7 @@ pub(in crate::mir) struct BoolConditionCursorV1 {
 }
 #[derive(Debug)]
 pub(in crate::mir) enum BoolConditionValueProofV1 {
+    Transparent,
     Literal(Binding),
     Copy { append: Binding, operand: Rc<LocalSsaPhysicalRelationV1> },
     /// `not` over the truth of its Dynamic operand.
