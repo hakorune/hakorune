@@ -845,13 +845,14 @@ impl super::OrdinaryNewClaimLedgerV1 {
         emit: impl FnOnce() -> Result<crate::mir::builder::ExactLexicalReadV1, String>,
     ) -> Result<Option<ValueId>, String> {
         use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1};
-        let Some((SourcePathSegmentV1::Value, parent)) = site.segments().split_last() else {
+        let root = crate::mir::resolved_value_profile::expression_children::value_root_path_v1(site);
+        let Some((SourcePathSegmentV1::Value, parent)) = root.split_last() else {
             return Ok(None);
         };
         let exit = SourceStmtSiteV1::from_node(SourceNodeSiteV1::from_segments(parent.to_vec()));
         let terminal = self.terminal_relation_for_owner_at(owner, &exit);
         let declared = match terminal {
-            Some(TerminalRelationV1::Value(terminal)) => {
+            Some(TerminalRelationV1::Value(terminal)) if root == site.segments() => {
                 let TerminalReturnedSourceV1::BorrowedNullableLocal(source) = terminal.returned()
                 else {
                     return Ok(None);
@@ -872,7 +873,7 @@ impl super::OrdinaryNewClaimLedgerV1 {
                 let Some(read) = terminal.original_read_v1() else {
                     return Ok(None);
                 };
-                if terminal.value_site().node() != site || read.read().node() != site
+                if terminal.value_site().node().segments() != root || read.read().node() != site
                     || read.binding().owner() != owner || read.kind() != crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer {
                     return Err(freeze("expression/scalar-binding-observation"));
                 }

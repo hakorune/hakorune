@@ -360,11 +360,8 @@ pub(super) fn qualify_expression_operations_v1(
                 || classes[right] != Leaf::Value(Class::I64) {
                 return None;
             }
-            let divisor_read = source
-                .nodes()
-                .iter()
-                .position(|node| node.site() == binary.rhs())
-                .and_then(|node| references.get(&node))
+            let divisor_read = references
+                .get(&source.value_node_v1(right))
                 .and_then(|reference| match reference {
                     CheckedExpressionReferenceV1::Scalar(read) => read.original_read(),
                     _ => None,

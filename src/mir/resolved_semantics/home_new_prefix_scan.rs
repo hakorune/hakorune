@@ -386,7 +386,10 @@ pub(super) fn scan_statement_flow<'a, E>(
             // Why a lane that owned this statement could not take it.
             let mut declined = None;
             // An operator only needs a frame while something is held.
-            if matches!(statement.node(), ASTNode::MethodCall { .. })
+            let transparent = matches!(statement.node(), ASTNode::BlockExpr { .. })
+                && crate::mir::resolved_value_profile::expression_children::value_site_v1(input, &expression_site)
+                    != expression_site;
+            if transparent || matches!(statement.node(), ASTNode::MethodCall { .. })
                 || matches!(statement.node(), ASTNode::BinaryOp { .. }) && !homes.is_empty()
             {
                 if let Some(call) = local_call_flow::issue_lexical_i64_discard_call(

@@ -87,7 +87,8 @@ impl CheckedInitializerExpressionFrameV1 {
         if self.owns_root() {
             return None;
         }
-        let ExpressionNodeSourceV1::Literal(literal) = self.source().nodes().first()?.source() else {
+        let value = self.source().value_node_v1(0);
+        let ExpressionNodeSourceV1::Literal(literal) = self.source().nodes().get(value)?.source() else {
             return None;
         };
         Some(literal)
@@ -162,7 +163,7 @@ impl CheckedInitializerExpressionFrameV1 {
         }
     }
     pub(crate) fn owns_root(&self) -> bool {
-        self.evaluation.owned_result_nodes().contains(&0) || self.checks_text_destination_v1()
+        self.evaluation.owned_root_node_v1().is_some() || self.checks_text_destination_v1()
     }
 }
 
@@ -311,6 +312,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     };
     let classes = &evaluation.classes;
     let reference_proofs = evaluation.references();
+    let value = source.value_node_v1(0);
+    let producer = &source.nodes()[value];
+    let literal = matches!(producer.source(), ExpressionNodeSourceV1::Literal(_));
     let root_call = evaluation
         .calls()
         .iter()
@@ -318,11 +322,11 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     let signed_current = signed_root_sum.as_ref().is_some_and(|sum| {
         sum.signed_only()
             && matches!(
-                source.nodes()[0].source(),
+                producer.source(),
                 ExpressionNodeSourceV1::Reference(_)
             )
-            && matches!(reference_proofs.get(&0), Some(CheckedExpressionReferenceV1::Scalar(read))
-            if read.original_read().is_some_and(|read| read.read() == source.nodes()[0].site()))
+            && matches!(reference_proofs.get(&value), Some(CheckedExpressionReferenceV1::Scalar(read))
+            if read.original_read().is_some_and(|read| read.read() == producer.site()))
     });
     if signed_root_sum.is_some() && (!signed_current || classes[0] != Leaf::Value(Class::I64)) {
         return Ok(None);
@@ -331,7 +335,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
     let dynamic_alias = (!declares_text_v1(initializer))
         .then(|| dynamic_alias_support_v1(&evaluation)).flatten();
     // A Bool root is a Bool Local whatever produced it.
-    let copy_root = source.copy_operand_node_v1(0).is_some();
+    let copy_root = source.copy_operand_node_v1(value).is_some();
     let bool_root = classes[0] == Leaf::Value(Class::Bool);
     if evaluation.transfers_node(0)
         || (!matches!(classes[0], Leaf::Value(Class::String | Class::I64))
@@ -340,25 +344,26 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_initializer_e
             && !(declares_text_v1(initializer) && evaluation.has_checked_text_operand_v1())
             && !bool_root
             // A Float root is one literal constant; no operator yields one.
-            && !(classes[0] == Leaf::Value(Class::F64)
-                && matches!(source.nodes()[0].source(), ExpressionNodeSourceV1::Literal(_))))
+            && !(literal && classes[0] == Leaf::Value(Class::F64)))
         || (classes[0] == Leaf::Value(Class::I64)
             && !has_core
             && root_call.is_none()
             && !entry_reads
                 .iter()
-                .any(|read| read.requirement().node() == 0 && read.signed_only())
+                .any(|read| read.requirement().node() == value && read.signed_only())
             && !signed_current
             && !scalar_frame_requested
-            && source.nodes()[0].binary().is_none()
-            && source.unary_operand_node_v1(0).is_none()
+            && producer.binary().is_none()
+            && source.unary_operand_node_v1(value).is_none()
             && !copy_root)
     {
         return Ok(None);
     }
     // Destination owns the installed Text root; child acquisitions stay in
     // the common ordered evaluation regardless of the destination's class.
-    if classes[0] == Leaf::Value(Class::String) && !evaluation.owned_result_nodes().contains(&0) {
+    if classes[0] == Leaf::Value(Class::String)
+        && evaluation.owned_root_node_v1().is_none()
+    {
         return Ok(None);
     }
     let Some(candidate) = initializer_plan_v1(evaluation, InitializerDestinationV1 {
@@ -375,15 +380,13 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn deferred_literal_init
     initializer: &crate::mir::resolved_semantics::ResolvedInitializerRelationV1,
     homes: &[LiveHomeV1],
 ) -> Option<HomeExpressionPlanV1> {
-    let definition = initializer.initializer_site()?;
-    if input.core().expression_source().literal(definition).is_none() {
-        return None;
-    }
     let ledger = input.forest().callable_source_ledger(input.owner()).ok()?;
     let source = crate::mir::resolved_value_profile::expression_plan::local_expression_source_plan_v1(
         &ledger, input.body_shape(), initializer,
     ).ok()?;
-    if !source.admits_prior_homes_v1(homes) {
+    if !source.admits_prior_homes_v1(homes)
+        || !matches!(source.nodes()[source.value_node_v1(0)].source(), ExpressionNodeSourceV1::Literal(_))
+    {
         return None;
     }
     let prepared = super::leaves::prepare_expression_calls_v1::<std::convert::Infallible>(

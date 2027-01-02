@@ -55,7 +55,7 @@ impl ExpressionScalarOperationLoanV1 {
         let Some((_, needs_divisor)) = Self::original_integer_operator_law_v1(operator)
             .filter(|_| Self::operator_owes_scalar_source_v1(operator)) else { return Ok(None) };
         let source = evaluation.source();
-        let divisor_read = match evaluation.references().get(&0) {
+        let divisor_read = match evaluation.references().get(&source.value_node_v1(0)) {
             Some(CheckedExpressionReferenceV1::Scalar(read)) => read.original_read()
                 .filter(|read| read.exact_integer_value_v1().is_some()).cloned(),
             _ => None,
@@ -89,16 +89,12 @@ impl ExpressionScalarOperationLoanV1 {
         rhs: &SourceExprSiteV1,
         divisor_read: Option<&super::super::CurrentScalarReadV1>,
     ) -> Option<i64> {
+        let node = source.nodes().iter().position(|node| node.site() == rhs)?;
+        let producer = &source.nodes()[source.value_node_v1(node)];
         let read = divisor_read.map(|read| (read, source.owner()));
-        Self::positive_divisor_v1(rhs, read, |site| {
-            source.nodes().iter().find_map(|node| {
-                (node.site() == site)
-                    .then(|| match node.source() {
-                        ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
-                        _ => None,
-                    })
-                    .flatten()
-            })
+        Self::positive_divisor_v1(producer.site(), read, |_| match producer.source() {
+            ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(value)) => Some(*value),
+            _ => None,
         })
     }
     /// The same proof, looked up by the site of a Div or Mod in the function's

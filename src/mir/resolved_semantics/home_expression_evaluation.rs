@@ -172,9 +172,10 @@ impl CheckedExpressionEvaluationV1 {
     pub(crate) fn constant_text_v1(&self) -> Option<&str> {
         use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
         use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
-        match self.source().nodes().first()?.source() {
+        let value = self.source().value_node_v1(0);
+        match self.source().nodes().get(value)?.source() {
             Node::Literal(Literal::String(text)) => Some(text),
-            Node::Reference(_) => match self.references().get(&0)? {
+            Node::Reference(_) => match self.references().get(&value)? {
                 crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionReferenceV1::StaticText(read) => Some(read.utf8()),
                 _ => None,
             },
@@ -205,7 +206,7 @@ impl CheckedExpressionEvaluationV1 {
         use crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1 as Node;
         use crate::mir::resolved_semantics::ResolvedLiteralSourceV1 as Literal;
         // A literal root has no children.
-        self.source.nodes().first().is_some_and(|root| match root.source() {
+        self.source.nodes().get(self.source.value_node_v1(0)).is_some_and(|root| match root.source() {
             Node::Literal(literal) => matches!(literal, Literal::String(_)),
             _ => false,
         })
@@ -502,10 +503,7 @@ impl CheckedExpressionEvaluationV1 {
         self.transferred_inputs.contains(&node)
     }
     pub(crate) fn owned_root_node_v1(&self) -> Option<usize> {
-        let mut node = 0;
-        while let Some(tail) = self.source.transparent_tail_node_v1(node) {
-            node = tail;
-        }
+        let node = self.source.value_node_v1(0);
         self.owned_result_nodes().contains(&node).then_some(node)
     }
     /// Owned carrier and owned Text are distinct acquisitions. A proved Text
@@ -543,7 +541,7 @@ impl CheckedExpressionEvaluationV1 {
                 }))
     }
     pub(crate) fn owns_result_v1(&self) -> bool {
-        self.assignment_envelope_v1().is_some() || self.owned_result_nodes().contains(&0)
+        self.assignment_envelope_v1().is_some() || self.owned_root_node_v1().is_some()
     }
     pub(crate) fn owns_text_result_v1(&self) -> bool {
         self.assignment_envelope_v1().map_or_else(

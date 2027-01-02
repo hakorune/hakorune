@@ -79,14 +79,15 @@ pub(super) fn observe<E>(
     {
         return declined(statement.site(), 3);
     }
+    let value_site = whole.map_or(site, |source| source.nodes()[source.value_node_v1(0)].site());
     if matches!(
-        input.core().expression_source().literal(site),
+        input.core().expression_source().literal(value_site),
         Some(ResolvedLiteralSourceV1::String(_))
     ) {
         locals.install_static_text(initializer.binding(), site.clone());
         return Ok(true);
     }
-    if let Some(read) = locals.static_text_reference(site) {
+    if let Some(read) = locals.static_text_reference(value_site) {
         locals.install_static_text(initializer.binding(), read.definition().clone());
         return Ok(true);
     }
@@ -104,37 +105,42 @@ pub(super) fn observe<E>(
     let Some(source) = whole.cloned() else {
         return declined(statement.site(), 5);
     };
+    let value_index = source.value_node_v1(0);
+    let value = &source.nodes()[value_index];
+    let value_site = value.site();
     let copy_requested = source.contains_copy_v1();
     // A scalar unary operation can use this frame's own value.
-    let unary_root = source.unary_operand_node_v1(0).is_some()
-        && source.nodes().iter().all(|node| matches!(node.source(),
+    let unary_root = source.unary_operand_node_v1(value_index).is_some()
+        && source.nodes().iter().enumerate().all(|(index, node)| source.value_node_v1(index) != index || matches!(node.source(),
             ExpressionNodeSourceV1::Unary(_) | ExpressionNodeSourceV1::Binary(_)
                 | ExpressionNodeSourceV1::Literal(_) | ExpressionNodeSourceV1::Reference(_)));
     let root_reference = matches!(
-        source.nodes()[0].source(),
+        value.source(),
         ExpressionNodeSourceV1::Reference(_)
     );
     // An arithmetic root is settled once by the whole-expression evaluation,
     // inside or outside a source Loop and whether or not a later read asks
     // for its frame.
-    let arithmetic_requested = source.nodes()[0].binary().is_some_and(|binary|
+    let arithmetic_requested = value.binary().is_some_and(|binary|
         super::scalar_expression::is_arithmetic_operator_v1(binary.operator()));
     // R16: any comparison root (the comparison table, not a list of operators).
-    let root_compare = source.nodes()[0].binary().is_some_and(|binary| crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()).is_some());
+    let root_compare = value.binary().is_some_and(|binary| crate::mir::resolved_value_profile::expression_class::comparison_operator_family_v1(binary.operator()).is_some());
     // Every Local of a selected source Loop body needs its complete
     // evaluation frame, including a scalar literal or a plain read.
-    let loop_scalar_requested = locals.in_source_loop_v1() && (root_reference || matches!(source.nodes()[0].source(),
-        ExpressionNodeSourceV1::Literal(ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::Bool(_))));
+    let scalar_frame_requested = (locals.in_source_loop_v1() || value_index != 0)
+        && (root_reference || matches!(value.source(), ExpressionNodeSourceV1::Literal(
+            ResolvedLiteralSourceV1::Integer(_) | ResolvedLiteralSourceV1::Bool(_) | ResolvedLiteralSourceV1::Float(_)
+        )));
     let literal = input.core().expression_source();
-    let float_literal = literal.negative_float_immediate(site).is_some();
-    let signed_literal = float_literal || literal.negative_integer_immediate(site).is_some();
+    let float_literal = literal.negative_float_immediate(value_site).is_some();
+    let signed_literal = float_literal || literal.negative_integer_immediate(value_site).is_some();
     if !copy_requested && !arithmetic_requested && !signed_literal
-        && !loop_scalar_requested
+        && !scalar_frame_requested
         && !root_reference
         && !root_compare
         && !unary_root
         && !matches!(
-            source.nodes()[0].source(),
+            value.source(),
             ExpressionNodeSourceV1::MethodCall
         )
     {
@@ -248,13 +254,13 @@ pub(super) fn observe<E>(
     let signed_entry = root_reference
         && reads
             .iter()
-            .any(|read| read.requirement().node() == 0 && read.signed_only());
+            .any(|read| read.requirement().node() == value_index && read.signed_only());
     let signed_root_sum = if root_reference
         && !signed_entry
         && scalar_source.requires_initializer_use_frame(&owned)?
     {
         locals
-            .current_scalar_read_v1(site, local_calls)
+            .current_scalar_read_v1(value_site, local_calls)
             .and_then(|read| scalar_source.scalar_read_sum(&read))
             .filter(|sum| sum.signed_only())
     } else {
@@ -262,7 +268,7 @@ pub(super) fn observe<E>(
     };
     let lexical_carrier = |site: &SourceExprSiteV1| locals.current_dynamic_argument_read_v1(site, homes)
         .filter(CheckedExpressionReferenceV1::is_lexical_dynamic_carrier_v1);
-    let root_carrier = root_reference.then(|| lexical_carrier(site)).flatten();
+    let root_carrier = root_reference.then(|| lexical_carrier(value_site)).flatten();
     if !prepared.has_core()
         && !prepared.has_owned_text_call()
         && !prepared.has_static_i64_call()
@@ -270,10 +276,10 @@ pub(super) fn observe<E>(
         && root_carrier.is_none()
         && !root_compare
         && !signed_entry
-        && !(text_destination && dynamic_reads.iter().any(|read| read.requirement().node() == 0))
+        && !(text_destination && dynamic_reads.iter().any(|read| read.requirement().node() == value_index))
         && signed_root_sum.is_none()
         && !arithmetic_requested
-        && !loop_scalar_requested && !copy_requested && !unary_root
+        && !scalar_frame_requested && !copy_requested && !unary_root
         && !signed_literal
     {
         if debug {
@@ -290,14 +296,14 @@ pub(super) fn observe<E>(
         &mut |read| {
             if let Some(direct) = locals.compared_direct_read_v1(input.owner(), &source, read, homes) {
                 Some(CheckedExpressionReferenceV1::Direct(direct))
-            } else if read == site {
+            } else if read == value_site {
                 root_carrier.clone()
             } else {
                 lexical_carrier(read)
             }
         },
         signed_root_sum,
-        loop_scalar_requested || signed_literal,
+        scalar_frame_requested || signed_literal,
         &mut |site| super::argument_expression::entry_formal_reference(input, locals, site),
         &mut |site, binding, root| locals.entry_null_exclusion(site, binding, root),
         &local_text,
@@ -334,7 +340,7 @@ pub(super) fn observe<E>(
         InitializerDestinationKindV1::DynamicAlias
     } else if frame.is_text_residence() {
         InitializerDestinationKindV1::TextResidence
-    } else if float_literal {
+    } else if float_literal || matches!(frame.plain_literal_v1(), Some(ResolvedLiteralSourceV1::Float(_))) {
         InitializerDestinationKindV1::Float
     } else {
         return declined(statement.site(), 9);

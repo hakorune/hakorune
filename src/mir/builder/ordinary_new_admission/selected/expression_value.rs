@@ -200,6 +200,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         FaultCleanupPlanV1::pending(temporaries, private, homes)
     };
     let source = frame.source();
+    let result_node = source.value_node_v1(0);
     let reads::ExpressionReadInputsV1 { mut reads, path_reads, reference_reads, mut direct_fields,
         inline_start, needs_fault_frame } = reads::fulfill_v1(builder, state, ledger, frame, &order)?;
     let fault_frame = needs_fault_frame
@@ -359,10 +360,11 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             values[index] = Some(EvaluatedExpressionValueV1::declared_value_v1(value, reference)?);
             continue;
         }
-        let local_result = index == 0 && source.root().initializer().is_some();
+        let produces_result = index == result_node;
+        let local_result = produces_result && source.root().initializer().is_some();
         if frame.is_unread_null_v1(index) { continue; }
         if let Node::Literal(Literal::Null) = node.source() {
-            let printed = index == 0 && matches!(source.root(),
+            let printed = produces_result && matches!(source.root(),
                 crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
                     role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::PrintValue, ..
                 });
@@ -373,7 +375,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             }
             // A root `null` is the whole value Resolve admitted (a Local
             // initializer or an Array element).
-            if index != 0 && !frame.is_compared_null_v1(index) && !frame.operations().iter().any(|loan| {
+            if !produces_result && !frame.is_compared_null_v1(index) && !frame.operations().iter().any(|loan| {
                 loan.nullable_alias_null_v1()
                     .is_some_and(|(_, null)| null == index)
             }) {
@@ -408,7 +410,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             continue;
         }
         let value = match node.source() {
-            Node::Literal(Literal::String(text)) if local_result || frame.records_root_literal_v1() => Operand::TextOperand(
+            Node::Literal(Literal::String(text)) if local_result || produces_result && frame.records_root_literal_v1() => Operand::TextOperand(
                 crate::mir::builder::emission::constant::emit_string_recorded(builder, text.to_string())?
                     .into_recorded_value(&mut bindings),
             ),

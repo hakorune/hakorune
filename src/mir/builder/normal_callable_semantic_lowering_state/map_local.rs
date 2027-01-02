@@ -4,6 +4,12 @@ use crate::mir::builder::stmts::variable_stmt::LocalValuePlacement;
 use crate::mir::normal_callable_semantic_package::OrdinaryNewClaimLedgerV1;
 use crate::mir::resolved_semantics::{OwnedExprSiteV1, ResolvedInitializerRelationV1};
 
+#[derive(Debug, Clone)]
+pub(super) struct LocalInitializerSourceV1 {
+    pub(super) relation: ResolvedInitializerRelationV1,
+    pub(super) alias: Option<BindingRefV1>,
+}
+
 impl CallableSemanticLoweringState {
     pub(in crate::mir::builder) fn expression_initializer(
         &self,
@@ -11,7 +17,7 @@ impl CallableSemanticLoweringState {
     ) -> Result<ResolvedInitializerRelationV1, String> {
         let mut rows = self
             .initializers
-            .values()
+            .values().map(|source| &source.relation)
             .filter(|row| row.initializer_site().is_some_and(|s| s.node() == site));
         let row = rows
             .next()
@@ -24,7 +30,8 @@ impl CallableSemanticLoweringState {
     pub(in crate::mir::builder) fn declaration_initializer_v1(
         &self, binding: BindingRefV1,
     ) -> Result<ResolvedInitializerRelationV1, String> {
-        let mut rows = self.initializers.values().filter(|row| row.binding() == binding);
+        let mut rows = self.initializers.values().map(|source| &source.relation)
+            .filter(|row| row.binding() == binding);
         let (Some(row), None) = (rows.next(), rows.next()) else {
             return Err(freeze("expression-initializer-destination"));
         };
@@ -119,7 +126,7 @@ impl CallableSemanticLoweringState {
         };
         let relation = self
             .initializers
-            .get(&declaration)
+            .get(&declaration).map(|source| &source.relation)
             .ok_or_else(|| freeze("placement-initializer-missing"))?;
         if relation.binding() != *binding {
             return Err(freeze("placement-initializer-binding-drift"));
@@ -145,7 +152,7 @@ impl CallableSemanticLoweringState {
             }
             let mut rows = self
                 .initializers
-                .values()
+                .values().map(|source| &source.relation)
                 .filter(|row| row.binding() == binding);
             let Some(row) = rows.next() else {
                 return Ok(false);
@@ -171,7 +178,7 @@ pub(super) fn retain_initializers(
     input: ResolvedOwnerLoweringInputV1<'_>,
     locals: &BTreeMap<SourceNodeSiteV1, Box<[BindingRefV1]>>,
 ) -> Result<
-    BTreeMap<crate::mir::resolved_semantics::SourceBindingSiteV1, ResolvedInitializerRelationV1>,
+    BTreeMap<crate::mir::resolved_semantics::SourceBindingSiteV1, LocalInitializerSourceV1>,
     String,
 > {
     let mut result = BTreeMap::new();
@@ -189,8 +196,16 @@ pub(super) fn retain_initializers(
             {
                 return Err(freeze("initializer-declaration-drift"));
             }
+            let alias = row.initializer_site().and_then(|site| {
+                let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, site);
+                match input.core().variable_ref(&producer)? {
+                    crate::mir::resolved_semantics::ResolvedLexicalRefV1::Local(binding) => Some(binding),
+                    _ => None,
+                }
+            });
+            let source = LocalInitializerSourceV1 { relation: row.clone(), alias };
             if result
-                .insert(row.declaration_site().clone(), row.clone())
+                .insert(row.declaration_site().clone(), source)
                 .is_some()
             {
                 return Err(freeze("initializer-declaration-duplicate"));

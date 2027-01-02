@@ -43,6 +43,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
     ) -> Result<(), String> {
         let ledger = context.ledger();
         let source = self.frame.source();
+        let result_node = source.value_node_v1(0);
         if !self.frame.reference_coverage_is_exact()
             || self.values.len() != source.nodes().len()
             || self.calls.len() != self.source_calls().count()
@@ -280,7 +281,8 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
                 }
                 continue;
             }
-            if index == 0
+            let produces_result = index == result_node;
+            if produces_result
                 && matches!(node.source(), Node::Literal(Literal::Null))
                 && matches!(source.root(), crate::mir::resolved_value_profile::expression_plan::ExpressionPlanRootV1::Statement {
                     role: crate::mir::resolved_value_profile::expression_root::StatementExpressionRoleV1::PrintValue, .. })
@@ -297,7 +299,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             if let (Node::Literal(Literal::Null), Some(EvaluatedExpressionValueV1::Null(value))) =
                 (node.source(), value)
             {
-                if index != 0 && !self.frame.is_compared_null_v1(index) && !self.frame.operations().iter().any(|loan| {
+                if !produces_result && !self.frame.is_compared_null_v1(index) && !self.frame.operations().iter().any(|loan| {
                     loan.nullable_alias_null_v1()
                         .is_some_and(|(_, null)| null == index)
                 }) {
@@ -404,7 +406,7 @@ impl<'a> ExpressionPhysicalProjectionRefV1<'a> {
             let value = value.map(|value| value.as_operand()).transpose()?;
             match (node.source(), value) {
                 (Node::Literal(literal @ Literal::String(_)), Some(Operand::TextOperand(value)))
-                    if index == 0 && source.root().initializer().is_some() || self.frame.records_root_literal_v1() =>
+                    if produces_result && (source.root().initializer().is_some() || self.frame.records_root_literal_v1()) =>
                 {
                     self.require_unique(|row| original_const_matches_v1(literal, *value, row))?;
                 }

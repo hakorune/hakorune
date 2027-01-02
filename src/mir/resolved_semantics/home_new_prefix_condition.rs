@@ -20,6 +20,7 @@ fn requests_condition(
     input: ResolvedOwnerLoweringInputV1<'_>,
     condition: &SourceExprSiteV1,
 ) -> bool {
+    let condition = &crate::mir::resolved_value_profile::expression_children::value_site_v1(input, condition);
     if input
         .core()
         .expression_source()
@@ -145,6 +146,7 @@ fn integer_operation_v1(
     locals: &PrefixLocalFlow<'_>,
     index: usize,
 ) -> bool {
+    let index = source.value_node_v1(index);
     let node = &source.nodes()[index];
     let Some(binary) = node.binary() else {
         return matches!(node.source(), Node::Literal(
@@ -206,6 +208,7 @@ fn selects(
     // Which operators are evaluated is the one operator table's answer; a
     // divisor or an operand domain is the evaluator's own check.
     fn supported(source: &ExpressionSourcePlanV1, index: usize) -> bool {
+        let index = source.value_node_v1(index);
         let node = &source.nodes()[index];
         if let Some(binary) = node.binary() {
             if super::scalar_expression::scalar_operator_kinds_v1(binary.operator()).is_none() {
@@ -265,6 +268,7 @@ fn selects(
         source: &ExpressionSourcePlanV1,
         index: usize,
     ) -> Option<usize> {
+        let index = source.value_node_v1(index);
         let node = &source.nodes()[index];
         if let Some(binary) = node.binary() {
             let mut count = 0;
@@ -296,37 +300,34 @@ fn selects(
         )
         .then_some(1)
     }
-    let Some(binary) = source.nodes().first().and_then(|node| node.binary()) else {
+    let value = source.value_node_v1(0);
+    let Some(binary) = source.nodes()[value].binary() else {
         // The caller already checked the original or nested-call profile.
-        if source
-            .nodes()
-            .first()
-            .is_some_and(|node| matches!(node.source(), Node::MethodCall))
-            || source.not_operand_node_v1(0).is_some()
+        if matches!(source.nodes()[value].source(), Node::MethodCall)
+            || source.not_operand_node_v1(value).is_some()
         {
             return true;
         }
         // A bare held value is truth-tested inside a Loop body as well.
-        return source.nodes().len() == 1
-            && matches!(
-                source.nodes()[0].source(),
+        return matches!(
+                source.nodes()[value].source(),
                 Node::Reference(ResolvedLexicalRefV1::Local(_))
             );
     };
     // Plain scalar comparisons borrow a complete original read census. Calls
     // and field receivers retain their existing owners; one scalar sibling does
     // not authorize selecting their whole expression through another Call lane.
-    let plain_scalar = source.nodes().iter().all(|node| match node.source() {
+    let plain_scalar = source.nodes().iter().enumerate().all(|(index, node)| match node.source() {
         Node::Binary(_) | Node::Literal(Literal::Integer(_) | Literal::Bool(_)) => true,
         Node::Reference(_) => locals
             .current_scalar_read_v1(node.site(), local_calls)
             .is_some(),
-        _ => false,
+        _ => source.value_node_v1(index) != index,
     }) && source
         .nodes()
         .iter()
         .any(|node| matches!(node.source(), Node::Reference(_)));
-    let selected = null_or_identity_v1(input, source, 0, locals, homes)
+    let selected = null_or_identity_v1(input, source, value, locals, homes)
         || locals.in_source_loop_v1()
             && super::scalar_expression::is_comparison_operator_v1(binary.operator())
         || (plain_scalar
@@ -386,6 +387,7 @@ pub(super) fn observe<E>(
     let Some(source) = source else {
         return Ok(ConditionInstallationV1::Refused(None));
     };
+    let value = source.value_node_v1(0);
     let dynamic_get = |site: &crate::mir::resolved_semantics::SourceExprSiteV1| {
         locals.local_aggregate_read_source_v1(&source,
             &OwnedExprSiteV1::new(input.owner(), site.clone()), homes)
@@ -393,11 +395,12 @@ pub(super) fn observe<E>(
     };
     // `not` is owned here when the truth of what it reads is known in this
     // walk: a Bool, an Integer, an `and`/`or` over them, or a Dynamic value.
-    let mut negated = source.not_operand_node_v1(0);
-    while let Some(inner) = negated.and_then(|node| source.not_operand_node_v1(node)) {
+    let mut negated = source.not_operand_node_v1(value);
+    while let Some(inner) = negated.and_then(|node| source.not_operand_node_v1(source.value_node_v1(node))) {
         negated = Some(inner);
     }
     let negated_truth = negated.is_some_and(|operand| {
+        let operand = source.value_node_v1(operand);
         let node = &source.nodes()[operand];
         let site = node.site();
         node.binary().is_some_and(|binary|
@@ -413,20 +416,20 @@ pub(super) fn observe<E>(
             || dynamic_get(site)
     });
     // `<local array>.get(i)` as a whole condition is truth-tested.
-    let integer_root = source.nodes()[0].binary().is_some()
-        && integer_operation_v1(&source, locals, 0);
+    let integer_root = source.nodes()[value].binary().is_some()
+        && integer_operation_v1(&source, locals, value);
     // A whole call condition is read by this owner like any other operand.
-    let original_profile = requests_condition(input, source.nodes()[0].site())
-        || input.core().method_call(source.nodes()[0].site()).is_some()
+    let original_profile = requests_condition(input, source.nodes()[value].site())
+        || input.core().method_call(source.nodes()[value].site()).is_some()
         || negated_truth
         || integer_root
-        || dynamic_get(source.nodes()[0].site());
+        || dynamic_get(source.nodes()[value].site());
     let nested_call_profile = has_unconditional_nested_call_in_plan_v1(input, &source);
     // Original finite-input membership selects this owner before execution.
     // Other borrowed profiles keep their existing null-guard owner; a selected
     // finite-input failure never retries that owner.
     let mut entry_guard = Vec::new();
-    if let Some(binary) = source.nodes().first().and_then(|node| node.binary()) {
+    if let Some(binary) = source.nodes()[value].binary() {
         if binary.operator() == crate::mir::resolved_semantics::ResolvedBinaryOperatorV1::Equal {
             for (read, null) in [(binary.lhs(), binary.rhs()), (binary.rhs(), binary.lhs())] {
                 if !source.nodes().iter().any(|node| {
@@ -445,7 +448,7 @@ pub(super) fn observe<E>(
                 else {
                     continue;
                 };
-                let owned = OwnedExprSiteV1::new(input.owner(), source.nodes()[0].site().clone());
+                let owned = OwnedExprSiteV1::new(input.owner(), source.nodes()[value].site().clone());
                 if let Some(BorrowedCallArgumentsV1::FiniteEntryRead(original)) = actuals(
                     &owned,
                     BorrowedCallActualRequestV1::FiniteEntryRead {

@@ -181,7 +181,7 @@ impl ExpressionSourcePlanV1 {
         if self.assignment_operation().is_some() {
             OperationSiteV1::Assignment(self.owner(), self.root().statement().clone())
         } else {
-            self.expression_operation_site_v1(0)
+            self.expression_operation_site_v1(self.value_node_v1(0))
         }
     }
 
@@ -295,6 +295,14 @@ impl ExpressionSourcePlanV1 {
         if child.role != crate::mir::resolved_semantics::SourcePathSegmentV1::BlockExprTail
             || child.reach != crate::mir::resolved_value_profile::expression_children::ExpressionChildReachV1::Always { return None; }
         self.nodes.iter().position(|node| node.site() == &child.site)
+    }
+
+    /// Follow transparent source nodes to the node that actually produces the value.
+    pub(crate) fn value_node_v1(&self, mut index: usize) -> usize {
+        while let Some(tail) = self.transparent_tail_node_v1(index) {
+            index = tail;
+        }
+        index
     }
     pub(crate) fn compares_with_proven_text_v1(
         &self,

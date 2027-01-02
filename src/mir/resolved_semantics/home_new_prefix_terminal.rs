@@ -452,9 +452,10 @@ pub(super) fn observe_terminal_statement<'a, E>(
                             }
                         }
                         None => {
+                            let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, value.site());
                             let scalar = scalar_expression::observe_terminal_scalar_source(
                                 input,
-                                value.site(),
+                                &producer,
                                 statement.site(),
                                 locals,
                                 view_use,
@@ -481,7 +482,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                                     statement.site().clone(),
                                                     value.site().clone(),
                                                     returned.stored_kind(),
-                                                ).with_original_read_v1(locals.current_scalar_read_v1(value.site(), local_calls)
+                                                ).with_original_read_v1(locals.current_scalar_read_v1(&producer, local_calls)
                                                     .filter(|read| read.kind() == super::local_flow::SourceScalarKind::Integer
                                                         && matches!(read.producer(), super::CurrentScalarProducerV1::Integer { .. }
                                                             | super::CurrentScalarProducerV1::Operation(_)

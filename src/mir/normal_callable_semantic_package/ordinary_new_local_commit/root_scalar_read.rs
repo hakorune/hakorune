@@ -24,7 +24,8 @@ impl OrdinaryNewClaimLedgerV1 {
         if source.kind()
             != crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer
             || source.binding().owner() != owner
-            || source.read() != terminal.value_site()
+            || crate::mir::resolved_value_profile::expression_children::value_root_path_v1(source.read().node())
+                != terminal.value_site().node().segments()
         {
             return Err(freeze("expression/scalar-binding-observation"));
         }

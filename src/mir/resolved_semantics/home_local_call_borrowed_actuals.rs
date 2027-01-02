@@ -80,7 +80,8 @@ pub(crate) fn borrowed_actual_source_atom_v1(
     site: &SourceExprSiteV1,
 ) -> Option<BorrowedCallActualValueV1> {
     let source = input.core().expression_source();
-    match source.literal(site) {
+    let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, site);
+    match source.literal(&producer) {
         Some(ResolvedLiteralSourceV1::Integer(value)) => {
             Some(BorrowedCallActualValueV1::Integer(*value))
         }
@@ -88,7 +89,7 @@ pub(crate) fn borrowed_actual_source_atom_v1(
         Some(ResolvedLiteralSourceV1::Null) => Some(BorrowedCallActualValueV1::Null),
         Some(ResolvedLiteralSourceV1::String(value)) => Some(BorrowedCallActualValueV1::String(value.clone())),
         _ => source
-            .negative_integer_immediate(site)
+            .negative_integer_immediate(&producer)
             .map(BorrowedCallActualValueV1::Integer)
             .or_else(|| match input.core().variable_ref(site) {
                 Some(ResolvedLexicalRefV1::Local(binding)) => {

@@ -210,10 +210,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         super::super::super::field_read::text_field_seeds_v1(input, &source, locals, fields);
     // The field a Return names itself: an element of a stored Map is read
     // through its checked get, and only this object's own field is its text.
-    let mut root = 0;
-    while let Some(tail) = source.transparent_tail_node_v1(root) {
-        root = tail;
-    }
+    let root = source.value_node_v1(0);
     let mut foreign_root_field = false;
     if matches!(source.nodes()[root].source(), crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Shape(
         crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. })) {
@@ -334,9 +331,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn observe_return_expres
         && evaluation.cores().is_empty()
         && evaluation.owned_result_nodes().is_empty()
         && requests.is_empty()
-        && matches!(source.nodes().first().map(|node| node.source()),
-            Some(crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Literal(_)
-                | crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Reference(_)))
+        && matches!(source.nodes()[root].source(),
+            crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Literal(_)
+                | crate::mir::resolved_value_profile::expression_plan::ExpressionNodeSourceV1::Reference(_))
     {
         return Ok(None);
     }

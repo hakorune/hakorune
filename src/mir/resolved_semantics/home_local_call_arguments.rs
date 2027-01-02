@@ -335,7 +335,8 @@ pub(crate) fn issue_static_scalar_local_call<E>(
                 };
                 let mut arguments = Vec::with_capacity(call.arguments().len());
                 for argument in call.arguments() {
-                    let (row, i64_evidence) = match locals.observe(argument.site()) {
+                    let value = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, argument.site());
+                    let (row, i64_evidence) = match locals.observe(&value) {
                         Some(OrdinaryObservation::Integer(value)) => {
                             (LocalCallArgumentV1::Integer(value), true)
                         }

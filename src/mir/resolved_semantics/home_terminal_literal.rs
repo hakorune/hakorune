@@ -8,7 +8,8 @@ pub(super) fn classify_return_literal(
     value: &SourceExprSiteV1,
 ) -> Option<TerminalRelationV1> {
     let source = input.core().expression_source();
-    match source.literal(value) {
+    let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, value);
+    match source.literal(&producer) {
         // `return void` is an explicit Unit return in Completion.
         Some(ResolvedLiteralSourceV1::Void) => Some(TerminalRelationV1::Unit(
             TerminalUnitReturnV1::issue(input.owner(), exit.clone()),
@@ -29,7 +30,7 @@ pub(super) fn classify_return_literal(
                 *value_bool,
             ),
         )),
-        _ => source.negative_integer_immediate(value).map(|number| {
+        _ => source.negative_integer_immediate(&producer).map(|number| {
             TerminalRelationV1::IntegerLiteral(TerminalIntegerLiteralReturnV1::issue(
                 input.owner(),
                 exit.clone(),
