@@ -451,7 +451,7 @@ impl ExpressionSourcePlanV1 {
     pub(crate) fn has_opaque_obligations(&self) -> bool {
         self.nodes
             .iter()
-            .any(|node| matches!(node.children, ExpressionChildrenV1::Opaque { .. }))
+            .any(|node| matches!(node.children, ExpressionChildrenV1::Opaque | ExpressionChildrenV1::Block { .. }))
     }
 }
 
@@ -788,8 +788,8 @@ fn build_plan(
             // each parent relation and is not flattened into unconditional use.
             pending.extend(children.iter().rev().map(|child| child.site.clone()));
         }
-        // Opaque subtrees retain their original scope/prelude/tail obligations.
-        // They are never traversed as if their statement effects were absent.
+        // A block with statements keeps a separate body and tail. Descend
+        // through its ordinary body before evaluating the tail.
         nodes.push(ExpressionSourceNodeV1 {
             site,
             source,

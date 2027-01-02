@@ -4,7 +4,7 @@ use super::expression_source::{expression_source_v1, ResolvedExpressionSourceV1}
 use crate::mir::resolved_semantics::{
     BodyExpressionShapeV1, OwnerSourceReadsV1, ResolvedBinaryExpressionSourceV1,
     ResolvedBinaryOperatorV1, SourceExprSiteV1, SourcePathSegmentV1, SourcePathV1,
-    SourceStmtSiteV1, VerifiedResolvedBodyShapeInventoryV1,
+    SourceNodeSiteV1, VerifiedResolvedBodyShapeInventoryV1,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,12 +33,11 @@ pub(crate) enum ExpressionChildIssueV1 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum ExpressionChildrenV1 {
     Known(Vec<ExpressionChildV1>),
-    Opaque {
-        scope: SourceExprSiteV1,
-        /// Original statement obligations, never replaced by an empty prelude.
-        prelude: Vec<SourceStmtSiteV1>,
-        tail: Option<SourceExprSiteV1>,
+    Block {
+        prelude: SourceNodeSiteV1,
+        tail: SourceExprSiteV1,
     },
+    Opaque,
 }
 
 /// Shared binary correspondence, including the original root and LHS/RHS order.
@@ -207,31 +206,20 @@ pub(crate) fn expression_children_v1(
         ) => {}
         ResolvedExpressionSourceV1::Shape(BodyExpressionShapeV1::BlockExpr { .. }) => {
             let shape = shape.ok_or(Issue::MissingSource)?;
-            let prelude: Vec<_> = shape
-                .statements()
-                .iter()
-                .filter(|statement| {
-                    matches!(statement.site().node().segments().split_last(),
-                    Some((Role::BlockExprPrelude(_), prefix)) if prefix == root.node().segments())
-                })
-                .map(|statement| statement.site().clone())
-                .collect();
             let tail = path.child(Role::BlockExprTail).expr();
             add(Role::BlockExprTail, &tail, Always)?;
-            if !prelude.is_empty() {
-                return Ok(ExpressionChildrenV1::Opaque {
-                    scope: root.clone(),
-                    prelude,
-                    tail: Some(tail),
+            if shape.statements().iter().any(|statement| {
+                matches!(statement.site().node().segments().split_last(),
+                    Some((Role::BlockExprPrelude(_), prefix)) if prefix == root.node().segments())
+            }) {
+                return Ok(ExpressionChildrenV1::Block {
+                    prelude: path.child(Role::BlockExprPreludeRoot).node(),
+                    tail,
                 });
             }
         }
         ResolvedExpressionSourceV1::Shape(_) => {
-            return Ok(ExpressionChildrenV1::Opaque {
-                scope: root.clone(),
-                prelude: Vec::new(),
-                tail: None,
-            });
+            return Ok(ExpressionChildrenV1::Opaque);
         }
     }
     Ok(ExpressionChildrenV1::Known(children))

@@ -79,12 +79,14 @@ pub(super) fn observe<'a, E>(
     let terminated = super::scan::scan_statement_flow(
         walk,
         &body,
-        &mut child_calls,
-        &mut child_locals,
-        &mut child_homes,
-        &mut child_covered,
-        &mut child_selected,
-        &mut child_issue,
+        PrefixWalkPath {
+            calls: &mut child_calls,
+            locals: &mut child_locals,
+            homes: &mut child_homes,
+            covered: &mut child_covered,
+            selected_seen: &mut child_selected,
+            unavailable: &mut child_issue,
+        },
     )?;
     if !terminated
         && !child_locals.observe_source_loop_backedge_v1(
