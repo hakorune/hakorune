@@ -444,8 +444,9 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             builder.setup_method_params("Maker", &[]).unwrap();
             let entry = CallableEntryShapeV1::Instance { parameter_count: 0 }.prepare_values(&builder).unwrap();
             state.install_entry_values(&entry).unwrap();
+            let state = std::cell::RefCell::new(state);
             let array = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
-                &mut builder, state.owner(), &mut state, &ledger, prepared,
+                &mut builder, source.owner(), &mut state.borrow_mut(), &ledger, prepared,
                 &|_| Err("unexpected receiver".into()), None, &[],
             ).unwrap();
             assert!(ledger.owned_array_initializer_matches(&site, relation.binding(), array));
@@ -465,7 +466,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             assert!(ledger.validate_new_emissions(source.owner(), function, None).is_err());
             *function = healthy;
             ledger.complete_new_emissions(source.owner(), function).unwrap();
-            state.install_single_local_for_test(statement.node(), relation.binding(), *ordinal, array, array).unwrap();
+            state.borrow_mut().install_single_local_for_test(statement.node(), relation.binding(), *ordinal, array, array).unwrap();
             let appends: Vec<_> = original.method_calls().filter_map(|(site, _)| {
                 loan.prepare_append_v1(&OwnedExprSiteV1::new(source.owner(), site.clone())).unwrap()
             }).collect();
@@ -476,7 +477,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
                     Some(ledger.take_lexical_instance_call(site.owner(), site.site()).unwrap().unwrap())
                 };
                 let packet = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_append(
-                    &mut builder, &mut state, &ledger, append, candidate, &|row| {
+                    &mut builder, &mut state.borrow_mut(), &ledger, append, candidate, &|row| {
                         assert!(!row.source_target().is_self_receiver()); Ok(())
                     }, None, &[],
                 ).unwrap();
@@ -501,7 +502,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             assert!(calls.next().is_none());
             let mut bindings = Vec::new();
             let read = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_read(
-                &mut builder, &mut state, &ledger, &call, read_source, &mut bindings,
+                &mut builder, &mut state.borrow_mut(), &ledger, &call, read_source, &mut bindings,
             ).unwrap();
             let function = builder.function_state.current_function.as_mut().unwrap();
             read.check_raw_v1(function, &ledger).unwrap();

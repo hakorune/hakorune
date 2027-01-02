@@ -320,11 +320,10 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
         let state = std::rc::Rc::clone(self
             .source_ledger.callable()
             .ok_or_else(|| "[freeze:contract][lexical-instance-call/state-missing]".to_owned())?);
-        let mut state = state.borrow_mut();
         let value = if nullable || (handle && ledger.uses_object_packet_protocol_v1(&row)?) {
             crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_local_lexical_object(
                 builder,
-                &mut state,
+                &mut state.borrow_mut(),
                 ledger,
                 owner,
                 &site,
@@ -334,7 +333,7 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
         } else if handle {
             crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_local_lexical(
                 builder,
-                &mut state,
+                &mut state.borrow_mut(),
                 ledger,
                 owner,
                 &site,
@@ -352,7 +351,7 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
             };
             crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_local_lexical_i64(
                 builder,
-                &mut state,
+                &mut state.borrow_mut(),
                 &ledger,
                 owner,
                 &site,

@@ -82,9 +82,8 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             let state = self
                 .source_ledger.callable()
                 .ok_or("[freeze:contract][constructor-unit/state-missing]")?;
-            state
-                .borrow_mut()
-                .emit_constructor_unit_call_v1(builder, ledger, row)?;
+            crate::mir::builder::normal_callable_semantic_lowering_state::CallableSemanticLoweringState::emit_constructor_unit_call_v1(
+                state, builder, ledger, row)?;
             return Ok(true);
         }
         let Some(observation) = ledger.unit_discard_source_v1(&site) else {
