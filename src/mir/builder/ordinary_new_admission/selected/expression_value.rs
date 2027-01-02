@@ -52,14 +52,14 @@ impl From<EmittedLexicalCallProjectionV1> for ExpressionCallEmissionV1 {
 
 pub(in crate::mir::builder) fn emit<T: Into<ExpressionCallEmissionV1>>(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     fault_prefix: Option<&[HomeCleanupActionV1]>,
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
     emit_call: &mut impl FnMut(
-        &mut MirBuilder, &mut CallableSemanticLoweringState,
+        &mut MirBuilder, &RefCell<CallableSemanticLoweringState>,
         &LocalCallObservationV1, &[(OperationSiteV1, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>,
     ) -> Result<T, String>,
 ) -> Result<EmittedExpressionValueV1, String> {
@@ -84,7 +84,7 @@ pub(super) enum TextMaterialization {
 /// both the body and its inner calls; the parent keeps its own ends.
 pub(super) fn emit_with_text_root_v1(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     evaluation: &CheckedExpressionEvaluationV1,
     text_materialization: TextMaterialization,
@@ -110,7 +110,7 @@ pub(super) fn emit_with_text_root_v1(
     Ok(expression)
 }
 
-pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1, comparison: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: &terminal_call::StaticExpressionCallIssuerV1<'_>,
@@ -138,12 +138,12 @@ pub(in crate::mir::builder) fn emit_original_scalar_copy_v1(
     Ok((block, instruction))
 }
 
-fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+fn emit_body_with_prefix(builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1,
     comparison: Option<usize>, inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     fault_prefix: Option<&[HomeCleanupActionV1]>,
     root_cleanup: Option<(Binding, Option<BasicBlockId>)>,
-    emit_call: &mut impl FnMut(&mut MirBuilder, &mut CallableSemanticLoweringState,
+    emit_call: &mut impl FnMut(&mut MirBuilder, &RefCell<CallableSemanticLoweringState>,
         &LocalCallObservationV1, &[(OperationSiteV1, ExpressionOwnedTemporaryV1)], &[Option<EvaluatedExpressionValueV1>], &mut Vec<Binding>)
         -> Result<ExpressionCallEmissionV1, String>,
 ) -> Result<(EmittedExpressionBodyV1, Option<EvaluatedExpressionValueV1>), String> {
@@ -152,7 +152,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         None => frame.ordered_nodes().to_vec(),
     };
     let owner = frame.source().owner();
-    if state.owner() != owner { return Err(freeze("expression-value/state-owner")); }
+    if state.borrow().owner() != owner { return Err(freeze("expression-value/state-owner")); }
     if !frame.reference_coverage_is_exact() { return Err(freeze("expression/reference-source-coverage")); }
     let mut prefix = None;
     let project_homes = |current| ledger.expression_home_unwind_at_v1(frame, current, None);
@@ -200,21 +200,22 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     });
     for (order, index) in steps {
         let Some(index) = index else {
-            validate_interval_reads_v1(builder, state, ledger, frame, order)?;
+            let mut state = state.borrow_mut();
+            validate_interval_reads_v1(builder, &state, ledger, frame, order)?;
             if prefix.is_none() {
                 let mut private = inherited.map(|prefix| prefix.for_argument(frame)).transpose()?.unwrap_or_default();
                 private.extend(fault_prefix.into_iter().flatten().cloned());
                 homes = project_homes(frame.prior_homes())?;
                 prefix = Some(private);
             }
-            let mut inputs = reads::fulfill_v1(builder, state, ledger, frame, order)?;
+            let mut inputs = reads::fulfill_v1(builder, &mut state, ledger, frame, order)?;
             reads = inputs.reads;
             path_reads.append(&mut inputs.path_reads);
             reference_reads.append(&mut inputs.reference_reads);
             direct_fields = inputs.direct_fields;
             if entry.is_none() && inputs.needs_fault_frame {
                 let frame = state.borrow_fault_frame(builder)?;
-                bindings.push(fault_frame_binding(builder, state, frame)?);
+                bindings.push(fault_frame_binding(builder, &state, frame)?);
                 let start = writer.reserve_block(builder)?;
                 let jump = writer.emit_current(builder, MirInstruction::Jump { target: start, edge_args: None })?;
                 bindings.push(jump.clone());
@@ -483,14 +484,14 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                                     return Err(freeze("expression-core/source-identity"));
                                 }
                                 let site_id = builder.emit_checked_field_array_read_v1(&recipe, receiver, operation, dst)?;
-                                state.record_field_array_read_v1(recipe, site_id, receiver, operation, dst)?;
+                                state.borrow_mut().record_field_array_read_v1(recipe, site_id, receiver, operation, dst)?;
                                 (block, MirInstruction::ArrayRead { site_id, dst: Some(dst), receiver, operation })
                             };
                             bindings.push(read);
                             dst
                         } else { invoke::emit_frame_free_text_read_v1(builder, &read, &mut bindings)? };
                         values[index] = Some(read.evaluated_result_v1(dst));
-                        state.complete_expression_core_source_v1(&frame.cores()[&index])?;
+                        state.borrow_mut().complete_expression_core_source_v1(&frame.cores()[&index])?;
                         continue;
                     }
                     std::ops::ControlFlow::Break(operation) => operation,
@@ -522,7 +523,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     }
                     _ => return Err(freeze("expression-core/operation-domain")),
                 };
-                state.complete_expression_core_source_v1(&frame.cores()[&index])?;
+                state.borrow_mut().complete_expression_core_source_v1(&frame.cores()[&index])?;
                 value
             }
             Node::MethodCall => {

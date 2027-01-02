@@ -446,7 +446,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
             state.install_entry_values(&entry).unwrap();
             let state = std::cell::RefCell::new(state);
             let array = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
-                &mut builder, source.owner(), &mut state.borrow_mut(), &ledger, prepared,
+                &mut builder, source.owner(), &state, &ledger, prepared,
                 &|_| Err("unexpected receiver".into()), None, &[],
             ).unwrap();
             assert!(ledger.owned_array_initializer_matches(&site, relation.binding(), array));
@@ -477,7 +477,7 @@ fn owned_array_original_construction_installs_real_claim_and_checks_fault_phases
                     Some(ledger.take_lexical_instance_call(site.owner(), site.site()).unwrap().unwrap())
                 };
                 let packet = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_append(
-                    &mut builder, &mut state.borrow_mut(), &ledger, append, candidate, &|row| {
+                    &mut builder, &state, &ledger, append, candidate, &|row| {
                         assert!(!row.source_target().is_self_receiver()); Ok(())
                     }, None, &[],
                 ).unwrap();

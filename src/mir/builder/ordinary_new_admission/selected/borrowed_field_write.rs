@@ -52,7 +52,7 @@ pub(in crate::mir::builder) fn emit(builder: &mut MirBuilder, state: &mut Callab
 }
 
 pub(in crate::mir::builder) fn emit_owned_rhs_v1(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+    builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, source: &FieldWriteSourceLoanV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: &terminal_call::StaticExpressionCallIssuerV1<'_>,

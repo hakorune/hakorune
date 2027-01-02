@@ -13,7 +13,7 @@ use crate::mir::normal_callable_semantic_package::EmittedLexicalCallProjectionV1
 /// finalized-call visitor and the exit cleanup both claim.
 pub(in crate::mir::builder) fn emit_local_lexical_object(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
@@ -27,7 +27,7 @@ pub(in crate::mir::builder) fn emit_local_lexical_object(
 /// The declared locator is corroboration, never a replacement source issuer.
 pub(in crate::mir::builder) fn emit_receiver_object(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
@@ -51,7 +51,7 @@ pub(in crate::mir::builder) fn emit_receiver_object(
 
 fn emit_object(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     owner: FunctionOwnerIdV1,
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
@@ -140,7 +140,7 @@ fn emit_object(
         Some((key, expected, read)) => (Some(read), Some((key, expected))),
         None if stored_receiver => (None, None),
         None => (
-            Some(state
+            Some(state.borrow_mut()
                 .take_exact_lexical_read(owner, row.receiver_site().node(), row.receiver_binding()?)
                 .map_err(|error| {
                     format!("[freeze:contract][lexical-nullable/receiver/{error:?}]")
@@ -198,13 +198,13 @@ fn emit_object(
     let mut bindings = Vec::new();
     let (receiver, stored_read) = match receiver {
         Some(receiver) => (receiver, None),
-        None => lexical_receiver::prepare(builder, state, owner, &row, ledger,
+        None => lexical_receiver::prepare(builder, &mut state.borrow_mut(), owner, &row, ledger,
             lexical_receiver::Fault::Call { private: &[], homes: &unwind }, &mut bindings)?,
     };
-    let frame = state.borrow_fault_frame(builder)?;
+    let frame = state.borrow_mut().borrow_fault_frame(builder)?;
     let normal_landing = builder.next_block_id();
     let result = builder.next_value_id();
-    let shared_frame = fault_frame_binding(builder, state, frame)?;
+    let shared_frame = fault_frame_binding(builder, &state.borrow(), frame)?;
     if !bindings.contains(&shared_frame) { bindings.insert(0, shared_frame); }
     let prepared = lexical_i64::prepare_arguments_for_source(
         builder,

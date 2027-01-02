@@ -11,6 +11,7 @@ use crate::mir::normal_callable_semantic_package::{
     OrdinaryNewTrivialArgumentV1,
 };
 use crate::mir::{MirBuilder, MirInstruction};
+use std::cell::RefCell;
 use std::rc::Rc;
 #[path = "argument_cleanup.rs"]
 mod cleanup;
@@ -18,7 +19,7 @@ pub(super) use cleanup::{finish_new_arguments_v1, temporary_ends_v1};
 
 pub(super) fn materialize_arguments(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     site: &crate::mir::resolved_semantics::OwnedExprSiteV1,
     arity: usize,
@@ -124,7 +125,7 @@ pub(super) fn materialize_arguments(
             SelectedNewArgumentKindV1::Local { binding }
             | SelectedNewArgumentKindV1::Handle { binding }
             | SelectedNewArgumentKindV1::BoundValue { binding } => {
-                let value = state
+                let value = state.borrow()
                     .value_for_exact_binding(site.owner(), *binding)
                     .map_err(|_| freeze("argument-binding-unavailable"))?;
                 // An explicit `move x` actual observes `x` at the move's operand
@@ -133,8 +134,8 @@ pub(super) fn materialize_arguments(
                     crate::mir::resolved_semantics::SourcePathV1::from_node(row.site().node())
                         .child(crate::mir::resolved_semantics::SourcePathSegmentV1::Operand)
                         .expr();
-                let observed = state.actual_variable_site(row.site().node(), operand.node());
-                state
+                let observed = state.borrow().actual_variable_site(row.site().node(), operand.node());
+                state.borrow_mut()
                     .observe_variable_site(observed, *binding, value)
                     .map_err(|_| freeze("argument-local-observation"))?;
                 Ok(value)
@@ -159,10 +160,10 @@ pub(super) fn materialize_arguments(
                     &read_site,
                     *object,
                     |binding, receiver_site| {
-                        let value = state
+                        let value = state.borrow_mut()
                             .read_variable(receiver_site)
                             .map_err(|_| freeze("argument-field-observation"))?;
-                        let expected = state
+                        let expected = state.borrow()
                             .value_for_exact_binding(site.owner(), binding)
                             .map_err(|_| freeze("argument-binding-unavailable"))?;
                         if value != expected {
@@ -192,7 +193,7 @@ pub(super) fn materialize_arguments(
         let read = row
             .field_array_read()
             .map(|source| {
-                state.field_array_read_argument_v1(
+                state.borrow_mut().field_array_read_argument_v1(
                     source,
                     builder
                         .function_state

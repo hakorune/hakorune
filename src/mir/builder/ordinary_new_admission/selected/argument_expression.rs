@@ -24,7 +24,7 @@ pub(in crate::mir::builder) fn retained_argument_frame_v1(
 
 pub(in crate::mir::builder) fn emit_with_prefix(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     call: &OwnedExprSiteV1,
     ordinal: u32,
@@ -53,7 +53,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
 
 pub(in crate::mir::builder) fn emit_with_checked_frame(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     call: &OwnedExprSiteV1,
     ordinal: u32,
@@ -69,7 +69,7 @@ pub(in crate::mir::builder) fn emit_with_checked_frame(
     if !frame.matches_argument_site_v1(call, ordinal, site) {
         return Err(freeze("argument-expression/checked-frame-identity"));
     }
-    if state.owner() != call.owner() {
+    if state.borrow().owner() != call.owner() {
         return Err(freeze("argument-expression/state-owner"));
     }
     use expression_value::TextMaterialization as Text;

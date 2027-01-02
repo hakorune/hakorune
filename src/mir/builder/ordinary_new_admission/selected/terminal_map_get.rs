@@ -7,12 +7,12 @@ use crate::mir::resolved_semantics::home_new_prefix::{MapFieldGetLocalV1, Checke
 use std::rc::Rc;
 type Binding = (BasicBlockId, MirInstruction);
 
-fn emit_read(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+fn emit_read(builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, source: &StoredMapGetSourceLoanV1,
     key: &Rc<CheckedExpressionEvaluationV1>,
 ) -> Result<(StoredMapGetReadEmissionV1, ValueId), String> {
     let receiver_source = source.receiver();
-    let receiver = state.take_exact_lexical_read(source.get().owner(), receiver_source.receiver_site().node(), receiver_source.receiver())
+    let receiver = state.borrow_mut().take_exact_lexical_read(source.get().owner(), receiver_source.receiver_site().node(), receiver_source.receiver())
         .map_err(|error| error.to_string())?;
     receiver_source.require_receiver_v1(CallValidationContextV1::Lowering(ledger),
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &receiver)?;
@@ -32,7 +32,7 @@ fn emit_read(builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState
 }
 
 pub(in crate::mir::builder) fn emit(builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState, ledger: &OrdinaryNewClaimLedgerV1,
+    state: &RefCell<CallableSemanticLoweringState>, ledger: &OrdinaryNewClaimLedgerV1,
     source: StoredMapGetReturnSourceLoanV1,
 ) -> Result<ValueId, String> {
     let owner = source.terminal().owner();
@@ -43,7 +43,7 @@ pub(in crate::mir::builder) fn emit(builder: &mut MirBuilder,
         builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?)?;
     let value = builder.next_value_id();
     // The result has no owning lease; do not bind a fresh object result.
-    emit_root_home_exit_payload(builder, state, ledger, owner, &exit, Some(value), value,
+    emit_root_home_exit_payload(builder, &mut *state.borrow_mut(), ledger, owner, &exit, Some(value), value,
         Some(RootExitIngress::MapGet { operation, stored: Some(Box::new(stored)) }), None)
 }
 
@@ -70,7 +70,7 @@ impl PendingLocalV1 {
     }
 }
 pub(in crate::mir::builder) fn emit_local(builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState, ledger: &OrdinaryNewClaimLedgerV1,
+    state: &RefCell<CallableSemanticLoweringState>, ledger: &OrdinaryNewClaimLedgerV1,
     frame: Rc<MapFieldGetLocalV1>, ordinal: u32,
 ) -> Result<PendingLocalV1, String> {
     ledger.validate_stored_map_get_local_source_v1(&frame)?;

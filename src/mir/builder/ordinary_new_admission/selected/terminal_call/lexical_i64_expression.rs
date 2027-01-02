@@ -62,7 +62,7 @@ impl<'a> ExpressionCallPrefixV1<'a> {
 /// The enclosing source-scoped descent retains this real Call packet. No
 /// standalone group overlaps the condition's source/control prefix.
 pub(in crate::mir::builder) fn emit_bool(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+    builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedBoolConditionFrameV1,
     call: &LocalCallObservationV1, bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
@@ -71,7 +71,7 @@ pub(in crate::mir::builder) fn emit_bool(
     if !frame.calls().iter().any(|original| std::ptr::eq(original, call))
         || call.prior_homes() != frame.prior_homes()
         || ledger.lexical_i64_call_source(call.site()) != Some(call)
-        || state.owner() != frame.source().owner()
+        || state.borrow().owner() != frame.source().owner()
     { return Err(freeze("bool-condition-call/source-drift")); }
     let prefix = ExpressionCallPrefixV1 { prefix: ExpressionCallTransientPrefixV1::for_condition_v1(frame.evaluation(), call)?, consume_receiver, static_source };
     let source = match call.result_source() {
@@ -89,7 +89,7 @@ pub(in crate::mir::builder) fn emit_bool(
 /// prefix instead of publishing an overlapping standalone Call binding group.
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
@@ -104,7 +104,7 @@ pub(in crate::mir::builder) fn emit(
 
 pub(in crate::mir::builder) fn emit_with_prefix(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
@@ -120,7 +120,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
     let prefix = ExpressionCallPrefixV1 { prefix:
         ExpressionCallTransientPrefixV1::from_evaluation(frame, comparison, call, acquired, values, function, inherited)?, consume_receiver, static_source };
     if !frame.calls().iter().any(|original| std::ptr::eq(original, call))
-        || state.owner() != frame.source().owner() {
+        || state.borrow().owner() != frame.source().owner() {
         return Err(freeze("expression-call/source-drift"));
     }
     let source = match call.result_source() {
@@ -138,7 +138,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
 /// consumes a lexical Call disposition or enters the legacy Call packet.
 pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: &CheckedExpressionEvaluationV1,
     call: &LocalCallObservationV1,
@@ -152,7 +152,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     comparison: Option<usize>,
 ) -> Result<ExpressionCallEmissionV1, String> {
     if !frame.calls().iter().any(|original| std::ptr::eq(original, call))
-        || state.owner() != frame.source().owner() {
+        || state.borrow().owner() != frame.source().owner() {
         return Err(freeze("expression-call/source-drift"));
     }
     if !matches!(call.result_source(), Some(
@@ -176,7 +176,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     if call.arguments().len() != loan.argument_sites().len() {
         return Err(freeze("dynamic-expression/argument-census"));
     }
-    let receiver_read = state.take_exact_lexical_read(
+    let receiver_read = state.borrow_mut().take_exact_lexical_read(
         call.owner(), target.receiver_site().node(), target.receiver_binding(),
     ).map_err(|error| error.to_string())?;
     let receiver_value = receiver_read.value_for(
@@ -241,8 +241,8 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     let private = prefix.unwind(&owned_site, call.prior_homes())?;
     let prior = prefix.homes_before_entry_v1(&owned_site, call.prior_homes())?;
     let homes = ledger.prior_home_unwind_for(prior)?;
-    let fault_frame = state.borrow_fault_frame(builder)?;
-    let shared_frame = fault_frame_binding(builder, state, fault_frame)?;
+    let fault_frame = state.borrow_mut().borrow_fault_frame(builder)?;
+    let shared_frame = fault_frame_binding(builder, &state.borrow(), fault_frame)?;
     if !bindings.contains(&shared_frame) { bindings.push(shared_frame); }
     let ends = crate::mir::normal_callable_semantic_package::LexicalCallArgumentProjectionV1::deferred_ends_for_arguments_v1(
         &argument_projections, context,

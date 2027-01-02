@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: Rc<MapFieldInstallV1>,
 ) -> Result<(), String> {
@@ -16,7 +16,7 @@ pub(in crate::mir::builder) fn emit(
     // Refuse missing End plans before changing the physical graph.
     let prior = ledger.prior_home_unwind_for(source.prior_homes())?;
     let normal_homes = ledger.prior_home_unwind_for(source.normal_homes())?;
-    let receiver = state
+    let receiver = state.borrow_mut()
         .take_exact_lexical_read(
             source.site().owner(),
             source.receiver_read().node(),
@@ -43,7 +43,7 @@ pub(in crate::mir::builder) fn emit(
         expression_value::finish_value_continuation_v1(builder, &mut body)?;
     let candidate = match (source.source().installed_local_v1(source.site()), source.binding()) {
         (Some((_, _, set)), Some(binding)) => Some(
-            state
+            state.borrow_mut()
                 .take_exact_lexical_read(set.owner(), set.arguments()[1].site().node(), binding)
                 .map_err(|error| error.to_string())?,
         ),

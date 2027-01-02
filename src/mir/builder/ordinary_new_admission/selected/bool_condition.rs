@@ -195,7 +195,7 @@ pub(in crate::mir::builder) fn cursor(builder: &MirBuilder) -> Result<Cursor, St
 /// The SAME scoped scalar terminal writer serves Text comparison and field
 /// presence. Source reach determines when inputs run; cleanup remains shared.
 pub(in crate::mir::builder) fn emit_scalar_condition_v1(
-    builder: &mut MirBuilder, state: &mut CallableSemanticLoweringState,
+    builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedBoolConditionFrameV1, node: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: &super::terminal_call::StaticExpressionCallIssuerV1<'_>,
@@ -203,7 +203,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
 ) -> Result<(ValueId, Proof), String> {
     use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
     let receiver = if let Some(field) = frame.evaluation().cores().get(&node).and_then(|core| core.field_map()) {
-        let read = state.take_exact_lexical_read(frame.source().owner(), field.receiver_site().node(), field.receiver())
+        let read = state.borrow_mut().take_exact_lexical_read(frame.source().owner(), field.receiver_site().node(), field.receiver())
             .map_err(|error| error.to_string())?;
         field.require_receiver_v1(CallValidationContextV1::Lowering(ledger),
             builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, &read)?;

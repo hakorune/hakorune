@@ -435,7 +435,7 @@ impl PendingEvaluatedInitializerV1 {
 }
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: Rc<CheckedInitializerExpressionFrameV1>,
     ordinal: u32,
@@ -465,7 +465,7 @@ pub(in crate::mir::builder) fn emit(
     }
     ledger.validate_initializer_expression_source_v1(&frame)?;
     let prior = frame.prior_homes();
-    let prior_value_reads = state.observe_prior_value_reads_v1(prior)?;
+    let prior_value_reads = state.borrow().observe_prior_value_reads_v1(prior)?;
     let function = builder.function_state.current_function.as_ref()
         .ok_or_else(|| freeze("no-function"))?;
     ledger.validate_prior_value_reads_v1(

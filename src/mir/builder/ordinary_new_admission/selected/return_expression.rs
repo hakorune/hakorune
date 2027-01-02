@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     source: Rc<CheckedExpressionEvaluationV1>,
     consume_receiver: &dyn Fn(
@@ -43,7 +43,7 @@ pub(in crate::mir::builder) fn emit(
         .map(|(operations, faults)| {
             let graph = root_graph::prepare_root_cleanup_graph_v1(
                 builder,
-                state,
+                &mut *state.borrow_mut(),
                 &mut RawRootGraphWriterV1,
                 operations,
                 &faults,
@@ -54,7 +54,7 @@ pub(in crate::mir::builder) fn emit(
         .transpose()?;
     let mut emit_call =
         |builder: &mut MirBuilder,
-         state: &mut CallableSemanticLoweringState,
+         state: &RefCell<CallableSemanticLoweringState>,
          call: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
          acquired: &[(OperationSiteV1, ExpressionOwnedTemporaryV1)],
          values: &[Option<
@@ -160,7 +160,7 @@ pub(in crate::mir::builder) fn emit(
         let ingress = match &terminal {
             Some(terminal) => terminal.clone(),
             None => {
-                root_graph::separate_plain_entry_v1(builder, state)?;
+                root_graph::separate_plain_entry_v1(builder, &mut *state.borrow_mut())?;
                 RawRootGraphWriterV1.emit_current(
                     builder,
                     MirInstruction::Jump {
@@ -185,5 +185,5 @@ pub(in crate::mir::builder) fn emit(
             .as_ref()
             .ok_or_else(|| freeze("no-function"))?,
     )?;
-    emit_root_home_exit(builder, state, ledger, owner, &site, value, prepared_root)
+    emit_root_home_exit(builder, &mut state.borrow_mut(), ledger, owner, &site, value, prepared_root)
 }

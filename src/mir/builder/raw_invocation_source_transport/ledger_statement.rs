@@ -25,7 +25,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             field_array_append, map_field_install, map_local_store,
         };
         if let Some(source) = ledger.map_field_install_source_v1(&site)? {
-            map_field_install::emit(builder, &mut state.borrow_mut(), ledger, source)?;
+            map_field_install::emit(builder, state, ledger, source)?;
         } else if let Some((store, map_site)) = ledger.map_local_store_at_v1(&site)? {
             map_local_store::emit(builder, &mut state.borrow_mut(), ledger, &store, &map_site)?;
         } else if let Some(source) = ledger.field_array_text_append_at_v1(&site)? {
@@ -37,7 +37,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 frame.source().receiver(),
                 frame.source().field_name(),
             )?;
-            field_array_append::emit_text(builder, &mut state.borrow_mut(), ledger, source)?;
+            field_array_append::emit_text(builder, state, ledger, source)?;
         } else if let Some(observation @ NamedArrayHomeObservationV1::FieldIntegerAppend { .. }) =
             ledger.completion_for_owner(site.owner())
                 .and_then(|completion| completion.cleanup().root_flow())
@@ -46,7 +46,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         {
             let call = source_input.core().method_call(site.site())
                 .ok_or("[freeze:contract][source-loop/frame-writer/array-append-original-missing]")?;
-            field_array_append::emit(builder, &mut state.borrow_mut(), ledger, call, observation)?;
+            field_array_append::emit(builder, state, ledger, call, observation)?;
         } else {
             return Ok(None);
         }

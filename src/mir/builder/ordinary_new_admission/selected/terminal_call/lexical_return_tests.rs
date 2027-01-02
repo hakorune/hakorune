@@ -45,7 +45,7 @@ fn direct_return_emitter_rejects_taken_row_before_builder_effects() {
     let call = row.call_site().clone();
     let mut builder = MirBuilder::new();
     assert!(builder.function_state.current_function.is_none());
-    assert!(emit(&mut builder, &mut std::cell::RefCell::new(state).borrow_mut(), &ledger, owner, &exit, row)
+    assert!(emit(&mut builder, &std::cell::RefCell::new(state), &ledger, owner, &exit, row)
         .unwrap_err()
         .contains("taken-row-drift"));
     assert!(builder.function_state.current_function.is_none());

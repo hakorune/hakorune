@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: Rc<CheckedBindingRebindFrameV1>,
     source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
@@ -27,13 +27,13 @@ pub(in crate::mir::builder) fn emit(
     retained_arguments: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<ValueId, String> {
     let destination =
-        CheckedRebindDestinationV1::prepare(builder, state, ledger, Rc::clone(&frame))?;
+        CheckedRebindDestinationV1::prepare(builder, &state.borrow(), ledger, Rc::clone(&frame))?;
     let name = destination.name().to_owned();
     let previous = destination.previous();
     let loop_residency = if frame.text_loop_carrier_v1().is_some() || frame.owned_dynamic_loop_carrier_v2().is_some() {
         Some((
             source_loop.ok_or_else(|| freeze("rebind-expression/old-text-end"))?,
-            state
+            state.borrow_mut()
                 .observe_binding_value_v2(frame.target())
                 .map_err(|error| error.to_string())?,
         ))
@@ -84,7 +84,7 @@ pub(in crate::mir::builder) fn emit(
     };
     let (terminal, continuation) =
         expression_value::finish_rebind_continuation(builder, &mut expression, &frame, displaced)?;
-    if state
+    if state.borrow()
         .value_for_exact_binding(frame.source().owner(), frame.target())
         .map_err(|error| error.to_string())?
         != previous
@@ -142,7 +142,7 @@ pub(in crate::mir::builder) fn emit(
     else {
         return Err(freeze("rebind-expression/source-purpose"));
     };
-    state.record_checked_rebind_v1(assignment.target_site().node(), Rc::clone(&frame), assigned)?;
+    state.borrow_mut().record_checked_rebind_v1(assignment.target_site().node(), Rc::clone(&frame), assigned)?;
     pending.commit()?;
     Ok(assigned)
 }

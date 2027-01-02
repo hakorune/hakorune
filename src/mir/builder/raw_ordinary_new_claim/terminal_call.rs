@@ -34,7 +34,7 @@ pub(super) fn emit_terminal_i64_call_exit(
                 &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
         };
         return crate::mir::builder::ordinary_new_admission::selected::emit_return_expression_v1(
-            builder, &mut state.borrow_mut(), &ledger, source,
+            builder, &state, &ledger, source,
             &consume, Some(&issue_static)).map(Some);
     }
     if let Some(row) = ledger.take_borrowed_lexical_call_for_return_v1(owner, &stmt_site)? {
@@ -43,7 +43,7 @@ pub(super) fn emit_terminal_i64_call_exit(
             .source_ledger.callable()
             .ok_or("[freeze:contract][terminal-call/state-missing]")?;
         return crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_borrowed_return(
-            builder, &mut state.borrow_mut(), ledger, owner, &stmt_site, row,
+            builder, state, ledger, owner, &stmt_site, row,
         ).map(Some);
     }
     if let Some(row) = ledger
@@ -110,7 +110,7 @@ pub(super) fn emit_terminal_i64_call_exit(
                     &mut port.borrow_mut(), builder, nested, frame, observation, &ledger)
             };
             return crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_static_return(
-                builder, &mut state.borrow_mut(), &ledger, owner, &stmt_site, packet,
+                builder, &state, &ledger, owner, &stmt_site, packet,
                 &consume_receiver, &issue_static,
             ).map(Some);
         }

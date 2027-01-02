@@ -1,5 +1,6 @@
 //! Physical consumption of one prepared exact New claim, never a target issuer.
 use crate::mir::instruction::InvokeCallResultKind;
+use std::cell::RefCell;
 #[path = "selected/arguments.rs"]
 mod arguments;
 #[path = "selected/invoke_operation.rs"]
@@ -85,14 +86,14 @@ impl RootExitFramePortV1 for FunctionFaultFrameV1 {
 /// lowered; the constructor is consumed after them.
 pub(in crate::mir::builder) fn emit(
     builder: &mut MirBuilder,
-    state: &mut CallableSemanticLoweringState,
+    state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1,
     core: OrdinaryNewClaimCoreV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
     static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
     inherited: &[HomeCleanupActionV1],
 ) -> Result<ValueId, String> {
-    if state.owner() != core.site().owner() {
+    if state.borrow().owner() != core.site().owner() {
         return Err(freeze("owner-or-argument-count"));
     }
     let site = core.site().clone();
@@ -109,9 +110,9 @@ pub(in crate::mir::builder) fn emit(
     let (prior, reclaim_origin) = ledger.begin_new_emission(&site)?;
     let private = arguments::temporary_ends_v1(&arguments)?.into_iter()
         .map(HomeCleanupActionV1::from).chain(inherited.iter().cloned()).collect();
-    let frame = state.borrow_fault_frame(builder)?;
+    let frame = state.borrow_mut().borrow_fault_frame(builder)?;
     let result = builder.next_value_id();
-    let frame_binding = fault_frame_binding(builder, state, frame)?;
+    let frame_binding = fault_frame_binding(builder, &state.borrow(), frame)?;
     bindings.push(frame_binding);
     let allocation_fault = fault_landing_for(
         builder, frame, &FaultCleanupPlanV1::unwind(private, prior), &mut bindings,

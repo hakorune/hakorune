@@ -253,7 +253,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                 };
                 return super::ordinary_new_admission::selected::binding_rebind_expression::emit(
                     builder,
-                    &mut state.borrow_mut(),
+                    &state,
                     &claims,
                     frame,
                     source_loop,
@@ -343,7 +343,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         };
         super::ordinary_new_admission::selected::print_expression::emit(
             builder,
-            &mut state.borrow_mut(),
+            &state,
             &ledger,
             frame,
             &consume_receiver,
@@ -528,7 +528,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             }
             let pending = super::ordinary_new_admission::selected::terminal_map_get::emit_local(
                 builder,
-                &mut state.borrow_mut(),
+                &state,
                 &claims,
                 frame,
                 ordinal,
@@ -561,7 +561,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         };
         let result = super::ordinary_new_admission::selected::initializer_expression::emit(
             builder,
-            &mut state.borrow_mut(),
+            &state,
             &claims,
             frame,
             ordinal,

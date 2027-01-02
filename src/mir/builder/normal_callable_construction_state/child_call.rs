@@ -92,7 +92,7 @@ impl CallableSemanticLoweringState {
         drop(current);
         let discharge = super::fault_cleanup::emit_discharge(builder, source.fault_discharge(), base, frame, tail)?;
         let (packet, bindings) = crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_constructor_unit(
-            builder, &mut state.borrow_mut(), ledger, row, frame, discharge)?;
+            builder, state, ledger, row, frame, discharge)?;
         let mut current = state.borrow_mut();
         let ConstructionState::Selected { calls, next_step, completed, .. } = &mut current.construction else { return Err(fault("call-state-moved")); };
         if *completed || *next_step != index { return Err(fault("call-step-drift")); }
