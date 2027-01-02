@@ -270,3 +270,10 @@ pub(crate) fn value_site_v1(
     }
     site
 }
+
+/// Divide an existing evaluation order at the points that can change its
+/// bindings. Eager expressions currently have a single interval, including
+/// a comparison whose separate operand order is empty.
+pub(crate) fn evaluation_intervals_v1<T>(order: &[T]) -> impl Iterator<Item = &[T]> {
+    std::iter::once(order)
+}

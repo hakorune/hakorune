@@ -165,7 +165,7 @@ impl ExpressionOwnershipV1 {
         }
         let mut current = Rc::clone(&plan.initial);
         let mut points = Vec::new();
-        for &index in order {
+        for &index in crate::mir::resolved_value_profile::expression_children::evaluation_intervals_v1(order).flatten() {
             if transferred.contains(&index) {
                 continue;
             }

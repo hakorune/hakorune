@@ -7,6 +7,8 @@ use super::*;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use crate::mir::resolved_value_profile::{
     expression_class::ExpressionValueClassV1 as Class,
+    expression_children::evaluation_intervals_v1,
+    expression_plan::ExpressionSourceNodeV1,
     expression_projection::{project_expression_nodes_v1, ExpressionLeafClassV1 as Leaf},
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -226,7 +228,6 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
     prior_homes: &[LiveHomeV1],
     source_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<ExpressionCallSourceV1>, E>,
 ) -> Result<Option<PreparedExpressionCallsV1>, E> {
-    let statement = source.root().statement();
     let mut leaves = vec![Leaf::Unresolved; source.nodes().len()];
     for (index, class) in seeded {
         let Some(leaf) = leaves.get_mut(*index) else {
@@ -234,13 +235,38 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
         };
         *leaf = *class;
     }
-    let mut transferred = BTreeSet::new();
-    let mut calls = BTreeMap::new();
-    let mut cores = BTreeMap::new();
+    let mut prepared = PreparedExpressionCallsV1 {
+        source: Rc::clone(source),
+        profile,
+        leaves,
+        calls: BTreeMap::new(),
+        cores: BTreeMap::new(),
+        transferred: BTreeSet::new(),
+        prior_homes: prior_homes.into(),
+    };
+    let mut nodes = source.nodes().iter().enumerate();
+    for interval in evaluation_intervals_v1(source.nodes()) {
+        if !prepare_expression_call_interval_v1(&mut prepared, nodes.by_ref().take(interval.len()), seeded, source_call)? {
+            return Ok(None);
+        }
+    }
+    Ok(Some(prepared))
+}
+
+fn prepare_expression_call_interval_v1<'a, E>(
+    prepared: &mut PreparedExpressionCallsV1,
+    nodes: impl Iterator<Item = (usize, &'a ExpressionSourceNodeV1)>,
+    seeded: &BTreeMap<usize, Leaf>,
+    source_call: &mut impl FnMut(&OwnedExprSiteV1) -> Result<Option<ExpressionCallSourceV1>, E>,
+) -> Result<bool, E> {
+    let PreparedExpressionCallsV1 {
+        source, leaves, calls, cores, transferred, prior_homes, ..
+    } = prepared;
+    let statement = source.root().statement();
     // Preorder discovers each call's real whole-input scope before descendants.
     // Those exact argument subtrees remain owned by the call/input recipe;
     // the enclosing frame must not emit them or acquire their owners twice.
-    for (index, node) in source.nodes().iter().enumerate() {
+    for (index, node) in nodes {
         if transferred.contains(&index)
             || seeded.contains_key(&index)
             || !matches!(node.source(), ExpressionNodeSourceV1::MethodCall)
@@ -249,21 +275,21 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
         }
         let site = OwnedExprSiteV1::new(source.owner(), node.site().clone());
         let Some(call) = source_call(&site)? else {
-            return Ok(None);
+            return Ok(false);
         };
         let call = match call {
             ExpressionCallSourceV1::Core(core) => {
                 if !core.matches_plan(source, index) {
-                    return Ok(None);
+                    return Ok(false);
                 }
                 let Some(class) = core.result_class() else {
-                    return Ok(None);
+                    return Ok(false);
                 };
                 leaves[index] = Leaf::Value(class);
                 // A named-local Map receiver must be a live Home here; its read
                 // belongs to the Core call, never a separate value.
                 if core.local_map().is_some_and(|binding| prior_homes.iter().all(|home| home.binding() != binding)) {
-                    return Ok(None);
+                    return Ok(false);
                 }
                 let receiver = core.field_map().map(|field| field.field_site())
                     .or_else(|| core.field_array_access_v1().map(|count| count.receiver().site()))
@@ -291,7 +317,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
             ExpressionCallSourceV1::Ordinary(call) => call,
         };
         let Some(loan) = call.result_source() else {
-            return Ok(None);
+            return Ok(false);
         };
         let result = loan.result();
         let class = match result {
@@ -299,7 +325,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
             LocalCallResultClassV1::Bool => Class::Bool,
             LocalCallResultClassV1::Dynamic | LocalCallResultClassV1::OwnedDynamic => Class::Dynamic,
             LocalCallResultClassV1::Text => Class::String,
-            _ => return Ok(None),
+            _ => return Ok(false),
         };
         if call.owner() != source.owner()
             || call.statement() != statement
@@ -307,22 +333,22 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
             || !call.is_expression_value()
             || call.result() != result
             || loan.call_site() != &site
-            || call.prior_homes() != prior_homes
+            || call.prior_homes() != prior_homes.as_ref()
             || call.arguments().len() != loan.argument_sites().len()
         {
-            return Ok(None);
+            return Ok(false);
         }
         let Some(receiver) = source
             .nodes()
             .iter()
             .position(|node| node.site() == loan.receiver_site())
         else {
-            return Ok(None);
+            return Ok(false);
         };
         leaves[receiver] = Leaf::Identity;
         for argument in std::iter::once(loan.receiver_site()).chain(loan.argument_sites().iter()) {
             if !source.nodes().iter().any(|node| node.site() == argument) {
-                return Ok(None);
+                return Ok(false);
             }
             for (child, node) in source.nodes().iter().enumerate() {
                 if node
@@ -338,15 +364,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
         leaves[index] = Leaf::Value(class);
         calls.insert(index, call);
     }
-    Ok(Some(PreparedExpressionCallsV1 {
-        source: Rc::clone(source),
-        profile,
-        leaves,
-        calls,
-        cores,
-        transferred,
-        prior_homes: prior_homes.into(),
-    }))
+    Ok(true)
 }
 
 pub(super) fn qualify_expression_leaves_with_calls_v1<E>(

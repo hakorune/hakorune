@@ -154,78 +154,34 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     let owner = frame.source().owner();
     if state.owner() != owner { return Err(freeze("expression-value/state-owner")); }
     if !frame.reference_coverage_is_exact() { return Err(freeze("expression/reference-source-coverage")); }
-    // Reject unconnected carriers/finite selection before any committed read,
-    // FaultFrame or MIR effect; a retained source class is not a physical value.
-    // Corroborate every original finite requirement before the retained
-    // multi-envelope execution fence. Preparation consumes no source read.
-    for (_, original) in frame.references().iter().filter(|(node, _)| order.contains(node)) {
-        if let CheckedExpressionReferenceV1::FiniteEntry { read, exclusion } = original {
-            let prepared = state.prepare_exact_lexical_read(owner, read.requirement().read().node(), read.requirement().binding())
-                .map_err(|error| error.to_string())?;
-            let (_, _, domain) = ledger.validate_prepared_finite_entry_read_v1(read.requirement(),
-                builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1(), None)?;
-            if !read.corroborates_finite_domain_v1(&domain) || read.execution_leaf_class_v1(exclusion.as_deref()).is_none() {
-                return Err(freeze("expression/reference-initializer-domain"));
-            }
-        }
-    }
-    if frame.operations().iter().any(|operation| operation.normal_result_v1().is_none()) {
-        return Err(freeze("expression/finite-envelope-execution-pending"));
-    }
-    for &index in &order {
-        if frame.transfers_node(index) || frame.node_is_identity(index) { continue; }
-        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Scalar(read)) if read.is_obligation_v1()) {
-            return Err(freeze("expression/reference-scalar-obligation"));
-        }
-        if let Some(CheckedExpressionReferenceV1::ArgumentEntry(requirement)) = frame.references().get(&index) {
-            let prepared = state.prepare_exact_lexical_read(owner, requirement.read().node(), requirement.binding()).map_err(|error| error.to_string())?;
-            ledger.validate_prepared_text_entry_read_v1(requirement,
-                builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1())?;
-        }
-        if matches!(frame.source().nodes()[index].source(), Node::Reference(_))
-            && frame.references().get(&index).is_none_or(|reference| reference.read_demand_v1() == Some(ExpressionReadDemandV1::Pending)) {
-            return Err(freeze("expression/reference-execution-pending"));
-        }
-    }
-    let mut private_prefix = inherited.map(|prefix| prefix.for_argument(frame)).transpose()?.unwrap_or_default();
-    private_prefix.extend(fault_prefix.into_iter().flatten().cloned());
+    let mut prefix = None;
     let project_homes = |current| ledger.expression_home_unwind_at_v1(frame, current, None);
-    let mut homes = project_homes(frame.prior_homes())?;
-    let pending = |temporaries: &[_], homes: &[HomeCleanupActionV1]| {
-        let (private, homes) = if root_cleanup.is_some() {
-            (&[][..], &[][..])
-        } else {
-            (private_prefix.as_slice(), homes)
-        };
+    let mut homes = Vec::new();
+    let pending = |temporaries: &[_], private: &[HomeCleanupActionV1], homes: &[HomeCleanupActionV1]| {
+        let (private, homes) = if root_cleanup.is_some() { (&[][..], &[][..]) } else { (private, homes) };
         FaultCleanupPlanV1::pending(temporaries, private, homes)
     };
     let source = frame.source();
     let result_node = source.value_node_v1(0);
-    let reads::ExpressionReadInputsV1 { mut reads, path_reads, reference_reads, mut direct_fields,
-        inline_start, needs_fault_frame } = reads::fulfill_v1(builder, state, ledger, frame, &order)?;
-    let fault_frame = needs_fault_frame
-        .then(|| state.borrow_fault_frame(builder)).transpose()?;
     let mut bindings = Vec::new();
     let mut writer = RawRootGraphWriterV1;
-    let entry = if let Some(fault_frame) = fault_frame {
-        bindings.push(fault_frame_binding(builder, state, fault_frame)?);
-        let start = writer.reserve_block(builder)?;
-        let entry = writer.emit_current(builder, MirInstruction::Jump { target: start, edge_args: None })?;
-        bindings.push(entry.clone());
-        builder.start_new_block(start)?;
-        Some(entry)
-    } else { None };
-    let require_fault_frame = || fault_frame.ok_or_else(|| freeze("expression/fault-frame-required"));
+    let mut entry = None;
+    let mut fault_frame = None;
+    let mut inline_start = None;
+    let mut reads = Vec::new();
+    let mut path_reads = std::collections::BTreeMap::new();
+    let mut reference_reads = std::collections::BTreeMap::new();
+    let mut direct_fields = std::collections::BTreeMap::new();
     let mut values: Vec<Option<EvaluatedExpressionValueV1>> = vec![None; source.nodes().len()];
     let mut field_outputs: Vec<Option<ValueId>> = vec![None; source.nodes().len()];
     let mut temporaries = Vec::new();
     let mut calls = Vec::new();
     let mut dynamic_calls = Vec::new();
     let acquire_operation = |builder: &mut MirBuilder, writer: &mut RawRootGraphWriterV1,
-        operation, site, temporaries: &mut Vec<_>, homes: &[_], bindings: &mut Vec<_>| {
-        let pending = pending(temporaries, homes)?;
+        operation, site, temporaries: &mut Vec<_>, private: &[_], homes: &[_], fault_frame, bindings: &mut Vec<_>| {
+        let pending = pending(temporaries, private, homes)?;
         let (value, result, _) = emit_scalar_operation_with_pending_v1(
-            builder, writer, operation, require_fault_frame()?, &pending, bindings)?;
+            builder, writer, operation, required_fault_frame(fault_frame)?, &pending, bindings)?;
         let (temporary, operand) = match result {
             crate::mir::instruction::InvokeNormalResultKind::OwnedString =>
                 (ExpressionOwnedTemporaryV1::String(value), Operand::OwnedString(value)),
@@ -236,7 +192,41 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         temporaries.push((site, temporary));
         Ok(operand)
     };
-    for &index in &order {
+    let intervals = crate::mir::resolved_value_profile::expression_children::evaluation_intervals_v1(&order);
+    // Prepare the interval's reads before emitting any of its nodes. The
+    // enclosing values, temporaries and unwind prefix span the intervals.
+    let steps = intervals.flat_map(|interval| {
+        std::iter::once((interval, None)).chain(interval.iter().map(move |&index| (interval, Some(index))))
+    });
+    for (order, index) in steps {
+        let Some(index) = index else {
+            validate_interval_reads_v1(builder, state, ledger, frame, order)?;
+            if prefix.is_none() {
+                let mut private = inherited.map(|prefix| prefix.for_argument(frame)).transpose()?.unwrap_or_default();
+                private.extend(fault_prefix.into_iter().flatten().cloned());
+                homes = project_homes(frame.prior_homes())?;
+                prefix = Some(private);
+            }
+            let mut inputs = reads::fulfill_v1(builder, state, ledger, frame, order)?;
+            reads = inputs.reads;
+            path_reads.append(&mut inputs.path_reads);
+            reference_reads.append(&mut inputs.reference_reads);
+            direct_fields = inputs.direct_fields;
+            if entry.is_none() && inputs.needs_fault_frame {
+                let frame = state.borrow_fault_frame(builder)?;
+                bindings.push(fault_frame_binding(builder, state, frame)?);
+                let start = writer.reserve_block(builder)?;
+                let jump = writer.emit_current(builder, MirInstruction::Jump { target: start, edge_args: None })?;
+                bindings.push(jump.clone());
+                builder.start_new_block(start)?;
+                fault_frame = Some(frame);
+                entry = Some(jump);
+            }
+            inline_start = inline_start.or(inputs.inline_start);
+            continue;
+        };
+        let private = prefix.as_deref().ok_or_else(|| freeze("expression/interval-prefix"))?;
+        let require_fault_frame = || required_fault_frame(fault_frame);
         let node = &source.nodes()[index];
         if let Some(access) = frame.cores().values().filter(|core| order.contains(&core.node()))
             .filter_map(|core| core.field_array_access_v1())
@@ -279,7 +269,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             let path_text = matches!(descriptor.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(_));
             let value = if descriptor.requires_checked_field_read_v1() {
                 let normal = writer.reserve_block(builder)?;
-                let pending = pending(&temporaries, &homes)?;
+                let pending = pending(&temporaries, private, &homes)?;
                 let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(&mut writer, builder, require_fault_frame()?,
                     normal, &pending, root_cleanup.as_ref().and_then(|(_, entry)| *entry), &mut bindings)?;
                 let (value, pair, prefix) = builder.append_checked_received_field_read_v1(base, &descriptor,
@@ -332,7 +322,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
         if let Some((op, operand)) = source.unary_operand_node_v1(index) {
             let boolean = op == crate::mir::UnaryOp::Not;
             let input = if boolean && frame.truth_node_v1(operand) {
-                let pending = pending(&temporaries, &homes)?;
+                let pending = pending(&temporaries, private, &homes)?;
                 emit_checked_scalar_condition_v1(builder, frame, operand, &values, None,
                     fault_frame, &pending, root_cleanup.as_ref().and_then(|(_, fault)| *fault), &mut bindings)?
             } else {
@@ -429,7 +419,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 let text = matches!(source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(_));
                 let value = if source.requires_checked_field_read_v1() {
                     let normal = writer.reserve_block(builder)?;
-                    let pending = pending(&temporaries, &homes)?;
+                    let pending = pending(&temporaries, private, &homes)?;
                     let graph = root_graph::emit_cleanup_suffixes_with_parent_v1(&mut writer, builder, require_fault_frame()?,
                         normal, &pending, root_cleanup.as_ref().and_then(|(_, entry)| *entry), &mut bindings)?;
                     let (value, pair, prefix) = builder.append_checked_received_field_read_v1(base, &source,
@@ -465,7 +455,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     &frame.cores()[&index],
                     &values,
                     |carrier| {
-                        let pending = pending(&temporaries, &homes)?;
+                        let pending = pending(&temporaries, private, &homes)?;
                         let (integer, _, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, InvokeOperation::DynamicCarrierInteger { carrier },
                             require_fault_frame()?, &pending, &mut bindings,
@@ -508,9 +498,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                 let value = match operation {
                     InvokeOperation::String(operation) => emit_string_value(builder, &mut writer, operation,
                         source.expression_operation_site_v1(index), require_fault_frame()?, &mut temporaries,
-                        &private_prefix, &homes, &mut bindings)?,
+                        private, &homes, &mut bindings)?,
                     operation @ InvokeOperation::DynamicArrayGet { .. } => {
-                        let pending = pending(&temporaries, &homes)?;
+                        let pending = pending(&temporaries, private, &homes)?;
                         let (value, result, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
                         if result != crate::mir::instruction::InvokeNormalResultKind::DynamicCarrier {
@@ -522,7 +512,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                     // A checked i64 read of a named-local Map: a normal scalar, no
                     // owned temporary; a Fault unwinds the live Homes, Map included.
                     operation @ InvokeOperation::Map(crate::mir::instruction::MapInvokeOperation::CheckedGetI64 { .. }) => {
-                        let pending = pending(&temporaries, &homes)?;
+                        let pending = pending(&temporaries, private, &homes)?;
                         let (value, result, _) = emit_scalar_operation_with_pending_v1(
                             builder, &mut writer, operation, require_fault_frame()?, &pending, &mut bindings)?;
                         if result != crate::mir::instruction::InvokeNormalResultKind::I64 {
@@ -578,7 +568,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             }
             Node::Binary(_) if frame.operations().iter().any(|operation|
                 operation.node() == index && operation.normal_result_v1() == Some(ResultKind::TrivialBool)) => {
-                let pending = pending(&temporaries, &homes)?;
+                let pending = pending(&temporaries, private, &homes)?;
                 let value = emit_checked_scalar_condition_v1(builder, frame, index, &values, None,
                     fault_frame, &pending, root_cleanup.as_ref().and_then(|(_, fault)| *fault), &mut bindings)?;
                 values[index] = Some(EvaluatedExpressionValueV1::Bool(value));
@@ -626,7 +616,7 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
                             _ => return Err(freeze("print-expression/dynamic-operator-contract")),
                         };
                         acquire_operation(builder, &mut writer, invocation, source.expression_operation_site_v1(index),
-                            &mut temporaries, &homes, &mut bindings)?
+                            &mut temporaries, private, &homes, fault_frame, &mut bindings)?
                     }
                     _ => return Err(freeze("print-expression/operator-result")),
                 }
@@ -644,13 +634,15 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
             .transpose()?.unwrap_or_else(|| frame.ownership_v1().end());
         homes = project_homes(current)?;
     }
+    let private_prefix = prefix.ok_or_else(|| freeze("expression/interval-prefix"))?;
+    let private = private_prefix.as_slice();
     let root_site = source.result_operation_site_v1();
     let assignment_result = if let Some((operator, old)) = source.assignment_operation() {
         let operand = |index: usize| values[index].as_ref().ok_or_else(|| freeze("rebind-expression/operands"))?.binary_operand_v1();
         let (left, right) = (operand(old)?, operand(0)?);
         let result = if let Some(envelope) = frame.assignment_envelope_v1() {
             let invocation = frame.owned_add_v1(envelope.normal_result(), [source.nodes()[old].site(), source.nodes()[0].site()], left, right)?;
-            acquire_operation(builder, &mut writer, invocation, root_site.clone(), &mut temporaries, &homes, &mut bindings)?
+            acquire_operation(builder, &mut writer, invocation, root_site.clone(), &mut temporaries, private, &homes, fault_frame, &mut bindings)?
         } else {
             let (Operand::NormalInteger(left), Operand::NormalInteger(right)) = (left, right)
                 else { return Err(freeze("print-expression/integer-operands")); };
@@ -664,6 +656,54 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &mut CallableSemanticL
     let inline_range = cleanup::finish_inline_scope_v1(builder, inline_start)?;
     Ok((EmittedExpressionBodyV1 { root_site, values, calls, dynamic_calls,
         path_reads: path_reads.into_values().collect(), reference_reads, temporaries, private_prefix, homes, fault_frame, entry, inline_range, bindings, root_cleanup }, assignment_result))
+}
+
+fn required_fault_frame(frame: Option<ValueId>) -> Result<ValueId, String> {
+    frame.ok_or_else(|| freeze("expression/fault-frame-required"))
+}
+
+fn validate_interval_reads_v1(
+    builder: &MirBuilder,
+    state: &CallableSemanticLoweringState,
+    ledger: &OrdinaryNewClaimLedgerV1,
+    frame: &CheckedExpressionEvaluationV1,
+    order: &[usize],
+) -> Result<(), String> {
+    let owner = frame.source().owner();
+    // Reject unconnected carriers/finite selection before any committed read,
+    // FaultFrame or MIR effect; a retained source class is not a physical value.
+    // Corroborate every original finite requirement before the retained
+    // multi-envelope execution fence. Preparation consumes no source read.
+    for (_, original) in frame.references().iter().filter(|(node, _)| order.contains(node)) {
+        if let CheckedExpressionReferenceV1::FiniteEntry { read, exclusion } = original {
+            let prepared = state.prepare_exact_lexical_read(owner, read.requirement().read().node(), read.requirement().binding())
+                .map_err(|error| error.to_string())?;
+            let (_, _, domain) = ledger.validate_prepared_finite_entry_read_v1(read.requirement(),
+                builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1(), None)?;
+            if !read.corroborates_finite_domain_v1(&domain) || read.execution_leaf_class_v1(exclusion.as_deref()).is_none() {
+                return Err(freeze("expression/reference-initializer-domain"));
+            }
+        }
+    }
+    if frame.operations().iter().any(|operation| operation.normal_result_v1().is_none()) {
+        return Err(freeze("expression/finite-envelope-execution-pending"));
+    }
+    for &index in order {
+        if frame.transfers_node(index) || frame.node_is_identity(index) { continue; }
+        if matches!(frame.references().get(&index), Some(CheckedExpressionReferenceV1::Scalar(read)) if read.is_obligation_v1()) {
+            return Err(freeze("expression/reference-scalar-obligation"));
+        }
+        if let Some(CheckedExpressionReferenceV1::ArgumentEntry(requirement)) = frame.references().get(&index) {
+            let prepared = state.prepare_exact_lexical_read(owner, requirement.read().node(), requirement.binding()).map_err(|error| error.to_string())?;
+            ledger.validate_prepared_text_entry_read_v1(requirement,
+                builder.function_state.current_function.as_ref().ok_or_else(|| freeze("no-function"))?, prepared.observation_v1())?;
+        }
+        if matches!(frame.source().nodes()[index].source(), Node::Reference(_))
+            && frame.references().get(&index).is_none_or(|reference| reference.read_demand_v1() == Some(ExpressionReadDemandV1::Pending)) {
+            return Err(freeze("expression/reference-execution-pending"));
+        }
+    }
+    Ok(())
 }
 
 fn emit_integer_operation(
