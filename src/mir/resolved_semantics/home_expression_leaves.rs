@@ -64,6 +64,7 @@ pub(super) struct QualifiedExpressionLeavesV1 {
 pub(crate) struct PreparedExpressionCallsV1 {
     source: Rc<ExpressionSourcePlanV1>,
     profile: ExpressionLeafProfileV1,
+    pub(super) order: Option<Vec<usize>>,
     leaves: Vec<Leaf>,
     calls: BTreeMap<usize, LocalCallObservationV1>,
     cores:
@@ -235,7 +236,9 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
         };
         *leaf = *class;
     }
+    let order = source.ordered_postorder_v1().ok();
     let mut prepared = PreparedExpressionCallsV1 {
+        order: None,
         source: Rc::clone(source),
         profile,
         leaves,
@@ -244,12 +247,20 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn prepare_expression_ca
         transferred: BTreeSet::new(),
         prior_homes: prior_homes.into(),
     };
-    let mut nodes = source.nodes().iter().enumerate();
-    for interval in evaluation_intervals_v1(source.nodes()) {
-        if !prepare_expression_call_interval_v1(&mut prepared, nodes.by_ref().take(interval.len()), seeded, source_call)? {
+    // The evaluation order determines interval membership. Within each
+    // interval, visit call parents before their delegated input subtrees.
+    // Keep call diagnostics ahead of an unavailable postorder.
+    let intervals = order.as_deref().into_iter().flat_map(evaluation_intervals_v1)
+        .map(Some).chain(order.is_none().then_some(None));
+    for interval in intervals {
+        let selected = interval.filter(|nodes| nodes.len() != source.nodes().len());
+        let nodes = source.nodes().iter().enumerate()
+            .filter(|(index, _)| selected.is_none_or(|members| members.contains(index)));
+        if !prepare_expression_call_interval_v1(&mut prepared, nodes, seeded, source_call)? {
             return Ok(None);
         }
     }
+    prepared.order = order;
     Ok(Some(prepared))
 }
 
@@ -380,6 +391,7 @@ pub(super) fn qualify_expression_leaves_with_calls_v1<E>(
         cores,
         transferred,
         prior_homes: _,
+        order: _,
     } = prepared;
     let source = &source;
     let mut fields = Vec::new();

@@ -3,7 +3,6 @@
 use super::*;
 
 pub(super) struct ExpressionReadInputsV1 {
-    pub(super) reads: Vec<Option<crate::mir::builder::ExactLexicalReadV1>>,
     pub(super) path_reads:
         std::collections::BTreeMap<OwnedExprSiteV1, Rc<crate::mir::builder::ExactLexicalReadV1>>,
     pub(super) reference_reads: std::collections::BTreeMap<usize, ExpressionReferenceReadV1>,
@@ -12,7 +11,7 @@ pub(super) struct ExpressionReadInputsV1 {
         (
             ValueId,
             Rc<crate::mir::normal_callable_semantic_package::LocalFieldReadSourceV1>,
-            usize,
+            Option<crate::mir::builder::ExactLexicalReadV1>,
         ),
     >,
     pub(super) inline_start: Option<(BasicBlockId, usize, bool)>,
@@ -183,8 +182,11 @@ pub(super) fn fulfill_v1(
             ))
         })
         .collect::<Result<std::collections::BTreeMap<_, _>, String>>()?;
+    let direct_fields = direct_fields
+        .into_iter()
+        .map(|(node, (base, source, slot))| (node, (base, source, reads[slot].take())))
+        .collect();
     Ok(ExpressionReadInputsV1 {
-        reads,
         path_reads,
         reference_reads,
         direct_fields,

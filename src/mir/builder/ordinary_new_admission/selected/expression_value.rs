@@ -168,7 +168,6 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &RefCell<CallableSeman
     let mut entry = None;
     let mut fault_frame = None;
     let mut inline_start = None;
-    let mut reads = Vec::new();
     let mut path_reads = std::collections::BTreeMap::new();
     let mut reference_reads = std::collections::BTreeMap::new();
     let mut direct_fields = std::collections::BTreeMap::new();
@@ -209,10 +208,9 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &RefCell<CallableSeman
                 prefix = Some(private);
             }
             let mut inputs = reads::fulfill_v1(builder, &mut state, ledger, frame, order)?;
-            reads = inputs.reads;
             path_reads.append(&mut inputs.path_reads);
             reference_reads.append(&mut inputs.reference_reads);
-            direct_fields = inputs.direct_fields;
+            direct_fields.append(&mut inputs.direct_fields);
             if entry.is_none() && inputs.needs_fault_frame {
                 let frame = state.borrow_fault_frame(builder)?;
                 bindings.push(fault_frame_binding(builder, &state, frame)?);
@@ -414,9 +412,8 @@ fn emit_body_with_prefix(builder: &mut MirBuilder, state: &RefCell<CallableSeman
             }
             Node::Shape(crate::mir::resolved_semantics::BodyExpressionShapeV1::FieldAccess { .. }) => {
                 let site = OwnedExprSiteV1::new(owner, node.site().clone());
-                let (base, source, slot) = direct_fields.remove(&index)
+                let (base, source, original_read) = direct_fields.remove(&index)
                     .ok_or_else(|| freeze("print-expression/field-source-missing"))?;
-                let original_read = reads[slot].take();
                 let text = matches!(source.result(), crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadResultV1::Text(_));
                 let value = if source.requires_checked_field_read_v1() {
                     let normal = writer.reserve_block(builder)?;

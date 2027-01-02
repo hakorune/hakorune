@@ -237,17 +237,6 @@ pub(crate) fn expression_children_v1(
     Ok(ExpressionChildrenV1::Known(children))
 }
 
-/// Recover the root of a read proven to be a transparent tail by Resolve.
-pub(crate) fn value_root_path_v1(site: &crate::mir::resolved_semantics::SourceNodeSiteV1)
-    -> &[SourcePathSegmentV1]
-{
-    let mut segments = site.segments();
-    while let Some((SourcePathSegmentV1::BlockExprTail, parent)) = segments.split_last() {
-        segments = parent;
-    }
-    segments
-}
-
 /// Trace the value in source-only consumers that do not have an expression plan.
 pub(crate) fn value_site_v1(
     input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
@@ -274,6 +263,6 @@ pub(crate) fn value_site_v1(
 /// Divide an existing evaluation order at the points that can change its
 /// bindings. Eager expressions currently have a single interval, including
 /// a comparison whose separate operand order is empty.
-pub(crate) fn evaluation_intervals_v1<T>(order: &[T]) -> impl Iterator<Item = &[T]> {
+pub(crate) fn evaluation_intervals_v1(order: &[usize]) -> impl Iterator<Item = &[usize]> {
     std::iter::once(order)
 }

@@ -841,18 +841,13 @@ impl super::OrdinaryNewClaimLedgerV1 {
     pub(crate) fn emit_return_read_v1(
         &self,
         owner: FunctionOwnerIdV1,
+        exit: &SourceStmtSiteV1,
         site: &crate::mir::resolved_semantics::SourceNodeSiteV1,
         emit: impl FnOnce() -> Result<crate::mir::builder::ExactLexicalReadV1, String>,
     ) -> Result<Option<ValueId>, String> {
-        use crate::mir::resolved_semantics::{SourceNodeSiteV1, SourcePathSegmentV1};
-        let root = crate::mir::resolved_value_profile::expression_children::value_root_path_v1(site);
-        let Some((SourcePathSegmentV1::Value, parent)) = root.split_last() else {
-            return Ok(None);
-        };
-        let exit = SourceStmtSiteV1::from_node(SourceNodeSiteV1::from_segments(parent.to_vec()));
-        let terminal = self.terminal_relation_for_owner_at(owner, &exit);
+        let terminal = self.terminal_relation_for_owner_at(owner, exit);
         let declared = match terminal {
-            Some(TerminalRelationV1::Value(terminal)) if root == site.segments() => {
+            Some(TerminalRelationV1::Value(terminal)) if terminal.value_site().node() == site => {
                 let TerminalReturnedSourceV1::BorrowedNullableLocal(source) = terminal.returned()
                 else {
                     return Ok(None);
@@ -860,9 +855,8 @@ impl super::OrdinaryNewClaimLedgerV1 {
                 let Some(view) = source.read_v1() else {
                     return Ok(None);
                 };
-                if terminal.value_site().node() != site
-                    || view.read().site().node() != site
-                    || self.checked_borrowed_nullable_return_source_v1(owner, &exit)?
+                if view.read().site().node() != site
+                    || self.checked_borrowed_nullable_return_source_v1(owner, exit)?
                         != Some(source.as_ref())
                 {
                     return Err(freeze("borrowed-return/source-kind"));
@@ -873,8 +867,10 @@ impl super::OrdinaryNewClaimLedgerV1 {
                 let Some(read) = terminal.original_read_v1() else {
                     return Ok(None);
                 };
-                if terminal.value_site().node().segments() != root || read.read().node() != site
-                    || read.binding().owner() != owner || read.kind() != crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer {
+                if read.read().node() != site {
+                    return Ok(None);
+                }
+                if read.binding().owner() != owner || read.kind() != crate::mir::resolved_semantics::home_new_prefix::SourceScalarKind::Integer {
                     return Err(freeze("expression/scalar-binding-observation"));
                 }
                 None
@@ -906,7 +902,7 @@ impl super::OrdinaryNewClaimLedgerV1 {
             }
         };
         let mut rows = self.root_exits.borrow_mut();
-        let Some(RootHomeExitProgress::Prepared(order)) = rows.get_mut(&(owner, exit.into()))
+        let Some(RootHomeExitProgress::Prepared(order)) = rows.get_mut(&(owner, exit.clone().into()))
         else {
             return Err(freeze("root-exit-record-without-emission"));
         };

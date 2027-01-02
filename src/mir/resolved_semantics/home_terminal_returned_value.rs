@@ -126,6 +126,7 @@ pub(crate) struct TerminalValueReturnV1 {
     return_site: SourceStmtSiteV1,
     value_site: SourceExprSiteV1,
     returned: TerminalReturnedSourceV1,
+    null_producer: Option<SourceExprSiteV1>,
 }
 
 impl TerminalValueReturnV1 {
@@ -140,8 +141,20 @@ impl TerminalValueReturnV1 {
             return_site,
             value_site,
             returned,
+            null_producer: None,
         }
     }
+    pub(in crate::mir::resolved_semantics::home_new_prefix) fn with_value_producer_v1(mut self, producer: SourceExprSiteV1) -> Self {
+        if matches!(self.returned, TerminalReturnedSourceV1::NullLiteral) {
+            self.null_producer = Some(producer);
+        }
+        self
+    }
+
+    pub(crate) fn null_producer_v1(&self) -> Option<&SourceExprSiteV1> {
+        self.null_producer.as_ref()
+    }
+
     /// Deliberate identity corruption for independent admission tests only.
     #[cfg(test)]
     pub(crate) fn with_value_site_for_test(&self, site: SourceExprSiteV1) -> Self {
@@ -195,11 +208,11 @@ impl TerminalValueReturnV1 {
 pub(in crate::mir::resolved_semantics::home_new_prefix) fn terminal_returned_source(
     input: ResolvedOwnerLoweringInputV1<'_>,
     site: &SourceExprSiteV1,
+    producer: &SourceExprSiteV1,
     locals: &PrefixLocalFlow<'_>,
 ) -> Option<TerminalReturnedSourceV1> {
     let source = input.core().expression_source();
-    let producer = crate::mir::resolved_value_profile::expression_children::value_site_v1(input, site);
-    if matches!(source.literal(&producer), Some(ResolvedLiteralSourceV1::Null)) {
+    if matches!(source.literal(producer), Some(ResolvedLiteralSourceV1::Null)) {
         return Some(TerminalReturnedSourceV1::NullLiteral);
     }
     match source.literal(site) {

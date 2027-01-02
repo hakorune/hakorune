@@ -45,7 +45,7 @@ fn original_null_loan_append_and_unselected_boundaries() {
         let (ledger, site, exit) = source();
         if state != 0 {
             ledger.root_exits.borrow_mut().insert(
-                (site.owner(), exit.into()),
+                (site.owner(), exit.clone().into()),
                 if state == 1 {
                     RootHomeExitProgress::Unprepared
                 } else {
@@ -56,7 +56,7 @@ fn original_null_loan_append_and_unselected_boundaries() {
         let before = snapshot(&ledger);
         assert!(
             ledger
-                .prepare_terminal_null_literal_v1(site)
+                .prepare_terminal_null_literal_v1(site, &exit)
                 .unwrap()
                 .is_none(),
             "unselected state {state}"
@@ -70,7 +70,7 @@ fn original_null_loan_append_and_unselected_boundaries() {
             .prepare_root_home_exit(site.owner(), exit.node())
             .unwrap());
         let loan = ledger
-            .prepare_terminal_null_literal_v1(site.clone())
+            .prepare_terminal_null_literal_v1(site.clone(), &exit)
             .unwrap()
             .unwrap();
         let mut builder = builder();
@@ -119,7 +119,7 @@ fn original_null_loan_append_and_unselected_boundaries() {
         result.unwrap();
         if failure == 4 {
             let loan = ledger
-                .prepare_terminal_null_literal_v1(site.clone())
+                .prepare_terminal_null_literal_v1(site.clone(), &exit)
                 .unwrap()
                 .unwrap();
             let before = snapshot(&ledger);

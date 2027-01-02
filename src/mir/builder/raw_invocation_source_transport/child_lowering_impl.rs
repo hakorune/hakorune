@@ -330,11 +330,12 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         let node = self
             .current_source_site_v1()
             .ok_or_else(|| "[freeze:contract][terminal-null/source-site-missing]".to_owned())?;
+        let site = crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node);
+        let Some(statement) = self.source_input.and_then(|input| {
+            input.core().source_site_inventory().containing_statement(&site)
+        }) else { return Ok(None); };
         ledger.prepare_terminal_null_literal_v1(
-            crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                owner,
-                crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
-            ),
+            crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, site), statement,
         )
     }
     fn complete_terminal_null_literal_v1(
