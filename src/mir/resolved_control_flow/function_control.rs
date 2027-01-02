@@ -88,8 +88,8 @@ fn issue_local_new_fault_continuation_v1(
     Ok(continuation)
 }
 
-/// Prove that `scope` descends from the root body scope through verified
-/// verified If branches and naked lexical blocks, innermost first.
+/// Prove the lexical ancestry through verified branches, blocks and loop
+/// bodies, innermost first.
 fn prove_outward_scope_ancestry(
     function: &crate::mir::resolved_semantics::VerifiedResolvedOwnerCoreV1,
     scope: crate::mir::resolved_semantics::ScopeId,
@@ -105,7 +105,9 @@ fn prove_outward_scope_ancestry(
             })
         });
         let proven_block = function.program_body_root(cursor).is_some();
-        if !proven_branch && !proven_block {
+        if !proven_branch && !proven_block && !function.loop_sites().any(|site| {
+            function.loop_region_bundle(site).is_ok_and(|bundle| bundle.loop_pair().scope() == cursor)
+        }) {
             return Err("outward-function-target-mismatch");
         }
     }

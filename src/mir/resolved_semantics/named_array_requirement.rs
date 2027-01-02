@@ -151,7 +151,9 @@ impl NamedArrayConstructionSourceV1 {
         brands: &VerifiedBrandProgramDeclarationCatalogV1,
     ) -> Result<Self, NamedArrayRequirementIssueV1> {
         use NamedArrayRequirementIssueV1 as E;
-        if !write.is_direct_root() || ledger.declaration_binding(write.declaration) != Some(write.binding) {
+        if (write.replacement.is_some() && !write.is_direct_root())
+            || ledger.declaration_binding(write.declaration) != Some(write.binding)
+        {
             return Err(E::ConstructionMissing);
         }
         let initializer = ledger.initializer_relations().find(|row| row.binding() == write.binding)

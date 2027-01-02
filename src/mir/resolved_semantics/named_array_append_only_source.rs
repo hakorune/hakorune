@@ -441,15 +441,6 @@ impl NamedArrayAppendOnlySourceV1 {
             original_values.get(site).and_then(Option::as_ref)
                 .is_some_and(|source| source.builtin_map_lender(ledger).is_some())
         });
-        let construction_order = SourcePathSegmentV1::root_statement(construction.construction().node().segments())
-            .filter(|(_, path)| {
-                let leaf = path.first().filter(|_| path.get(1).is_none());
-                matches!(leaf, Some(SourcePathSegmentV1::Initializer(_) | SourcePathSegmentV1::Value))
-            })
-            .map(|(order, _)| order);
-        if construction_order.is_none() && !map_holder {
-            return Err(E::SourceOrder);
-        }
         let value_holder = (local_uses.is_some() && !map_holder) ||
             original_values.values().any(|proof| {
                 proof.as_ref().is_some_and(|proof| proof.is_text() || proof.is_plain_carrier())
@@ -520,43 +511,11 @@ impl NamedArrayAppendOnlySourceV1 {
                 [] if value_holder && op == Some(CoreMethodOp::ArrayLen) && call.arity() == 0 => (None, None),
                 _ => return Err(E::Argument),
             };
-            let segments = site.node().segments();
-            // Callable method observations may retain the function-body root
-            // prefix; compare the top-level body ordinal from the same path
-            // instead of requiring it to occupy segment zero.
-            let direct_order = segments.iter().find_map(|segment| match segment {
-                SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
-                _ => None,
-            });
-            let enclosing_loop_orders: BTreeSet<_> =
-                ledger
-                    .loop_sites()
-                    .filter(|loop_site| {
-                        ledger.resolved_loop_source(loop_site).is_ok()
-                            && ledger.resolved_loop_placement(loop_site, site).is_ok_and(
-                                |placement| placement == Some(super::ResolvedLoopPlacementV1::Body),
-                            )
-                    })
-                    .filter_map(|loop_site| {
-                        loop_site
-                            .node()
-                            .segments()
-                            .iter()
-                            .find_map(|segment| match segment {
-                                SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
-                                _ => None,
-                            })
-                    })
-                    .collect();
-            let order = direct_order.or_else(|| {
-                (enclosing_loop_orders.len() == 1)
-                    .then(|| *enclosing_loop_orders.iter().next().expect("one loop order"))
-            });
-            if map_holder {
-                if !ledger.read_reaches_initializer_v1(call.receiver_site(), binding, construction.construction()) {
-                    return Err(E::SourceOrder);
-                }
-            } else if !matches!((order, construction_order), (Some(order), Some(new)) if order > new) {
+            // Local groups already prove each receiver's reaching allocation,
+            // including reads through aliases.
+            if local_uses.is_none()
+                && !ledger.read_reaches_initializer_v1(call.receiver_site(), binding, construction.construction())
+            {
                 return Err(E::SourceOrder);
             }
             let op = op.ok_or(E::UnsupportedUse)?;
@@ -565,8 +524,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     let argument = argument.ok_or(E::Argument)?;
                     // Nested branches and loops remain eligible only when the
                     // resolver inventory ties this exact call expression to a
-                    // source statement. The top-level Body ordinal above
-                    // preserves ordering relative to the original New.
+                    // source statement.
                     if ledger
                         .source_site_inventory()
                         .containing_statement(site)
@@ -674,6 +632,7 @@ impl NamedArrayAppendOnlySourceV1 {
                     let argument = argument.ok_or(E::Argument)?;
                     // A typed slot read remains a borrowed, direct-argument use.
                     // A plain value read acquires its own result.
+                    let segments = site.node().segments();
                     if !map_holder && !value_holder && (segments.len() < 2
                         || (!segments[1..]
                             .iter()
@@ -736,13 +695,6 @@ impl NamedArrayAppendOnlySourceV1 {
                     || !receivers.insert(receiver.clone())
                 {
                     return Err(E::UnsupportedUse);
-                }
-                let order = assignment.statement_site().node().segments().iter().find_map(|segment| match segment {
-                    SourcePathSegmentV1::Body(order) | SourcePathSegmentV1::ProgramBody(order) => Some(*order),
-                    _ => None,
-                });
-                if !matches!((order, construction_order), (Some(order), Some(new)) if order > new) {
-                    return Err(E::SourceOrder);
                 }
                 let index = super::SourcePathV1::from_node(assignment.target_site().node())
                     .child(SourcePathSegmentV1::Argument(0)).expr();

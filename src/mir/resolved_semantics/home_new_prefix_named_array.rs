@@ -138,11 +138,7 @@ pub(super) fn observe_initializer<E>(
     }
     let prefix = match unavailable.as_ref() {
         Some(issue) => Err(issue.clone()),
-        None => if source.owns_counted_maps_v1() {
-            crate::mir::resolved_control_flow::issue_scoped_local_new_fault_continuation_v1(input, site)
-        } else {
-            issue_new_fault_continuation_v1(input, site)
-        }
+        None => crate::mir::resolved_control_flow::issue_scoped_local_new_fault_continuation_v1(input, site)
             .map_err(|_| HomePrefixUnavailableV1::SourceMismatch)
             .map(|outward_fault| {
                 let mut prefix = CallerNewHomePrefixV1::from_transition(binding, &allocation_homes, &[], outward_fault);
