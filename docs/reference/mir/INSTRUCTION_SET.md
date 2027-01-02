@@ -128,6 +128,13 @@ purpose grants source permission or widens generic VM/JSON backend admission.
 The selected physical JSON omits `returning` for Local/rebind installs and includes
 `"returning": true` for Return hold; native single-root admission rejects the latter.
 
+Canonical public MIR JSON writes a first installation of owned Text as
+`{"op":"string_residence_install","value":N}`, where `N` is the existing SSA
+value ID. The row records the move from a temporary to its local Home even
+when the function uses no extended Text operations. The public row covers
+initial installation only. Seed admission still checks the complete root and
+verifies the installed value's lifetime and cleanup order.
+
 For a source-backed ordinary Call with `OwnedString` result, the SAME Call
 retains `text_argument_cleanup` in exact End order (newest to oldest). These
 ValueIds are SSA dependencies, not additional actual arguments or permission to
