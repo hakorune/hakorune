@@ -502,10 +502,7 @@ impl CheckedExpressionEvaluationV1 {
         self.transferred_inputs.contains(&node)
     }
     pub(crate) fn owned_root_node_v1(&self) -> Option<usize> {
-        let mut node = 0;
-        while let Some(tail) = self.source.transparent_tail_node_v1(node) {
-            node = tail;
-        }
+        let node = self.source.value_node_v1(0);
         self.owned_result_nodes().contains(&node).then_some(node)
     }
     /// Owned carrier and owned Text are distinct acquisitions. A proved Text

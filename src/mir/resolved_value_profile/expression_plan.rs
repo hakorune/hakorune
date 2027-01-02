@@ -296,6 +296,14 @@ impl ExpressionSourcePlanV1 {
             || child.reach != crate::mir::resolved_value_profile::expression_children::ExpressionChildReachV1::Always { return None; }
         self.nodes.iter().position(|node| node.site() == &child.site)
     }
+
+    /// Follow transparent source nodes to the node that actually produces the value.
+    pub(crate) fn value_node_v1(&self, mut index: usize) -> usize {
+        while let Some(tail) = self.transparent_tail_node_v1(index) {
+            index = tail;
+        }
+        index
+    }
     pub(crate) fn compares_with_proven_text_v1(
         &self,
         operand: usize,

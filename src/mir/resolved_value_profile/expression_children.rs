@@ -236,3 +236,37 @@ pub(crate) fn expression_children_v1(
     }
     Ok(ExpressionChildrenV1::Known(children))
 }
+
+/// Recover the root of a read proven to be a transparent tail by Resolve.
+pub(crate) fn value_root_path_v1(site: &crate::mir::resolved_semantics::SourceNodeSiteV1)
+    -> &[SourcePathSegmentV1]
+{
+    let mut segments = site.segments();
+    while let Some((SourcePathSegmentV1::BlockExprTail, parent)) = segments.split_last() {
+        segments = parent;
+    }
+    segments
+}
+
+/// Trace the value in source-only consumers that do not have an expression plan.
+pub(crate) fn value_site_v1(
+    input: crate::mir::compiler::function_input::ResolvedOwnerLoweringInputV1<'_>,
+    original: &SourceExprSiteV1,
+) -> SourceExprSiteV1 {
+    let mut site = original.clone();
+    let Some(shape) = input.body_shape() else { return site; };
+    let is_block = |site: &SourceExprSiteV1| matches!(
+        shape.expression_shape(site), Some(BodyExpressionShapeV1::BlockExpr { .. })
+    );
+    if is_block(&site) {
+        let Ok(ledger) = input.forest().callable_source_ledger(input.owner()) else { return site; };
+        while is_block(&site) {
+            let Ok(ExpressionChildrenV1::Known(children)) = expression_children_v1(&ledger, Some(shape), &site)
+                else { break; };
+            let Some(tail) = children.first().filter(|tail| tail.role == SourcePathSegmentV1::BlockExprTail)
+                else { break; };
+            site = tail.site.clone();
+        }
+    }
+    site
+}
