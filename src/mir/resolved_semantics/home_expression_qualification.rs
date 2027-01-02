@@ -76,7 +76,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
     let materializes_text_fields = coverage.materializes_text_fields_v1();
     let source = Rc::clone(prepared.source());
     let prior_homes = prepared.prior_homes().to_vec();
-    let Ok(order) = source.ordered_postorder_v1() else {
+    let Some(order) = prepared.order.take() else {
         return Ok(Err("postorder-unavailable"));
     };
     let Some(mut reference_proofs) =
@@ -149,7 +149,7 @@ pub(in crate::mir::resolved_semantics::home_new_prefix) fn qualify_expression_ev
         source,
         ownership,
         prior_homes: prior_homes.into(),
-        order: order.clone().into_boxed_slice(),
+        order: order.into_boxed_slice(),
         classes: classes.into_boxed_slice(),
         references: reference_proofs,
         calls,

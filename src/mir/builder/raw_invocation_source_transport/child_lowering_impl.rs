@@ -330,11 +330,12 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         let node = self
             .current_source_site_v1()
             .ok_or_else(|| "[freeze:contract][terminal-null/source-site-missing]".to_owned())?;
+        let site = crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node);
+        let Some(statement) = self.source_input.and_then(|input| {
+            input.core().source_site_inventory().containing_statement(&site)
+        }) else { return Ok(None); };
         ledger.prepare_terminal_null_literal_v1(
-            crate::mir::resolved_semantics::OwnedExprSiteV1::new(
-                owner,
-                crate::mir::resolved_semantics::SourceExprSiteV1::from_node(node),
-            ),
+            crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, site), statement,
         )
     }
     fn complete_terminal_null_literal_v1(
@@ -584,14 +585,16 @@ impl RecursiveChildLoweringPortV1 for RawInvocationChildPortV1<'_, '_> {
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
     ) -> Result<Option<ValueId>, String> {
         self.lower_body_with_result_v1(
-            builder, input, None, crate::mir::builder::stmts::block_driver::legacy_block_value_v1,
+            builder, input, None, |builder, _, value| {
+                crate::mir::builder::stmts::block_driver::legacy_block_value_v1(builder, value)
+            },
         )
     }
 
     fn lower_body_for_effects_v1(
         &mut self, builder: &mut MirBuilder, input: Self::BodyInput,
     ) -> Result<(), String> {
-        self.lower_body_with_result_v1(builder, input, None, |_, _| Ok(()))
+        self.lower_body_with_result_v1(builder, input, None, |_, _, _| Ok(()))
     }
 
     fn lower_statement(

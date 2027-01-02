@@ -477,10 +477,11 @@ impl CallableSemanticLoweringState {
     pub(in crate::mir::builder) fn read_variable_retaining_return_v1(
         &mut self,
         site: &crate::mir::resolved_semantics::SourceNodeSiteV1,
+        statement: Option<&crate::mir::resolved_semantics::SourceStmtSiteV1>,
     ) -> Result<ValueId, String> {
-        if let Some(claims) = self.ordinary_new_claim_ledger.clone() {
+        if let (Some(claims), Some(statement)) = (self.ordinary_new_claim_ledger.clone(), statement) {
             if let Some(value) = claims
-                .emit_return_read_v1(self.owner, site, || self.read_variable_with_source_v1(site))?
+                .emit_return_read_v1(self.owner, statement, site, || self.read_variable_with_source_v1(site))?
             {
                 return Ok(value);
             }

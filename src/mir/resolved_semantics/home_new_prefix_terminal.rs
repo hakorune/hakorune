@@ -517,7 +517,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                         relation = Some(TerminalRelationV1::MapGet(row));
                                         true
                                     } else {
-                                        match terminal_returned_source(input, value.site(), &locals)
+                                        match terminal_returned_source(input, value.site(), &producer, &locals)
                                         {
                                             Some(returned) => {
                                                 // `return new <class>(...)` —
@@ -605,7 +605,7 @@ pub(super) fn observe_terminal_statement<'a, E>(
                                                         statement.site().clone(),
                                                         value.site().clone(),
                                                         returned,
-                                                    ),
+                                                    ).with_value_producer_v1(producer),
                                                 ));
                                                 true
                                             }

@@ -8,24 +8,20 @@ use crate::mir::resolved_value_profile::{
     expression_projection::ExpressionLeafClassV1 as Leaf,
 };
 
-pub(super) fn observe<E>(
-    input: ResolvedOwnerLoweringInputV1<'_>,
-    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
-    locals: &mut PrefixLocalFlow<'_>,
-    homes: &mut HomesV1,
-    maps: &mut [MapHomeObservation],
-    known: bool,
-    unavailable: &mut Option<HomePrefixUnavailableV1>,
-    calls: &mut Vec<LocalCallObservationV1>,
-    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+pub(super) fn observe<'a, E>(
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
+    path: PrefixWalkPath<'_, 'a>,
     staged: &mut BTreeSet<OwnedExprSiteV1>,
-    actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
     refusal: &mut Option<&'static str>,
 ) -> Result<bool, E> {
+    let input = walk.input;
+    let fields = &mut *walk.scalar_field;
+    let calls = &mut *walk.local_calls;
+    let maps = &mut *walk.maps;
+    let actuals = &mut walk.borrowed_actuals;
+    let PrefixWalkPath { locals, homes, calls: path_calls, unavailable, .. } = path;
+    let known = unavailable.is_none();
     if !known {
         return Ok(false);
     }

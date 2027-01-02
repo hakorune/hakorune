@@ -20,7 +20,7 @@ impl RawInvocationChildPortV1<'_, '_> {
         builder: &mut MirBuilder,
         input: Vec<ASTNode>,
         result_index: Option<usize>,
-        result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
+        result: impl FnOnce(&mut MirBuilder, &mut Self, Option<ValueId>) -> Result<T, String>,
     ) -> Result<T, String> {
         self.prepare_function_control_v1(builder)?;
         let context = self.current_source_context_v1()
@@ -30,7 +30,9 @@ impl RawInvocationChildPortV1<'_, '_> {
             source: context,
             child: self,
         };
-        drive_legacy_block_with_result_v1(builder, &mut body, result_index, result)
+        drive_legacy_block_with_result_v1(builder, &mut body, result_index, |builder, body, value| {
+            result(builder, body.child, value)
+        })
     }
 }
 

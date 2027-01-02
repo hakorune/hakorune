@@ -414,7 +414,7 @@ mod print;
 mod terminal;
 #[path = "home_terminal_literal.rs"]
 mod terminal_literal;
-use scan::{scan_statement_flow, PrefixWalkContext};
+use scan::{scan_statement_flow, PrefixWalkContext, PrefixWalkPath};
 
 /// One source walk supplies both New-failure prefixes and terminal ownership.
 /// The caller must take the terminal from the Completion verified on this input.
@@ -614,12 +614,14 @@ pub(crate) fn scan_new_home_flow<E>(
     let terminated = scan_statement_flow(
         &mut walk,
         &body,
-        &mut path_calls,
-        &mut locals,
-        &mut homes,
-        &mut covered_statements,
-        &mut selected_seen,
-        &mut unavailable,
+        PrefixWalkPath {
+            calls: &mut path_calls,
+            locals: &mut locals,
+            homes: &mut homes,
+            covered: &mut covered_statements,
+            selected_seen: &mut selected_seen,
+            unavailable: &mut unavailable,
+        },
     )?;
     // Capture exactly the same path state at the original body boundary.
     // A failed walk retains its failure; an empty Home list is not assumed.

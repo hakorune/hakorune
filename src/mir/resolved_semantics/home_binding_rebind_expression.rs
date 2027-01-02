@@ -633,30 +633,61 @@ mod tests {
                 });
             let body = input.source().root_body().unwrap();
             let statement = input.source().body_stmt(&body, 1).unwrap();
-            let mut calls = Vec::new();
-            let mut paths = Default::default();
-            let accepted = super::super::super::binding_rebind::observe::<()>(
-                input,
-                &statement,
-                &mut locals,
-                &mut homes,
-                &mut [],
-                case != 6,
-                &mut None,
-                &mut calls,
-                &mut paths,
+            let accepted = observe_rebind_fixture(
+                input, &statement, &mut locals, &mut homes, case != 6,
                 &mut |fields: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| {
                     assert!(fields.is_empty());
                     Ok(Some(Vec::new()))
                 },
-                &mut Default::default(),
-                &mut |_, _| panic!("fixture has no calls"),
-                &mut None,
-            )
-            .unwrap();
+            );
             assert_eq!(accepted, case == 0, "destination case {case}");
             assert_eq!(locals.expression_plans().len(), usize::from(case == 0));
         }
+    }
+
+    fn observe_rebind_fixture<'a>(
+        input: ResolvedOwnerLoweringInputV1<'a>,
+        statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
+        locals: &mut PrefixLocalFlow<'a>,
+        homes: &mut crate::mir::resolved_semantics::home_new_prefix::HomesV1,
+        known: bool,
+        fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<()>,
+    ) -> bool {
+        use super::super::super::{HomePrefixUnavailableV1, PrefixWalkContext, PrefixWalkPath};
+        let mut walk = PrefixWalkContext {
+            input,
+            exit_sites: &Default::default(),
+            selected: &Default::default(),
+            result_sites: &Default::default(),
+            results: &mut Default::default(),
+            exit_homes: &mut Default::default(),
+            maps: &mut Vec::new(),
+            local_calls: &mut Vec::new(),
+            terminal_relations: &mut Default::default(),
+            no_displaced_homes: &mut Vec::new(),
+            argument_observations: &mut Default::default(),
+            result_prefixes: &mut Default::default(),
+            map_compatible: &mut |_, _| Ok(false),
+            terminal_call: &mut |_| Ok(false),
+            local_call_route: &mut |_| Ok(None),
+            scalar_field: fields,
+            borrowed_actuals: &mut |_, _| panic!("fixture must not issue calls"),
+            view_use: &mut |_, _| Ok(false),
+            loop_prestate: &mut |_| Ok(None),
+            object_return: &mut |_| Ok(None),
+        };
+        super::super::super::binding_rebind::observe(
+            &mut walk, statement,
+            PrefixWalkPath {
+                calls: &mut Default::default(),
+                locals,
+                homes,
+                covered: &mut Vec::new(),
+                selected_seen: &mut Vec::new(),
+                unavailable: &mut (!known).then_some(HomePrefixUnavailableV1::SourceMismatch),
+            },
+            &mut Default::default(), &mut None,
+        ).unwrap()
     }
 
     #[test]
@@ -695,13 +726,12 @@ mod tests {
             let before = homes.clone();
             let body = input.source().root_body().unwrap();
             let statement = input.source().body_stmt(&body, 2).unwrap();
-            let accepted = super::super::super::binding_rebind::observe::<()>(
-                input, &statement, &mut locals, &mut homes, &mut [], true, &mut None, &mut Vec::new(), &mut Default::default(),
-                &mut |_: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| panic!("unsupported destination must not evaluate RHS"),
-                &mut Default::default(),
-                &mut |_, _| panic!("unsupported destination must not issue calls"),
-                &mut None,
-            ).unwrap();
+            let accepted = observe_rebind_fixture(
+                input, &statement, &mut locals, &mut homes, true,
+                &mut |_: &[crate::mir::resolved_semantics::home_new_prefix::LocalFieldReadRequestV1], _| {
+                    panic!("unsupported destination must not evaluate RHS")
+                },
+            );
             assert!(!accepted, "{assignment}");
             assert_eq!(homes, before);
             for (binding, acquisition) in acquisitions {

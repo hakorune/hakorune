@@ -111,20 +111,13 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
         );
         let ledger = std::rc::Rc::clone(ledger);
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut crate::mir::MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
-        };
         crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_unit_discard(
             builder,
             &state,
             &ledger,
             row,
             &consume_receiver,
-            Some(&issue_static),
+            Some(&port),
         )?;
         Ok(true)
     }
@@ -489,20 +482,13 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             .clone();
         let consume = self.lexical_self_receiver_locator_consumer_v1()?;
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut crate::mir::MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
-        };
         let result = crate::mir::builder::ordinary_new_admission::selected::emit(
             builder,
             &state,
             &ledger,
             core,
             &consume,
-            Some(&issue_static),
+            Some(&port),
             &[],
         );
         result
@@ -614,16 +600,9 @@ impl RawOrdinaryNewClaimPortV1 for super::super::RawInvocationChildPortV1<'_, '_
             .collect::<Vec<_>>();
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut crate::mir::MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
-        };
         let result = crate::mir::builder::ordinary_new_admission::selected::owned_array::emit_construction(
             builder, owner, &state, &ledger, source,
-            &consume_receiver, Some(&issue_static), &frames,
+            &consume_receiver, Some(&port), &frames,
         );
         result
     }

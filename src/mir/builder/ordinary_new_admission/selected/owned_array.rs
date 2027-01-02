@@ -10,7 +10,7 @@ pub(in crate::mir::builder) fn emit_construction(
     ledger: &OrdinaryNewClaimLedgerV1,
     source: PreparedOwnedArrayConstructionV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&super::terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn super::terminal_call::ExpressionSourceEmissionPortV1>,
     argument_frames: &[std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<ValueId, String> {
     let site = source.site();
@@ -342,7 +342,7 @@ pub(in crate::mir::builder) fn emit_append(
     consume_receiver: &dyn Fn(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
-    static_source: Option<&super::terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn super::terminal_call::ExpressionSourceEmissionPortV1>,
     nested_argument_frames: &[std::rc::Rc<
         crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
     >],

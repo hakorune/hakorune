@@ -12,7 +12,7 @@ use crate::mir::resolved_semantics::home_new_prefix::LocalCallArgumentV1;
 type Binding = (crate::mir::BasicBlockId, MirInstruction);
 #[path = "lexical_i64_expression.rs"]
 mod expression;
-pub(in crate::mir::builder) use expression::{emit as emit_expression_call, emit_with_prefix as emit_expression_call_with_prefix, emit_with_dynamic_and_argument_frames as emit_expression_call_with_dynamic_and_argument_frames, emit_bool as emit_bool_condition_call, StaticExpressionCallIssuerV1};
+pub(in crate::mir::builder) use expression::{emit as emit_expression_call, emit_with_prefix as emit_expression_call_with_prefix, emit_with_dynamic_and_argument_frames as emit_expression_call_with_dynamic_and_argument_frames, emit_bool as emit_bool_condition_call, ExpressionSourceEmissionPortV1};
 use expression::ExpressionCallPrefixV1;
 
 /// Emit one source-issued lexical instance-call local result
@@ -34,7 +34,7 @@ pub(in crate::mir::builder) fn emit_local_lexical_i64(
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
     row: LexicalInstanceCallDispositionRowV1,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<ValueId, String> {
     emit_local_lexical_source(
         builder,
@@ -57,7 +57,7 @@ pub(in crate::mir::builder) fn emit_local_lexical_source(
     site: &crate::mir::resolved_semantics::SourceExprSiteV1,
     row: CallSource,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<ValueId, String> {
     let owned_site = crate::mir::resolved_semantics::OwnedExprSiteV1::new(owner, site.clone());
     if row.loan().call_site() != &owned_site {
@@ -118,7 +118,7 @@ fn emit_lexical_i64_call(
     bindings: &mut Vec<(crate::mir::BasicBlockId, MirInstruction)>,
     expression: Option<&ExpressionCallPrefixV1<'_>>,
     consume_receiver: Option<&dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<EmittedCall, String> {
     let row = original.loan();
     let prior_homes = source.prior_homes();
@@ -379,7 +379,7 @@ pub(super) fn prepare_arguments_for_source(
     row: SourceLoan<'_>,
     bindings: &mut Vec<Binding>,
     consume_receiver: Option<&dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<PreparedCall, String> {
     prepare_arguments_with_prefix(builder, state, ledger, owner, receiver, source, row, bindings, None,
         ledger.local_call_for_owner(owner, row.call_site().site()).map(ArgumentSource::from_local), consume_receiver,
@@ -410,7 +410,7 @@ fn prepare_arguments_with_prefix(
     expression: Option<&ExpressionCallPrefixV1<'_>>,
     original: Option<ArgumentSource<'_>>,
     consume_receiver: Option<&dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<PreparedCall, String> {
     if original.is_some_and(|original| original.site() != row.call_site() || original.arguments() != source) {
         return Err(freeze("lexical-i64/argument-original-source"));
@@ -674,7 +674,7 @@ pub(in crate::mir::builder) fn emit_unit_discard(
     builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, row: LexicalInstanceCallDispositionRowV1,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<(), String> {
     ledger.corroborate_unit_discard_v1(&row)?;
     let site = row.call_site().clone();
@@ -751,7 +751,7 @@ fn emit_prepared_expression_argument(
     arguments: &[ArgumentProjection],
     expression: Option<&ExpressionCallPrefixV1<'_>>,
     consume_receiver: Option<&dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
     bindings: &mut Vec<Binding>,
 ) -> Result<ArgumentProjection, String> {
     let prefix = ExpressionCallTransientPrefixV1::for_prepared_call_argument(

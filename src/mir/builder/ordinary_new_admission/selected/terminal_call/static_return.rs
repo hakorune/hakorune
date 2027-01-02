@@ -12,7 +12,7 @@ pub(in crate::mir::builder) fn emit(
     exit: &crate::mir::resolved_semantics::SourceStmtSiteV1,
     source: CallPacketSourceV1,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: &lexical_i64::StaticExpressionCallIssuerV1<'_>,
+    static_source: &dyn lexical_i64::ExpressionSourceEmissionPortV1,
 ) -> Result<ValueId, String> {
     let (completion, terminal) = ledger
         .call_source_completion_for_owner_at(owner, exit)

@@ -1,22 +1,18 @@
 //! Install one whole Print from the original pre-statement Home/actual basis.
 use super::*;
 
-pub(super) fn observe<E>(
-    input: ResolvedOwnerLoweringInputV1<'_>,
-    statement: &crate::mir::compiler::located::LocatedStmtV1<'_>,
-    locals: &mut PrefixLocalFlow<'_>,
-    homes: &mut HomesV1,
-    prefix_known: bool,
-    unavailable: &mut Option<HomePrefixUnavailableV1>,
-    local_calls: &mut Vec<LocalCallObservationV1>,
-    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    fields: &mut impl crate::mir::resolved_semantics::home_new_prefix::HomeFieldSourceConsultV1<E>,
+pub(super) fn observe<'a, E>(
+    walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
+    statement: &crate::mir::compiler::located::LocatedStmtV1<'a>,
+    path: PrefixWalkPath<'_, 'a>,
     staged: &mut BTreeSet<OwnedExprSiteV1>,
-    actuals: &mut impl FnMut(
-        &OwnedExprSiteV1,
-        BorrowedCallActualRequestV1<'_>,
-    ) -> Result<Option<BorrowedCallArgumentsV1>, E>,
 ) -> Result<Result<bool, &'static str>, E> {
+    let input = walk.input;
+    let fields = &mut *walk.scalar_field;
+    let local_calls = &mut *walk.local_calls;
+    let actuals = &mut walk.borrowed_actuals;
+    let PrefixWalkPath { locals, homes, calls: path_calls, unavailable, .. } = path;
+    let prefix_known = unavailable.is_none();
     let mut planned = (|| {
         if !prefix_known {
             return Err(1);

@@ -36,12 +36,14 @@ fn walk_branch<'a, E>(
     path.terminated = super::scan::scan_statement_flow(
         walk,
         body,
-        &mut path.calls,
-        &mut path.locals,
-        &mut path.homes,
-        &mut path.covered,
-        &mut path.selected_seen,
-        &mut path.unavailable,
+        PrefixWalkPath {
+            calls: &mut path.calls,
+            locals: &mut path.locals,
+            homes: &mut path.homes,
+            covered: &mut path.covered,
+            selected_seen: &mut path.selected_seen,
+            unavailable: &mut path.unavailable,
+        },
     )?;
     if !path.terminated && path.unavailable.is_none() {
         path.locals.finish_lexical_body_v1(

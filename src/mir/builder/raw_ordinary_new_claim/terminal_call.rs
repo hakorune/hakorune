@@ -26,16 +26,9 @@ pub(super) fn emit_terminal_i64_call_exit(
             .ok_or("[freeze:contract][terminal-call/state-missing]")?);
         let ledger = std::rc::Rc::clone(ledger);
         let port = std::cell::RefCell::new(port);
-        let issue_static = |builder: &mut crate::mir::MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
-        };
         return crate::mir::builder::ordinary_new_admission::selected::emit_return_expression_v1(
             builder, &state, &ledger, source,
-            &consume, Some(&issue_static)).map(Some);
+            &consume, Some(&port)).map(Some);
     }
     if let Some(row) = ledger.take_borrowed_lexical_call_for_return_v1(owner, &stmt_site)? {
         port.consume_lexical_self_receiver_locator_v1(&row)?;
@@ -102,16 +95,9 @@ pub(super) fn emit_terminal_i64_call_exit(
                     publication,
                     &ledger,
                 )?;
-            let issue_static = |builder: &mut crate::mir::MirBuilder,
-                nested: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-                frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-                observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-                crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                    &mut port.borrow_mut(), builder, nested, frame, observation, &ledger)
-            };
             return crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_static_return(
                 builder, &state, &ledger, owner, &stmt_site, packet,
-                &consume_receiver, &issue_static,
+                &consume_receiver, &port,
             ).map(Some);
         }
     }

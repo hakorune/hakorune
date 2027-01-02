@@ -83,16 +83,9 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
             .ok_or("[freeze:contract][argument-expression/state]")?);
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &ledger)
-        };
         let result = crate::mir::builder::ordinary_new_admission::selected::emit_argument_expression_with_prefix_v1(
             builder, &state, &ledger, call, ordinal, site,
-            &consume_receiver, None, Some(&issue_static));
+            &consume_receiver, None, Some(&port));
         result
     }
     fn static_execution_argument_source_v1(&self, row: &crate::mir::normal_callable_semantic_package::DirectCallDispositionRowV1)
@@ -244,16 +237,9 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
             .clone();
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut MirBuilder,
-            nested: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, nested, frame, observation, &ledger)
-        };
         let value = crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_local_lexical_source(
             builder, &state, &ledger, owner, &site, source, &consume_receiver,
-            Some(&issue_static),
+            Some(&port),
         )?;
         Ok(Some(value))
     }
@@ -342,13 +328,6 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
         } else {
             let ledger = std::rc::Rc::clone(ledger);
             let port = std::cell::RefCell::new(self);
-            let issue_static = |builder: &mut MirBuilder,
-                nested: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-                frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-                observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-                crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
-                    &mut port.borrow_mut(), builder, nested, frame, observation, &ledger)
-            };
             crate::mir::builder::ordinary_new_admission::selected::terminal_call::emit_local_lexical_i64(
                 builder,
                 &state,
@@ -357,7 +336,7 @@ impl DirectCallDispositionPortV1 for RawInvocationChildPortV1<'_, '_> {
                 &site,
                 row,
                 &consume_receiver,
-                Some(&issue_static),
+                Some(&port),
             )?
         };
         Ok(Some(value))

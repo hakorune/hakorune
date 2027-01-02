@@ -198,7 +198,7 @@ pub(in crate::mir::builder) fn emit_scalar_condition_v1(
     builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedBoolConditionFrameV1, node: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: &super::terminal_call::StaticExpressionCallIssuerV1<'_>,
+    static_source: &dyn super::terminal_call::ExpressionSourceEmissionPortV1,
     retained_argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<(ValueId, Proof), String> {
     use crate::mir::normal_callable_semantic_package::CallValidationContextV1;

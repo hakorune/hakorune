@@ -73,18 +73,58 @@ pub(super) struct PrefixWalkContext<'walk, 'source, E, Field> {
     ) -> Result<Option<ObjectReturnCallQualificationV1>, E>,
 }
 
+/// The mutable path shared by ordinary statement and expression descent.
+pub(super) struct PrefixWalkPath<'path, 'source> {
+    pub(super) calls: &'path mut BTreeSet<OwnedExprSiteV1>,
+    pub(super) locals: &'path mut PrefixLocalFlow<'source>,
+    pub(super) homes: &'path mut HomesV1,
+    pub(super) covered: &'path mut Vec<SourceStmtSiteV1>,
+    pub(super) selected_seen: &'path mut Vec<OwnedExprSiteV1>,
+    pub(super) unavailable: &'path mut Option<HomePrefixUnavailableV1>,
+}
+
+impl<'source> PrefixWalkPath<'_, 'source> {
+    fn reborrow(&mut self) -> PrefixWalkPath<'_, 'source> {
+        PrefixWalkPath {
+            calls: self.calls,
+            locals: self.locals,
+            homes: self.homes,
+            covered: self.covered,
+            selected_seen: self.selected_seen,
+            unavailable: self.unavailable,
+        }
+    }
+}
+
+fn scan_lexical_body_with_result_v1<'a, E, Field: HomeFieldSourceConsultV1<E>>(
+    walk: &mut PrefixWalkContext<'_, 'a, E, Field>,
+    body: &crate::mir::compiler::located::LocatedBodyV1<'a>,
+    mut path: PrefixWalkPath<'_, 'a>,
+    scope: impl FnOnce() -> Option<crate::mir::resolved_semantics::ScopeId>,
+    result: impl FnOnce(&mut PrefixWalkContext<'_, 'a, E, Field>, &mut PrefixWalkPath<'_, 'a>) -> Result<(), E>,
+) -> Result<bool, E> {
+    if scan_statement_flow(walk, body, path.reborrow())? {
+        return Ok(true);
+    }
+    if let Some(scope) = scope() {
+        result(walk, &mut path)?;
+        path.locals.finish_lexical_body_v1(body.site(), scope, path.homes, path.unavailable);
+    } else {
+        path.unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
+    }
+    Ok(false)
+}
+
 /// Returns `true` when this path terminated at an explicit exit site —
 /// statements past it are unreachable on this path and are never walked.
 pub(super) fn scan_statement_flow<'a, E>(
     walk: &mut PrefixWalkContext<'_, 'a, E, impl HomeFieldSourceConsultV1<E>>,
     body: &crate::mir::compiler::located::LocatedBodyV1<'a>,
-    path_calls: &mut BTreeSet<OwnedExprSiteV1>,
-    locals: &mut PrefixLocalFlow<'a>,
-    homes: &mut HomesV1,
-    covered_statements: &mut Vec<SourceStmtSiteV1>,
-    selected_seen: &mut Vec<OwnedExprSiteV1>,
-    unavailable: &mut Option<HomePrefixUnavailableV1>,
+    path: PrefixWalkPath<'_, 'a>,
 ) -> Result<bool, E> {
+    let PrefixWalkPath {
+        calls: path_calls, locals, homes, covered: covered_statements, selected_seen, unavailable,
+    } = path;
     let input = walk.input;
     let function = input.core();
     for index in 0..body.statements().len() {
@@ -105,23 +145,17 @@ pub(super) fn scan_statement_flow<'a, E>(
                 unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
                 return Ok(false);
             };
-            let terminated = scan_statement_flow(
+            if scan_lexical_body_with_result_v1(
                 walk,
                 &child,
-                path_calls,
-                locals,
-                homes,
-                covered_statements,
-                selected_seen,
-                unavailable,
-            )?;
-            if terminated {
+                PrefixWalkPath {
+                    calls: path_calls, locals, homes, covered: covered_statements,
+                    selected_seen, unavailable,
+                },
+                || function.program_body_scope(&child.site().root()),
+                |_, _| Ok(()),
+            )? {
                 return Ok(true);
-            }
-            if let Some(scope) = function.program_body_scope(&child.site().root()) {
-                locals.finish_lexical_body_v1(child.site(), scope, homes, unavailable);
-            } else {
-                unavailable.get_or_insert(HomePrefixUnavailableV1::SourceMismatch);
             }
             continue;
         }
@@ -262,17 +296,13 @@ pub(super) fn scan_statement_flow<'a, E>(
         }
         if matches!(statement.node(), ASTNode::Print { .. }) {
             let printed = super::print::observe(
-                input,
+                walk,
                 &statement,
-                locals,
-                homes,
-                unavailable.is_none(),
-                unavailable,
-                walk.local_calls,
-                path_calls,
-                walk.scalar_field,
+                PrefixWalkPath {
+                    calls: path_calls, locals, homes, covered: covered_statements,
+                    selected_seen, unavailable,
+                },
                 &mut staged_actuals,
-                &mut walk.borrowed_actuals,
             )?;
             if !matches!(printed, Ok(true)) {
                 unavailable.get_or_insert_with(|| {
@@ -329,18 +359,13 @@ pub(super) fn scan_statement_flow<'a, E>(
             }
             let mut rebind_refusal = None;
             if super::binding_rebind::observe(
-                input,
+                walk,
                 &statement,
-                locals,
-                homes,
-                walk.maps,
-                unavailable.is_none(),
-                unavailable,
-                walk.local_calls,
-                path_calls,
-                walk.scalar_field,
+                PrefixWalkPath {
+                    calls: path_calls, locals, homes, covered: covered_statements,
+                    selected_seen, unavailable,
+                },
                 &mut staged_actuals,
-                &mut walk.borrowed_actuals,
                 &mut rebind_refusal,
             )? {
                 continue;
@@ -407,17 +432,13 @@ pub(super) fn scan_statement_flow<'a, E>(
                 }
                 // A result-owning call or operator whose value is dropped at the statement end.
                 let printed = super::print::observe(
-                    input,
+                    walk,
                     &statement,
-                    locals,
-                    homes,
-                    unavailable.is_none(),
-                    unavailable,
-                    walk.local_calls,
-                    path_calls,
-                    walk.scalar_field,
+                    PrefixWalkPath {
+                        calls: path_calls, locals, homes, covered: covered_statements,
+                        selected_seen, unavailable,
+                    },
                     &mut staged_actuals,
-                    &mut walk.borrowed_actuals,
                 )?;
                 if matches!(printed, Ok(true)) {
                     continue;

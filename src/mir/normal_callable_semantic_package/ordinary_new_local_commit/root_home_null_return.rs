@@ -1,7 +1,7 @@
 //! Exact Null source loan and same-append observation in the original exit owner.
 use super::*;
 use crate::mir::builder::emission::constant::CompletedConstV1;
-use crate::mir::resolved_semantics::{SourceExprSiteV1, SourceNodeSiteV1, SourcePathSegmentV1};
+use crate::mir::resolved_semantics::{SourcePathSegmentV1, SourcePathV1};
 use crate::mir::ConstValue;
 use std::collections::BTreeMap;
 
@@ -20,27 +20,23 @@ impl OrdinaryNewClaimLedgerV1 {
     pub(crate) fn prepare_terminal_null_literal_v1(
         &self,
         site: OwnedExprSiteV1,
+        exit: &SourceStmtSiteV1,
     ) -> Result<Option<TerminalNullReturnSourceLoanV1>, String> {
-        let value_site = return_value_site_v1(&site);
-        let segments = value_site.node().segments();
-        if segments.last() != Some(&SourcePathSegmentV1::Value) {
-            return Ok(None);
-        }
-        let exit = SourceStmtSiteV1::from_node(SourceNodeSiteV1::from_segments(
-            segments[..segments.len() - 1].to_vec(),
-        ));
         let Some(table) = self.terminal_relation_index.get(&site.owner()) else {
             return Ok(None);
         };
-        let Some(TerminalRelationV1::Value(value)) = table.get(&exit) else {
+        let Some(TerminalRelationV1::Value(value)) = table.get(exit) else {
             return Ok(None);
         };
         if !matches!(value.returned(), TerminalReturnedSourceV1::NullLiteral) {
             return Ok(None);
         }
+        if value.null_producer_v1() != Some(site.site()) {
+            return Ok(None);
+        }
         if value.owner() != site.owner()
-            || value.return_site() != &exit
-            || value.value_site() != &value_site
+            || value.return_site() != exit
+            || value.value_site() != &SourcePathV1::from_node(exit.node()).child(SourcePathSegmentV1::Value).expr()
         {
             return Err(freeze("terminal-null/source-identity"));
         }
@@ -50,7 +46,7 @@ impl OrdinaryNewClaimLedgerV1 {
             .ok_or_else(|| freeze("terminal-null/completion-missing"))?
             .as_ref()
             .map_err(|issue| format!("{}: {issue:?}", freeze("terminal-null/completion")))?;
-        if completion.owner() != site.owner() || !completion.explicit_sites().contains(&exit) {
+        if completion.owner() != site.owner() || !completion.explicit_sites().contains(exit) {
             return Err(freeze("terminal-null/completion-identity"));
         }
         match self
@@ -66,7 +62,7 @@ impl OrdinaryNewClaimLedgerV1 {
         }
         Ok(Some(TerminalNullReturnSourceLoanV1 {
             site,
-            exit,
+            exit: exit.clone(),
             table: Rc::clone(table),
         }))
     }
@@ -148,18 +144,15 @@ impl RootHomeCleanupOrderV1 {
             return Err(freeze("terminal-null/retained-source"));
         };
         if value.owner() != producer.loan.site.owner()
-            || value.value_site() != &return_value_site_v1(&producer.loan.site)
+            || value.return_site() != &producer.loan.exit
+            || value.value_site() != &SourcePathV1::from_node(producer.loan.exit.node()).child(SourcePathSegmentV1::Value).expr()
+            || value.null_producer_v1() != Some(producer.loan.site.site())
             || !matches!(value.returned(), TerminalReturnedSourceV1::NullLiteral)
         {
             return Err(freeze("terminal-null/retained-source"));
         }
         Ok(())
     }
-}
-
-fn return_value_site_v1(site: &OwnedExprSiteV1) -> SourceExprSiteV1 {
-    let root = crate::mir::resolved_value_profile::expression_children::value_root_path_v1(site.site().node());
-    SourceExprSiteV1::from_node(SourceNodeSiteV1::from_segments(root.to_vec()))
 }
 
 #[cfg(test)]
