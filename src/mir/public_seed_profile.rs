@@ -282,8 +282,8 @@ fn supported_row(row: &MirInstruction, profile: Profile) -> bool {
         I::StringLength { .. } | I::StringIndexOf { .. } | I::StringSearch { .. } =>
             row.text_read_operands_v1().is_some_and(|(_, _, operands)|
                 operands.into_iter().all(|value| value.is_text() && supported_operand(value))),
-        I::StringResidenceInstall { replaces: None, returning: false, .. }
-        | I::Compare { .. } => extended,
+        I::StringResidenceInstall { replaces: None, returning: false, .. } => true,
+        I::Compare { .. } => extended,
         I::Branch { then_edge_args, else_edge_args, .. } => extended
             && crate::mir::EdgeArgs::absent_or_empty_carriers(then_edge_args)
             && crate::mir::EdgeArgs::absent_or_empty_carriers(else_edge_args),

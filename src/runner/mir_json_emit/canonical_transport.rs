@@ -266,6 +266,7 @@ pub(super) fn instruction(instruction: &MirInstruction, transport: TransportV1) 
         MirInstruction::BinOp { op: crate::mir::BinaryOp::Mod, .. }
         | MirInstruction::StringLength { .. }
         | MirInstruction::StringCompare { .. }
+        | MirInstruction::StringResidenceInstall { replaces: None, returning: false, .. }
         | MirInstruction::ArrayRead { dst: Some(_), .. } if transport.boxes() => {}
         MirInstruction::Phi { .. } => {}
         _ => return Err(

@@ -184,3 +184,73 @@ fn string_compare_and_a_bool_call_result_are_document_transport_only() {
     let refusal = read(&document.to_string()).unwrap_err();
     assert!(refusal.contains("invoke-outside-profile"), "{refusal}");
 }
+
+#[test]
+fn computed_text_residence_round_trips_and_rejects_bad_lifetimes() {
+    use crate::runner::json_v1_bridge::{
+        decode_string_seed, parse_canonical_document_transport_v1 as read,
+    };
+
+    let bytes = written_bytes_of(r#"
+        static box Main {
+          main() {
+            local first = "a" + "b"
+            local second = "c" + "d"
+            print(first + "!")
+            print(second)
+            return 0
+          }
+        }
+    "#.to_owned());
+    let document = read(&bytes).unwrap();
+    assert!(decode_string_seed(&document).is_ok());
+    let function = &document["functions"][0];
+    let (block_index, install_index) = function["blocks"].as_array().unwrap().iter()
+        .enumerate()
+        .find_map(|(index, block)| {
+            block["instructions"].as_array().unwrap().iter()
+                .position(|row| row["op"] == "string_residence_install")
+                .map(|row| (index, row))
+        })
+        .expect("a computed Text local has an installation row");
+    let block_id = &function["blocks"][block_index]["id"];
+    let check_refusal = |changed: &Value, reason: &str| {
+        let refusal = read(&changed.to_string()).unwrap_err();
+        assert!(refusal.contains(reason), "{refusal}");
+        let refusal = decode_string_seed(changed).err().expect("invalid Text lifetime");
+        assert!(refusal.contains(reason), "{refusal}");
+    };
+
+    // Preserve span alignment so these mutations reach ownership verification.
+    for (duplicate, reason) in [
+        (false, "string-end-order-or-not-live"),
+        (true, "string-residence-install-not-newest-temporary"),
+    ] {
+        let mut changed = document.clone();
+        let function = &mut changed["functions"][0];
+        let rows = function["blocks"][block_index]["instructions"].as_array_mut().unwrap();
+        if duplicate {
+            rows.insert(install_index, rows[install_index].clone());
+        } else {
+            rows.remove(install_index);
+        }
+        let spans = function["metadata"]["canonical_transport_v1"]["block_spans"]
+            .as_array_mut().unwrap().iter_mut().find(|row| row["block"] == *block_id).unwrap();
+        let spans = spans["instructions"].as_array_mut().unwrap();
+        if duplicate {
+            spans.insert(install_index, spans[install_index].clone());
+        } else {
+            spans.remove(install_index);
+        }
+        check_refusal(&changed, reason);
+    }
+
+    // The first print's temporary Ends before the second print.
+    let mut late = document.clone();
+    let mut prints = late["functions"][0]["blocks"].as_array_mut().unwrap().iter_mut()
+        .flat_map(|block| block["instructions"].as_array_mut().unwrap())
+        .filter(|row| row["operation"]["kind"] == "string_print");
+    let first = prints.next().unwrap()["operation"]["value"].clone();
+    prints.next().unwrap()["operation"]["value"] = first;
+    check_refusal(&late, "string-borrow-not-live");
+}
