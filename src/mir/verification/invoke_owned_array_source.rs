@@ -8,20 +8,17 @@ use crate::mir::verification_types::VerificationError;
 
 /// Runs after every function's structure passed, so a broken CFG never gets
 /// an ownership diagnostic. A source-bound verify proves each counted
-/// function once with its real owner, whose diagnostics `ownership_ssa`
-/// names, and lends that proof to the owned-Array back edges; any other
-/// function keeps the on-demand edge walk.
+/// function once with its real owner and lends the proof to the owned-Array walk.
 pub(in crate::mir::verification) fn check_counted_function(
     module: &crate::mir::MirModule,
     function: &FunctionVerificationGeometry<'_>,
     lane: crate::mir::verification::ModuleVerifyLaneV1<'_>,
 ) -> Result<(), Vec<VerificationError>> {
-    use crate::mir::ownership_ssa::{verify_array_edges, verify_counted_function_edges};
+    use crate::mir::ownership_ssa::verify_counted_function;
     use crate::mir::verification::ModuleVerifyLaneV1;
     let entry = function.entry_block;
-    let root = lane.root();
     let proved = match lane {
-        ModuleVerifyLaneV1::Final(root) => verify_counted_function_edges(function.as_function(), module, root),
+        ModuleVerifyLaneV1::Final(root) => verify_counted_function(function.as_function(), module, root),
         ModuleVerifyLaneV1::Report => None,
     };
     let proof = match proved {
@@ -34,18 +31,12 @@ pub(in crate::mir::verification) fn check_counted_function(
         }
         None => None,
     };
-    super::check(function, || match (proof, root) {
-        (Some(proof), _) => Ok(proof),
-        (None, Some(root)) => verify_array_edges(function.as_function(), module, root)
-            .map_err(|_| "owned-array-counted-edge-unverified"),
-        (None, None) => Ok(Default::default()),
-    })
-    .map_err(|reason| vec![super::super::error(entry, reason)])
+    super::check(function, proof).map_err(|reason| vec![super::super::error(entry, reason)])
 }
 
-/// The standalone function verify has no module or root to lend edges.
+/// The standalone function verify has no module or root to prove counted ownership.
 pub(in crate::mir::verification) fn check_without_source(
     function: &FunctionVerificationGeometry<'_>,
 ) -> Result<(), &'static str> {
-    super::check(function, || Ok(Default::default()))
+    super::check(function, None)
 }

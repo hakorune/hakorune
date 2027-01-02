@@ -229,7 +229,7 @@ pub(super) fn check(
                     if source.is_alias(value) {
                         let actual_uses = uses.iter().filter(|used| **used == value).count();
                         let permitted = if source.permits_alias(block.id, instruction)
-                            || matches!(instruction, MirInstruction::KeepAlive { .. })
+                            || instruction.is_liveness_marker()
                         {
                             actual_uses
                         } else if source.permits_operation(block.id, instruction) {
@@ -298,7 +298,7 @@ pub(super) fn check(
                     // KeepAlive is optimizer metadata, checked for SSA availability
                     // by the shared verifier; it performs no runtime pair access.
                     let allowed = allowed
-                        || matches!(instruction, MirInstruction::KeepAlive { .. })
+                        || instruction.is_liveness_marker()
                         || matches!(instruction, MirInstruction::StringResidenceInstall { value: installed, replaces, .. } if *installed == value || *replaces == Some(value));
                     let allowed = allowed
                         || matches!(instruction,

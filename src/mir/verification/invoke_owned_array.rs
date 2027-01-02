@@ -9,6 +9,7 @@ use crate::mir::instruction::{
     InvokeCallResultKind, InvokeNormalResultKind, InvokeOperation, OwnedArrayInvokeOperation as Op,
     OwnedArraySlotDescriptorV1 as Descriptor,
 };
+use crate::mir::ownership_ssa::CountedFunctionVerified;
 use crate::mir::value_origin::{trace_value_origin_with, AcyclicUnanimousValueOrigins};
 
 use crate::mir::{BasicBlockId, ConstValue, MirInstruction, ValueId};
@@ -23,6 +24,16 @@ struct State {
     carriers: BTreeSet<ValueId>,
 }
 
+impl State {
+    fn is_empty(&self) -> bool {
+        self.outer.is_empty()
+            && self.holders.is_empty()
+            && self.candidates.is_empty()
+            && self.carrier_holders.is_empty()
+            && self.carriers.is_empty()
+    }
+}
+
 struct Inventory<'f, 'g> {
     function: &'g FunctionVerificationGeometry<'f>,
     identities: AcyclicUnanimousValueOrigins,
@@ -31,7 +42,7 @@ struct Inventory<'f, 'g> {
     candidate_objects: BTreeMap<ValueId, hakorune_mir_defs::CanonicalObjectIdV1>,
     carrier_arrays: BTreeSet<ValueId>,
     plain_arrays: BTreeSet<ValueId>,
-    counted_appends: BTreeMap<BasicBlockId, ValueId>,
+    has_counted_array: bool,
     append_borrows: BTreeSet<ValueId>,
     borrows: BTreeMap<ValueId, (ValueId, Descriptor)>,
     retained_map_shares: BTreeSet<ValueId>,
@@ -128,7 +139,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
             candidate_objects: BTreeMap::new(),
             carrier_arrays: BTreeSet::new(),
             plain_arrays: BTreeSet::new(),
-            counted_appends: BTreeMap::new(),
+            has_counted_array: false,
             append_borrows: BTreeSet::new(),
             borrows: BTreeMap::new(),
             retained_map_shares: BTreeSet::new(),
@@ -147,7 +158,11 @@ impl<'f, 'g> Inventory<'f, 'g> {
             let MirInstruction::Invoke { operation, .. } = block.terminator.as_ref()? else { return None; };
             Some((block.id, operation))
         });
-        for (block, operation) in invocations.clone() {
+        for (_, operation) in invocations.clone() {
+            row.has_counted_array |= counted_slot_array(operation)
+                || operation.counted_container_new_target() == Some(CountedBoxTargetV1::Array)
+                || matches!(operation, InvokeOperation::CountedBox(counted)
+                    if counted.target() == CountedBoxTargetV1::Array);
             let InvokeOperation::ArrayElementWrite { receiver, value, .. } = operation else {
                 continue;
             };
@@ -161,8 +176,7 @@ impl<'f, 'g> Inventory<'f, 'g> {
                 continue;
             }
             let raw = if direct {
-                // The counted walk checks this exact receive slot and its edges.
-                row.counted_appends.insert(block, *receiver);
+                // The counted walk checks this exact receive slot.
                 None
             } else {
                 let array = row.intrinsic_array_source(
@@ -457,7 +471,7 @@ pub(in crate::mir::verification) use source::{check_counted_function, check_with
 
 fn check(
     function: &FunctionVerificationGeometry<'_>,
-    counted_array_edges: impl FnOnce() -> Result<crate::mir::ownership_ssa::VerifiedArrayEdges, &'static str>,
+    counted: Option<CountedFunctionVerified>,
 ) -> Result<(), &'static str> {
     let Some(row) = Inventory::issue(function)? else {
         return Ok(());
@@ -660,11 +674,7 @@ fn check(
         }
         let targets = block.successors_from_terminator();
         if targets.is_empty()
-            && (!state.outer.is_empty()
-                || !state.holders.is_empty()
-                || !state.candidates.is_empty()
-                || !state.carrier_holders.is_empty()
-                || !state.carriers.is_empty())
+            && !state.is_empty()
         {
             return Err("owned-array-missing-end");
         }
@@ -697,8 +707,6 @@ fn check(
     });
     let predecessors = function.actual_predecessors();
     let mut backedges = BTreeSet::new();
-    let mut counted_array_edges = Some(counted_array_edges);
-    let mut verified_counted_edges = None;
     for (tail, block) in &function.blocks {
         if !consistent_cfg || !dominators.is_reachable(*tail) {
             continue;
@@ -744,26 +752,15 @@ fn check(
             if !normal_exit {
                 continue;
             }
-            if !raw_holder {
-                // Nothing this pass owns crosses the edge; the counted walk
-                // must show one of the direct local Arrays still alive on it.
-                if !state.carriers.is_empty() || row.counted_appends.is_empty() {
-                    continue;
-                }
-                if let Some(verify) = counted_array_edges.take() {
-                    verified_counted_edges = Some(verify()?);
-                }
-                if !row.counted_appends.values().any(|value| verified_counted_edges.as_ref()
-                    .is_some_and(|edges| edges.contains(&(*tail, header, *value))))
-                {
-                    continue;
-                }
+            // Without a raw holder, all resources tracked here must have ended.
+            // The counted walk independently checks disposals and join state.
+            if !raw_holder && (!state.is_empty() || (row.has_counted_array && counted.is_none())) {
+                continue;
             }
             backedges.insert((*tail, header));
         }
     }
-    // Unknown, faulted, irreducible and post-End cycles keep the existing
-    // refusal. No revisit or unreachable-block omission supplies a certificate.
+    // Every reachable cycle must pass the backedge checks above.
     let mut active = BTreeSet::new();
     let mut complete = BTreeSet::new();
     let mut stack = vec![(function.entry_block, false)];

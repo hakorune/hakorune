@@ -15,14 +15,11 @@ use transfers::*;
 pub(super) use transfers::collect_dispositions;
 
 type LiveSet = BTreeSet<ValueId>;
-pub(in crate::mir) type VerifiedArrayEdges = BTreeSet<(BasicBlockId, BasicBlockId, ValueId)>;
 
-/// What a successful walk lends: the exact Array shares kept on each verified
-/// back edge, and the ownership classes a test witness is built from.
+/// A successful walk, with ownership classes available to its test witness.
 pub(super) struct VerifiedWalkV1 {
     #[cfg(test)]
     pub(super) kinds: BTreeMap<ValueId, MirOwnershipKindV1>,
-    pub(super) array_edges: VerifiedArrayEdges,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ObjectStage {
@@ -183,7 +180,6 @@ pub(super) fn verify(
         (initial, entry_objects, SharedState::default()),
     )]);
     let mut queue = VecDeque::from([function.entry_block]);
-    let mut array_edges = VerifiedArrayEdges::new();
     let mut polarity = super::closed_root::ClosedFaultPolarityV1::for_owner(abi.owner(), function.entry_block);
 
     while let Some(block_id) = queue.pop_front() {
@@ -718,11 +714,7 @@ pub(super) fn verify(
                 Some(existing) if existing != &edge_state => {
                     return Err(OwnershipSsaErrorV1::LiveSetMismatch { block: successor });
                 }
-                Some(_) => {
-                    if geometry.dominators().dominates(successor, block_id) {
-                        counted::record_array_edge(block_id, successor, &objects, &edge_state.1, &mut array_edges);
-                    }
-                }
+                Some(_) => {}
                 None => {
                     entries.insert(successor, edge_state);
                     queue.push_back(successor);
@@ -735,6 +727,5 @@ pub(super) fn verify(
     Ok(VerifiedWalkV1 {
         #[cfg(test)]
         kinds,
-        array_edges,
     })
 }

@@ -11,6 +11,11 @@ use crate::mir::instruction::MirInstruction;
 use crate::mir::types::{BarrierOp, WeakRefOp};
 
 impl MirInstruction {
+    /// Keeps SSA definitions available to the optimizer without reading their values at runtime.
+    pub(in crate::mir) fn is_liveness_marker(&self) -> bool {
+        matches!(self, Self::KeepAlive { .. })
+    }
+
     /// Borrow occurrences for frame-free Text read verification. Never source permission.
     pub(crate) fn text_read_operands_v1(
         &self,
