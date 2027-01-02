@@ -440,7 +440,7 @@ pub(in crate::mir::builder) fn emit(
     frame: Rc<CheckedInitializerExpressionFrameV1>,
     ordinal: u32,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
     retained_argument_frames: &[Rc<
         crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1,
     >],

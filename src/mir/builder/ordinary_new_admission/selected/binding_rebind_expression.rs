@@ -23,7 +23,7 @@ pub(in crate::mir::builder) fn emit(
     frame: Rc<CheckedBindingRebindFrameV1>,
     source_loop: Option<Rc<crate::mir::loop_recipe_contract::VerifiedSourceLoopProductV2>>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
     retained_arguments: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<ValueId, String> {
     let destination =

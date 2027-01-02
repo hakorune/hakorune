@@ -53,7 +53,7 @@ pub(in crate::mir::builder) fn drive_legacy_block_with_result_v1<Port, T>(
     builder: &mut MirBuilder,
     port: &mut Port,
     result_index: Option<usize>,
-    result: impl FnOnce(&mut MirBuilder, Option<ValueId>) -> Result<T, String>,
+    result: impl FnOnce(&mut MirBuilder, &mut Port, Option<ValueId>) -> Result<T, String>,
 ) -> Result<T, String>
 where
     Port: LegacyBlockDescentPortV1,
@@ -126,7 +126,7 @@ where
             }
         }
 
-        let output = result(builder, result_value)?;
+        let output = result(builder, port, result_value)?;
         if index == total && !builder.is_current_block_terminated() {
             port.finish_fallthrough(builder, total)?;
         }

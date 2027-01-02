@@ -33,7 +33,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
 ) -> Result<(ValueId, Projection), String> {
     let frame = ledger.qualified_argument_expression_frame_v1(call, ordinal, site)?;
     emit_with_checked_frame(
@@ -64,7 +64,7 @@ pub(in crate::mir::builder) fn emit_with_checked_frame(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
 ) -> Result<(ValueId, Projection), String> {
     if !frame.matches_argument_site_v1(call, ordinal, site) {
         return Err(freeze("argument-expression/checked-frame-identity"));

@@ -13,7 +13,7 @@ pub(in crate::mir::builder) fn emit(
     ledger: &OrdinaryNewClaimLedgerV1,
     frame: Rc<CheckedPrintExpressionFrameV1>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
 ) -> Result<(), String> {
     ledger.validate_print_expression_source_v1(&frame)?;
     let owner = frame.source().owner();

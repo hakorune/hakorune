@@ -143,7 +143,9 @@ fn port_aware_block_reuses_the_supplied_statement_descent() {
     };
 
     let output =
-        drive_legacy_block_with_result_v1(&mut builder, &mut child, None, legacy_block_value_v1)
+        drive_legacy_block_with_result_v1(&mut builder, &mut child, None, |builder, _, value| {
+            legacy_block_value_v1(builder, value)
+        })
             .unwrap();
 
     assert_eq!(child.statement_nodes, vec!["Literal", "Literal"]);

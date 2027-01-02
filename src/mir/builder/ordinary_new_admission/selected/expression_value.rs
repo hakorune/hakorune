@@ -91,7 +91,7 @@ pub(super) fn emit_with_text_root_v1(
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     fault_prefix: Option<&[HomeCleanupActionV1]>,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
     argument_frames: &[Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
 ) -> Result<EmittedExpressionValueV1, String> {
     let mut expression = emit(
@@ -113,7 +113,7 @@ pub(super) fn emit_with_text_root_v1(
 pub(super) fn emit_comparison_inputs_v1(builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedExpressionEvaluationV1, comparison: usize,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: &terminal_call::StaticExpressionCallIssuerV1<'_>,
+    static_source: &dyn terminal_call::ExpressionSourceEmissionPortV1,
     retained_argument_frames: &[std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
     unwind: Option<&[HomeCleanupActionV1]>,
 ) -> Result<EmittedExpressionBodyV1, String> {

@@ -27,7 +27,7 @@ pub(super) fn materialize_arguments(
     consume_receiver: &dyn Fn(
         &crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1,
     ) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
     inherited: &[crate::mir::normal_callable_semantic_package::HomeCleanupActionV1],
     bindings: &mut Vec<(crate::mir::BasicBlockId, MirInstruction)>,
 ) -> Result<Vec<EmittedNewArgumentV1>, String> {

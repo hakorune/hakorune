@@ -5,6 +5,7 @@ use crate::mir::normal_callable_semantic_package::EvaluatedExpressionValueV1;
 use crate::mir::normal_callable_semantic_package::EmittedDynamicInvocationCallProjectionV1;
 use crate::mir::resolved_semantics::home_new_prefix::LiveHomeV1;
 use super::*;
+use std::rc::Rc;
 use crate::mir::normal_callable_semantic_package::ExpressionCallTransientPrefixV1;
 use crate::mir::normal_callable_semantic_package::ExpressionCallArgumentSourceV1;
 use crate::mir::normal_callable_semantic_package::CallValidationContextV1;
@@ -15,18 +16,33 @@ use crate::mir::resolved_semantics::{OwnedExprSiteV1};
 use super::super::super::expression_value::ExpressionCallEmissionV1;
 use crate::mir::builder::ExpressionOwnedTemporaryV1;
 
-/// One expression-owned prefix for the same physical Call writer. Bool
-/// conditions own no String temporaries; their existing prior Homes still unwind.
-pub(in crate::mir::builder) type StaticExpressionCallIssuerV1<'a> = dyn Fn(
-    &mut MirBuilder,
-    &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-    &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-    &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1,
-) -> Result<crate::mir::normal_callable_semantic_package::CallPacketSourceV1, String> + 'a;
+use crate::mir::normal_callable_semantic_package::{CallPacketSourceV1, StaticIncomingSourceV1};
+use crate::mir::builder::recursive_child_lowering::RawInvocationChildPortV1;
 
+pub(in crate::mir::builder) trait ExpressionSourceEmissionPortV1 {
+    fn issue_static_expression_v1(
+        &self, builder: &mut MirBuilder, original: &Rc<StaticIncomingSourceV1>,
+        frame: &CheckedExpressionEvaluationV1, call: &LocalCallObservationV1,
+        ledger: &OrdinaryNewClaimLedgerV1,
+    ) -> Result<CallPacketSourceV1, String>;
+}
+
+impl ExpressionSourceEmissionPortV1 for RefCell<&mut RawInvocationChildPortV1<'_, '_>> {
+    fn issue_static_expression_v1(
+        &self, builder: &mut MirBuilder, original: &Rc<StaticIncomingSourceV1>,
+        frame: &CheckedExpressionEvaluationV1, call: &LocalCallObservationV1,
+        ledger: &OrdinaryNewClaimLedgerV1,
+    ) -> Result<CallPacketSourceV1, String> {
+        crate::mir::builder::static_result_publication_ingress::take_expression_static_packet_v1(
+            &mut self.borrow_mut(), builder, original, frame, call, ledger,
+        )
+    }
+}
+
+/// One expression-owned prefix for the same physical Call writer.
 pub(super) struct ExpressionCallPrefixV1<'a> {
     prefix: ExpressionCallTransientPrefixV1<'a>,
-    static_source: Option<&'a StaticExpressionCallIssuerV1<'a>>,
+    static_source: Option<&'a dyn ExpressionSourceEmissionPortV1>,
     consume_receiver: &'a dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
 }
 impl<'a> ExpressionCallPrefixV1<'a> {
@@ -42,10 +58,10 @@ impl<'a> ExpressionCallPrefixV1<'a> {
     pub(super) fn original_observation_v1(&self) -> Option<&LocalCallObservationV1> {
         self.prefix.original_observation_v1()
     }
-    pub(super) fn for_argument(prefix: ExpressionCallTransientPrefixV1<'a>, consume_receiver: &'a dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>, static_source: Option<&'a StaticExpressionCallIssuerV1<'a>>) -> Self {
+    pub(super) fn for_argument(prefix: ExpressionCallTransientPrefixV1<'a>, consume_receiver: &'a dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>, static_source: Option<&'a dyn ExpressionSourceEmissionPortV1>) -> Self {
         Self { prefix, consume_receiver, static_source }
     }
-    pub(super) fn static_source(&self) -> Option<&StaticExpressionCallIssuerV1<'_>> { self.static_source }
+    pub(super) fn static_source(&self) -> Option<&dyn ExpressionSourceEmissionPortV1> { self.static_source }
     pub(super) fn transient(&self) -> Option<&ExpressionCallTransientPrefixV1<'_>> { Some(&self.prefix) }
     pub(super) fn consume_receiver(&self, row: &LexicalInstanceCallDispositionRowV1) -> Result<(), String> {
         (self.consume_receiver)(row)
@@ -66,7 +82,7 @@ pub(in crate::mir::builder) fn emit_bool(
     ledger: &OrdinaryNewClaimLedgerV1, frame: &CheckedBoolConditionFrameV1,
     call: &LocalCallObservationV1, bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<EmittedCall, String> {
     if !frame.calls().iter().any(|original| std::ptr::eq(original, call))
         || call.prior_homes() != frame.prior_homes()
@@ -76,8 +92,8 @@ pub(in crate::mir::builder) fn emit_bool(
     let prefix = ExpressionCallPrefixV1 { prefix: ExpressionCallTransientPrefixV1::for_condition_v1(frame.evaluation(), call)?, consume_receiver, static_source };
     let source = match call.result_source() {
         Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1::Ordinary(loan)) if loan.static_source().is_some() =>
-            static_source.ok_or_else(|| freeze("bool-condition-call/static-issuer-missing"))?(
-                builder, loan.static_source().expect("checked Static source"), frame.evaluation(), call)?,
+            static_source.ok_or_else(|| freeze("bool-condition-call/static-issuer-missing"))?
+                .issue_static_expression_v1(builder, loan.static_source().expect("checked Static source"), frame.evaluation(), call, ledger)?,
         _ => CallSource::instance(ledger.take_lexical_instance_call(call.owner(), call.site().site())?
             .ok_or_else(|| freeze("bool-condition-call/disposition-missing"))?),
     };
@@ -97,7 +113,7 @@ pub(in crate::mir::builder) fn emit(
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
 ) -> Result<EmittedCall, String> {
     emit_with_prefix(builder, state, ledger, frame, call, acquired, values, bindings, consume_receiver, static_source, None, None)
 }
@@ -112,7 +128,7 @@ pub(in crate::mir::builder) fn emit_with_prefix(
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     comparison: Option<usize>,
 ) -> Result<EmittedCall, String> {
@@ -125,8 +141,8 @@ pub(in crate::mir::builder) fn emit_with_prefix(
     }
     let source = match call.result_source() {
         Some(crate::mir::resolved_semantics::home_new_prefix::LocalCallResultSourceV1::Ordinary(loan)) if loan.static_source().is_some() =>
-            static_source.ok_or_else(|| freeze("expression-call/disposition-missing"))?(
-                    builder, loan.static_source().expect("checked Static source"), frame, call)?,
+            static_source.ok_or_else(|| freeze("expression-call/disposition-missing"))?
+                .issue_static_expression_v1(builder, loan.static_source().expect("checked Static source"), frame, call, ledger)?,
         _ => CallSource::instance(ledger.take_lexical_instance_call(call.owner(), call.site().site())?
             .ok_or_else(|| freeze("expression-call/disposition-missing"))?),
     };
@@ -146,7 +162,7 @@ pub(in crate::mir::builder) fn emit_with_dynamic_and_argument_frames(
     values: &[Option<EvaluatedExpressionValueV1>],
     bindings: &mut Vec<Binding>,
     consume_receiver: &dyn Fn(&LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn ExpressionSourceEmissionPortV1>,
     retained_argument_frames: &[std::rc::Rc<crate::mir::resolved_semantics::home_new_prefix::CheckedArgumentExpressionFrameV1>],
     inherited: Option<&ExpressionCallTransientPrefixV1<'_>>,
     comparison: Option<usize>,

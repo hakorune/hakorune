@@ -55,7 +55,7 @@ pub(in crate::mir::builder) fn emit_owned_rhs_v1(
     builder: &mut MirBuilder, state: &RefCell<CallableSemanticLoweringState>,
     ledger: &OrdinaryNewClaimLedgerV1, source: &FieldWriteSourceLoanV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: &terminal_call::StaticExpressionCallIssuerV1<'_>,
+    static_source: &dyn terminal_call::ExpressionSourceEmissionPortV1,
 ) -> Result<Rc<crate::mir::normal_callable_semantic_package::EmittedFieldWriteRhsV1>, String> {
     let recipe = source.qualified_rhs().ok_or_else(|| freeze("field-write-rhs/source-drift"))?;
     let evaluation = recipe.evaluation().ok_or_else(|| freeze("field-write-rhs/source-drift"))?;

@@ -90,7 +90,7 @@ pub(in crate::mir::builder) fn emit(
     ledger: &OrdinaryNewClaimLedgerV1,
     core: OrdinaryNewClaimCoreV1,
     consume_receiver: &dyn Fn(&crate::mir::normal_callable_semantic_package::LexicalInstanceCallDispositionRowV1) -> Result<(), String>,
-    static_source: Option<&terminal_call::StaticExpressionCallIssuerV1<'_>>,
+    static_source: Option<&dyn terminal_call::ExpressionSourceEmissionPortV1>,
     inherited: &[HomeCleanupActionV1],
 ) -> Result<ValueId, String> {
     if state.borrow().owner() != core.site().owner() {

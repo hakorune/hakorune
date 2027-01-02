@@ -244,13 +244,6 @@ impl RawInvocationChildPortV1<'_, '_> {
                     .transpose()?.flatten().cloned();
                 let argument_frames = self.retained_loop_argument_frames_v1(&site)?;
                 let port = std::cell::RefCell::new(&mut *self);
-                let issue_static = |builder: &mut MirBuilder,
-                    original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-                    frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-                    observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-                    super::static_result_publication_ingress::take_expression_static_packet_v1(
-                        &mut port.borrow_mut(), builder, original, frame, observation, &claims)
-                };
                 return super::ordinary_new_admission::selected::binding_rebind_expression::emit(
                     builder,
                     &state,
@@ -258,7 +251,7 @@ impl RawInvocationChildPortV1<'_, '_> {
                     frame,
                     source_loop,
                     &consume,
-                    Some(&issue_static),
+                    Some(&port),
                     &argument_frames,
                 );
             }
@@ -334,20 +327,13 @@ impl RawInvocationChildPortV1<'_, '_> {
             .ok_or_else(|| "[freeze:contract][print-expression/state-missing]".to_owned())?;
         let consume_receiver = self.lexical_self_receiver_locator_consumer_v1()?;
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            evaluation: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            super::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, evaluation, observation, &ledger)
-        };
         super::ordinary_new_admission::selected::print_expression::emit(
             builder,
             &state,
             &ledger,
             frame,
             &consume_receiver,
-            Some(&issue_static),
+            Some(&port),
         )?;
         // Print has a genuine Unit statement result, outside the expression's
         // Continue boundary. Never invent an SSA String for inline StaticText.
@@ -552,13 +538,6 @@ impl RawInvocationChildPortV1<'_, '_> {
         let consume = self.lexical_self_receiver_locator_consumer_v1()?;
         let retained_argument_frames = self.retained_loop_argument_frames_v1(&site)?;
         let port = std::cell::RefCell::new(self);
-        let issue_static = |builder: &mut MirBuilder,
-            original: &std::rc::Rc<crate::mir::normal_callable_semantic_package::StaticIncomingSourceV1>,
-            frame: &crate::mir::resolved_semantics::home_new_prefix::CheckedExpressionEvaluationV1,
-            observation: &crate::mir::resolved_semantics::home_new_prefix::LocalCallObservationV1| {
-            super::static_result_publication_ingress::take_expression_static_packet_v1(
-                &mut port.borrow_mut(), builder, original, frame, observation, &claims)
-        };
         let result = super::ordinary_new_admission::selected::initializer_expression::emit(
             builder,
             &state,
@@ -566,7 +545,7 @@ impl RawInvocationChildPortV1<'_, '_> {
             frame,
             ordinal,
             &consume,
-            Some(&issue_static),
+            Some(&port),
             &retained_argument_frames,
         )
         .map(Some);
